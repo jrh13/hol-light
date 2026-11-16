@@ -131,6 +131,47 @@ export HOLLIGHT_DIR=/path/to/hol-light
 If you installed a local switch with `make switch(-5)`, activate it first with
 `eval $(opam env --switch "$HOLLIGHT_DIR" --set-switch)`.
 
+### Running proofs on several domains
+
+With OCaml 5, independent proofs can run in parallel on several domains of
+one HOL Light process.
+
+```ocaml
+let d = Domain.spawn (fun () -> prove(`p /\ q ==> q`, MESON_TAC[]));;
+let th = prove(`!n:num. n < n + 1`, ARITH_TAC);;
+let th' = Domain.join d;;
+```
+
+The kernel protects its own tables. The following conditions let independent
+proofs produce the same results as on a single domain.
+
+- `MESON_TAC`, `METIS_TAC`, `LEANCOP_TAC`, `NANOCOP_TAC`, rewriting,
+  simplification, arithmetic and `Compute.EVAL_CONV` may run on any domain,
+  as may parsing and printing. Printing uses the `Format` settings of the
+  domain that prints, including its margin.
+- Run calls to `SMT` and tactics that invoke it, including `SET_TAC`, one at
+  a time. SMT searches share an integer-branch counter and timing data.
+- Definitions (`new_definition`, `define`, `define_type`,
+  `new_type_definition` and the like) may be made on any domain. They are
+  made one at a time. Parsing and some rewrites depend on which constants
+  and types exist, so a proof that uses a new definition, or a quotation
+  that mentions its name, must start after the definition is made.
+- While proofs run on other domains, keep the parser, interface, overloads,
+  and default rewrites and conversions of `REWRITE_TAC`, `SIMP_TAC` and
+  `Compute.EVAL_CONV` fixed. Call `parse_as_infix`, `overload_interface`,
+  `extend_basic_rewrites` or `Compute.add_funs` before or after those proofs.
+- The goal stack (`g`, `e`, `b`, `p`, ...) belongs to one domain.
+- Run one thread per domain. All threads of a domain share its proof state.
+- Code outside the core system, for example in `Library/` or `Multivariate/`,
+  may keep global state that needs its own protection.
+
+Each domain allocates into its own minor heap, and a minor collection stops
+all domains. A larger minor heap, set with the `s` parameter of
+`OCAMLRUNPARAM` (in words), reduces that cost.
+
+With OCaml 4, HOL Light runs on one domain. The kernel relies on callers
+to serialize access from multiple systhreads.
+
 ## 4. Build options
 
 NOTE: Settings are saved in `config.mk`, so later runs of plain `make` keep using
