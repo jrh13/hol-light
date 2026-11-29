@@ -691,10 +691,15 @@ let REAL_SHRINK_RANGE = prove
 
 let REAL_SHRINK_LT = prove
  (`!x y. x / (&1 + abs x) < y / (&1 + abs y) <=> x < y`,
-  REPEAT GEN_TAC THEN MATCH_MP_TAC(REAL_ARITH
-   `(&0 < x' <=> &0 < x) /\ (&0 < y' <=> &0 < y) /\
+  REPEAT GEN_TAC THEN MATCH_MP_TAC(prove
+   (`(&0 < x' <=> &0 < x) /\ (&0 < y' <=> &0 < y) /\
     (abs x' < abs y' <=> abs x < abs y) /\ (abs y' < abs x' <=> abs y < abs x)
-    ==> (x' < y' <=> x < y)`) THEN
+    ==> (x' < y' <=> x < y)`,
+    REWRITE_TAC[IMP_CONJ] THEN
+    ASM_CASES_TAC `&0 < x` THEN ASM_CASES_TAC `&0 < y` THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN DISCH_TAC THEN
+    ASM_SIMP_TAC[REAL_ARITH `&0 < x ==> abs x = x`;
+                 REAL_ARITH `~(&0 < x) ==> abs x = --x`] THEN ASM_REAL_ARITH_TAC)) THEN
   SIMP_TAC[REAL_LT_RDIV_EQ; REAL_ARITH `&0 < &1 + abs x`; REAL_MUL_LZERO] THEN
   MAP_EVERY (fun t -> SPEC_TAC(t,t)) [`y:real`; `x:real`] THEN
   REWRITE_TAC[MESON[] `(!x y. P x y /\ P y x) <=> (!x y. P x y)`] THEN

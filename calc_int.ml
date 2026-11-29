@@ -98,8 +98,11 @@ let REAL_NEG_NEG = prove
 
 let REAL_MUL_RNEG = prove
  (`!x y. x * (--y) = -- (x * y)`,
-  MESON_TAC[REAL_EQ_ADD_RCANCEL; REAL_ADD_LDISTRIB; REAL_ADD_LINV;
-            REAL_MUL_RZERO]);;
+  REPEAT GEN_TAC THEN
+  MP_TAC(SPECL [`x * --y:real`; `--(x * y):real`; `x * y:real`]
+               REAL_EQ_ADD_RCANCEL) THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  REWRITE_TAC[GSYM REAL_ADD_LDISTRIB; REAL_ADD_LINV; REAL_MUL_RZERO]);;
 
 let REAL_MUL_LNEG = prove
  (`!x y. (--x) * y = -- (x * y)`,

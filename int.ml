@@ -613,7 +613,10 @@ let INT_WLOG_LE_3 = prove
  (`!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z:int. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z`,
-  MESON_TAC[INT_LE_TOTAL]);;
+  GEN_TAC THEN STRIP_TAC THEN REPEAT GEN_TAC THEN
+  MAP_EVERY (fun (a,b) -> DISJ_CASES_TAC(SPECL [a;b] INT_LE_TOTAL))
+   [`x:int`,`y:int`; `y:int`,`z:int`; `x:int`,`z:int`] THEN
+  ASM_MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* More useful "image" theorems.                                             *)

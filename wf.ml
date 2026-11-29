@@ -411,7 +411,8 @@ let WF_REC_TAIL_GENERAL = prove
     MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
     DISCH_THEN(fun th -> ASSUME_TAC(GSYM th) THEN MP_TAC th) THEN
     MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC `x:A` THEN
-    ASM_CASES_TAC `P (f:A->B) (x:A) :bool` THEN ASM_MESON_TAC[]]);;
+    ASM_CASES_TAC `P (f:A->B) (x:A) :bool` THEN ASM_REWRITE_TAC[] THEN
+    ASM_MESON_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Tactic to apply WF induction on a free "measured" term in the goal.       *)

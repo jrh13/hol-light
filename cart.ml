@@ -297,7 +297,11 @@ let DIMINDEX_HAS_SIZE_FINITE_DIFF = prove
   SIMP_TAC[FINITE_DIFF_IMAGE] THEN
   MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
   ONCE_REWRITE_TAC[DIMINDEX_UNIV] THEN REWRITE_TAC[HAS_SIZE_NUMSEG_1] THEN
-  MESON_TAC[finite_diff_tybij]);;
+  MP_TAC(INST_TYPE [`:M`,`:A`; `:N`,`:B`] finite_diff_tybij) THEN
+  ABBREV_TAC
+   `n = if dimindex(:N) < dimindex(:M) then dimindex(:M) - dimindex(:N)
+        else 1` THEN
+  MESON_TAC[]);;
 
 let DIMINDEX_FINITE_DIFF = prove
  (`dimindex(:(M,N)finite_diff) =
@@ -518,8 +522,8 @@ let FINITE_CART = prove
   STRIP_TAC THEN EXISTS_TAC `(v:A^N)$(SUC n)` THEN
   EXISTS_TAC `(lambda i. if i = SUC n then @x. F else (v:A^N)$i):A^N` THEN
   SIMP_TAC[CART_EQ; LAMBDA_BETA; ARITH_RULE `i <= n ==> ~(i = SUC n)`] THEN
-  ASM_MESON_TAC[LE; ARITH_RULE `1 <= SUC n`;
-                ARITH_RULE `n < i /\ ~(i = SUC n) ==> SUC n < i`]);;
+  REPEAT CONJ_TAC THEN REPEAT STRIP_TAC THEN TRY COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)
 (* More cardinality results for whole universe.                              *)

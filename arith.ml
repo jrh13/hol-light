@@ -648,7 +648,10 @@ let WLOG_LE_3 = prove
  (`!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z`,
-  MESON_TAC[LE_CASES]);;
+  GEN_TAC THEN STRIP_TAC THEN REPEAT GEN_TAC THEN
+  MAP_EVERY (fun t -> DISJ_CASES_TAC(SPECL t LE_CASES))
+   [[`x:num`; `y:num`]; [`y:num`; `z:num`]; [`x:num`; `z:num`]] THEN
+  ASM_MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Existence of least and greatest elements of (finite) set.                 *)
@@ -1516,7 +1519,9 @@ let MOD_ADD_EQ_EQ = prove
 let DIV_ADD_EQ_EQ = prove
  (`!n x y. (x + y) DIV n = x DIV n + y DIV n <=>
            n = 0 \/ x MOD n + y MOD n < n`,
-  METIS_TAC[DIV_ZERO; ADD_CLAUSES; DIV_ADD_MOD; MOD_ADD_EQ_EQ]);;
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `n = 0` THEN
+  ASM_REWRITE_TAC[DIV_ZERO; ADD_CLAUSES] THEN
+  ASM_MESON_TAC[DIV_ADD_MOD; MOD_ADD_EQ_EQ]);;
 
 let DIV_ADD_EQ = prove
  (`!n x y. x MOD n + y MOD n < n ==> (x + y) DIV n = x DIV n + y DIV n`,

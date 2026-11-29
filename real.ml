@@ -1651,7 +1651,11 @@ let REAL_WLOG_LE_3 = prove
  (`!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z:real. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z`,
-  MESON_TAC[REAL_LE_TOTAL]);;
+  REPEAT STRIP_TAC THEN
+  DISJ_CASES_TAC(SPECL [`x:real`; `y:real`] REAL_LE_TOTAL) THEN
+  DISJ_CASES_TAC(SPECL [`y:real`; `z:real`] REAL_LE_TOTAL) THEN
+  DISJ_CASES_TAC(SPECL [`x:real`; `z:real`] REAL_LE_TOTAL) THEN
+  ASM_MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Square roots. The existence derivation is laborious but independent of    *)
@@ -1913,8 +1917,10 @@ let REAL_LE_LSQRT = prove
 
 let REAL_LE_RSQRT = prove
  (`!x y. x pow 2 <= y ==> x <= sqrt(y)`,
-  MESON_TAC[REAL_LE_TOTAL; SQRT_MONO_LE; SQRT_POS_LE; REAL_POW_2;
-            REAL_LE_SQUARE; REAL_LE_TRANS; POW_2_SQRT]);;
+  REPEAT STRIP_TAC THEN DISJ_CASES_TAC(SPECL [`x:real`; `&0`] REAL_LE_TOTAL)
+  THENL [ASM_MESON_TAC[REAL_LE_TRANS; SQRT_POS_LE; REAL_LE_POW_2]; ALL_TAC] THEN
+  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [GSYM(MATCH_MP POW_2_SQRT th)]) THEN
+  MATCH_MP_TAC SQRT_MONO_LE THEN ASM_REWRITE_TAC[]);;
 
 let REAL_LT_LSQRT = prove
  (`!x y. &0 <= y /\ x < y pow 2 ==> sqrt x < y`,
