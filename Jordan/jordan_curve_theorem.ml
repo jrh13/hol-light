@@ -7469,22 +7469,8 @@ let rectangle_lemma1 = prove_by_refinement(
   DISCH_ALL_TAC;
   REWRITE_TAC[squ_inter;rectangle_inter;down];
   REWRITE_TAC[INT_ARITH `x -: &:1 +: &:1 = x`];
-  REWRITE_TAC[INTER_ACI];
-  AP_TERM_TAC;
-  AP_TERM_TAC;
-  AP_TERM_TAC;
-  IMATCH_MP_TAC  EQ_EXT;
-  GEN_TAC;
-  REWRITE_TAC[INTER;int_suc ;];
-  EQ_TAC;
-  DISCH_ALL_TAC;
-  CHO 0;
-  ASSUME_TAC (REAL_ARITH `!u. u <. u + &.1`);
-  CONJ_TAC;
-  TYPE_THEN `r` EXISTS_TAC;
-  ASM_MESON_TAC[REAL_LT_TRANS ];
-  ASM_MESON_TAC[];
-  MESON_TAC[];
+  REWRITE_TAC[EXTENSION;IN_INTER;IN_ELIM_THM;int_suc];
+  MESON_TAC[REAL_ARITH `x <. y ==> x <. y + &.1`];
   ]);;
   (* }}} *)
 
@@ -7566,17 +7552,8 @@ let rectangle_lemma4 = prove_by_refinement(
   DISCH_ALL_TAC;
   REWRITE_TAC[squ_inter;rectangle_inter;left  ];
   REWRITE_TAC[INT_ARITH `x -: &:1 +: &:1 = x`];
-  REWRITE_TAC[INTER_ACI];
-  AP_TERM_TAC;
-  AP_TERM_TAC;
-  TYPE_THEN `B = {z | ?r. (z = point r) /\ FST r < real_of_int (FST p)}` ABBREV_TAC  ;
-  TYPE_THEN `C = {z | ?r. (z = point r) /\ FST r < real_of_int (FST p +: &:1)}` ABBREV_TAC ;
-  REWRITE_TAC[INTER_ACI];
-  IMATCH_MP_TAC  subset3_absorb;
-  EXPAND_TAC "B";
-  EXPAND_TAC "C";
-  REWRITE_TAC[SUBSET;int_suc];
-  ASM_MESON_TAC[REAL_ARITH `x <. y ==> x <. y + &.1`];
+  REWRITE_TAC[EXTENSION;IN_INTER;IN_ELIM_THM;int_suc];
+  MESON_TAC[REAL_ARITH `x <. y ==> x <. y + &.1`];
   ]);;
   (* }}} *)
 

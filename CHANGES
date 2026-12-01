@@ -8,6 +8,21 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  1st Dec 2026       Jordan/jordan_curve_theorem.ml
+
+Fixed the proofs of rectangle_lemma1 and rectangle_lemma4 in the Jordan
+curve theorem, which broke when the parser started giving the bound
+variables of set comprehensions the canonical names GEN%PVAR%d. Each proof
+normalized both sides of an equation between intersections of set
+comprehensions with INTER_ACI and then took a fixed number of sets off the
+front of both sides with AP_TERM_TAC, which relied on the order in which
+the term ordering puts the sets. That order used to be decided by the
+names GEN%PVAR%n from the parser's global counter, i.e. by the order in
+which the sets were parsed; now it is decided by the sets themselves, and
+AP_TERM_TAC fails. The new proofs reduce the equation to membership, with
+EXTENSION, IN_INTER and IN_ELIM_THM, and finish with MESON, so they do not
+depend on the ordering.
+
 Thu 26th Nov 2026       basics.ml, parser.ml, nums.ml, ind_types.ml, meson.ml,
                         Multivariate/determinants.ml, passim
 
