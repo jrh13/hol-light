@@ -4,6 +4,15 @@
 
 let cadical_debugging = ref false;;
 
+(* ------------------------------------------------------------------------- *)
+(* Cadical's bounded variable addition ("factor"), on by default since       *)
+(* version 3.0.0, adds new variables to its LRAT proofs by RAT steps, which  *)
+(* the checker in ldrup.ml cannot handle. So it is turned off, using the     *)
+(* environment variable CADICAL_FACTOR rather than the command-line option   *)
+(* "--no-factor", because versions before 2.2.0, which lack the option,      *)
+(* ignore the former but reject the latter.                                  *)
+(* ------------------------------------------------------------------------- *)
+
 let CADICAL_REFUTE_GEN amap tm =
   let cnfname = Filename.temp_file "cadicalhol" ".cnf"
   and lratname = Filename.temp_file "cadicalhol" ".lrat"
@@ -11,7 +20,7 @@ let CADICAL_REFUTE_GEN amap tm =
   and logname = Filename.temp_file "cadicalhol" ".log" in
   let _ = dimacs_of_hol cnfname tm in
   let command =
-    "(cadical --no-binary --lrat "^cnfname^" "^pratname^"; "^
+    "(CADICAL_FACTOR=0 cadical --no-binary --lrat "^cnfname^" "^pratname^"; "^
     "lrat-trim -a "^pratname^" "^lratname^"; "^
     "rm -f "^pratname^") >"^logname in
   let _ = Sys.command command in
