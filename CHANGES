@@ -12,13 +12,14 @@ Wed  2nd Dec 2026       Cadical/cadical.ml, Cadical/ldrup.ml
 
 Made CADICAL_REFUTE_GEN, and hence CADICAL_REFUTE and CADICAL_PROVE,
 turn off the bounded variable addition ("factor") of Cadical, which is
-on by default since Cadical 3.0.0. It adds new variables to the LRAT
+on by default in Cadical 3.0.0, though not in the other versions that
+have it (2.2.x, 3.0.1 and 3.1.0). It adds new variables to the LRAT
 proof by RAT steps, which LRAT_PROVE_GEN cannot check, so CADICAL_PROVE
-failed on some problems with an "index out of bounds" exception, e.g. on
-hostint1_be from Minisat/taut.ml in Cadical/test.ml. It is turned off
-by the environment variable CADICAL_FACTOR, since versions of Cadical
-before 2.2.0, which do not have the option, ignore that but reject the
-command-line option "--no-factor".
+with Cadical 3.0.0 failed on some problems with an "index out of bounds"
+exception, e.g. on hostint1_be from Minisat/taut.ml in Cadical/test.ml.
+It is turned off by the environment variable CADICAL_FACTOR, since
+versions of Cadical before 2.2.0, which do not have the option, ignore
+that but reject the command-line option "--no-factor".
 
 Tue  1st Dec 2026       Jordan/jordan_curve_theorem.ml
 

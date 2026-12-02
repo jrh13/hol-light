@@ -4,7 +4,7 @@
 (* This is designed for the .lrat proofs produced by Cadical; those do not   *)
 (* use proper RAT lemmas, and have a particularly clean and simple syntax,   *)
 (* provided that Cadical's bounded variable addition ("factor"), on by       *)
-(* default since version 3.0.0, is turned off, as CADICAL_REFUTE_GEN in      *)
+(* default in version 3.0.0, is turned off, as CADICAL_REFUTE_GEN in         *)
 (* cadical.ml does; otherwise new variables can be added by RAT steps. This  *)
 (* might not work for the .lrat files produced by other provers.             *)
 (*                                                                           *)

@@ -5,9 +5,10 @@
 let cadical_debugging = ref false;;
 
 (* ------------------------------------------------------------------------- *)
-(* Cadical's bounded variable addition ("factor"), on by default since       *)
-(* version 3.0.0, adds new variables to its LRAT proofs by RAT steps, which  *)
-(* the checker in ldrup.ml cannot handle. So it is turned off, using the     *)
+(* Cadical's bounded variable addition ("factor") adds new variables to its  *)
+(* LRAT proofs by RAT steps, which the checker in ldrup.ml cannot handle. It *)
+(* is on by default in version 3.0.0, though not in the other versions that  *)
+(* have it (2.2.x, 3.0.1 and 3.1.0). So it is turned off, using the          *)
 (* environment variable CADICAL_FACTOR rather than the command-line option   *)
 (* "--no-factor", because versions before 2.2.0, which lack the option,      *)
 (* ignore the former but reject the latter.                                  *)
