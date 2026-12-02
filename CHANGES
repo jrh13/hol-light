@@ -45,6 +45,16 @@ EXISTS_GENVAR_RULE is replaced by EXISTS_GENVARS_RULE, which takes the terms
 whose variables the new ones must avoid. The theorems are unchanged apart
 from the names of GEN%PVAR% bound variables, and the definitions given to
 the kernel are now the same whatever was done before.
+Since the core no longer calls genvar, its count now starts at 1: otherwise
+the first variable it gave in a session would be _0, the name of the
+constant used in numerals, which tactics that choose names apart from
+constants, such as ABBREV_TAC, then prime, breaking code that made an
+abbreviation with genvar and used the variable afterwards (as in three
+s2n-bignum proofs). Proofs may still need adjusting if they depend on the
+order of terms involving set comprehensions (as two Jordan proofs did, see
+the entry of 1st December 2026), on the names of the variables that tactics
+leave in goals (_vn instead of _n, e.g. the abbreviations made by
+ABBREVIATE_SHR_TAC) or on EXISTS_GENVAR_RULE.
 
 Thu 26th Nov 2026       ind_defs.ml
 

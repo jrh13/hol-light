@@ -15,7 +15,7 @@ needs "fusion.ml";;
 (* ------------------------------------------------------------------------- *)
 
 let genvar =
-  let gcounter = ref 0 in
+  let gcounter = ref 1 in
   fun ty -> let count = !gcounter in
              (gcounter := count + 1;
               mk_var("_"^(string_of_int count),ty));;
