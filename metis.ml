@@ -193,19 +193,24 @@ let divides = curry divides;;
 (* Useful impure features.                                                   *)
 (* ------------------------------------------------------------------------- *)
 
-let generator = ref 0;;
+(* The generator is domain-local, so that Metis can run in several domains  *)
+(* at once; the numbers it gives are only used within one Metis call.       *)
+
+let generator = Multicore.Local.make (fun () -> ref 0);;
 
   let newIntThunk () =
-      let n = !generator
-      in generator := n + 1;
+      let g = Multicore.Local.get generator in
+      let n = !g
+      in g := n + 1;
         n
       ;;
 
   let newIntsThunk k () =
+      let g = Multicore.Local.get generator in
       let
-        n = !generator
+        n = !g
 
-        in generator := n + k;
+        in g := n + k;
           interval n k
       ;;
 
@@ -7877,11 +7882,14 @@ module Clause = struct
 (* Helper functions.                                                         *)
 (* ------------------------------------------------------------------------- *)
 
+(* The counter is domain-local, like Useful.generator. *)
 let newId =
-      let r = ref 0
+      let c = Multicore.Local.make (fun () -> ref 0)
 
       in let newI () =
-            let n = !r
+            let r = Multicore.Local.get c
+
+            in let n = !r
 
             in let () = r := n + 1
           in
@@ -10035,12 +10043,7 @@ let FOL_PREPARE_TAC ths =
   (*THEN PRINT_ID_TAC "before Metis"*)
 
 
-let without_warnings f =
-  let tiv = !type_invention_warning in
-  let reset () = type_invention_warning := tiv in
-  type_invention_warning := false;
-  try let y = f () in reset (); y
-  with e -> (reset(); raise e)
+let without_warnings f = without_type_invention_warning f ()
 
 
 let SIMPLE_METIS_REFUTE ths =

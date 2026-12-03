@@ -1,0 +1,37 @@
+\DOC without_type_invention_warning
+
+\TYPE {without_type_invention_warning : ('a -> 'b) -> 'a -> 'b}
+
+\SYNOPSIS
+Applies a function without warnings about invented type variables.
+
+\DESCRIBE
+The call {without_type_invention_warning f x} applies {f} to {x} as if
+{type_invention_warning} were set to {false}, and returns the result. The flag
+itself is not changed: the warnings are only suppressed in the current OCaml
+domain and during the call, so that terms parsed meanwhile in other domains
+still produce warnings if the flag is {true}. After the call, also when {f}
+raises an exception, the warnings are again given as before. Setting
+{type_invention_warning} to {false} for the duration of the call and restoring
+it afterwards would instead affect the parsing in all domains, and leave it
+false if two such calls from different domains overlapped.
+
+\FAILURE
+Fails, or raises an exception, if {f x} does.
+
+\EXAMPLE
+{
+  # without_type_invention_warning parse_term "x IN s";;
+  val it : term = `x IN s`
+}
+\noindent while {parse_term "x IN s"} gives the warning
+{Warning: inventing type variables}.
+
+\USES
+Code that builds quotations whose types it does not care about, such as the
+proof reconstruction of METIS.
+
+\SEEALSO
+type_invention_error, type_invention_warning.
+
+\ENDDOC

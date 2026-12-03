@@ -8,6 +8,64 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Thu  3rd Dec 2026       meson.ml, metis.ml, firstorder.ml, thecops.ml, simp.ml,
+                        printer.ml, preterm.ml, compute.ml, Makefile,
+                        multicore_ocaml4.ml [new file], multicore_ocaml5.ml
+                        [new file], Help/without_type_invention_warning.hlp
+                        [new file]
+
+Made MESON, METIS, leanCoP, nanoCoP, the simplifier, the printer, the
+parser and CBV_CONV safe to call from several OCaml 5 domains at once, so
+that for example independent proofs can be checked in parallel. Before,
+they kept their working state in global variables, and calls from
+different domains interfered: MESON could loop or fail, the simplifier
+raised Simp_abandon, string_of_term (and so the failure messages of
+REAL_ARITH, ARITH_RULE and INT_ARITH) raised Invalid_argument "Bytes.blit",
+the parser gave the same invented type variable to two terms, and
+RESTR_EVAL_CONV restricted the evaluations of all domains. Nothing changes
+when only one domain is used, apart from the points below.
+
+The new module Multicore, compiled by the Makefile from multicore_ocaml5.ml
+with OCaml 5 and from multicore_ocaml4.ml (plain references) with earlier
+versions, gives domain-local state (Multicore.Local) and atomic counters
+(Multicore.Counter). With it:
+
+ * The tables of variables and constants and the cache of contrapositives
+   of MESON, which METIS and leanCoP share, the variable table of leanCoP
+   and nanoCoP, their clause databases, and the counters of METIS for
+   names and clause identifiers, are domain-local. The count of inferences
+   and the cut-in size of MESON's divide-and-conquer search are passed
+   through the search instead of being global; so Meson.inferences is now
+   a function, returning the number of inferences of the latest search in
+   the current domain, and meson_dcutin is no longer changed (it was set to
+   100001 when meson_depth was true, and not restored if the search failed).
+
+ * The stack of frames of the simplifier's depth conversions is
+   domain-local.
+
+ * print_to_string, and so string_of_term, string_of_type and string_of_thm,
+   prints into a new buffer at each call.
+
+ * The counter of the parser's system type variables is atomic, so the
+   invented type variables ?n stay distinct across domains; the list of
+   variables for the warning about them is local to each call. The new
+   function without_type_invention_warning f x applies f to x without these
+   warnings in the current domain only; METIS uses it instead of setting
+   type_invention_warning to false and back.
+
+ * CBV_CONV, and so EVAL_CONV, no longer adds an empty entry to the compset
+   for each constant that it meets and the compset does not know, so the
+   evaluation only reads the compset and one compset can be used by several
+   domains; consequently Compute.listItems no longer lists such constants.
+   RESTR_EVAL_CONV sets its restriction in the current domain only, instead
+   of changing Compute.stoppers.
+
+Added the test suites UnitTests/meson_parallel.ml, metis_parallel.ml,
+leancop_parallel.ml, simplifier_parallel.ml, printer_parallel.ml,
+parser_parallel.ml and compute_parallel.ml, which run these procedures in
+four domains at once and compare the results with sequential runs; the
+Makefile builds the files UnitTests/*_parallel.ml only with OCaml 5.
+
 Wed  2nd Dec 2026       Cadical/cadical.ml, Cadical/ldrup.ml
 
 Made CADICAL_REFUTE_GEN, and hence CADICAL_REFUTE and CADICAL_PROVE,

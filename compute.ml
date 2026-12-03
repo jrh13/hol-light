@@ -59,12 +59,6 @@ end;;
 
 module Compute : Compute_sig = struct
 
-let with_flag (flag, b) f x =
-  let fval = !flag in
-  let () = flag := b in
-  let res = try f x with e -> (flag := fval; raise e) in
-  flag := fval; res;;
-
 let RIGHT_BETA th =
   try TRANS th (BETA_CONV (rhs (concl th)))
   with _ -> failwith "RIGHT_BETA";;
@@ -338,6 +332,18 @@ let assoc_clause (Rws rws) cst =
     Hashtbl.add rws cst mt;
     mt;;
 
+(*---------------------------------------------------------------------------
+ * The same without adding an entry to the compset when there is none, for
+ * use while terms are evaluated, which then only read the compset, so that
+ * the same compset can be used in several domains at once. An entry added
+ * here would stay empty during the evaluation anyway, as the compset is
+ * only changed by add_thms, add_conv, set_skip and scrub_const.
+ *---------------------------------------------------------------------------*)
+
+let find_clause (Rws rws) cst =
+  try Hashtbl.find rws cst
+  with Not_found -> ref (End_db, None);;
+
 let add_in_db_upd rws (name, arity, hcst) act =
   let { contents = db, sk } as rl = assoc_clause rws name in
   rl := add_in_db (arity, hcst, act, db), sk;;
@@ -350,11 +356,11 @@ let scrub_const (Rws htbl) c =
   let name, _ = dest_const c in
   Hashtbl.remove htbl name;;
 
-let from_term (rws, env, t) =
+let from_term_with clause (rws, env, t) =
   let rec down (env, t, c) =
     match t with
     | Var _ -> up ((try Bv (index t env) with _ -> Fv), c)
-    | Const (name, _) -> up (Cst (t, assoc_clause rws name), c)
+    | Const (name, _) -> up (Cst (t, clause rws name), c)
     | Comb (rator, rand) -> down (env, rator, Zrator ((env, rand), c))
     | Abs (bvar, body) -> down (bvar :: env, body, Zabs ((), c))
 
@@ -365,6 +371,15 @@ let from_term (rws, env, t) =
     | dt, Zabs (_, c) -> up (Abs dt, c)
   in
   down (env, t, Ztop);;
+
+(*---------------------------------------------------------------------------
+ * The right-hand sides of the rewrites use the entries in the compset of
+ * their constants, adding them if necessary, so that they see the rules
+ * added later for these constants; terms being evaluated only read it.
+ *---------------------------------------------------------------------------*)
+
+let from_term = from_term_with assoc_clause;;
+let from_term_eval = from_term_with find_clause;;
 
 (*---------------------------------------------------------------------------
  * Note: if the list of free variables of the lhs was empty, we could
@@ -581,13 +596,27 @@ let monitoring = ref (None: (term -> bool) option);;
 let stoppers = ref (None: (term -> bool) option);;
 
 (*---------------------------------------------------------------------------
+ * The stoppers set by RESTR_EVAL_CONV for the evaluation under way, which
+ * replace the global ones during it. They are domain-local, so that other
+ * domains evaluating at the same time are not affected.
+ *---------------------------------------------------------------------------*)
+
+let restr_stoppers = Multicore.Local.make
+  (fun () -> (None: (term -> bool) option));;
+
+let current_stoppers () =
+  match Multicore.Local.get restr_stoppers with
+    None -> !stoppers
+  | p -> p;;
+
+(*---------------------------------------------------------------------------
  * Reducing a constant
  *---------------------------------------------------------------------------*)
 
 let rec reduce_cst = function
   | th, {head = head; args = args; rws = Try {hcst = hcst; rws = Rewrite rls; tail = tail}; skip = skip} ->
    (try
-      let () = match !stoppers with None -> () | Some p -> if p head then raise No_match else () in
+      let () = match current_stoppers () with None -> () | Some p -> if p head then raise No_match else () in
       let _, _, tytheta = try term_match [] hcst head with _ -> raise No_match in
       let rule_inst = try_rwn tytheta args rls in
       let mon = match !monitoring with None -> false | Some f -> f head in
@@ -625,7 +654,7 @@ let rec stack_out = function
   | th, Zabs (mkl, ctx) -> stack_out (mkl th, ctx);;
 
 let initial_state rws t =
-  ((refl_thm t, mk_clos ([], from_term (rws, [], t))), (Ztop: cbv_stack));;
+  ((refl_thm t, mk_clos ([], from_term_eval (rws, [], t))), (Ztop: cbv_stack));;
 
 (*---------------------------------------------------------------------------
  * [cbv_wk (rws,(th,cl),stk)] puts the closure cl (useful information about
@@ -735,7 +764,7 @@ let WEAK_CBV_CONV rws =
 
 let extern_of_conv rws conv tm =
   let thm = conv tm in
-  thm, mk_clos ([], from_term (rws, [], rhs (concl thm)));;
+  thm, mk_clos ([], from_term_eval (rws, [], rhs (concl thm)));;
 
 let add_conv (cst, arity, conv) rws =
   add_extern (cst, arity, extern_of_conv rws conv) rws;;
@@ -802,8 +831,13 @@ let rec OR = function
   | [x] -> same_const x
   | h :: t -> fun x -> same_const h x || OR t x;;
 
-let RESTR_EVAL_CONV clist =
-  with_flag (stoppers, Some (OR clist)) EVAL_CONV;;
+let RESTR_EVAL_CONV clist tm =
+  let old = Multicore.Local.get restr_stoppers in
+  Multicore.Local.set restr_stoppers (Some (OR clist));
+  let res =
+    try EVAL_CONV tm
+    with e -> (Multicore.Local.set restr_stoppers old; raise e) in
+  Multicore.Local.set restr_stoppers old; res;;
 
 let RESTR_EVAL_TAC = CONV_TAC o RESTR_EVAL_CONV;;
 let RESTR_EVAL_RULE = CONV_RULE o RESTR_EVAL_CONV;;
