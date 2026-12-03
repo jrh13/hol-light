@@ -27,6 +27,19 @@ let type_invention_warning = ref true;;
 let type_invention_error = ref false;;
 
 (* ------------------------------------------------------------------------- *)
+(* Run f x without type invention warnings, whatever the global flag, in the *)
+(* current domain only, so that other domains parsing meanwhile still warn.  *)
+(* ------------------------------------------------------------------------- *)
+
+let no_type_invention_warning = Multicore.Local.make (fun () -> false);;
+
+let without_type_invention_warning f x =
+  let old = Multicore.Local.get no_type_invention_warning in
+  Multicore.Local.set no_type_invention_warning true;
+  try let y = f x in Multicore.Local.set no_type_invention_warning old; y
+  with e -> (Multicore.Local.set no_type_invention_warning old; raise e);;
+
+(* ------------------------------------------------------------------------- *)
 (* Implicit types or type schemes for non-constants.                         *)
 (* ------------------------------------------------------------------------- *)
 
@@ -155,8 +168,11 @@ let rec preterm_of_term tm =
 (* ------------------------------------------------------------------------- *)
 
 let type_of_pretype,term_of_preterm,retypecheck =
-  let tyv_num = ref 0 in
-  let new_type_var() = let n = !tyv_num in (tyv_num := n + 1; Stv(n)) in
+  (* The numbers of the system type variables are unique in the session, as *)
+  (* they may appear in the results as invented type variables ?n; the      *)
+  (* counter is atomic so that domains parsing at the same time agree.      *)
+  let tyv_num = Multicore.Counter.make 0 in
+  let new_type_var() = Stv(Multicore.Counter.next tyv_num) in
 
   let pmk_cv(s,pty) =
     if can get_const_type s then Constp(s,pty)
@@ -439,7 +455,7 @@ let type_of_pretype,term_of_preterm,retypecheck =
   (* Maps preterms to terms.                                                 *)
   (* ----------------------------------------------------------------------- *)
 
-  let term_of_preterm =
+  let term_of_preterm ptm =
     let stvs_translated_terms:string list ref = ref [] in
     let rec term_of_preterm (ptm:preterm): term =
       match ptm with
@@ -468,10 +484,11 @@ let type_of_pretype,term_of_preterm,retypecheck =
         then failwith
             ("typechecking error (cannot infer type of variables): " ^
              String.concat ", " !stvs_translated_terms)
-        else warn !type_invention_warning "inventing type variables" in
-    fun ptm -> stvs_translated_terms := [];
-               let tm = term_of_preterm ptm in
-               report_type_invention (); tm in
+        else warn (!type_invention_warning &&
+                   not (Multicore.Local.get no_type_invention_warning))
+                  "inventing type variables" in
+    let tm = term_of_preterm ptm in
+    report_type_invention (); tm in
 
   (* ----------------------------------------------------------------------- *)
   (* Overall typechecker: initial typecheck plus overload resolution pass.   *)
