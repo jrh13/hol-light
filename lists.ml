@@ -1006,3 +1006,14 @@ let dest_char,mk_char,dest_string,mk_string,CHAR_EQ_CONV,STRING_EQ_CONV =
     if compare ltm rtm = 0 then EQT_INTRO (REFL ltm) else
     STRING_DISTINCTNESS ltm rtm in
   char_of_term,mk_char,dest_string,mk_string,CHAR_EQ_CONV,STRING_EQ_CONV;;
+
+(* ------------------------------------------------------------------------- *)
+(* Lemmas for the SMT rule to instantiate, about NULL, HD and TL (the        *)
+(* constructors are dealt with by its solver for recursive types).           *)
+(* ------------------------------------------------------------------------- *)
+
+extend_smt_lemmas
+ [prove(`!l:A list. NULL l <=> l = []`,
+        MATCH_MP_TAC list_INDUCT THEN REWRITE_TAC[NULL; NOT_CONS_NIL]);
+  prove(`!l:A list. l = [] \/ l = CONS (HD l) (TL l)`,
+        MATCH_MP_TAC list_INDUCT THEN REWRITE_TAC[HD; TL])];;

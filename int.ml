@@ -2343,6 +2343,47 @@ let ASM_INT_ARITH_TAC =
    INT_ARITH_TAC;;
 
 (* ------------------------------------------------------------------------- *)
+(* The integers in the SMT rule. Integer constants are values, on which      *)
+(* these operations are evaluated. Linear arithmetic is done by the solver   *)
+(* set up in "calc_rat.ml", by way of the embedding in the reals. And div,   *)
+(* rem and num_of_int are not interpreted by it, but constrained by lemmas   *)
+(* that the rule instantiates by matching.                                   *)
+(* ------------------------------------------------------------------------- *)
+
+extend_smt_values is_intconst int_red_conv_list;;
+
+extend_smt_arith "int"
+ (["int_lt"; "int_le"; "int_gt"; "int_ge"],
+  ["int_add"; "int_sub"],["int_mul"],["int_pow"],
+  ["int_neg"; "int_of_num"; "real_of_int"])
+ (GEN_REWRITE_CONV I [prove
+   (`(x < y <=> real_of_int x + &1 <= real_of_int y) /\
+     (x <= y <=> real_of_int x <= real_of_int y) /\
+     (x > y <=> real_of_int y + &1 <= real_of_int x) /\
+     (x >= y <=> real_of_int y <= real_of_int x) /\
+     (x = y <=> real_of_int x = real_of_int y) /\
+     (~(x < y) <=> real_of_int y <= real_of_int x) /\
+     (~(x <= y) <=> real_of_int y + &1 <= real_of_int x) /\
+     (~(x > y) <=> real_of_int x <= real_of_int y) /\
+     (~(x >= y) <=> real_of_int x + &1 <= real_of_int y)`,
+    REWRITE_TAC[GSYM int_of_num_th; GSYM int_add_th] THEN
+    REWRITE_TAC[GSYM int_le; GSYM int_eq] THEN INT_ARITH_TAC)],
+  [int_of_num_th; int_neg_th; int_add_th; int_sub_th; int_mul_th;
+   int_pow_th])
+ (INT_ARITH `x:int = y \/ x < y \/ y < x`,`&0:int`,
+  Some(INT_ARITH `x:int <= k \/ k < x`,mk_intconst))
+ ["int_abs",(INT_ARITH `x:int <= abs x /\ --x <= abs x`,
+             INT_ARITH `abs x:int = x \/ abs x = --x`,1);
+  "int_max",(INT_ARITH `x:int <= max x y /\ y <= max x y`,
+             INT_ARITH `max x y:int = x \/ max x y = y`,1);
+  "int_min",(INT_ARITH `x:int >= min x y /\ y >= min x y`,
+             INT_ARITH `min x y:int = x \/ min x y = y`,2)];;
+
+smt_commutative := ["int_add"; "int_mul"] @ (!smt_commutative);;
+
+extend_smt_lemmas [INT_DIVISION; INT_OF_NUM_OF_INT];;
+
+(* ------------------------------------------------------------------------- *)
 (* A few miscellaneous natural number lemmas.                                *)
 (* ------------------------------------------------------------------------- *)
 

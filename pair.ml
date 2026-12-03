@@ -8,7 +8,7 @@
 (*                 (c) Copyright, Marco Maggesi 2015                         *)
 (* ========================================================================= *)
 
-needs "impconv.ml";;
+needs "smt.ml";;
 
 (* ------------------------------------------------------------------------- *)
 (* Constants implementing (or at least tagging) syntactic sugar.             *)
@@ -340,6 +340,18 @@ let GEN_BETA_CONV =
 (* ------------------------------------------------------------------------- *)
 
 extend_basic_convs("GEN_BETA_CONV",(`GABS (\a. b) c`,GEN_BETA_CONV));;
+
+(* ------------------------------------------------------------------------- *)
+(* The same for the SMT rule, which also expands "let", and gets PAIR as a   *)
+(* lemma to instantiate (injectivity of pairing comes with the recursive     *)
+(* types: "ind_types.ml").                                                   *)
+(* ------------------------------------------------------------------------- *)
+
+extend_smt_convs [`GABS (\a. b) c`,GEN_BETA_CONV];;
+
+extend_smt_rewrites [LET_DEF; LET_END_DEF];;
+
+extend_smt_lemmas [PAIR];;
 
 inductive_type_store :=
  ("prod",(1,pair_INDUCT,pair_RECURSION))::(!inductive_type_store);;

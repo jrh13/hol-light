@@ -1558,3 +1558,10 @@ let EXP_MOD_CONV =
                 Comb(Comb(Const("EXP",_),m),k)),n)
       when is_numeral m && is_numeral k && is_numeral n -> fullconv tm
   | _ -> failwith "EXP_MOD_CONV";;
+
+(* ------------------------------------------------------------------------- *)
+(* Numerals are values for the SMT rule, which evaluates these operations on *)
+(* them.                                                                     *)
+(* ------------------------------------------------------------------------- *)
+
+extend_smt_values is_numeral num_red_conv_list;;

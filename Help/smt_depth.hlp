@@ -1,0 +1,22 @@
+\DOC smt_depth
+
+\TYPE {smt_depth : int ref}
+
+\SYNOPSIS
+Bound on chains of instantiation in {SMT}.
+
+\DESCRIBE
+When {SMT} instantiates quantified formulas and lemmas by matching, the terms
+of the original problem are used first. Only when that gives nothing more are
+terms used that were themselves introduced by instances, then terms introduced
+by those instances, and so on. The value of {smt_depth} is the limit on the
+length of such chains; the default is 5. A larger value may allow more to be
+proved but can make failure take much longer.
+
+\FAILURE
+Not applicable.
+
+\SEEALSO
+SMT, smt_max_instances.
+
+\ENDDOC

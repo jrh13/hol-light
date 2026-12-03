@@ -1,0 +1,78 @@
+\DOC extend_smt_arith
+
+\TYPE {extend_smt_arith : string -> string list * string list * string list * string list * string list -> conv * thm list -> thm * term * (thm * (num -> term)) option -> (string * (thm * thm * int)) list -> unit}
+
+\SYNOPSIS
+Add a type to those handled by the linear arithmetic of {SMT}.
+
+\DESCRIBE
+The theory solver for linear arithmetic inside {SMT} works over the real
+numbers, and deals with literals over another type by mapping them into the
+reals. A call {extend_smt_arith name syntax (conv,ths) (tri,zero,split) fns}
+tells it how to do that for the type called {name}.
+
+The names of the constants over the type that the solver is to interpret are
+given by {syntax}, as five lists: the relations {<}, {<=}, {>} and {>=};
+the binary operations other than multiplication; multiplication; powers,
+which are interpreted when the exponent is a numeral; and the unary
+operations, including the embedding of the type in the reals and any
+embedding of another such type in this one. Maximal subterms built in other
+ways are treated as atomic.
+
+The conversion {conv} should take any literal over the type, that is an
+equation or an application of one of those relations or the negation of one,
+to an equivalent literal over the reals, using the embedding; this is where
+{x < y} can become {x + 1 <= y} for a discrete type. The theorems {ths} are
+then used as rewrite rules, to push the embedding down through the
+operations.
+
+The theorem {tri} should have the form {|- x = y \/ x < y \/ y < x} for
+variables {x} and {y} of the type, and {zero} is the zero of the type. If
+every element of the type is mapped to an integer then {split} should be
+{Some(th,mk)}, where {th} has the form {|- x <= k \/ k < x} and {mk} makes
+the constant of the type for a given integer; the solver uses these to split
+on the value of a term that would otherwise be a fraction. If not, {split}
+is {None}.
+
+Finally {fns} lists functions that are defined by cases and can be treated
+in the way that {abs}, {max} and {min} are: each with its name, a theorem
+giving bounds that always hold, a theorem giving the cases, and 1 or 2
+according to whether the value is always the least or the greatest that
+those bounds allow.
+
+\FAILURE
+Never fails, though later calls to {SMT} may fail if the arguments are not as
+described.
+
+\EXAMPLE
+The integers are added as follows, where {pth} is a theorem with nine
+clauses such as {(x < y <=> real_of_int x + &1 <= real_of_int y)} and
+{(~(x <= y) <=> real_of_int y + &1 <= real_of_int x)}:
+{
+  # extend_smt_arith "int"
+     (["int_lt"; "int_le"; "int_gt"; "int_ge"],
+      ["int_add"; "int_sub"],["int_mul"],["int_pow"],
+      ["int_neg"; "int_of_num"; "real_of_int"])
+     (GEN_REWRITE_CONV I [pth],
+      [int_of_num_th; int_neg_th; int_add_th; int_sub_th; int_mul_th;
+       int_pow_th])
+     (INT_ARITH `x:int = y \/ x < y \/ y < x`,`&0:int`,
+      Some(INT_ARITH `x:int <= k \/ k < x`,mk_intconst))
+     ["int_abs",(INT_ARITH `x:int <= abs x /\ --x <= abs x`,
+                 INT_ARITH `abs x:int = x \/ abs x = --x`,1);
+      "int_max",(INT_ARITH `x:int <= max x y /\ y <= max x y`,
+                 INT_ARITH `max x y:int = x \/ max x y = y`,1);
+      "int_min",(INT_ARITH `x:int >= min x y /\ y >= min x y`,
+                 INT_ARITH `min x y:int = x \/ min x y = y`,2)];;
+}
+
+\COMMENTS
+The reals themselves and the natural numbers are set up in the same way,
+where the solver is defined. Operations that are not interpreted, such as
+{DIV} or {rem}, can instead be constrained by lemmas given to
+{extend_smt_lemmas}.
+
+\SEEALSO
+extend_smt_lemmas, extend_smt_values, SMT, smt_theories.
+
+\ENDDOC

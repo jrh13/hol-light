@@ -1,0 +1,35 @@
+\DOC ASM_SMT_TAC
+
+\TYPE {ASM_SMT_TAC : thm list -> tactic}
+
+\SYNOPSIS
+Solve a goal, using its assumptions, by SAT solving combined with decision
+procedures and instantiation of quantifiers.
+
+\DESCRIBE
+A call to {ASM_SMT_TAC[theorems]} will attempt to prove the conclusion of the
+current goal using {SMT}, with both the assumptions of the goal and the given
+theorems as lemmas. See {SMT} for a description of the method and its scope.
+
+\FAILURE
+Fails if {SMT} does not prove the goal.
+
+\EXAMPLE
+{
+  # g `!f:num->num. (!n. f n <= f(n + 1)) ==> !n. f n <= f(n + 2)`;;
+  ...
+  # e(GEN_TAC THEN DISCH_TAC THEN GEN_TAC);;
+  val it : goalstack = 1 subgoal (1 total)
+
+    0 [`!n. f n <= f (n + 1)`]
+
+  `f n <= f (n + 2)`
+
+  # e(ASM_SMT_TAC[]);;
+  val it : goalstack = No subgoals
+}
+
+\SEEALSO
+ASM_ARITH_TAC, ASM_MESON_TAC, SMT, SMT_TAC.
+
+\ENDDOC

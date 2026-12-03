@@ -1,0 +1,29 @@
+\DOC SMT_TAC
+
+\TYPE {SMT_TAC : thm list -> tactic}
+
+\SYNOPSIS
+Solve a goal by SAT solving combined with decision procedures and
+instantiation of quantifiers.
+
+\DESCRIBE
+A call to {SMT_TAC[theorems]} will attempt to prove the conclusion of the
+current goal using {SMT}, with the given theorems as lemmas. The assumptions
+of the goal are ignored; use {ASM_SMT_TAC} to include them. See {SMT} for a
+description of the method and its scope.
+
+\FAILURE
+Fails if {SMT} does not prove the goal.
+
+\EXAMPLE
+{
+  # g `!s:A->bool x y. x IN s /\ ~(y IN s) ==> ~(x = y)`;;
+  ...
+  # e(SMT_TAC[]);;
+  val it : goalstack = No subgoals
+}
+
+\SEEALSO
+ASM_SMT_TAC, MESON_TAC, SMT.
+
+\ENDDOC

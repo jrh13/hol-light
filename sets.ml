@@ -207,6 +207,17 @@ let IN_DELETE = prove
  (`!s. !x:A. !y. x IN (s DELETE y) <=> x IN s /\ ~(x = y)`,
   REWRITE_TAC[IN_ELIM_THM; DELETE]);;
 
+(* ------------------------------------------------------------------------- *)
+(* Sets for the SMT rule: membership of a set given by an abstraction is     *)
+(* simplified away, and the facts above are lemmas for it to instantiate.    *)
+(* ------------------------------------------------------------------------- *)
+
+extend_smt_rewrites [IN_ELIM_THM];;
+
+extend_smt_lemmas
+ [EXTENSION; SUBSET; NOT_IN_EMPTY; IN_UNIV; IN_INSERT; IN_DELETE; IN_UNION;
+  IN_INTER; IN_DIFF];;
+
 let IN_SING = prove
  (`!x y. x IN {y:A} <=> (x = y)`,
   REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY]);;

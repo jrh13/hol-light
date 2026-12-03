@@ -8,6 +8,78 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Wed  2nd Dec 2026       sat.ml [new file], smt.ml [new file], hol_lib.ml,
+                        Makefile, pair.ml, calc_num.ml, ind_types.ml,
+                        lists.ml, calc_rat.ml, int.ml, sets.ml,
+                        UnitTests/smt_tests.ml [new file], Help/*
+
+Added a SAT solver and an SMT-style prover to the core, both as derived
+rules: everything is done in OCaml by primitive inference, with no external
+tools. They are in two new files loaded straight after impconv.ml, so that
+they are available through most of the build.
+
+The file sat.ml has SAT_RULE and the tactics SAT_TAC and ASM_SAT_TAC, which
+prove propositional tautologies like TAUT, but by the method of modern SAT
+solvers: conflict-driven clause learning with two watched literals, phase
+saving, restarts and forgetting of learned clauses. Clauses are represented
+by theorems in the way of the Minisat interface (Hasan Amjad), and the
+resolution steps of the refutation found are replayed as a HOL proof. For
+example, SAT_RULE proves all 61 problems of Minisat/taut.ml in 2.5 seconds
+altogether, where TAUT proves 27 of them within 5 seconds each; the
+interfaces to external SAT solvers remain much faster on hard problems.
+
+The file smt.ml builds the rule SMT on that solver, with the tactics SMT_TAC
+and ASM_SMT_TAC. They are used like MESON, MESON_TAC and ASM_MESON_TAC, but
+are meant for goals that combine propositional structure with equality and
+arbitrary functions, linear arithmetic over num, int and real, the
+constructors of recursive types and some reasoning with quantifiers, where
+one would otherwise combine MESON with ARITH_RULE, REAL_ARITH and the like
+by hand. For example, each of these is proved in a few milliseconds:
+
+  SMT[] `x <= y /\ y <= x + &0 /\ P(h x - h y) ==> P(&0)`
+  SMT[] `(!n. f n <= f(n + 1)) ==> f 0 <= f 3`
+  SMT[] `l = CONS h t ==> HD l = h /\ TL l = t /\ ~NULL l`
+  SMT[LE_EXISTS] `?d. m + d = n \/ n + d = m`
+  SMT[] `!f:A->B. (!y. ?x. f x = y) <=> (?g. !y. f (g y) = y)`
+
+The method is the usual "lazy" one. The SAT solver looks for an assignment
+of truth values to the atomic formulas, each assignment it finds is examined
+by solvers for the theories, and what they refute or deduce comes back as
+new clauses; the solvers cooperate by exchanging equalities, following
+Richard Boulton's "decision" library for hol90 and so Nelson and Oppen.
+Congruence closure is done in smt.ml itself, and support for the other
+theories is set up in the files that develop them: pairs and "let" in
+pair.ml, the evaluation of numerals in calc_num.ml, calc_rat.ml and int.ml,
+the constructors of recursive types in ind_types.ml, lists in lists.ml,
+linear arithmetic over the reals and the natural numbers in calc_rat.ml
+(adapted from the linear prover behind REAL_ARITH, but producing models as
+well as refutations) and over the integers in int.ml, and the basic
+operations on sets in sets.ml.
+
+A quantified formula is an atom to the SAT solver, and instances of it are
+added when an assignment makes it true: all of them if its variable ranges
+over a type with only finitely many terms in the problem (the idea of
+Pascal Fontaine and Pascal Gribomont), and otherwise those found by matching
+against the terms that have arisen, modulo the congruence closure, with
+Skolem functions for the witnesses of nested quantifiers. Theorems given to
+SMT are used in the same way. Several things that make this work as a
+first-order prover follow the prover of Chris Walton's QILean project:
+instances are tested against the current assignment and added only if not
+already true in it, and when matching finds nothing more, the terms of the
+problem are tried in turn and literals of different formulas are unified as
+in resolution.
+
+New theories can be supported by adding a solver to smt_theories, by lemmas
+to be instantiated (extend_smt_lemmas), by rules for the simplification that
+every formula gets first (extend_smt_rewrites, extend_smt_convs and
+extend_smt_values), and for linear arithmetic over another type by
+extend_smt_arith. The arithmetic is complete only for linear arithmetic
+over the reals: over num and int facts that depend on divisibility, such as
+~(2 * m = 2 * n + 1), are not proved, and the instantiation of quantifiers
+is incomplete. There are Help entries for the rules, the tactics and the
+functions above, and tests in UnitTests/smt_tests.ml. No existing proofs
+are changed. This was written by Claude Fable 5.2.
+
 Wed  2nd Dec 2026       Cadical/cadical.ml, Cadical/ldrup.ml
 
 Made CADICAL_REFUTE_GEN, and hence CADICAL_REFUTE and CADICAL_PROVE,
