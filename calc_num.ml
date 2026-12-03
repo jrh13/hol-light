@@ -443,7 +443,7 @@ let NUM_SUC_CONV,NUM_ADD_CONV,NUM_MULT_CONV,NUM_EXP_CONV,
       REWRITE_TAC[EQ_MULT_LCANCEL; ARITH_EQ])
     and pth_base = (STANDARDIZE o prove)
      (`n = _0 + BIT1 _0 * n`,
-      MESON_TAC[ADD_CLAUSES; MULT_CLAUSES; NUMERAL])
+      SMT_TAC[ADD_CLAUSES; MULT_CLAUSES; NUMERAL])
     and pth_triv = (STANDARDIZE o prove)
      (`_0 = a + p * b <=> _0 = a + BIT0 p * b`,
       CONV_TAC(BINOP_CONV SYM_CONV) THEN

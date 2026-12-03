@@ -50,9 +50,7 @@ let INTEGER_REAL_OF_INT = prove
 
 let int_eq = prove
  (`!x y. (x = y) <=> (real_of_int x = real_of_int y)`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
-  POP_ASSUM(MP_TAC o AP_TERM `int_of_real`) THEN
-  REWRITE_TAC[int_abstr]);;
+  SMT_TAC[int_abstr]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Set up interface map.                                                     *)
@@ -153,9 +151,7 @@ let int_sgn = new_definition
 
 let int_sgn_th = prove
  (`!x. real_of_int(int_sgn x) = real_sgn(real_of_int x)`,
-  GEN_TAC THEN REWRITE_TAC[int_sgn; real_sgn; GSYM int_rep] THEN
-  REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
-  MESON_TAC[is_int]);;
+  SMT_TAC[int_rep; int_sgn; is_int; real_sgn]);;
 
 let int_max = new_definition
   `int_max x y = int_of_real(max (real_of_int x) (real_of_int y))`;;
@@ -613,7 +609,7 @@ let INT_WLOG_LE_3 = prove
  (`!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z:int. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z`,
-  MESON_TAC[INT_LE_TOTAL]);;
+  SMT_TAC[INT_LE_TOTAL]);;
 
 (* ------------------------------------------------------------------------- *)
 (* More useful "image" theorems.                                             *)
@@ -1647,13 +1643,7 @@ let INT_REM_EQ_SELF = prove
 let INT_REM_UNIQUE = prove
  (`!m n p. m rem n = p <=>
            (n = &0 /\ m = p \/ &0 <= p /\ p < abs n) /\ (m == p) (mod n)`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `n:int = &0` THENL
-   [ASM_REWRITE_TAC[INT_REM_0; INT_ABS_0; INT_LET_ANTISYM] THEN
-    CONV_TAC INTEGER_RULE;
-    EQ_TAC THENL
-     [DISCH_THEN(SUBST1_TAC o SYM) THEN ASM_SIMP_TAC[INT_DIVISION] THEN
-      REWRITE_TAC[GSYM INT_REM_EQ; INT_REM_REM];
-      ASM_SIMP_TAC[GSYM INT_REM_EQ; INT_REM_EQ_SELF]]]);;
+  SMT_TAC[INT_REM_EQ; INT_REM_EQ_SELF; INT_REM_REM]);;
 
 let INT_DIV_REM = prove
  (`!m n p. &0 <= n ==> (m div n) rem p = (m rem (n * p)) div n`,
@@ -2253,7 +2243,7 @@ let INT_ARITH =
         EQ_TAC THEN STRIP_TAC THENL
          [MAP_EVERY EXISTS_TAC [`m div n`; `m rem n`] THEN
           ASM_SIMP_TAC[INT_DIVISION; INT_LE_DIV];
-          ASM_METIS_TAC[INT_DIVMOD_UNIQ]]] in
+          ASM_SMT_TAC[INT_DIVMOD_UNIQ]]] in
     let DIVREM_ELIM_THM = prove
      (`P (m div n) (m rem n) <=>
        ?q r. (n = &0 /\ q = &0 /\ r = m \/
@@ -2483,9 +2473,7 @@ let DIVIDES_LE = prove
 
 let DIVIDES_LE_STRONG = prove
  (`!m n. m divides n ==> 1 <= m /\ m <= n \/ n = 0`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `m = 0` THEN
-  ASM_SIMP_TAC[DIVIDES_LE; LE_1; LE_0] THEN
-  REWRITE_TAC[divides] THEN MESON_TAC[MULT_CLAUSES]);;
+  SMT_TAC[DIVIDES_LE; divides]);;
 
 let DIVIDES_LE_IMP = prove
  (`!m n. m divides n /\ (n = 0 ==> m = 0) ==> m <= n`,
@@ -2500,10 +2488,7 @@ let PROPERLY_DIVIDES_LE_IMP = prove
 
 let DIVIDES_ANTISYM = prove
  (`!m n. m divides n /\ n divides m <=> m = n`,
-  REPEAT GEN_TAC THEN EQ_TAC THENL
-   [ALL_TAC; REWRITE_TAC[divides] THEN MESON_TAC[MULT_CLAUSES]] THEN
-  DISCH_THEN(CONJUNCTS_THEN(MP_TAC o MATCH_MP DIVIDES_LE_STRONG)) THEN
-  ARITH_TAC);;
+  SMT_TAC[DIVIDES_LE_STRONG; divides]);;
 
 let DIVIDES_ONE = prove
  (`!n. n divides 1 <=> n = 1`,

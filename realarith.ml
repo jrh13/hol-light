@@ -148,16 +148,11 @@ let REAL_POS = prove
 
 let REAL_LT_NZ = prove
  (`!n. ~(&n = &0) <=> (&0 < &n)`,
-  GEN_TAC THEN REWRITE_TAC[REAL_LT_LE] THEN
-  CONV_TAC(RAND_CONV(ONCE_DEPTH_CONV SYM_CONV)) THEN
-  ASM_CASES_TAC `&n = &0` THEN
-  ASM_REWRITE_TAC[REAL_LE_REFL; REAL_POS]);;
+  SMT_TAC[REAL_LT_LE; REAL_POS]);;
 
 let REAL_POS_LT = prove
  (`!n. &0 < &(SUC n)`,
-  GEN_TAC THEN REWRITE_TAC [SPEC `SUC n` (GSYM REAL_LT_NZ);
-                            REAL_OF_NUM_EQ] THEN
-  REWRITE_TAC[GSYM LT_NZ; LT_0]);;
+  SMT_TAC[REAL_LT_NZ; REAL_OF_NUM_EQ]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Data structure for Positivstellensatz refutations.                        *)
@@ -221,7 +216,7 @@ let GEN_REAL_ARITH =
      (x > &0 /\ y >= &0 ==> x * y >= &0) /\
      (x > &0 /\ y > &0 ==> x * y > &0)`,
     SIMP_TAC[REAL_MUL_LZERO; REAL_MUL_RZERO; real_ge; real_gt] THEN
-    SIMP_TAC[REAL_LT_LE; REAL_LE_MUL] THEN MESON_TAC[REAL_ENTIRE])
+    SIMP_TAC[REAL_LT_LE; REAL_LE_MUL] THEN SMT_TAC[REAL_ENTIRE])
   and pth_emul = prove
    (`(y = &0) ==> !x. x * y = &0`,
     SIMP_TAC[REAL_MUL_RZERO])

@@ -85,7 +85,7 @@ let SEMIRING_NORMALIZERS_CONV =
      [GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN ASM_REWRITE_TAC[];
       ALL_TAC] THEN
     SUBGOAL_THEN `!x:A m:num n. pwr (pwr x m) n = pwr x (m * n)`
-     (fun th -> ASM_MESON_TAC[th]) THEN
+     (fun th -> ASM_SMT_TAC[th]) THEN
     GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN ASM_REWRITE_TAC[MULT_CLAUSES])
   and true_tm = concl TRUTH in
   fun sth rth (is_semiring_constant,

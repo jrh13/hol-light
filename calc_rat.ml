@@ -35,10 +35,7 @@ let RAT_LEMMA1 = prove
 let RAT_LEMMA2 = prove
  (`&0 < y1 /\ &0 < y2 ==>
       ((x1 / y1) + (x2 / y2) = (x1 * y2 + x2 * y1) * inv(y1) * inv(y2))`,
-  DISCH_TAC THEN MATCH_MP_TAC RAT_LEMMA1 THEN POP_ASSUM MP_TAC THEN
-  ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
-  REWRITE_TAC[DE_MORGAN_THM] THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[REAL_LT_REFL]);;
+  SMT_TAC[RAT_LEMMA1; REAL_LT_REFL]);;
 
 let RAT_LEMMA3 = prove
  (`&0 < y1 /\ &0 < y2 ==>

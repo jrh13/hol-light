@@ -19,16 +19,15 @@ let FORALL_1 = prove
 
 let FORALL_2 = prove
  (`!P. (!i. 1 <= i /\ i <= 2 ==> P i) <=> P 1 /\ P 2`,
-  MESON_TAC[ARITH_RULE `1 <= i /\ i <= 2 <=> i = 1 \/ i = 2`]);;
+  SMT_TAC[]);;
 
 let FORALL_3 = prove
  (`!P. (!i. 1 <= i /\ i <= 3 ==> P i) <=> P 1 /\ P 2 /\ P 3`,
-  MESON_TAC[ARITH_RULE `1 <= i /\ i <= 3 <=> i = 1 \/ i = 2 \/ i = 3`]);;
+  SMT_TAC[ARITH_RULE `1 <= i /\ i <= 3 <=> i = 1 \/ i = 2 \/ i = 3`]);;
 
 let FORALL_4 = prove
  (`!P. (!i. 1 <= i /\ i <= 4 ==> P i) <=> P 1 /\ P 2 /\ P 3 /\ P 4`,
-  MESON_TAC[ARITH_RULE `1 <= i /\ i <= 4 <=>
-    i = 1 \/ i = 2 \/ i = 3 \/ i = 4`]);;
+  SMT_TAC[]);;
 
 let SUM_1 = prove
  (`sum(1..1) f = f(1)`,
@@ -335,7 +334,7 @@ let DOT_POS_LT = prove
 let FORALL_DOT_EQ_0 = prove
  (`(!y. (!x. x dot y = &0) <=> y = vec 0) /\
    (!x. (!y. x dot y = &0) <=> x = vec 0)`,
-  MESON_TAC[DOT_LZERO; DOT_RZERO; DOT_EQ_0]);;
+  SMT_TAC[DOT_EQ_0; DOT_LZERO; DOT_RZERO]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Some trivial theorems about mapping R^n itself.                           *)
@@ -480,7 +479,7 @@ let VECTOR_MUL_LCANCEL = prove
 
 let VECTOR_MUL_RCANCEL = prove
  (`!a b x. (a % x = b % x) <=> (a = b) \/ (x = vec 0)`,
-  MESON_TAC[VECTOR_MUL_EQ_0; VECTOR_SUB_RDISTRIB; REAL_SUB_0; VECTOR_SUB_EQ]);;
+  SMT_TAC[VECTOR_MUL_EQ_0; VECTOR_SUB_RDISTRIB]);;
 
 let VECTOR_MUL_LCANCEL_IMP = prove
  (`!a x y. ~(a = &0) /\ (a % x = a % y) ==> (x = y)`,
@@ -506,10 +505,7 @@ let NORM_CAUCHY_SCHWARZ = prove
 
 let NORM_CAUCHY_SCHWARZ_ABS = prove
  (`!x:real^N y. abs(x dot y) <= norm(x) * norm(y)`,
-  REPEAT GEN_TAC THEN MP_TAC(ISPEC `x:real^N` NORM_CAUCHY_SCHWARZ) THEN
-  DISCH_THEN(fun th -> MP_TAC(SPEC `y:real^N` th) THEN
-        MP_TAC(SPEC `--(y:real^N)` th)) THEN
-  REWRITE_TAC[DOT_RNEG; NORM_NEG] THEN REAL_ARITH_TAC);;
+  SMT_TAC[DOT_RNEG; NORM_CAUCHY_SCHWARZ; NORM_NEG]);;
 
 let REAL_ABS_NORM = prove
  (`!x. abs(norm x) = norm x`,
@@ -1344,7 +1340,7 @@ let VSUM_EQ_SUPERSET = prove
         (!x. x IN t ==> (f x = g x)) /\
         (!x. x IN s /\ ~(x IN t) ==> f(x) = vec 0)
         ==> vsum s f = vsum t g`,
-  MESON_TAC[VSUM_SUPERSET; VSUM_EQ]);;
+  SMT_TAC[VSUM_EQ; VSUM_SUPERSET]);;
 
 let VSUM_UNION_RZERO = prove
  (`!f:A->real^N u v.
@@ -1389,9 +1385,7 @@ let VSUM_NORM_LE = prove
  (`!s f:A->real^N g.
         FINITE s /\ (!x. x IN s ==> norm(f x) <= g(x))
         ==> norm(vsum s f) <= sum s g`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-  EXISTS_TAC `sum s (\x:A. norm(f x :real^N))` THEN
-  ASM_SIMP_TAC[VSUM_NORM; SUM_LE]);;
+  SMT_TAC[REAL_LE_TRANS; SUM_LE; VSUM_NORM]);;
 
 let VSUM_NORM_TRIANGLE = prove
  (`!s f b. FINITE s /\ sum s (\a. norm(f a)) <= b ==> norm(vsum s f) <= b`,
@@ -1494,7 +1488,7 @@ let VSUM_IMAGE_NONZERO = prove
   SUBST1_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
   COND_CASES_TAC THEN ASM_REWRITE_TAC[o_THM] THEN
   REWRITE_TAC[VECTOR_ARITH `a = x + a <=> x = vec 0`] THEN
-  ASM_MESON_TAC[IN_IMAGE]);;
+  ASM_SMT_TAC[IN_IMAGE]);;
 
 let VSUM_UNION_NONZERO = prove
  (`!f s t. FINITE s /\ FINITE t /\ (!x. x IN s INTER t ==> f(x) = vec 0)
@@ -1878,10 +1872,7 @@ let BASIS_INJ = prove
          1 <= j /\ j <= dimindex(:N) /\
          (basis i :real^N = basis j)
          ==> (i = j)`,
-  SIMP_TAC[basis; CART_EQ; LAMBDA_BETA] THEN REPEAT GEN_TAC THEN
-  REPEAT STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `i:num`) THEN
-  ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
-  ASM_SIMP_TAC[REAL_OF_NUM_EQ; ARITH_EQ]);;
+  SMT_TAC[CART_EQ; LAMBDA_BETA; basis]);;
 
 let BASIS_INJ_EQ = prove
  (`!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N)
@@ -2221,7 +2212,7 @@ let LINEAR_VMUL_COMPONENT = prove
 
 let LINEAR_0 = prove
  (`!f. linear f ==> (f(vec 0) = vec 0)`,
-  MESON_TAC[VECTOR_MUL_LZERO; linear]);;
+  SMT_TAC[VECTOR_MUL_LZERO; linear]);;
 
 let LINEAR_CMUL = prove
  (`!f c x. linear f ==> (f(c % x) = c % f(x))`,
@@ -3358,7 +3349,7 @@ let INVERTIBLE_I = prove
 let INVERTIBLE_NEG = prove
  (`!A:real^N^M. invertible(--A) <=> invertible A`,
   REWRITE_TAC[invertible] THEN
-  MESON_TAC[MATRIX_MUL_LNEG; MATRIX_MUL_RNEG; MATRIX_NEG_NEG]);;
+  SMT_TAC[MATRIX_MUL_LNEG; MATRIX_MUL_RNEG; MATRIX_NEG_NEG]);;
 
 let INVERTIBLE_CMUL = prove
  (`!A:real^N^M c. invertible(c %% A) <=> ~(c = &0) /\ invertible(A)`,
@@ -3511,10 +3502,7 @@ let MATRIX_SELF_ADJOINT = prove
 
 let LINEAR_MATRIX_EXISTS = prove
  (`!f:real^M->real^N. linear f <=> ?A:real^M^N. f = \x. A ** x`,
-  GEN_TAC THEN EQ_TAC THEN
-  SIMP_TAC[MATRIX_VECTOR_MUL_LINEAR; LEFT_IMP_EXISTS_THM] THEN
-  DISCH_TAC THEN EXISTS_TAC `matrix(f:real^M->real^N)` THEN
-  ASM_SIMP_TAC[GSYM MATRIX_VECTOR_MUL]);;
+  SMT_TAC[MATRIX_VECTOR_MUL; MATRIX_VECTOR_MUL_LINEAR]);;
 
 let LINEAR_1_GEN = prove
  (`!f:real^N->real^N.
@@ -3632,14 +3620,11 @@ let ONORM = prove
 let ONORM_LE_EQ = prove
  (`!f:real^M->real^N b.
         linear f ==> (onorm f <= b <=> !x. norm(f x) <= b * norm x)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN REPEAT STRIP_TAC THENL
-   [TRANS_TAC REAL_LE_TRANS `onorm(f:real^M->real^N) * norm(x:real^M)` THEN
-    ASM_SIMP_TAC[ONORM; REAL_LE_RMUL; NORM_POS_LE];
-    ASM_MESON_TAC[ONORM]]);;
+  SMT_TAC[NORM_POS_LE; ONORM; REAL_LE_RMUL; REAL_LE_TRANS]);;
 
 let ONORM_POS_LE = prove
  (`!f. linear f ==> &0 <= onorm f`,
-  MESON_TAC[ONORM; VECTOR_CHOOSE_SIZE; REAL_POS; REAL_MUL_RID; NORM_POS_LE;
+  SMT_TAC[ONORM; VECTOR_CHOOSE_SIZE; REAL_POS; REAL_MUL_RID; NORM_POS_LE;
             REAL_LE_TRANS]);;
 
 let ONORM_EQ_0 = prove
@@ -3667,7 +3652,7 @@ let ONORM_POS_LT = prove
 
 let ONORM_COMPOSE = prove
  (`!f g. linear f /\ linear g ==> onorm(f o g) <= onorm f * onorm g`,
-  MESON_TAC[ONORM; LINEAR_COMPOSE; o_THM; REAL_MUL_ASSOC; REAL_LE_TRANS; ONORM;
+  SMT_TAC[ONORM; LINEAR_COMPOSE; o_THM; REAL_MUL_ASSOC; REAL_LE_TRANS; ONORM;
             REAL_LE_LMUL; ONORM_POS_LE]);;
 
 let ONORM_CMUL = prove
@@ -3729,10 +3714,7 @@ let ONORM_I = prove
 let ONORM_INVERSE_FUNCTION_BOUND = prove
  (`!f g:real^M->real^N.
         linear f /\ linear g /\ f o g = I ==> &1 <= onorm f * onorm g`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o AP_TERM `onorm:(real^M->real^M)->real`) THEN
-  REWRITE_TAC[ONORM_I] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC ONORM_COMPOSE THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[ONORM_COMPOSE; ONORM_I]);;
 
 let ONORM_ADJOINT = prove
  (`!f:real^N->real^N. linear f ==> onorm(adjoint f) = onorm f`,
@@ -4000,15 +3982,15 @@ let DROP_VEC = prove
 
 let DROP_ADD = prove
  (`!x y. drop(x + y) = drop x + drop y`,
-  MESON_TAC[LIFT_DROP; LIFT_ADD]);;
+  SMT_TAC[LIFT_DROP; LIFT_ADD]);;
 
 let DROP_SUB = prove
  (`!x y. drop(x - y) = drop x - drop y`,
-  MESON_TAC[LIFT_DROP; LIFT_SUB]);;
+  SMT_TAC[LIFT_DROP; LIFT_SUB]);;
 
 let DROP_CMUL = prove
  (`!x c. drop(c % x) = c * drop(x)`,
-  MESON_TAC[LIFT_DROP; LIFT_CMUL]);;
+  SMT_TAC[LIFT_DROP; LIFT_CMUL]);;
 
 let DROP_NEG = prove
  (`!x. drop(--x) = --(drop x)`,
@@ -4086,9 +4068,7 @@ let LINEAR_LIFT_DOT = prove
 
 let LINEAR_TO_1 = prove
  (`!f:real^N->real^1. linear f <=> ?a. f = \x. lift(a dot x)`,
-  GEN_TAC THEN EQ_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC[LINEAR_LIFT_DOT] THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP LINEAR_TO_REALS) THEN
-  DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN MESON_TAC[]);;
+  SMT_TAC[LINEAR_LIFT_DOT; LINEAR_TO_REALS]);;
 
 let LINEAR_LIFT_COMPONENT = prove
  (`!k. linear(\x:real^N. lift(x$k))`,
@@ -4275,9 +4255,7 @@ let FSTCART_VSUM = prove
 
 let SNDCART_VEC = prove
  (`!n. sndcart(vec n) = vec n`,
-  SIMP_TAC[vec; sndcart; LAMBDA_BETA; CART_EQ; DIMINDEX_FINITE_SUM;
-           ARITH_RULE `x <= a ==> x <= a + b:num`;
-           ARITH_RULE `x <= b ==> x + a <= a + b:num`]);;
+  SMT_TAC[CART_EQ; DIMINDEX_FINITE_SUM; LAMBDA_BETA; sndcart; vec]);;
 
 let SNDCART_ADD = prove
  (`!x:real^(M,N)finite_sum y. sndcart(x + y) = sndcart(x) + sndcart(y)`,
@@ -4496,11 +4474,7 @@ let DROPOUT_GALOIS = prove
  (`!k x:real^N y:real^M.
         dimindex(:M) + 1 = dimindex(:N) /\ 1 <= k /\ k <= dimindex(:N)
         ==> (y = dropout k x <=> (?t. x = pushin k t y))`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [DISCH_THEN SUBST1_TAC THEN
-    EXISTS_TAC `(x:real^N)$k` THEN ASM_SIMP_TAC[PUSHIN_DROPOUT];
-    DISCH_THEN(X_CHOOSE_THEN `t:real` SUBST1_TAC) THEN
-    ASM_SIMP_TAC[DROPOUT_PUSHIN]]);;
+  SMT_TAC[DROPOUT_PUSHIN; PUSHIN_DROPOUT]);;
 
 let IN_IMAGE_DROPOUT = prove
  (`!x s.
@@ -4563,16 +4537,7 @@ let DOT_PUSHIN = prove
  (`!k a b x y:real^M.
         dimindex(:M) + 1 = dimindex(:N) /\ 1 <= k /\ k <= dimindex(:N)
         ==> (pushin k a x:real^N) dot (pushin k b y) = x dot y + a * b`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC EQ_TRANS THEN
-  EXISTS_TAC `(dropout k (pushin k a (x:real^M):real^N):real^M) dot
-              (dropout k (pushin k b (y:real^M):real^N):real^M) +
-              a * b` THEN
-  CONJ_TAC THENL [ALL_TAC; ASM_SIMP_TAC[DROPOUT_PUSHIN]] THEN
-  ASM_SIMP_TAC[DOT_DROPOUT] THEN
-  MATCH_MP_TAC(REAL_RING
-   `a':real = a /\ b' = b ==> x = x - a' * b' + a * b`) THEN
-  ASM_SIMP_TAC[pushin; LAMBDA_BETA; LT_REFL]);;
+  SMT_TAC[DOT_DROPOUT; DROPOUT_PUSHIN; LAMBDA_BETA; pushin]);;
 
 let DROPOUT_ADD = prove
  (`!k x y:real^N. dropout k (x + y) = dropout k x + dropout k y`,
@@ -4676,14 +4641,12 @@ let SUBSPACE_VSUM = prove
 
 let SUBSPACE_LINEAR_IMAGE = prove
  (`!f s. linear f /\ subspace s ==> subspace(IMAGE f s)`,
-  REWRITE_TAC[subspace; IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
-  REWRITE_TAC[FORALL_IN_IMAGE] THEN REWRITE_TAC[IN_IMAGE] THEN
-  MESON_TAC[linear; LINEAR_0]);;
+  SMT_TAC[IN_IMAGE; LINEAR_0; linear; subspace]);;
 
 let SUBSPACE_LINEAR_PREIMAGE = prove
  (`!f s. linear f /\ subspace s ==> subspace {x | f(x) IN s}`,
   REWRITE_TAC[subspace; IN_ELIM_THM] THEN
-  MESON_TAC[linear; LINEAR_0]);;
+  SMT_TAC[linear; LINEAR_0]);;
 
 let SUBSPACE_TRIVIAL = prove
  (`subspace {vec 0}`,
@@ -4773,7 +4736,7 @@ let SPAN_CLAUSES = prove
    (vec(0) IN span s) /\
    (!x y s. x IN span s /\ y IN span s ==> (x + y) IN span s) /\
    (!x c s. x IN span s ==> (c % x) IN span s)`,
-  MESON_TAC[span; HULL_SUBSET; SUBSET; SUBSPACE_SPAN; subspace]);;
+  SMT_TAC[span; HULL_SUBSET; SUBSET; SUBSPACE_SPAN; subspace]);;
 
 let SPAN_INDUCT = prove
  (`!s h. (!x. x IN s ==> x IN h) /\ subspace h ==> !x. x IN span(s) ==> h(x)`,
@@ -4886,9 +4849,7 @@ let SPAN_ADD_EQ = prove
 
 let SPAN_EQ_SELF = prove
  (`!s. span s = s <=> subspace s`,
-  GEN_TAC THEN EQ_TAC THENL [MESON_TAC[SUBSPACE_SPAN]; ALL_TAC] THEN
-  DISCH_TAC THEN MATCH_MP_TAC SPAN_SUBSPACE THEN
-  ASM_REWRITE_TAC[SUBSET_REFL; SPAN_INC]);;
+  SMT_TAC[SPAN_INC; SPAN_SUBSPACE; SUBSPACE_SPAN]);;
 
 let SPAN_OF_SUBSPACE = prove
  (`!s:real^N->bool. subspace s ==> span s = s`,
@@ -4907,12 +4868,7 @@ let SUBSPACE_TRANSLATION_SELF = prove
 
 let SUBSPACE_TRANSLATION_SELF_EQ = prove
  (`!s a:real^N. subspace s ==> (IMAGE (\x. a + x) s = s <=> a IN s)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN
-  ASM_SIMP_TAC[SUBSPACE_TRANSLATION_SELF] THEN
-  DISCH_THEN(MP_TAC o AP_TERM `\s. (a:real^N) IN s`) THEN
-  REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  REWRITE_TAC[IN_IMAGE] THEN EXISTS_TAC `vec 0:real^N` THEN
-  ASM_MESON_TAC[subspace; VECTOR_ADD_RID]);;
+  SMT_TAC[IN_IMAGE; SUBSPACE_TRANSLATION_SELF; VECTOR_ADD_RID; subspace]);;
 
 let SUBSPACE_SUMS = prove
  (`!s t. subspace s /\ subspace t
@@ -4958,7 +4914,7 @@ let SPAN_LINEAR_IMAGE = prove
     REWRITE_TAC[SET_RULE `(\x. f x IN span(s)) = {x | f(x) IN span s}`] THEN
     ASM_SIMP_TAC[SUBSPACE_LINEAR_PREIMAGE; SUBSPACE_SPAN] THEN
     REWRITE_TAC[IN_ELIM_THM] THEN
-    MESON_TAC[SPAN_SUPERSET; SUBSET; IN_IMAGE]]);;
+    SMT_TAC[SPAN_SUPERSET; SUBSET; IN_IMAGE]]);;
 
 let DEPENDENT_LINEAR_IMAGE_EQ = prove
  (`!f:real^M->real^N s.
@@ -5392,9 +5348,7 @@ let EXCHANGE_LEMMA = prove
 let INDEPENDENT_SPAN_BOUND = prove
  (`!s t. FINITE t /\ independent s /\ s SUBSET span(t)
          ==> FINITE s /\ CARD(s) <= CARD(t)`,
-  REPEAT GEN_TAC THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP EXCHANGE_LEMMA) THEN
-  ASM_MESON_TAC[HAS_SIZE; CARD_SUBSET; FINITE_SUBSET]);;
+  SMT_TAC[CARD_SUBSET; EXCHANGE_LEMMA; FINITE_SUBSET; HAS_SIZE]);;
 
 let INDEPENDENT_BOUND = prove
  (`!s:real^N->bool.
@@ -5454,11 +5408,7 @@ let BASIS_SUBSPACE_EXISTS = prove
                 independent b /\
                 span b = s /\
                 b HAS_SIZE dim s`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPEC `s:real^N->bool` BASIS_EXISTS) THEN
-  MATCH_MP_TAC MONO_EXISTS THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ] THEN
-  ASM_MESON_TAC[SPAN_EQ_SELF; SPAN_MONO; INDEPENDENT_IMP_FINITE]);;
+  SMT_TAC[BASIS_EXISTS; INDEPENDENT_IMP_FINITE; SPAN_EQ_SELF; SPAN_MONO]);;
 
 let INDEPENDENT_CARD_LE_DIM = prove
  (`!v b:real^N->bool.
@@ -5477,9 +5427,7 @@ let BASIS_CARD_EQ_DIM = prove
 
 let BASIS_HAS_SIZE_DIM = prove
  (`!v b. independent b /\ span b = v ==> b HAS_SIZE (dim v)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[HAS_SIZE] THEN
-  MATCH_MP_TAC BASIS_CARD_EQ_DIM THEN ASM_REWRITE_TAC[SUBSET_REFL] THEN
-  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN REWRITE_TAC[SPAN_INC]);;
+  SMT_TAC[BASIS_CARD_EQ_DIM; HAS_SIZE; SPAN_INC]);;
 
 let DIM_SPAN = prove
  (`!s:real^N->bool. dim(span s) = dim s`,
@@ -5507,7 +5455,7 @@ let DIM_UNIV = prove
 
 let DIM_SUBSET = prove
  (`!s t:real^N->bool. s SUBSET t ==> dim(s) <= dim(t)`,
-  MESON_TAC[BASIS_EXISTS; INDEPENDENT_SPAN_BOUND; SUBSET; HAS_SIZE]);;
+  SMT_TAC[BASIS_EXISTS; HAS_SIZE; INDEPENDENT_SPAN_BOUND]);;
 
 let DIM_SUBSET_UNIV = prove
  (`!s:real^N->bool. dim(s) <= dimindex(:N)`,
@@ -5564,9 +5512,7 @@ let DIM_INSERT_0 = prove
 
 let DIM_EQ_CARD = prove
  (`!s:real^N->bool. independent s ==> dim s = CARD s`,
-  REPEAT STRIP_TAC THEN MP_TAC
-   (ISPECL [`span s:real^N->bool`; `s:real^N->bool`] BASIS_CARD_EQ_DIM) THEN
-  ASM_SIMP_TAC[SUBSET_REFL; SPAN_INC; DIM_SPAN]);;
+  SMT_TAC[BASIS_CARD_EQ_DIM; SPAN_INC]);;
 
 let DEPENDENT_EQ_DIM_LT_CARD = prove
  (`!s:real^N->bool. dependent s <=> FINITE s ==> dim s < CARD s`,
@@ -5580,9 +5526,7 @@ let DEPENDENT_EQ_DIM_LT_CARD = prove
 
 let INDEPENDENT_EQ_DIM_EQ_CARD = prove
  (`!s:real^N->bool. independent s <=> FINITE s /\ dim s = CARD s`,
-  GEN_TAC THEN EQ_TAC THEN
-  SIMP_TAC[DIM_EQ_CARD; INDEPENDENT_IMP_FINITE] THEN
-  SIMP_TAC[DEPENDENT_EQ_DIM_LT_CARD; independent; LT_REFL]);;
+  SMT_TAC[DEPENDENT_EQ_DIM_LT_CARD; DIM_EQ_CARD; independent]);;
 
 let SUBSET_LE_DIM = prove
  (`!s t:real^N->bool. s SUBSET (span t) ==> dim s <= dim t`,
@@ -5614,9 +5558,7 @@ let CHOOSE_SUBSPACE_OF_SUBSPACE = prove
 
 let SUBSPACE_EXISTS = prove
  (`!n. n <= dimindex(:N) ==> ?s:real^N->bool. subspace s /\ dim s = n`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM DIM_UNIV] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP CHOOSE_SUBSPACE_OF_SUBSPACE) THEN
-  MESON_TAC[]);;
+  SMT_TAC[CHOOSE_SUBSPACE_OF_SUBSPACE; DIM_UNIV]);;
 
 let DIM_EQ_SPAN = prove
  (`!s t:real^N->bool. s SUBSET t /\ dim t <= dim s ==> span s = span t`,
@@ -5637,9 +5579,7 @@ let DIM_EQ_FULL = prove
 
 let DIM_PSUBSET = prove
  (`!s t:real^N->bool. span s PSUBSET span t ==> dim s < dim t`,
-  ONCE_REWRITE_TAC[GSYM DIM_SPAN] THEN
-  SIMP_TAC[PSUBSET; DIM_SUBSET; LT_LE] THEN
-  MESON_TAC[EQ_IMP_LE; DIM_EQ_SPAN; SPAN_SPAN]);;
+  SMT_TAC[DIM_EQ_SPAN; DIM_SPAN; PSUBSET; SPAN_SPAN]);;
 
 let LOWDIM_EXPAND_DIMENSION = prove
  (`!s:real^N->bool n.
@@ -5671,10 +5611,7 @@ let INDEPENDENT_EXPLICIT = prove
         independent b <=>
             FINITE b /\
             !c. vsum b (\v. c(v) % v) = vec 0 ==> !v. v IN b ==> c(v) = &0`,
-  GEN_TAC THEN
-  ASM_CASES_TAC `FINITE(b:real^N->bool)` THENL
-   [ALL_TAC; ASM_MESON_TAC[INDEPENDENT_BOUND]] THEN
-  ASM_SIMP_TAC[independent; DEPENDENT_FINITE] THEN MESON_TAC[]);;
+  SMT_TAC[DEPENDENT_FINITE; INDEPENDENT_BOUND; independent]);;
 
 let INDEPENDENT_SING = prove
  (`!x. independent {x} <=> ~(x = vec 0)`,
@@ -5700,7 +5637,7 @@ let DEPENDENT_2 = prove
     ASM_REWRITE_TAC[];
     MAP_EVERY X_GEN_TAC [`x:real`; `y:real`] THEN DISCH_TAC THEN EXISTS_TAC
      `\v:real^N. if v = a then x else if v = b then y else z:real` THEN
-    ASM_MESON_TAC[]]);;
+    ASM_SMT_TAC[]]);;
 
 let DEPENDENT_3 = prove
  (`!a b c:real^N.
@@ -5717,21 +5654,19 @@ let DEPENDENT_3 = prove
     MAP_EVERY X_GEN_TAC [`x:real`; `y:real`; `z:real`] THEN DISCH_TAC THEN
     EXISTS_TAC
      `\v:real^N. if v = a then x else if v = b then y else z:real`] THEN
-  ASM_MESON_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let INDEPENDENT_2 = prove
  (`!a b:real^N x y.
         independent{a,b} /\ ~(a = b)
         ==> (x % a + y % b = vec 0 <=> x = &0 /\ y = &0)`,
-  SIMP_TAC[IMP_CONJ_ALT; independent; DEPENDENT_2] THEN
-  MESON_TAC[VECTOR_MUL_LZERO; VECTOR_ADD_LID]);;
+  SMT_TAC[DEPENDENT_2; VECTOR_ADD_LID; VECTOR_MUL_LZERO; independent]);;
 
 let INDEPENDENT_3 = prove
  (`!a b c:real^N x y z.
         independent{a,b,c} /\ ~(a = b) /\ ~(a = c) /\ ~(b = c)
         ==> (x % a + y % b + z % c = vec 0 <=> x = &0 /\ y = &0 /\ z = &0)`,
-  SIMP_TAC[IMP_CONJ_ALT; independent; DEPENDENT_3] THEN
-  MESON_TAC[VECTOR_MUL_LZERO; VECTOR_ADD_LID]);;
+  SMT_TAC[DEPENDENT_3; VECTOR_ADD_LID; VECTOR_MUL_LZERO; independent]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A kind of closed graph property for linearity.                            *)
@@ -5757,7 +5692,7 @@ let DIM_LINEAR_IMAGE_LE = prove
   REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN FIRST_ASSUM(SUBST1_TAC o SYM) THEN
   MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC `CARD(IMAGE (f:real^M->real^N) b)` THEN
   ASM_SIMP_TAC[CARD_IMAGE_LE] THEN MATCH_MP_TAC SPAN_CARD_GE_DIM THEN
-  ASM_MESON_TAC[SPAN_LINEAR_IMAGE; SPANS_IMAGE; SUBSET_IMAGE; FINITE_IMAGE]);;
+  ASM_SMT_TAC[SPAN_LINEAR_IMAGE; SPANS_IMAGE; SUBSET_IMAGE; FINITE_IMAGE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Some stepping theorems.                                                   *)
@@ -5834,10 +5769,7 @@ let INDEPENDENT_INJECTIVE_IMAGE = prove
 
 let VECTOR_SUB_PROJECT_ORTHOGONAL = prove
  (`!b:real^N x. b dot (x - ((b dot x) / (b dot b)) % b) = &0`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `b = vec 0 :real^N` THENL
-   [ASM_REWRITE_TAC[DOT_LZERO]; ALL_TAC] THEN
-  ASM_SIMP_TAC[DOT_RSUB; DOT_RMUL] THEN
-  ASM_SIMP_TAC[REAL_SUB_REFL; REAL_DIV_RMUL; DOT_EQ_0]);;
+  SMT_TAC[DOT_EQ_0; DOT_LZERO; DOT_RMUL; DOT_RSUB; REAL_DIV_RMUL]);;
 
 let BASIS_ORTHOGONAL = prove
  (`!b:real^N->bool.
@@ -5950,7 +5882,7 @@ let LINEAR_INDEP_IMAGE_LEMMA = prove
     `~(a IN b) ==> ((a INSERT b) DELETE a = b)`] THEN
   DISCH_THEN(X_CHOOSE_THEN `k:real` STRIP_ASSUME_TAC) THEN DISCH_TAC THEN
   SUBGOAL_THEN `(f:real^M->real^N)(x - k % a) IN span(IMAGE f b)` MP_TAC THENL
-   [ASM_MESON_TAC[SPAN_LINEAR_IMAGE; IN_IMAGE]; ALL_TAC] THEN
+   [ASM_SMT_TAC[SPAN_LINEAR_IMAGE; IN_IMAGE]; ALL_TAC] THEN
   FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP LINEAR_SUB th]) THEN
   FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP LINEAR_CMUL th]) THEN
   ASM_REWRITE_TAC[VECTOR_ARITH `vec 0 - k % x = (--k) % x`] THEN
@@ -6004,7 +5936,7 @@ let LINEAR_INDEPENDENT_EXTEND_LEMMA = prove
    [GEN_TAC THEN DISCH_TAC THEN
     MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
      [EXPAND_TAC "h" THEN CONV_TAC SELECT_CONV THEN
-      ASM_MESON_TAC[SPAN_BREAKDOWN_EQ];
+      ASM_SMT_TAC[SPAN_BREAKDOWN_EQ];
       ALL_TAC] THEN
     REWRITE_TAC[RIGHT_IMP_FORALL_THM; IMP_IMP] THEN GEN_TAC THEN
     DISCH_THEN(MP_TAC o MATCH_MP SPAN_SUB) THEN
@@ -6048,7 +5980,7 @@ let LINEAR_INDEPENDENT_EXTEND_LEMMA = prove
    [SUBGOAL_THEN `&1 = h(a:real^M)` (SUBST1_TAC o SYM) THENL
      [FIRST_X_ASSUM MATCH_MP_TAC; ALL_TAC] THEN
     REWRITE_TAC[VECTOR_ARITH `a - &1 % a = vec 0`; SPAN_0] THENL
-     [ASM_MESON_TAC[SPAN_SUPERSET; SUBSET; IN_INSERT]; ALL_TAC] THEN
+     [ASM_SMT_TAC[SPAN_SUPERSET; SUBSET; IN_INSERT]; ALL_TAC] THEN
     FIRST_X_ASSUM(MP_TAC o SPECL [`vec 0:real^M`; `vec 0:real^M`]) THEN
     REWRITE_TAC[SPAN_0; VECTOR_ADD_LID] THEN
     REWRITE_TAC[VECTOR_ARITH `(a = a + a) <=> (a = vec 0)`] THEN
@@ -6057,7 +5989,7 @@ let LINEAR_INDEPENDENT_EXTEND_LEMMA = prove
   SUBGOAL_THEN `&0 = h(x:real^M)` (SUBST1_TAC o SYM) THENL
    [FIRST_X_ASSUM MATCH_MP_TAC; ALL_TAC] THEN
   REWRITE_TAC[VECTOR_ADD_LID; VECTOR_MUL_LZERO; VECTOR_SUB_RZERO] THEN
-  ASM_MESON_TAC[SUBSET; IN_INSERT; SPAN_SUPERSET]);;
+  ASM_SMT_TAC[SUBSET; IN_INSERT; SPAN_SUPERSET]);;
 
 let LINEAR_INDEPENDENT_EXTEND = prove
  (`!f b. independent b
@@ -6087,17 +6019,12 @@ let LINEAR_EQ_0_SPAN = prove
  (`!f:real^M->real^N b.
         linear f /\ (!x. x IN b ==> f(x) = vec 0)
         ==> !x. x IN span(b) ==> f(x) = vec 0`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[IN]) THEN
-  MATCH_MP_TAC SPAN_INDUCT THEN ASM_REWRITE_TAC[IN] THEN
-  MP_TAC(ISPEC `f:real^M->real^N` SUBSPACE_KERNEL) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC EQ_IMP THEN
-  AP_TERM_TAC THEN REWRITE_TAC[EXTENSION; IN_ELIM_THM]);;
+  SMT_TAC[SPAN_INDUCT; SUBSPACE_KERNEL]);;
 
 let LINEAR_EQ_0 = prove
  (`!f b s. linear f /\ s SUBSET (span b) /\ (!x. x IN b ==> f(x) = vec 0)
            ==> !x. x IN s ==> f(x) = vec 0`,
-  MESON_TAC[LINEAR_EQ_0_SPAN; SUBSET]);;
+  SMT_TAC[LINEAR_EQ_0_SPAN]);;
 
 let LINEAR_EQ = prove
  (`!f g b s. linear f /\ linear g /\ s SUBSET (span b) /\
@@ -6172,20 +6099,16 @@ let BILINEAR_EQ_STDBASIS = prove
 let LEFT_INVERTIBLE_TRANSP = prove
  (`!A:real^N^M.
     (?B:real^N^M. B ** transp A = mat 1) <=> (?B:real^M^N. A ** B = mat 1)`,
-  MESON_TAC[MATRIX_TRANSP_MUL; TRANSP_MAT; TRANSP_TRANSP]);;
+  SMT_TAC[MATRIX_TRANSP_MUL; TRANSP_MAT; TRANSP_TRANSP]);;
 
 let RIGHT_INVERTIBLE_TRANSP = prove
  (`!A:real^N^M.
     (?B:real^N^M. transp A ** B = mat 1) <=> (?B:real^M^N. B ** A = mat 1)`,
-  MESON_TAC[MATRIX_TRANSP_MUL; TRANSP_MAT; TRANSP_TRANSP]);;
+  SMT_TAC[MATRIX_TRANSP_MUL; TRANSP_MAT; TRANSP_TRANSP]);;
 
 let INVERTIBLE_TRANSP = prove
  (`!A:real^N^M. invertible(transp A) <=> invertible A`,
-  GEN_TAC THEN REWRITE_TAC[invertible] THEN
-  GEN_REWRITE_TAC LAND_CONV [MESON[TRANSP_TRANSP]
-    `(?A:real^M^N. P A) <=> (?A:real^N^M. P(transp A))`] THEN
-  GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [GSYM TRANSP_MAT] THEN
-  REWRITE_TAC[GSYM MATRIX_TRANSP_MUL; TRANSP_EQ] THEN MESON_TAC[]);;
+  SMT_TAC[MATRIX_TRANSP_MUL; TRANSP_MAT; TRANSP_TRANSP; invertible]);;
 
 let LINEAR_INJECTIVE_LEFT_INVERSE = prove
  (`!f:real^M->real^N.
@@ -6198,7 +6121,7 @@ let LINEAR_INJECTIVE_LEFT_INVERSE = prove
   MP_TAC THENL
    [MATCH_MP_TAC LINEAR_INDEPENDENT_EXTEND THEN
     MATCH_MP_TAC INDEPENDENT_INJECTIVE_IMAGE THEN
-    ASM_MESON_TAC[INJECTIVE_LEFT_INVERSE; INDEPENDENT_STDBASIS];
+    ASM_SMT_TAC[INJECTIVE_LEFT_INVERSE; INDEPENDENT_STDBASIS];
     MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `h:real^N->real^M` THEN
     ASM_REWRITE_TAC[FORALL_IN_IMAGE; IN_ELIM_THM] THEN STRIP_TAC THEN
     ASM_REWRITE_TAC[] THEN MATCH_MP_TAC LINEAR_EQ_STDBASIS THEN
@@ -6209,9 +6132,7 @@ let LINEAR_INJECTIVE_LEFT_INVERSE_EQ = prove
  (`!f:real^M->real^N.
         linear f
         ==> ((!x y. f x = f y ==> x = y) <=> ?g. linear g /\ g o f = I)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [ASM_MESON_TAC[LINEAR_INJECTIVE_LEFT_INVERSE];
-    REWRITE_TAC[FUN_EQ_THM; o_THM; I_THM] THEN MESON_TAC[]]);;
+  SMT_TAC[I_THM; LINEAR_INJECTIVE_LEFT_INVERSE; o_THM]);;
 
 let LINEAR_SURJECTIVE_RIGHT_INVERSE = prove
  (`!f:real^M->real^N.
@@ -6271,7 +6192,7 @@ let MATRIX_RIGHT_INVERTIBLE_SURJECTIVE = prove
     DISCH_THEN(X_CHOOSE_THEN `g:real^M->real^N` STRIP_ASSUME_TAC) THEN
     EXISTS_TAC `matrix(g):real^M^N` THEN
     REWRITE_TAC[MATRIX_EQ; MATRIX_VECTOR_MUL_LID] THEN
-    ASM_MESON_TAC[MATRIX_VECTOR_MUL_ASSOC; MATRIX_WORKS]]);;
+    ASM_SMT_TAC[MATRIX_VECTOR_MUL_ASSOC; MATRIX_WORKS]]);;
 
 let MATRIX_LEFT_INVERTIBLE_INDEPENDENT_COLUMNS = prove
  (`!A:real^N^M. (?B:real^M^N. B ** A = mat 1) <=>
@@ -6341,7 +6262,7 @@ let LINEAR_INJECTIVE_IMP_SURJECTIVE = prove
   DISCH_THEN(X_CHOOSE_THEN `b:real^N->bool` STRIP_ASSUME_TAC) THEN
   SUBGOAL_THEN `UNIV SUBSET span(IMAGE (f:real^N->real^N) b)` MP_TAC THENL
    [MATCH_MP_TAC CARD_GE_DIM_INDEPENDENT THEN
-    ASM_MESON_TAC[INDEPENDENT_INJECTIVE_IMAGE; LE_REFL;
+    ASM_SMT_TAC[INDEPENDENT_INJECTIVE_IMAGE; LE_REFL;
                   SUBSET_UNIV; CARD_IMAGE_INJ];
     ASM_SIMP_TAC[SPAN_LINEAR_IMAGE] THEN
     ASM_MESON_TAC[SUBSET; IN_IMAGE; IN_UNIV]]);;
@@ -6360,7 +6281,7 @@ let LINEAR_SURJECTIVE_IMP_INJECTIVE = prove
   DISCH_THEN(X_CHOOSE_THEN `b:real^N->bool` STRIP_ASSUME_TAC) THEN
   SUBGOAL_THEN
    `!x. x IN span b ==> (f:real^N->real^N) x = vec 0 ==> x = vec 0`
-   (fun th -> ASM_MESON_TAC[th; LINEAR_INJECTIVE_0; SUBSET; IN_UNIV]) THEN
+   (fun th -> ASM_SMT_TAC[th; LINEAR_INJECTIVE_0; SUBSET; IN_UNIV]) THEN
   MATCH_MP_TAC LINEAR_INDEP_IMAGE_LEMMA THEN
   ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
    [MATCH_MP_TAC CARD_LE_DIM_SPANNING THEN
@@ -6399,7 +6320,7 @@ let LINEAR_SURJECTIVE_IFF_INJECTIVE = prove
 
 let LEFT_RIGHT_INVERSE_EQ = prove
  (`!f:A->A g h. f o g = I /\ g o h = I ==> f = h`,
-  MESON_TAC[o_ASSOC; I_O_ID]);;
+  SMT_TAC[o_ASSOC; I_O_ID]);;
 
 let ISOMORPHISM_EXPAND = prove
  (`!f g. f o g = I /\ g o f = I <=> (!x. f(g x) = x) /\ (!x. g(f x) = x)`,
@@ -6472,7 +6393,7 @@ let RIGHT_INVERSE_LINEAR = prove
 let LEFT_RIGHT_INVERSE_LINEAR = prove
  (`!f g:real^M->real^N.
         linear f /\ g o f = I /\ f o g = I ==> linear g`,
-  REWRITE_TAC[linear; FUN_EQ_THM; o_THM; I_THM] THEN MESON_TAC[]);;
+  REWRITE_TAC[linear; FUN_EQ_THM; o_THM; I_THM] THEN SMT_TAC[]);;
 
 let LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE = prove
  (`!f:real^M->real^N.
@@ -6492,17 +6413,15 @@ let LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE_EQ = prove
              ?g. linear g /\ f o g = I /\ g o f = I)`,
   REWRITE_TAC[FUN_EQ_THM; o_THM; I_THM] THEN
   REPEAT STRIP_TAC THEN EQ_TAC THENL [REPEAT STRIP_TAC; MESON_TAC[]] THEN
-  ASM METIS_TAC[LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE]);;
+  ASM_SMT_TAC[LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE]);;
 
 let LINEAR_INJECTIVE_LEFT_RIGHT_INVERSE_EQ = prove
  (`!f:real^N->real^N.
         linear f
         ==> ((!x y. f x = f y ==> x = y) <=>
              (?g. linear g /\ f o g = I /\ g o f = I))`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(SUBST1_TAC o SYM o MATCH_MP
-    LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE_EQ) THEN
-  ASM_MESON_TAC[LINEAR_INJECTIVE_IMP_SURJECTIVE]);;
+  SMT_TAC[LINEAR_BIJECTIVE_LEFT_RIGHT_INVERSE_EQ;
+          LINEAR_INJECTIVE_IMP_SURJECTIVE]);;
 
 let LINEAR_SURJECTIVE_LEFT_RIGHT_INVERSE_EQ = prove
  (`!f:real^N->real^N.
@@ -6633,7 +6552,7 @@ let LINEAR_INVERTIBLE_BOUNDED_BELOW = prove
  (`!f:real^M->real^N g.
         linear f /\ linear g /\ (g o f = I)
         ==> ?B. !x. B * norm(x) <= norm(f x)`,
-  MESON_TAC[LINEAR_INVERTIBLE_BOUNDED_BELOW_POS]);;
+  SMT_TAC[LINEAR_INVERTIBLE_BOUNDED_BELOW_POS]);;
 
 let LINEAR_INJECTIVE_BOUNDED_BELOW_POS = prove
  (`!f:real^M->real^N.
@@ -6641,7 +6560,7 @@ let LINEAR_INJECTIVE_BOUNDED_BELOW_POS = prove
         ==> ?B. &0 < B /\ !x. norm(x) * B <= norm(f x)`,
   REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC[REAL_MUL_SYM] THEN
   MATCH_MP_TAC LINEAR_INVERTIBLE_BOUNDED_BELOW_POS THEN
-  ASM_MESON_TAC[LINEAR_INJECTIVE_LEFT_INVERSE]);;
+  ASM_SMT_TAC[LINEAR_INJECTIVE_LEFT_INVERSE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Preservation of dimension by injective map.                               *)
@@ -6685,10 +6604,7 @@ let LINEAR_BIJECTIVE_DIMINDEX_EQ = prove
  (`!f:real^M->real^N.
         linear f /\ (!x y. f x = f y ==> x = y) /\ (!y. ?x. f x = y)
         ==> dimindex(:M) = dimindex(:N)`,
-  REWRITE_TAC[GSYM LE_ANTISYM] THEN REPEAT STRIP_TAC THENL
-   [MATCH_MP_TAC LINEAR_INJECTIVE_DIMINDEX_LE;
-    MATCH_MP_TAC LINEAR_SURJECTIVE_DIMINDEX_LE] THEN
-  EXISTS_TAC `f:real^M->real^N` THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[LINEAR_INJECTIVE_DIMINDEX_LE; LINEAR_SURJECTIVE_DIMINDEX_LE]);;
 
 let INVERTIBLE_IMP_SQUARE_MATRIX = prove
  (`!A:real^N^M. invertible A ==> dimindex(:M) = dimindex(:N)`,
@@ -6837,10 +6753,7 @@ let rank = new_definition
 
 let RANK_ROW = prove
  (`!A:real^M^N. rank(A) = dim(rows A)`,
-  GEN_TAC THEN REWRITE_TAC[rank] THEN
-  MP_TAC(ISPEC `A:real^M^N` DIM_ROWS_LE_DIM_COLUMNS) THEN
-  MP_TAC(ISPEC `transp(A:real^M^N)` DIM_ROWS_LE_DIM_COLUMNS) THEN
-  REWRITE_TAC[ROWS_TRANSP; COLUMNS_TRANSP] THEN ARITH_TAC);;
+  SMT_TAC[COLUMNS_TRANSP; DIM_ROWS_LE_DIM_COLUMNS; ROWS_TRANSP; rank]);;
 
 let RANK_TRANSP = prove
  (`!A:real^M^N. rank(transp A) = rank A`,
@@ -6871,10 +6784,7 @@ let RANK_DIM_IM = prove
 
 let RANK_BOUND = prove
  (`!A:real^M^N. rank(A) <= MIN (dimindex(:M)) (dimindex(:N))`,
-  GEN_TAC THEN REWRITE_TAC[ARITH_RULE `x <= MIN a b <=> x <= a /\ x <= b`] THEN
-  CONJ_TAC THENL
-   [REWRITE_TAC[DIM_SUBSET_UNIV; RANK_ROW];
-    REWRITE_TAC[DIM_SUBSET_UNIV; rank]]);;
+  SMT_TAC[DIM_SUBSET_UNIV; RANK_ROW; rank]);;
 
 let FULL_RANK_INJECTIVE = prove
  (`!A:real^M^N.
@@ -6904,9 +6814,7 @@ let MATRIX_FULL_LINEAR_EQUATIONS = prove
 let MATRIX_NONFULL_LINEAR_EQUATIONS_EQ = prove
  (`!A:real^M^N.
         (?x. ~(x = vec 0) /\ A ** x = vec 0) <=> ~(rank A = dimindex(:M))`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[FULL_RANK_INJECTIVE] THEN
-  SIMP_TAC[LINEAR_INJECTIVE_0; MATRIX_VECTOR_MUL_LINEAR] THEN
-  MESON_TAC[]);;
+  SMT_TAC[FULL_RANK_INJECTIVE; LINEAR_INJECTIVE_0; MATRIX_VECTOR_MUL_LINEAR]);;
 
 let MATRIX_NONFULL_LINEAR_EQUATIONS = prove
  (`!A:real^M^N.
@@ -6917,10 +6825,7 @@ let MATRIX_TRIVIAL_LINEAR_EQUATIONS = prove
  (`!A:real^M^N.
         dimindex(:N) < dimindex(:M)
         ==> ?x. ~(x = vec 0) /\ A ** x = vec 0`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC MATRIX_NONFULL_LINEAR_EQUATIONS THEN
-  MATCH_MP_TAC(ARITH_RULE
-   `!a. x <= MIN b a /\ a < b ==> ~(x = b)`) THEN
-  EXISTS_TAC `dimindex(:N)` THEN ASM_REWRITE_TAC[RANK_BOUND]);;
+  SMT_TAC[MATRIX_NONFULL_LINEAR_EQUATIONS; RANK_BOUND]);;
 
 let RANK_EQ_0 = prove
  (`!A:real^M^N. rank A = 0 <=> A = mat 0`,
@@ -6948,9 +6853,7 @@ let RANK_MUL_LE_RIGHT = prove
 
 let RANK_MUL_LE_LEFT = prove
  (`!A:real^N^M B:real^P^N. rank(A ** B) <= rank(A)`,
-  ONCE_REWRITE_TAC[GSYM RANK_TRANSP] THEN
-  REWRITE_TAC[MATRIX_TRANSP_MUL] THEN
-  REWRITE_TAC[RANK_MUL_LE_RIGHT]);;
+  SMT_TAC[MATRIX_TRANSP_MUL; RANK_MUL_LE_RIGHT; RANK_TRANSP]);;
 
 let SPAN_COLUMNSPACE = prove
  (`!A:real^M^N. span(columns A) = {y | ?x. A ** x = y}`,
@@ -7029,10 +6932,7 @@ let MATRIX_COMPONENT_LE_ONORM = prove
 
 let COMPONENT_LE_ONORM = prove
  (`!f:real^M->real^N i j. linear f ==> abs(matrix f$i$j) <= onorm f`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (RAND_CONV o RAND_CONV)
-        [MATCH_MP MATRIX_VECTOR_MUL th]) THEN
-  REWRITE_TAC[MATRIX_COMPONENT_LE_ONORM]);;
+  SMT_TAC[MATRIX_COMPONENT_LE_ONORM; MATRIX_VECTOR_MUL]);;
 
 let ONORM_LE_MATRIX_COMPONENT_SUM = prove
  (`!A:real^N^M.
@@ -7195,19 +7095,15 @@ let ADJOINT_INJECTIVE_INJECTIVE = prove
         linear f
         ==> ((!x y. adjoint f x = adjoint f y ==> x = y) <=>
              (!x y. f x = f y ==> x = y))`,
-  SIMP_TAC[ADJOINT_INJECTIVE] THEN
-  MESON_TAC[LINEAR_INJECTIVE_IMP_SURJECTIVE;
-            LINEAR_SURJECTIVE_IMP_INJECTIVE]);;
+  SMT_TAC[ADJOINT_INJECTIVE; LINEAR_INJECTIVE_IMP_SURJECTIVE;
+          LINEAR_SURJECTIVE_IMP_INJECTIVE]);;
 
 let ADJOINT_INJECTIVE_INJECTIVE_0 = prove
  (`!f:real^N->real^N.
         linear f
         ==> ((!x. adjoint f x = vec 0 ==> x = vec 0) <=>
              (!x. f x = vec 0 ==> x = vec 0))`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP ADJOINT_INJECTIVE_INJECTIVE) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP ADJOINT_LINEAR) THEN
-  ASM_MESON_TAC[LINEAR_INJECTIVE_0]);;
+  SMT_TAC[ADJOINT_INJECTIVE_INJECTIVE; ADJOINT_LINEAR; LINEAR_INJECTIVE_0]);;
 
 let TRANSP_INJECTIVE = prove
  (`!m:real^M^N.
@@ -7493,7 +7389,7 @@ let VECTOR_IN_ORTHONORMAL_BASIS = prove
   MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
    [REWRITE_TAC[pairwise; IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE] THEN
     RULE_ASSUM_TAC(REWRITE_RULE[pairwise]) THEN
-    ASM_MESON_TAC[ORTHOGONAL_CLAUSES];
+    ASM_SMT_TAC[ORTHOGONAL_CLAUSES];
     DISCH_TAC] THEN
   MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
    [REWRITE_TAC[FORALL_IN_IMAGE; NORM_MUL; REAL_ABS_INV; REAL_ABS_NORM] THEN
@@ -7598,7 +7494,7 @@ let ORTHONORMAL_BASIS_SUBSPACE = prove
   MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
    [REWRITE_TAC[pairwise; IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE] THEN
     RULE_ASSUM_TAC(REWRITE_RULE[pairwise]) THEN
-    ASM_MESON_TAC[ORTHOGONAL_CLAUSES];
+    ASM_SMT_TAC[ORTHOGONAL_CLAUSES];
     DISCH_TAC] THEN
   MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
    [REWRITE_TAC[FORALL_IN_IMAGE; NORM_MUL; REAL_ABS_INV; REAL_ABS_NORM] THEN
@@ -7695,10 +7591,7 @@ let SPAN_NOT_UNIV_SUBSET_HYPERPLANE = prove
 let LOWDIM_SUBSET_HYPERPLANE = prove
  (`!s. dim s < dimindex(:N)
        ==> ?a:real^N. ~(a = vec 0) /\ span s SUBSET {x | a dot x = &0}`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC SPAN_NOT_UNIV_SUBSET_HYPERPLANE THEN
-  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SUBSET_UNIV] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP DIM_SUBSET) THEN
-  ASM_REWRITE_TAC[NOT_LE; DIM_SPAN; DIM_UNIV]);;
+  SMT_TAC[DIM_SPAN; DIM_UNIV; SPAN_NOT_UNIV_SUBSET_HYPERPLANE]);;
 
 let VECTOR_EQ_DOT_SPAN = prove
  (`!b x y:real^N.
@@ -7809,7 +7702,7 @@ let ORTHOGONAL_SUBSPACE_DECOMP_UNIQUE = prove
    `x:real^N = x' /\ y:real^N = y' <=> x - x' = vec 0 /\ y' - y = vec 0`] THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[GSYM ORTHOGONAL_REFL] THEN
   FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
-  ASM_MESON_TAC[ORTHOGONAL_CLAUSES; ORTHOGONAL_SYM]);;
+  ASM_SMT_TAC[ORTHOGONAL_CLAUSES; ORTHOGONAL_SYM]);;
 
 let ORTHOGONAL_SUBSPACE_DECOMP_EXISTS = prove
  (`!s x:real^N. ?y z. y IN span s /\ (!w. w IN span s ==> orthogonal z w) /\
@@ -7840,7 +7733,7 @@ let ORTHOGONAL_SUBSPACE_DECOMP = prove
   MAP_EVERY EXISTS_TAC
    [`s:real^N->bool`; `{z:real^N | !x. x IN span s ==> orthogonal z x}`] THEN
   ASM_SIMP_TAC[SPAN_CLAUSES; IN_ELIM_THM] THEN
-  ASM_MESON_TAC[SPAN_CLAUSES; ORTHOGONAL_SYM]);;
+  ASM_SMT_TAC[SPAN_CLAUSES; ORTHOGONAL_SYM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Existence of isometry between subspaces of same dimension.                *)
@@ -7936,7 +7829,7 @@ let ISOMETRIES_SUBSPACES = prove
       NORM_VSUM_PYTHAGOREAN o lhand o rand o snd) THEN
     RULE_ASSUM_TAC(REWRITE_RULE[pairwise]) THEN
     ASM_SIMP_TAC[pairwise; ORTHOGONAL_CLAUSES] THEN ANTS_TAC THENL
-     [REPEAT STRIP_TAC THEN REWRITE_TAC[ORTHOGONAL_MUL] THEN ASM SET_TAC[];
+     [REPEAT STRIP_TAC THEN REWRITE_TAC[ORTHOGONAL_MUL] THEN ASM_SMT_TAC[];
       REPEAT(DISCH_THEN SUBST1_TAC) THEN
       ASM_SIMP_TAC[NORM_MUL]];
     UNDISCH_THEN `span c:real^N->bool = t` (SUBST1_TAC o SYM) THEN
@@ -7952,26 +7845,24 @@ let ISOMETRIES_SUBSPACES = prove
       NORM_VSUM_PYTHAGOREAN o lhand o rand o snd) THEN
     RULE_ASSUM_TAC(REWRITE_RULE[pairwise]) THEN
     ASM_SIMP_TAC[pairwise; ORTHOGONAL_CLAUSES] THEN ANTS_TAC THENL
-     [REPEAT STRIP_TAC THEN REWRITE_TAC[ORTHOGONAL_MUL] THEN ASM SET_TAC[];
+     [REPEAT STRIP_TAC THEN REWRITE_TAC[ORTHOGONAL_MUL] THEN ASM_SMT_TAC[];
       REPEAT(DISCH_THEN SUBST1_TAC) THEN
       ASM_SIMP_TAC[NORM_MUL]];
     REWRITE_TAC[SYM(ASSUME `span b:real^M->bool = s`)] THEN
     MATCH_MP_TAC SPAN_INDUCT THEN
-    CONJ_TAC THENL [ASM_MESON_TAC[SUBSET; IN]; ALL_TAC] THEN
-    REWRITE_TAC[subspace; IN] THEN ASM_MESON_TAC[linear; LINEAR_0];
+    CONJ_TAC THENL [ASM_SMT_TAC[SUBSET; IN]; ALL_TAC] THEN
+    REWRITE_TAC[subspace; IN] THEN ASM_SMT_TAC[linear; LINEAR_0];
     REWRITE_TAC[SYM(ASSUME `span c:real^N->bool = t`)] THEN
     MATCH_MP_TAC SPAN_INDUCT THEN
-    CONJ_TAC THENL [ASM_MESON_TAC[SUBSET; IN]; ALL_TAC] THEN
-    REWRITE_TAC[subspace; IN] THEN ASM_MESON_TAC[linear; LINEAR_0]]);;
+    CONJ_TAC THENL [ASM_SMT_TAC[SUBSET; IN]; ALL_TAC] THEN
+    REWRITE_TAC[subspace; IN] THEN ASM_SMT_TAC[linear; LINEAR_0]]);;
 
 let ISOMETRY_SUBSPACES = prove
  (`!s:real^M->bool t:real^N->bool.
         subspace s /\ subspace t /\ dim s = dim t
         ==> ?f:real^M->real^N. linear f /\ IMAGE f s = t /\
                                (!x. x IN s ==> norm(f x) = norm(x))`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP ISOMETRIES_SUBSPACES) THEN
-  MATCH_MP_TAC MONO_EXISTS THEN MESON_TAC[]);;
+  SMT_TAC[ISOMETRIES_SUBSPACES]);;
 
 let ISOMETRY_UNIV_SUBSPACE = prove
  (`!s. subspace s /\ dimindex(:M) = dim s
@@ -8173,7 +8064,7 @@ let DIM_IMAGE_KERNEL_GEN = prove
     ALL_TAC] THEN
   SUBGOAL_THEN `{x | x IN s /\ (f:real^M->real^N) x = vec 0} = span v`
   ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBSET_ANTISYM; SPAN_SUBSET_SUBSPACE; SUBSPACE_KERNEL];
+   [ASM_SMT_TAC[SUBSET_ANTISYM; SPAN_SUBSET_SUBSPACE; SUBSPACE_KERNEL];
     ALL_TAC] THEN
   ASM_SIMP_TAC[DIM_SPAN; DIM_EQ_CARD] THEN
   SUBGOAL_THEN
@@ -8241,7 +8132,7 @@ let DIM_IMAGE_KERNEL_GEN = prove
              LINEAR_CMUL; IN_DIFF; TAUT `a /\ ~(a /\ ~b) <=> a /\ b`;
              ASSUME `independent(w:real^M->bool)`;
              ASSUME `linear(f:real^M->real^N)`] THEN
-    REWRITE_TAC[VECTOR_MUL_EQ_0] THEN ASM SET_TAC[];
+    REWRITE_TAC[VECTOR_MUL_EQ_0] THEN ASM_SMT_TAC[];
     SUBGOAL_THEN `independent(IMAGE (f:real^M->real^N) (w DIFF v))`
     ASSUME_TAC THENL
      [MATCH_MP_TAC INDEPENDENT_INJECTIVE_IMAGE_GEN THEN
@@ -8287,7 +8178,7 @@ let DIM_SUMS_INTER = prove
     ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN STRIP_TAC THEN
     REWRITE_TAC[] THEN
     SUBGOAL_THEN `(x:real^N) IN span b` MP_TAC THENL
-     [ASM_MESON_TAC[SUBSET; IN_INTER; SPAN_INC];
+     [ASM_SMT_TAC[SUBSET; IN_INTER; SPAN_INC];
       MP_TAC(ISPECL [`b:real^N->bool`; `c DELETE (x:real^N)`] SPAN_MONO) THEN
       ASM SET_TAC[]];
     ALL_TAC] THEN
@@ -8365,7 +8256,7 @@ let DIM_SUMS_INTER = prove
   SUBGOAL_THEN `d:real^N->bool = b UNION (d DIFF c)`
    (fun th -> GEN_REWRITE_TAC (LAND_CONV o LAND_CONV o ONCE_DEPTH_CONV) [th])
   THENL [ASM SET_TAC[]; ALL_TAC] THEN
-  ANTS_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
+  ANTS_TAC THENL [ALL_TAC; ASM_SMT_TAC[]] THEN
   ASM_SIMP_TAC[VSUM_UNION; FINITE_DIFF; INDEPENDENT_IMP_FINITE;
                SET_RULE `c INTER d = b ==> DISJOINT b (d DIFF c)`] THEN
   SUBGOAL_THEN `vsum b (\x:real^N. a x % x) = vsum c (\x. a x % x)`
@@ -8409,7 +8300,7 @@ let DIM_KERNEL_COMPOSE = prove
     MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `d:real^M->bool` THEN
     DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
      (CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC)) THEN
-    ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[FINITE_SUBSET];
+    ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[FINITE_SUBSET];
     ALL_TAC] THEN
   MATCH_MP_TAC LE_TRANS THEN
   EXISTS_TAC `dim(span(b UNION c:real^M->bool))` THEN CONJ_TAC THENL
@@ -8426,7 +8317,7 @@ let DIM_KERNEL_COMPOSE = prove
     MATCH_MP_TAC(SET_RULE
      `!t. x IN t /\ t SUBSET s ==> x IN s`) THEN
     EXISTS_TAC `{x | (f:real^M->real^N) x = vec 0}` THEN CONJ_TAC THENL
-     [REWRITE_TAC[IN_ELIM_THM] THEN ASM_MESON_TAC[LINEAR_SUB; VECTOR_SUB_EQ];
+     [REWRITE_TAC[IN_ELIM_THM] THEN ASM_SMT_TAC[LINEAR_SUB; VECTOR_SUB_EQ];
       ASM_MESON_TAC[SUBSET_TRANS; SUBSET_UNION; SPAN_MONO]];
     REWRITE_TAC[DIM_SPAN] THEN MATCH_MP_TAC LE_TRANS THEN
     EXISTS_TAC `CARD(b UNION c:real^M->bool)` THEN
@@ -8438,7 +8329,7 @@ let DIM_KERNEL_COMPOSE = prove
     MATCH_MP_TAC LE_TRANS THEN
     EXISTS_TAC `dim(IMAGE (f:real^M->real^N) c)` THEN CONJ_TAC THENL
      [ASM_SIMP_TAC[DIM_EQ_CARD] THEN
-      ASM_MESON_TAC[CARD_IMAGE_INJ; LE_REFL];
+      ASM_SMT_TAC[CARD_IMAGE_INJ; LE_REFL];
       ASM_SIMP_TAC[GSYM DIM_EQ_CARD; DIM_SUBSET]]]);;
 
 let DIM_ORTHOGONAL_SUM = prove
@@ -8565,7 +8456,7 @@ let DIM_INJECTIVE_ON_LINEAR_IMAGE = prove
         linear f /\ subspace s /\
         (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y)
         ==> dim(IMAGE f s) = dim s`,
-  MESON_TAC[LINEAR_INJECTIVE_ON_IFF_DIM]);;
+  SMT_TAC[LINEAR_INJECTIVE_ON_IFF_DIM]);;
 
 let DIM_EQ_SUBSPACES = prove
  (`!s t:real^N->bool.
@@ -8577,9 +8468,7 @@ let DIM_EQ_SUBSPACE = prove
  (`!s t:real^N->bool.
         subspace s /\ subspace t /\ s SUBSET t
         ==> (dim s = dim t <=> s = t)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN SIMP_TAC[] THEN
-  DISCH_TAC THEN MATCH_MP_TAC DIM_EQ_SUBSPACES THEN
-  ASM_REWRITE_TAC[LE_REFL]);;
+  SMT_TAC[DIM_EQ_SUBSPACES]);;
 
 let LINEAR_SURJECTIVE_ON_IFF_DIM = prove
  (`!f:real^M->real^N s t.
@@ -8946,7 +8835,7 @@ let MOORE_PENROSE_PSEUDOINVERSE,MOORE_PENROSE_PSEUDOINVERSE_UNIQUE =
      THENL
       [SIMP_TAC[MATRIX_VECTOR_MUL_SUB_LDISTRIB] THEN CONV_TAC VECTOR_ARITH;
        DISCH_THEN(fun th -> GEN_REWRITE_TAC LAND_CONV [th])]) THEN
-    ASM_MESON_TAC[ORTHOGONAL_CLAUSES]) in
+    ASM_SMT_TAC[ORTHOGONAL_CLAUSES]) in
   let MOORE_PENROSE_PSEUDOINVERSE = prove
    (`!A:real^M^N y.
            (!w. A ** w = vec 0 ==> orthogonal (matrix_inv A ** y) w) /\
@@ -9019,15 +8908,11 @@ let MATRIX_INV_EQ = prove
 
 let MATRIX_INV_MUL_OUTER = prove
  (`!A:real^M^N. matrix_inv A ** A ** matrix_inv A = matrix_inv A`,
-  GEN_TAC THEN
-  MP_TAC(ISPEC `matrix_inv(A:real^M^N)` MATRIX_INV_MUL_INNER) THEN
-  REWRITE_TAC[MATRIX_INV_INV]);;
+  SMT_TAC[MATRIX_INV_INV; MATRIX_INV_MUL_INNER]);;
 
 let SYMMETRIC_MATRIX_INV_LMUL = prove
  (`!A:real^M^N. symmetric_matrix(matrix_inv A ** A)`,
-  GEN_TAC THEN
-  MP_TAC(ISPEC `matrix_inv(A:real^M^N)` SYMMETRIC_MATRIX_INV_RMUL) THEN
-  REWRITE_TAC[MATRIX_INV_INV]);;
+  SMT_TAC[MATRIX_INV_INV; SYMMETRIC_MATRIX_INV_RMUL]);;
 
 let MATRIX_INV_UNIQUE_STRONG = prove
  (`!A:real^M^N X.
@@ -9169,9 +9054,7 @@ let RANK_NEG = prove
 
 let MATRIX_INV_UNIQUE = prove
  (`!A:real^N^M B. A ** B = mat 1 /\ B ** A = mat 1 ==> matrix_inv A = B`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC MATRIX_INV_UNIQUE_STRONG THEN
-  ASM_REWRITE_TAC[SYMMETRIC_MATRIX_MAT; MATRIX_MUL_RID]);;
+  SMT_TAC[MATRIX_INV_UNIQUE_STRONG; MATRIX_MUL_RID; SYMMETRIC_MATRIX_MAT]);;
 
 let MATRIX_INV_I = prove
  (`matrix_inv(mat 1:real^N^N) = mat 1`,
@@ -9197,7 +9080,7 @@ let MATRIX_INV_COVARIANCE = prove
      matrix_inv(transp A ** A) = matrix_inv(A) ** transp(matrix_inv A)`,
   GEN_TAC THEN MATCH_MP_TAC MATRIX_INV_UNIQUE_STRONG THEN
   REWRITE_TAC[symmetric_matrix; MATRIX_TRANSP_MUL; TRANSP_TRANSP] THEN
-  REWRITE_TAC[GSYM MATRIX_MUL_ASSOC; MESON[MATRIX_MUL_ASSOC; MATRIX_TRANSP_MUL]
+  REWRITE_TAC[GSYM MATRIX_MUL_ASSOC; SMT[MATRIX_MUL_ASSOC; MATRIX_TRANSP_MUL]
    `(A:real^M^N) ** transp B ** transp C ** (D:real^P^Q) =
     A ** transp(C ** B) ** D`] THEN
   REWRITE_TAC[REWRITE_RULE[symmetric_matrix] SYMMETRIC_MATRIX_INV_LMUL;
@@ -9257,11 +9140,7 @@ let RANK_MATRIX_INV = prove
 
 let RANK_MATRIX_INV_RMUL = prove
  (`!A:real^M^N. rank(A ** matrix_inv A) = rank A`,
-  GEN_TAC THEN REWRITE_TAC[GSYM LE_ANTISYM] THEN
-  REWRITE_TAC[RANK_MUL_LE_LEFT] THEN
-  GEN_REWRITE_TAC LAND_CONV [GSYM RANK_MATRIX_INV] THEN
-  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [GSYM MATRIX_INV_MUL_OUTER] THEN
-  REWRITE_TAC[RANK_MUL_LE_RIGHT]);;
+  SMT_TAC[MATRIX_INV_MUL_OUTER; RANK_MATRIX_INV; RANK_MUL_LE_RIGHT]);;
 
 let RANK_MATRIX_INV_LMUL = prove
  (`!A:real^M^N. rank(matrix_inv A ** A) = rank A`,
@@ -9371,16 +9250,12 @@ let MATRIX_INV_IDEMPOTENT = prove
 let IDEMPOTENT_MATRIX_MUL_LINV = prove
  (`!A:real^N^M.
         (matrix_inv A ** A) ** (matrix_inv A ** A) = matrix_inv A ** A`,
-  GEN_TAC THEN REWRITE_TAC[MATRIX_MUL_ASSOC] THEN
-  AP_THM_TAC THEN AP_TERM_TAC THEN
-  REWRITE_TAC[GSYM MATRIX_MUL_ASSOC; MATRIX_INV_MUL_OUTER]);;
+  SMT_TAC[MATRIX_INV_MUL_OUTER; MATRIX_MUL_ASSOC]);;
 
 let IDEMPOTENT_MATRIX_MUL_RINV = prove
  (`!A:real^N^M.
         (A ** matrix_inv A) ** (A ** matrix_inv A) = A ** matrix_inv A`,
-  GEN_TAC THEN REWRITE_TAC[MATRIX_MUL_ASSOC] THEN
-  AP_THM_TAC THEN AP_TERM_TAC THEN
-  REWRITE_TAC[GSYM MATRIX_MUL_ASSOC; MATRIX_INV_MUL_INNER]);;
+  SMT_TAC[MATRIX_INV_MUL_INNER; MATRIX_MUL_ASSOC]);;
 
 let MATRIX_INV_MUL_LINV = prove
  (`!A:real^N^M. matrix_inv(matrix_inv A ** A) = matrix_inv A ** A`,
@@ -9465,9 +9340,7 @@ let INFNORM_SUB = prove
 
 let REAL_ABS_SUB_INFNORM = prove
  (`abs(infnorm x - infnorm y) <= infnorm(x - y)`,
-  MATCH_MP_TAC(REAL_ARITH
-    `nx <= n + ny /\ ny <= n + nx ==> abs(nx - ny) <= n`) THEN
-  MESON_TAC[INFNORM_SUB; VECTOR_SUB_ADD2; INFNORM_TRIANGLE; VECTOR_ADD_SYM]);;
+  SMT_TAC[INFNORM_SUB; INFNORM_TRIANGLE; VECTOR_SUB_ADD2]);;
 
 let REAL_ABS_INFNORM = prove
  (`!x. abs(infnorm x) = infnorm x`,
@@ -10177,7 +10050,7 @@ let SUBSET_INTERVAL = prove
    DISCH_TAC THEN EQ_TAC THEN REWRITE_TAC[SUBSET_INTERVAL_IMP] THEN
    REWRITE_TAC[SUBSET; IN_INTERVAL] THEN
    DISCH_THEN(MP_TAC o MATCH_MP lemma) THEN ANTS_TAC THENL
-    [ASM_MESON_TAC[REAL_LT_BETWEEN; REAL_LE_BETWEEN]; ALL_TAC] THEN
+    [ASM_SMT_TAC[REAL_LT_BETWEEN; REAL_LE_BETWEEN]; ALL_TAC] THEN
    MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC `i:num` THEN
    DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC[] THEN
    FIRST_X_ASSUM(MP_TAC o SPEC `i:num`) THEN
@@ -10473,7 +10346,7 @@ let th_sets = prove
   REWRITE_TAC[INFINITE; TAUT `(~p <=> ~q) <=> (p <=> q)`] THEN
   REPLICATE_TAC 11 (CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC]) THEN
   REWRITE_TAC[HAS_SIZE] THEN
-  ASM_MESON_TAC[COUNTABLE_IMAGE_INJ_EQ;
+  ASM_SMT_TAC[COUNTABLE_IMAGE_INJ_EQ;
                 FINITE_IMAGE_INJ_EQ; CARD_IMAGE_INJ]) in
 let f = `f:real^M->real^N`
 and imf = `IMAGE (f:real^M->real^N)`
@@ -10590,7 +10463,7 @@ add_linear_invariants
   MESON[] `!f:real^M->real^N x.
                 (!x. norm(f x) = norm x) ==> norm(f x) = norm x`;
   PRESERVES_NORM_PRESERVES_DOT;
-  MESON[dist; LINEAR_SUB]
+  SMT[dist; LINEAR_SUB]
     `!f:real^M->real^N x y.
         linear f /\ (!x. norm(f x) = norm x)
         ==> dist(f x,f y) = dist(x,y)`;

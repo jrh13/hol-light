@@ -440,7 +440,7 @@ let ALLPAIRS_SYM = prove
  (`!(P:A->B->bool) l m. ALLPAIRS P l m <=> ALLPAIRS (\x y. P y x) m l`,
   GEN_TAC THEN LIST_INDUCT_TAC THEN REWRITE_TAC[ALLPAIRS] THEN
   LIST_INDUCT_TAC THEN ASM_REWRITE_TAC[ALLPAIRS; ALL] THEN
-  ASM_MESON_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let ALLPAIRS_MEM = prove
  (`!(P:A->B->bool) l m.
@@ -476,9 +476,7 @@ let APPEND_LCANCEL = prove
 
 let APPEND_RCANCEL = prove
  (`!l1 l2 l3:A list. APPEND l1 l3 = APPEND l2 l3 <=> l1 = l2`,
-  ONCE_REWRITE_TAC[MESON[REVERSE_REVERSE]
-   `l = l' <=> REVERSE l = REVERSE l'`] THEN
-  REWRITE_TAC[REVERSE_APPEND; APPEND_LCANCEL]);;
+  SMT_TAC[APPEND_LCANCEL; REVERSE_APPEND; REVERSE_REVERSE]);;
 
 let LENGTH_MAP2 = prove
  (`!(f:A->B->C) l m. LENGTH l = LENGTH m ==> LENGTH(MAP2 f l m) = LENGTH m`,
@@ -631,9 +629,7 @@ let MEM_APPEND_DECOMPOSE_LEFT = prove
 
 let MEM_APPEND_DECOMPOSE = prove
  (`!x:A l. MEM x l <=> ?l1 l2. l = APPEND l1 (CONS x l2)`,
-  REWRITE_TAC[TAUT `(p <=> q) <=> (p ==> q) /\ (q ==> p)`] THEN
-  SIMP_TAC[LEFT_IMP_EXISTS_THM; MEM_APPEND; MEM] THEN
-  ONCE_REWRITE_TAC[MEM_APPEND_DECOMPOSE_LEFT] THEN MESON_TAC[]);;
+  SMT_TAC[MEM_APPEND; MEM_APPEND_DECOMPOSE_LEFT]);;
 
 let PAIRWISE_APPEND = prove
  (`!R:A->A->bool l m.
@@ -641,7 +637,7 @@ let PAIRWISE_APPEND = prove
         PAIRWISE R l /\ PAIRWISE R m /\ (!x y. MEM x l /\ MEM y m ==> R x y)`,
   GEN_TAC THEN MATCH_MP_TAC list_INDUCT THEN
   REWRITE_TAC[APPEND; PAIRWISE; MEM; ALL_APPEND; GSYM ALL_MEM] THEN
-  MESON_TAC[]);;
+  SMT_TAC[]);;
 
 let PAIRWISE_MAP = prove
  (`!R f:A->B l.
@@ -660,12 +656,7 @@ let PAIRWISE_TRANSITIVE = prove
  (`!R x y:A l.
       (!x y z. R x y /\ R y z ==> R x z)
       ==> (PAIRWISE R (CONS x (CONS y l)) <=> R x y /\ PAIRWISE R (CONS y l))`,
-  REPEAT STRIP_TAC THEN
-  REWRITE_TAC[PAIRWISE; ALL; GSYM CONJ_ASSOC;
-              TAUT `(p /\ q /\ r /\ s <=> p /\ r /\ s) <=>
-                    p /\ s ==> r ==> q`] THEN
-  STRIP_TAC THEN MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] ALL_IMP) THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[ALL; ALL_IMP; PAIRWISE]);;
 
 let LENGTH_LIST_OF_SEQ = prove
  (`!s:num->A n. LENGTH(list_of_seq s n) = n`,

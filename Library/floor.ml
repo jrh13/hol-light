@@ -117,9 +117,7 @@ let NONNEGATIVE_INTEGER = prove
 
 let NONPOSITIVE_INTEGER = prove
  (`!x. integer x /\ x <= &0 <=> ?n. x = -- &n`,
-  GEN_TAC THEN REWRITE_TAC[is_int] THEN
-  REWRITE_TAC[LEFT_AND_EXISTS_THM; REAL_ARITH `a + b = &0 <=> a = --b`] THEN
-  AP_TERM_TAC THEN ABS_TAC THEN REAL_ARITH_TAC);;
+  SMT_TAC[is_int]);;
 
 let NONPOSITIVE_INTEGER_ALT = prove
  (`!x. integer x /\ x <= &0 <=> ?n. x + &n = &0`,
@@ -337,9 +335,7 @@ let FLOOR_EQ_0 = prove
 
 let FLOOR = prove
  (`!x. integer(floor x) /\ floor(x) <= x /\ x < floor(x) + &1`,
-  GEN_TAC THEN MP_TAC(SPEC `x:real` FLOOR_FRAC) THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-  ASM_REWRITE_TAC[] THEN REAL_ARITH_TAC);;
+  SMT_TAC[FLOOR_FRAC]);;
 
 let FLOOR_DOUBLE = prove
  (`!u. &2 * floor(u) <= floor(&2 * u) /\ floor(&2 * u) <= &2 * floor(u) + &1`,
@@ -358,19 +354,11 @@ let FLOOR_NUM = prove
 
 let REAL_LE_FLOOR = prove
  (`!x n. integer(n) ==> (n <= floor x <=> n <= x)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [ASM_MESON_TAC[FLOOR; REAL_LE_TRANS]; ALL_TAC] THEN
-  REWRITE_TAC[GSYM REAL_NOT_LT] THEN ASM_SIMP_TAC[REAL_LT_INTEGERS; FLOOR] THEN
-  MP_TAC(SPEC `x:real` FLOOR) THEN REAL_ARITH_TAC);;
+  SMT_TAC[FLOOR; REAL_LT_INTEGERS]);;
 
 let REAL_FLOOR_LE = prove
  (`!x n. integer n ==> (floor x <= n <=> x - &1 < n)`,
-  REPEAT STRIP_TAC THEN
-  ONCE_REWRITE_TAC[REAL_ARITH `x <= y <=> x + &1 <= y + &1`] THEN
-  ASM_SIMP_TAC[GSYM REAL_LT_INTEGERS; FLOOR; INTEGER_CLOSED] THEN
-  ONCE_REWRITE_TAC[TAUT `(p <=> q) <=> (~p <=> ~q)`] THEN
-  ASM_SIMP_TAC[REAL_NOT_LT; REAL_LE_FLOOR; INTEGER_CLOSED] THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[FLOOR; REAL_LT_INTEGERS]);;
 
 let REAL_FLOOR_LT = prove
  (`!x n. integer n ==> (floor x < n <=> x < n)`,
@@ -631,9 +619,7 @@ let CARD_INTSEG_INT = prove
  (`!a b. integer a /\ integer b
          ==> CARD {x | integer(x) /\ a <= x /\ x <= b} =
              if b < a then 0 else num_of_int(int_of_real(b - a + &1))`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP HAS_SIZE_INTSEG_INT) THEN
-  SIMP_TAC[HAS_SIZE]);;
+  SMT_TAC[HAS_SIZE; HAS_SIZE_INTSEG_INT]);;
 
 let REAL_CARD_INTSEG_INT = prove
  (`!a b. integer a /\ integer b

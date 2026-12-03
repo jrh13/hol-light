@@ -240,7 +240,7 @@ let TOSET = prove
         (!x y z. l x y /\ l y z ==> l x z) /\
         (!x y. l x y /\ l y x ==> x = y) /\
         (!x y. x IN fld l /\ y IN fld l ==> l x y \/ l y x)`,
-  REWRITE_TAC[toset] THEN MESON_TAC[]);;
+  SMT_TAC[toset]);;
 
 let TOSET_POSET = prove
  (`!l:A->A->bool.
@@ -316,7 +316,7 @@ let WOSET_WF = prove
    [DISCH_THEN(MP_TAC o MATCH_MP WF_ANTISYM) THEN MESON_TAC[]; DISCH_TAC] THEN
   REWRITE_TAC[WF] THEN EQ_TAC THEN DISCH_TAC THENL
    [X_GEN_TAC `s:A->bool` THEN STRIP_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `\x:A. x IN s`) THEN ASM SET_TAC[];
+    FIRST_X_ASSUM(MP_TAC o SPEC `\x:A. x IN s`) THEN ASM_SMT_TAC[];
     X_GEN_TAC `P:A->bool` THEN DISCH_TAC THEN
     FIRST_X_ASSUM(MP_TAC o SPEC `{x:A | x IN fld l /\ P x}`) THEN
     REWRITE_TAC[fld] THEN RULE_ASSUM_TAC(REWRITE_RULE[fld]) THEN
@@ -443,7 +443,7 @@ let [WQOSET_NOBAD; WQOSET_NOBAD_SUBSEQ; WQOSET_ANTICHAIN] =
                 ==> ~(l z (x n) /\ ~(l (x n) z))`
     MP_TAC THENL
      [MATCH_MP_TAC(MATCH_MP WF_REC_EXISTS WF_num) THEN
-      REWRITE_TAC[UNIONS_GSPEC] THEN CONJ_TAC THENL [SET_TAC[]; ALL_TAC] THEN
+      REWRITE_TAC[UNIONS_GSPEC] THEN CONJ_TAC THENL [SMT_TAC[]; ALL_TAC] THEN
       MAP_EVERY X_GEN_TAC [`x:num->A`; `n:num`] THEN
       REWRITE_TAC[IN_DIFF; IN_ELIM_THM] THEN DISCH_THEN(LABEL_TAC "*") THEN
       FIRST_X_ASSUM(MP_TAC o SPEC `IMAGE (x:num->A) {m | m < n}`) THEN
@@ -454,7 +454,7 @@ let [WQOSET_NOBAD; WQOSET_NOBAD_SUBSEQ; WQOSET_ANTICHAIN] =
        `\y. y IN s /\ !m:num. m < n ==> ~((l:A->A->bool) (x m) y)` o
        GEN_REWRITE_RULE I [WF]) THEN
       ASM_REWRITE_TAC[strictly] THEN MATCH_MP_TAC MONO_EXISTS THEN
-      ASM SET_TAC[];
+      ASM_SMT_TAC[];
       REWRITE_TAC[IN_DIFF; UNIONS_GSPEC; IN_ELIM_THM] THEN
       REWRITE_TAC[FORALL_AND_THM] THEN
       DISCH_THEN(X_CHOOSE_THEN `x:num->A` STRIP_ASSUME_TAC) THEN
@@ -584,7 +584,7 @@ let QOSET_MIN,QOSET_MAX = (CONJ_PAIR o prove)
   ASM_CASES_TAC `s:A->bool = {}` THEN
   ASM_REWRITE_TAC[NOT_IN_EMPTY; strictly; TAUT `~(p /\ ~p)`] THEN
   RULE_ASSUM_TAC(REWRITE_RULE[qoset; SUBSET; fld; IN_ELIM_THM]) THEN
-  ASM METIS_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let POSET_MIN,POSET_MAX = (CONJ_PAIR o prove)
  (`(!l s:A->bool.
@@ -607,7 +607,7 @@ let TOSET_MIN,TOSET_MAX = (CONJ_PAIR o prove)
   DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
   ASM_SIMP_TAC[TOSET_IMP_POSET] THEN MATCH_MP_TAC MONO_EXISTS THEN
   REWRITE_TAC[properly] THEN RULE_ASSUM_TAC(REWRITE_RULE[toset]) THEN
-  ASM SET_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The trivial relation is every kind of ordered set.                        *)
@@ -808,7 +808,7 @@ let WOSET_WELL_CONTRAPOS = prove
                      (?y. P y /\ (!z. (properly l) z y ==> ~P z)))`,
   GEN_TAC THEN DISCH_TAC THEN GEN_TAC THEN
   FIRST_ASSUM(MP_TAC o SPEC `P:A->bool` o MATCH_MP WOSET_WELL) THEN
-  ASM_MESON_TAC[WOSET_TRANS_LE; properly]);;
+  ASM_SMT_TAC[WOSET_TRANS_LE; properly]);;
 
 let WOSET_TOTAL_LE = prove
  (`!l:A->A->bool. woset l
@@ -941,7 +941,7 @@ let INSEG_LINSEG = prove
    [ASM_MESON_TAC[INSEG_PROPER_SUBSET_FLD]; ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC) THEN
   EXISTS_TAC `a:A` THEN ASM_REWRITE_TAC[] THEN
-  ASM_MESON_TAC[INSEG_SUBSET; INSEG_SUBSET_FLD; REWRITE_RULE[IN] IN_FLD;
+  ASM_SMT_TAC[INSEG_SUBSET; INSEG_SUBSET_FLD; REWRITE_RULE[IN] IN_FLD;
     WOSET_TOTAL_LE; properly; inseg]);;
 
 (* ------------------------------------------------------------------------ *)
@@ -994,7 +994,7 @@ let ORDINAL_CHAINED_LEMMA = prove
   AP_TERM_TAC THEN ABS_TAC THEN AP_TERM_TAC THEN
   UNDISCH_TAC `k = linseg m (b:A)` THEN ASM_REWRITE_TAC[] THEN
   REWRITE_TAC[linseg; GSYM PAIRED_EXT] THEN PBETA_TAC THEN
-  ASM_MESON_TAC[WOSET_REFL; properly; REWRITE_RULE[IN] IN_FLD]);;
+  ASM_SMT_TAC[WOSET_REFL; properly; REWRITE_RULE[IN] IN_FLD]);;
 
 let ORDINAL_CHAINED = prove
  (`!(l:A->A->bool) m. ordinal(l) /\ ordinal(m) ==> m inseg l \/ l inseg m`,
@@ -1057,9 +1057,7 @@ let FLD_SUC = prove
  (`!(l:A->A->bool) a.
      fld(\ x y. l x y \/ (y = a) /\ (fld(l) x \/ (x = a))) x <=>
      fld(l) x \/ (x = a)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[REWRITE_RULE[IN] IN_FLD] THEN EQ_TAC THEN
-  REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN TRY DISJ1_TAC THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[IN; IN_FLD]);;
 
 let ORDINAL_SUC = prove
  (`!l:A->A->bool. ordinal(l) /\ (?x. ~(fld(l) x)) ==>
@@ -1217,14 +1215,7 @@ let ORDINAL_UP = prove
 
 let WO_ORDINAL = prove
  (`?l:A->A->bool. ordinal(l) /\ !x. fld(l) x`,
-  EXISTS_TAC `\a b:A. ?l. ordinal l /\ l a b` THEN
-  MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
-   [MATCH_MP_TAC ORDINAL_UNION THEN REWRITE_TAC[];
-    DISCH_THEN(DISJ_CASES_TAC o MATCH_MP ORDINAL_UP) THEN
-    ASM_REWRITE_TAC[] THEN POP_ASSUM(X_CHOOSE_THEN `m:A->A->bool`
-     (X_CHOOSE_THEN `x:A` STRIP_ASSUME_TAC)) THEN
-    IMP_RES_THEN (IMP_RES_THEN MP_TAC) ORDINAL_UNION_LEMMA THEN
-    ASM_REWRITE_TAC[]]);;
+  SMT_TAC[ORDINAL_UNION; ORDINAL_UNION_LEMMA; ORDINAL_UP]);;
 
 (* ------------------------------------------------------------------------ *)
 (* At least -- every set can be wellordered.                                *)
@@ -1233,13 +1224,7 @@ let WO_ORDINAL = prove
 let FLD_RESTRICT = prove
  (`!l. woset l ==>
        !P. fld(\x y:A. P x /\ P y /\ l x y) x <=> P x /\ fld(l) x`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[REWRITE_RULE[IN] IN_FLD] THEN EQ_TAC THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  TRY(EXISTS_TAC `y:A` THEN ASM_REWRITE_TAC[] THEN NO_TAC) THEN
-  EXISTS_TAC `x:A` THEN ASM_REWRITE_TAC[] THEN
-  IMP_RES_THEN MATCH_MP_TAC WOSET_REFL THEN
-  REWRITE_TAC[REWRITE_RULE[IN] IN_FLD] THEN EXISTS_TAC `y:A` THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[IN; IN_FLD; WOSET_REFL]);;
 
 let WO = prove
  (`!P. ?l:A->A->bool. woset l /\ (fld(l) = P)`,
@@ -1323,7 +1308,7 @@ let WF_INSEG_WOSET = prove
 let WOSET_INSEG_ORDINAL = prove
  (`woset (\(x:A->A->bool) y. ordinal x /\ ordinal y /\ x inseg y)`,
   REWRITE_TAC[WOSET_WF; IN; properly; REWRITE_RULE[IN] IN_FLD] THEN
-  CONJ_TAC THENL [MESON_TAC[ORDINAL_CHAINED]; ALL_TAC] THEN
+  CONJ_TAC THENL [SMT_TAC[ORDINAL_CHAINED]; ALL_TAC] THEN
   MATCH_MP_TAC(MATCH_MP (REWRITE_RULE[IMP_CONJ_ALT] WF_SUBSET)
         WF_INSEG_WOSET) THEN
   SIMP_TAC[ordinal]);;
@@ -1359,7 +1344,7 @@ let SUBWOSET_ISO_INSEG = prove
       REWRITE_TAC[IN_DIFF; IN_IMAGE; IN_ELIM_THM; IN_UNIV] THEN
       DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MATCH_MP_TAC) THEN
       REPEAT(POP_ASSUM MP_TAC) THEN
-      REWRITE_TAC[properly; woset] THEN SET_TAC[]];
+      REWRITE_TAC[properly; woset] THEN SMT_TAC[]];
     ALL_TAC] THEN
   FIRST_X_ASSUM(MP_TAC o MATCH_MP MONO_FORALL o GEN `x:A` o SPEC
      `(:A) DIFF IMAGE (f:A->A) {u | u IN s /\ properly l u x}`) THEN
@@ -1372,7 +1357,7 @@ let SUBWOSET_ISO_INSEG = prove
    `!x z:A. x IN s /\ properly l z (f x)
             ==> ?u. u IN s /\ properly l u x /\ f u = z`
   ASSUME_TAC THENL
-   [REPEAT(POP_ASSUM MP_TAC) THEN REWRITE_TAC[properly; woset] THEN SET_TAC[];
+   [REPEAT(POP_ASSUM MP_TAC) THEN REWRITE_TAC[properly; woset] THEN SMT_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!x z:A. x IN s /\ l z (f x) ==> ?u. u IN s /\ l u x /\ f u = z`
@@ -1386,12 +1371,12 @@ let SUBWOSET_ISO_INSEG = prove
      [REPEAT STRIP_TAC THEN
       REPEAT(FIRST_X_ASSUM(MP_TAC o SPECL [`x:A`; `(f:A->A) y`])) THEN
       REPEAT(POP_ASSUM MP_TAC) THEN
-      REWRITE_TAC[properly; woset] THEN SET_TAC[];
+      REWRITE_TAC[properly; woset] THEN SMT_TAC[];
       MATCH_MP_TAC(MESON[]
        `(!x y. P x y /\ P y x ==> Q x y)
         ==> (!x y. P x y) ==> (!x y. Q x y)`) THEN
       REPEAT(POP_ASSUM MP_TAC) THEN REWRITE_TAC[properly; woset] THEN
-      SET_TAC[]];
+      SMT_TAC[]];
     REPEAT(POP_ASSUM MP_TAC) THEN REWRITE_TAC[properly; woset] THEN
     SET_TAC[]]);;
 
@@ -1431,7 +1416,7 @@ let HP = prove
       DISCH_THEN(MATCH_MP_TAC o MATCH_MP WF_REC) THEN
       REWRITE_TAC[] THEN REPEAT GEN_TAC THEN
       REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-      ASM_MESON_TAC[]]; ALL_TAC] THEN
+      ASM_SMT_TAC[]]; ALL_TAC] THEN
   IMP_RES_THEN(IMP_RES_THEN ASSUME_TAC) QOSET_REFL THEN
   SUBGOAL_THEN `(f:A->A) b = b` ASSUME_TAC THENL
    [FIRST_ASSUM(SUBST1_TAC o SYM o SPEC `b:A`) THEN
@@ -1608,9 +1593,7 @@ let KL = prove
 
 let POSET_RESTRICTED_SUBSET = prove
  (`!P. poset(\x y. P(x) /\ P(y) /\ x SUBSET y)`,
-  GEN_TAC THEN REWRITE_TAC[poset; IN; REWRITE_RULE[IN] IN_FLD] THEN
-  CONV_TAC(ONCE_DEPTH_CONV GEN_BETA_CONV) THEN
-  REWRITE_TAC[SUBSET; EXTENSION] THEN MESON_TAC[]);;
+  SMT_TAC[IN_FLD; poset]);;
 
 let FLD_RESTRICTED_SUBSET = prove
  (`!P. fld(\ x y. P(x) /\ P(y) /\ x SUBSET y) = P`,
@@ -1638,7 +1621,7 @@ let ZL_SUBSETS_UNIONS = prove
        ==> ?a:A->bool. P a /\ (!x. P x /\ a SUBSET x ==> (a = x))`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC ZL_SUBSETS THEN
   REPEAT STRIP_TAC THEN EXISTS_TAC `UNIONS(c:(A->bool)->bool)` THEN
-  ASM_MESON_TAC[SUBSET; IN_UNIONS]);;
+  ASM_SMT_TAC[SUBSET; IN_UNIONS]);;
 
 let ZL_SUBSETS_UNIONS_NONEMPTY = prove
  (`!P. (?x. P x) /\
@@ -1736,20 +1719,20 @@ let OEP = prove
    [EXPAND_TAC "t" THEN REWRITE_TAC[] THEN
     REPEAT GEN_TAC THEN STRIP_TAC THEN
     REPEAT(CONJ_TAC THENL
-     [ASM_MESON_TAC[REWRITE_RULE[IN] IN_FLD]; ALL_TAC]) THEN
+     [ASM_SMT_TAC[REWRITE_RULE[IN] IN_FLD]; ALL_TAC]) THEN
     ASM_CASES_TAC `x:A = y` THENL
-     [ASM_MESON_TAC[REWRITE_RULE[IN] IN_FLD]; ALL_TAC] THEN
+     [ASM_SMT_TAC[REWRITE_RULE[IN] IN_FLD]; ALL_TAC] THEN
     REMOVE_THEN "*" (MP_TAC o SPECL [`x:A`; `y:A`]) THEN ASM_SIMP_TAC[] THEN
     ANTS_TAC THENL
-     [ASM_MESON_TAC[REWRITE_RULE[IN] IN_FLD]; MATCH_MP_TAC MONO_EXISTS] THEN
-    FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [poset]) THEN ASM SET_TAC[];
+     [ASM_SMT_TAC[REWRITE_RULE[IN] IN_FLD]; MATCH_MP_TAC MONO_EXISTS] THEN
+    FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [poset]) THEN ASM_SMT_TAC[];
     ALL_TAC] THEN
   ASM_REWRITE_TAC[SUBSET; FORALL_PAIR_THM; IN] THEN
   MATCH_MP_TAC(TAUT `q /\ (q ==> p) ==> p /\ q`) THEN CONJ_TAC THENL
    [MATCH_MP_TAC SUBSET_ANTISYM THEN
     ASM_REWRITE_TAC[SUBSET; FORALL_PAIR_THM; IN] THEN
     EXPAND_TAC "t" THEN REWRITE_TAC[REWRITE_RULE[IN] IN_FLD] THEN
-    ASM_MESON_TAC[];
+    ASM_SMT_TAC[];
     DISCH_TAC THEN ASM_REWRITE_TAC[TOSET_POSET; poset; IN]] THEN
   EXPAND_TAC "t" THEN REWRITE_TAC[] THEN
   FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [poset]) THEN
@@ -1768,7 +1751,7 @@ let OEP = prove
     REWRITE_TAC[SUBSET; GSYM MEMBER_NOT_EMPTY; IN] THEN
     REPLICATE_TAC 3 (DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
     DISCH_THEN(MP_TAC o SPECL [`m:A`; `n:A`] o CONJUNCT1) THEN
-    ANTS_TAC THENL [ASM_MESON_TAC[REWRITE_RULE[IN] IN_FLD]; ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC[REWRITE_RULE[IN] IN_FLD]; ALL_TAC] THEN
     STRIP_TAC THENL
      [EXISTS_TAC `m:A`; EXISTS_TAC `n:A`] THEN ASM_MESON_TAC[];
     MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN
@@ -1782,13 +1765,13 @@ let OEP = prove
     REWRITE_TAC[SUBSET; GSYM MEMBER_NOT_EMPTY; IN] THEN
     REPLICATE_TAC 3 (DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
     DISCH_THEN(MP_TAC o SPECL [`m:A`; `n:A`] o CONJUNCT1) THEN
-    ASM_MESON_TAC[];
+    ASM_SMT_TAC[];
     MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN
     ASM_CASES_TAC `y:A = x` THEN ASM_REWRITE_TAC[IN] THEN
     STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
     REMOVE_THEN "*" (MP_TAC o SPECL [`x:A`; `y:A`]) THEN
     ASM_REWRITE_TAC[OR_EXISTS_THM] THEN MATCH_MP_TAC MONO_EXISTS THEN
-    MESON_TAC[]]);;
+    SMT_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Every toset contains a cofinal woset.                                     *)
@@ -1820,13 +1803,13 @@ let TOSET_COFINAL_WOSET = prove
      `(p <=> p') /\ x' = x
       ==> (if p then x else a) = (if p' then x' else a)`) THEN
     CONJ_TAC THENL [ALL_TAC; AP_TERM_TAC THEN ABS_TAC] THEN
-    ASM_MESON_TAC[];
+    ASM_SMT_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!w. (f:(A->bool)->A) w IN fld l`
   ASSUME_TAC THENL
    [GEN_TAC THEN ONCE_ASM_REWRITE_TAC[] THEN
-    COND_CASES_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+    COND_CASES_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
     CONV_TAC SELECT_CONV THEN ASM_REWRITE_TAC[MEMBER_NOT_EMPTY];
     ALL_TAC] THEN
   SUBGOAL_THEN
@@ -1871,7 +1854,7 @@ let TOSET_COFINAL_WOSET = prove
     MATCH_MP_TAC(MESON[]
      `(l a b \/ l b a) /\ (~(b = a) ==> ~l b a) ==> l a b`) THEN
     CONJ_TAC THENL
-     [RULE_ASSUM_TAC(REWRITE_RULE[TOSET_POSET]) THEN ASM SET_TAC[];
+     [RULE_ASSUM_TAC(REWRITE_RULE[TOSET_POSET]) THEN ASM_SMT_TAC[];
       DISCH_THEN(ASSUME_TAC o MATCH_MP (MESON[]
        `~(f x = f y) ==> ~(x = y)`))] THEN
     FIRST_X_ASSUM(fun th ->
@@ -1903,7 +1886,7 @@ let TOSET_COFINAL_WOSET = prove
     ASM_REWRITE_TAC[REWRITE_RULE[SET_RULE `fld l x <=> x IN fld l`]
       (REWRITE_RULE[SUBSET; GSYM MEMBER_NOT_EMPTY; IN] woset)];
     ASM_REWRITE_TAC[] THEN REWRITE_TAC[EXISTS_IN_IMAGE] THEN
-    ASM SET_TAC[]] THEN
+    ASM_SMT_TAC[]] THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [TOSET_POSET]) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [poset]) THEN
   REWRITE_TAC[CONJ_ASSOC] THEN
@@ -1916,7 +1899,7 @@ let TOSET_COFINAL_WOSET = prove
   REWRITE_TAC[] THEN ANTS_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_THEN `z:A->bool` STRIP_ASSUME_TAC) THEN
   EXISTS_TAC `(f:(A->bool)->A) z` THEN
-  CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
   FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP (SET_RULE
    `(!z. P z ==> z IN IMAGE f s)
     ==> (!x. x IN s /\ P(f x) ==> Q(f x))
@@ -1924,4 +1907,4 @@ let TOSET_COFINAL_WOSET = prove
   X_GEN_TAC `y:A->bool` THEN REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
   CONJ_TAC THENL
    [FIRST_X_ASSUM MATCH_MP_TAC THEN FIRST_ASSUM ACCEPT_TAC;
-    ASM SET_TAC[]]);;
+    ASM_SMT_TAC[]]);;

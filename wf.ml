@@ -156,7 +156,7 @@ let WF_EREC = prove
  (`WF(<<) ==>
        !H. (!f g x. (!z. z << x ==> (f z = g z)) ==> (H f x = H g x))
             ==> ?!f:A->B. !x. f x = H f x`,
-  MESON_TAC[WF_REC; WF_UREC]);;
+  SMT_TAC[WF_REC; WF_UREC]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Defining a recursive function via an existence condition.                 *)
@@ -315,7 +315,7 @@ let MINIMAL_BAD_SEQUENCE = prove
   MP_TAC(ISPECL [`(<<):A->A->bool`; `\x:num->A. x n`] WF_MEASURE_GEN) THEN
   ASM_REWRITE_TAC[] THEN REWRITE_TAC[WF] THEN DISCH_THEN MATCH_MP_TAC THEN
   POP_ASSUM_LIST(MP_TAC o end_itlist CONJ) THEN SPEC_TAC(`n:num`,`n:num`) THEN
-  INDUCT_TAC THEN SIMP_TAC[LT] THEN MESON_TAC[]);;
+  INDUCT_TAC THEN SIMP_TAC[LT] THEN SMT_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Tail recursion.                                                           *)
@@ -392,7 +392,7 @@ let WF_REC_TAIL_GENERAL = prove
       GEN_TAC THEN GEN_TAC THEN
       REWRITE_TAC[RIGHT_FORALL_IMP_THM; IMP_CONJ] THEN DISCH_TAC THEN
       ONCE_REWRITE_TAC[TAUT `a ==> b ==> c <=> b ==> a ==> c`] THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC[];
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC[];
       SUBGOAL_THEN
        `!x:A. terminates (f:A->B) x /\
               (!y:A. (!z:A. z << y ==> z << x)
@@ -407,11 +407,11 @@ let WF_REC_TAIL_GENERAL = prove
          ==> !x. terminates f x ==> !y. y << while f x ==> y << x`
        (fun th -> ASM_MESON_TAC[th]) THEN
       GEN_TAC THEN DISCH_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_MESON_TAC[]];
+      ASM_SMT_TAC[]];
     MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
     DISCH_THEN(fun th -> ASSUME_TAC(GSYM th) THEN MP_TAC th) THEN
     MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC `x:A` THEN
-    ASM_CASES_TAC `P (f:A->B) (x:A) :bool` THEN ASM_MESON_TAC[]]);;
+    ASM_CASES_TAC `P (f:A->B) (x:A) :bool` THEN ASM_SMT_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Tactic to apply WF induction on a free "measured" term in the goal.       *)

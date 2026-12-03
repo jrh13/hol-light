@@ -62,11 +62,7 @@ let pat_set_lt = prove (`!p s. pat_set p s ==> s < 2 EXP pat_size p`,
 
 let pat_thm = prove (`p = mk_bitpat (n, f) /\ (!a. f a ==> a < 2 EXP n) ==>
   pat_size p = n /\ !s. pat_set p s = f s`,
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN `dest_bitpat (mk_bitpat (n,f)) = (n,f)`
-    (fun th -> ASM_REWRITE_TAC [pat_size; pat_set; th]) THEN
-  ASM_REWRITE_TAC [GSYM (CONJUNCT2 bitpat)] THEN
-  FIRST_X_ASSUM (ASSUME_TAC o MATCH_MP pat_set_lt));;
+  SMT_TAC[bitpat; pat_set; pat_size]);;
 
 let NILPAT = new_definition `NILPAT = mk_bitpat(0,\s:num. s = 0)`;;
 
@@ -318,7 +314,7 @@ let BITMATCH_SEQPATTERN2 = prove
 
 let MATCH_ELSEPATTERN = prove
  (`_MATCH (e:B) (_ELSEPATTERN (a:A)) = a`,
-  REWRITE_TAC [_MATCH; _ELSEPATTERN] THEN METIS_TAC[]);;
+  REWRITE_TAC [_MATCH; _ELSEPATTERN] THEN SMT_TAC[]);;
 
 let BITMATCH_ELSEPATTERN = prove
  (`_BITMATCH (e:N word) (_ELSEPATTERN (a:A)) = a`,
@@ -625,7 +621,7 @@ let BM_IF_CONV =
 
 let MATCH_EQ = prove
  (`(r:A->B->bool) e = (\y. x = y) ==> _MATCH e r = x`,
-  REWRITE_TAC [_MATCH] THEN DISCH_THEN SUBST1_TAC THEN METIS_TAC[]);;
+  REWRITE_TAC [_MATCH] THEN DISCH_THEN SUBST1_TAC THEN SMT_TAC[]);;
 
 let bitpat_inverts = new_definition
  `bitpat_inverts p f (x:A) <=> (!y. pat_set p y ==> f y = x)`;;
@@ -649,7 +645,7 @@ let CONSPAT_word_inverts = prove
   REWRITE_TAC [WORD_VAL_GALOIS; MOD_MULT_ADD] THEN
   REWRITE_TAC [GSYM WORD_VAL_GALOIS; WORD_VAL]);;
 
-let bitpat_inverts_comp = MESON [bitpat_inverts; o_DEF]
+let bitpat_inverts_comp = SMT [bitpat_inverts; o_DEF]
  `bitpat_inverts p f (x:A) ==> bitpat_inverts p (g o f) (g x:B)`;;
 
 let CONSPAT_word1_inverts =
@@ -698,13 +694,13 @@ let BM_FIRST_CASE_CONV =
     DISCH_TAC THEN
     ASM_REWRITE_TAC [BITMATCH_SEQPATTERN; _BITMATCH; MESON[] `?y:A. x=y`] THEN
     POP_ASSUM (ACCEPT_TAC o MATCH_MP MATCH_EQ)) in
-  let th2 = (UNDISCH o METIS[_UNGUARDED_PATTERN])
+  let th2 = (UNDISCH o SMT[_UNGUARDED_PATTERN])
     `A ==> (_UNGUARDED_PATTERN A B <=> B)` in
   let th3 = EQ_MP (SYM th2) (ASSUME `B:bool`) in
   let th4 = (UNDISCH_ALL o prove)
    (`bitpat_inverts p f (x:A) ==> pat_set p e ==> f e = x`,
     DISCH_THEN (MATCH_ACCEPT_TAC o REWRITE_RULE [bitpat_inverts])) in
-  let thg1,thg2 = (CONJ_PAIR o UNDISCH o METIS[_UNGUARDED_PATTERN])
+  let thg1,thg2 = (CONJ_PAIR o UNDISCH o SMT[_UNGUARDED_PATTERN])
     `_UNGUARDED_PATTERN A B ==> A /\ B` in
   let nty,eA,eB,ep,ef,ex = `:N`,`A:bool`,`B:bool`,`p:bitpat`,`f:num->A`,`x:A`
   and ee,ea,er,es = `e:N word`,`a:A`,`r:num->A->bool`,`s:num->A->bool` in

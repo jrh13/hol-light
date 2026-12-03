@@ -8,6 +8,67 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Wed  2nd Dec 2026       pair.ml, arith.ml, wf.ml, calc_num.ml,
+                        normalizer.ml, lists.ml, realax.ml, calc_int.ml,
+                        realarith.ml, real.ml, calc_rat.ml, int.ml, sets.ml,
+                        iterate.ml, cart.ml, define.ml, Library/analysis.ml,
+                        Library/binomial.ml, Library/bitmatch.ml,
+                        Library/bitsize.ml, Library/card.ml,
+                        Library/floor.ml, Library/integer.ml,
+                        Library/isum.ml, Library/matroids.ml,
+                        Library/permutations.ml, Library/pocklington.ml,
+                        Library/prime.ml, Library/products.ml,
+                        Library/rstc.ml, Library/transc.ml, Library/wo.ml,
+                        Library/words.ml, Multivariate/misc.ml,
+                        Multivariate/vectors.ml
+
+Started to use the SMT rule (see the next entry) in existing proofs, in the
+core and in some commonly used library files, so that they load faster and
+some laborious proofs become shorter. There are 760 replacements, and no
+theorem is changed.
+
+At 329 places a call of MESON_TAC, ASM_MESON_TAC, MESON, METIS_TAC,
+ASM_METIS_TAC, METIS, SET_TAC or SET_RULE inside a proof is replaced by
+SMT_TAC, ASM_SMT_TAC or SMT with the same theorems, where that at least
+halves the time taken and saves 10 milliseconds or more; and 50 short
+proofs are replaced as a whole on the same grounds. For example, the call
+of MESON_TAC in DIMINDEX_HAS_SIZE_FINITE_DIFF (cart.ml) took 1.09 seconds
+and SMT_TAC takes 0.004, and three calls of ASM_MESON_TAC in
+CARD_SQUARE_INFINITE (Library/card.ml) took 4.9 seconds and now take 0.08.
+
+A further 381 proofs whose tactics took three or more lines are replaced by
+a single call of SMT_TAC that fits on one line, where that is no slower than
+the original proof, for instance
+
+  let REAL_LT_LINV = prove
+   (`!x y. &0 < y /\ inv y < x ==> inv x < y`,
+    SMT_TAC[REAL_INV_INV; REAL_LT_INV; REAL_LT_INV2]);;
+
+in place of
+
+    REPEAT STRIP_TAC THEN MP_TAC (SPEC `y:real` REAL_LT_INV) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    MP_TAC (SPECL [`(inv y:real)`; `x:real`] REAL_LT_INV2) THEN
+    ASM_REWRITE_TAC[REAL_INV_INV]
+
+The theorems given to SMT_TAC are those of the ones mentioned in the old
+proof that it turned out to need, in alphabetical order. Each replacement
+was first tried at its place in the build, where SMT has only the support
+for theories set up by then (in arith.ml, for example, there is no
+arithmetic yet); those in the core had to succeed again with the whole core
+loaded, so that they do not depend on exactly what is set up when; and all
+of them were checked again with the numbering of the type variables that
+the parser invents shifted, since that changes the terms SMT sees.
+
+In CPU time under the bytecode toplevel, on the machine used, the core now
+loads from source in 28.5 seconds instead of 37.0, and starts in 17.7
+instead of 25.7 when built as a module. Library/card.ml loads in 6.9
+seconds instead of 13.9, Library/wo.ml in 5.7 instead of 8.3,
+Library/permutations.ml in 4.7 instead of 5.6, Multivariate/misc.ml in 5.8
+instead of 11.8 and Multivariate/vectors.ml in 20.7 instead of 25.1, with
+smaller gains in the other files. The sources are about 1500 lines shorter.
+This was done by Claude Fable 5.2.
+
 Wed  2nd Dec 2026       sat.ml [new file], smt.ml [new file], hol_lib.ml,
                         Makefile, pair.ml, calc_num.ml, ind_types.ml,
                         lists.ml, calc_rat.ml, int.ml, sets.ml,

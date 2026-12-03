@@ -72,12 +72,7 @@ let SND_DEF = new_definition
 
 let PAIR_EQ = prove
  (`!(x:A) (y:B) a b. (x,y = a,b) <=> (x = a) /\ (y = b)`,
-  REPEAT GEN_TAC THEN EQ_TAC THENL
-   [REWRITE_TAC[COMMA_DEF] THEN
-    DISCH_THEN(MP_TAC o AP_TERM `REP_prod:A#B->A->B->bool`) THEN
-    REWRITE_TAC[REP_ABS_PAIR] THEN REWRITE_TAC[mk_pair_def; FUN_EQ_THM];
-    ALL_TAC] THEN
-  MESON_TAC[]);;
+  SMT_TAC[COMMA_DEF; REP_ABS_PAIR; mk_pair_def]);;
 
 let PAIR_SURJECTIVE = prove
  (`!p:A#B. ?x y. p = x,y`,
@@ -91,19 +86,11 @@ let PAIR_SURJECTIVE = prove
 
 let FST = prove
  (`!(x:A) (y:B). FST(x,y) = x`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[FST_DEF] THEN
-  MATCH_MP_TAC SELECT_UNIQUE THEN GEN_TAC THEN BETA_TAC THEN
-  REWRITE_TAC[PAIR_EQ] THEN EQ_TAC THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  EXISTS_TAC `y:B` THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[FST_DEF; PAIR_EQ]);;
 
 let SND = prove
  (`!(x:A) (y:B). SND(x,y) = y`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[SND_DEF] THEN
-  MATCH_MP_TAC SELECT_UNIQUE THEN GEN_TAC THEN BETA_TAC THEN
-  REWRITE_TAC[PAIR_EQ] THEN EQ_TAC THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  EXISTS_TAC `x:A` THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[PAIR_EQ; SND_DEF]);;
 
 let PAIR = prove
  (`!x:A#B. FST x,SND x = x`,
@@ -523,7 +510,7 @@ let (LET_TAC:tactic) =
   and PROVE_DEPAIRING_EXISTS =
     let pth = prove
      (`((x,y) = a) <=> (x = FST a) /\ (y = SND a)`,
-      MESON_TAC[PAIR; PAIR_EQ]) in
+      SMT_TAC[PAIR; PAIR_EQ]) in
     let rewr1_CONV = GEN_REWRITE_CONV TOP_DEPTH_CONV [pth]
     and rewr2_RULE = GEN_REWRITE_RULE (LAND_CONV o DEPTH_CONV)
                       [TAUT `(x = x) <=> T`; TAUT `a /\ T <=> a`] in
