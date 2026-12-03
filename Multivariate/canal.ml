@@ -389,23 +389,17 @@ let LIM_NULL_COMPLEX_NEG = prove
 let LIM_NULL_COMPLEX_ADD = prove
  (`!net f g. (f --> Cx(&0)) net /\ (g --> Cx(&0)) net
              ==> ((\x. f x + g x) --> Cx(&0)) net`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP LIM_ADD) THEN
-  REWRITE_TAC[COMPLEX_ADD_LID]);;
+  SMT_TAC[COMPLEX_ADD_LID; LIM_ADD]);;
 
 let LIM_NULL_COMPLEX_SUB = prove
  (`!net f g. (f --> Cx(&0)) net /\ (g --> Cx(&0)) net
              ==> ((\x. f x - g x) --> Cx(&0)) net`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP LIM_SUB) THEN
-  REWRITE_TAC[COMPLEX_SUB_REFL]);;
+  SMT_TAC[COMPLEX_SUB_REFL; LIM_SUB]);;
 
 let LIM_NULL_COMPLEX_MUL = prove
  (`!net f g. (f --> Cx(&0)) net /\ (g --> Cx(&0)) net
              ==> ((\x. f x * g x) --> Cx(&0)) net`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP LIM_COMPLEX_MUL) THEN
-  REWRITE_TAC[COMPLEX_MUL_LZERO]);;
+  SMT_TAC[COMPLEX_MUL_LZERO; LIM_COMPLEX_MUL]);;
 
 let LIM_NULL_COMPLEX_LMUL = prove
  (`!net f c. (f --> Cx(&0)) net ==> ((\x. c * f x) --> Cx(&0)) net`,
@@ -420,9 +414,7 @@ let LIM_NULL_COMPLEX_RMUL = prove
 let LIM_NULL_COMPLEX_POW = prove
  (`!net f n. (f --> Cx(&0)) net /\ ~(n = 0)
              ==> ((\x. (f x) pow n) --> Cx(&0)) net`,
-  REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `n:num` o MATCH_MP LIM_COMPLEX_POW) THEN
-  ASM_REWRITE_TAC[COMPLEX_POW_ZERO]);;
+  SMT_TAC[COMPLEX_POW_ZERO; LIM_COMPLEX_POW]);;
 
 let SUMS_COMPLEX_0 = prove
  (`!f s. (!n. n IN s ==> f n = Cx(&0)) ==> (f sums Cx(&0)) s`,
@@ -707,8 +699,7 @@ let CONTINUOUS_COMPLEX_INV_WITHIN = prove
  (`!f s a.
     f continuous (at a within s) /\ ~(f a = Cx(&0))
     ==> (\x. inv(f x)) continuous (at a within s)`,
-  MESON_TAC[CONTINUOUS_COMPLEX_INV; CONTINUOUS_TRIVIAL_LIMIT;
-            NETLIMIT_WITHIN]);;
+  SMT_TAC[CONTINUOUS_COMPLEX_INV; NETLIMIT_WITHIN]);;
 
 let CONTINUOUS_COMPLEX_INV_AT = prove
  (`!f a.
@@ -721,8 +712,7 @@ let CONTINUOUS_COMPLEX_DIV_WITHIN = prove
     f continuous (at a within s) /\ g continuous (at a within s) /\
     ~(g a = Cx(&0))
     ==> (\x. f x / g x) continuous (at a within s)`,
-  MESON_TAC[CONTINUOUS_COMPLEX_DIV; CONTINUOUS_TRIVIAL_LIMIT;
-            NETLIMIT_WITHIN]);;
+  SMT_TAC[CONTINUOUS_COMPLEX_DIV; NETLIMIT_WITHIN]);;
 
 let CONTINUOUS_COMPLEX_DIV_AT = prove
  (`!f g a.
@@ -799,12 +789,7 @@ let UNIFORMLY_CONTINUOUS_ON_COMPLEX_MUL = prove
         f uniformly_continuous_on s /\ g uniformly_continuous_on s /\
         bounded(IMAGE f s) /\ bounded(IMAGE g s)
         ==> (\x. f(x) * g(x)) uniformly_continuous_on s`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`f:real^N->complex`; `g:real^N->complex`;
-    `( * ):complex->complex->complex`; `s:real^N->bool`]
-    BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE) THEN
-  ASM_REWRITE_TAC[BILINEAR_COMPLEX_MUL]);;
+  SMT_TAC[BILINEAR_COMPLEX_MUL; BILINEAR_UNIFORMLY_CONTINUOUS_ON_COMPOSE]);;
 
 let UNIFORMLY_CONTINUOUS_ON_COMPLEX_LMUL = prove
  (`!f c s:real^N->bool.
@@ -1071,22 +1056,20 @@ let HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN = prove
        (f has_complex_derivative f') (at x within s)
        ==> (g has_complex_derivative f') (at x within s)`,
   REWRITE_TAC[has_complex_derivative] THEN
-  MESON_TAC[HAS_DERIVATIVE_TRANSFORM_WITHIN]);;
+  SMT_TAC[HAS_DERIVATIVE_TRANSFORM_WITHIN]);;
 
 let HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN = prove
   (`!f g f' s z. open s /\ z IN s /\ (!w. w IN s ==> f w = g w) /\
                  (f has_complex_derivative f') (at z)
                  ==> (g has_complex_derivative f') (at z)`,
-   REWRITE_TAC [has_complex_derivative] THEN
-   ASM_MESON_TAC [HAS_DERIVATIVE_TRANSFORM_WITHIN_OPEN]);;
+   SMT_TAC[HAS_DERIVATIVE_TRANSFORM_WITHIN_OPEN; has_complex_derivative]);;
 
 let HAS_COMPLEX_DERIVATIVE_TRANSFORM_AT = prove
  (`!f f' g x d.
        &0 < d /\ (!x'. dist (x',x) < d ==> f x' = g x') /\
        (f has_complex_derivative f') (at x)
        ==> (g has_complex_derivative f') (at x)`,
-  ONCE_REWRITE_TAC[GSYM WITHIN_UNIV] THEN
-  MESON_TAC[HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN; IN_UNIV]);;
+  SMT_TAC[HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN; WITHIN_UNIV]);;
 
 let HAS_COMPLEX_DERIVATIVE_ZERO_CONSTANT = prove
  (`!f s.
@@ -1774,7 +1757,7 @@ let COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN = prove
              (!w. w IN s ==> f w = g w)
              ==> complex_derivative f z = complex_derivative g z`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC COMPLEX_DERIVATIVE_UNIQUE_AT THEN
-  ASM_MESON_TAC[HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN;
+  ASM_SMT_TAC[HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN;
                 HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT;
                 HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE]);;
 
@@ -2753,10 +2736,7 @@ let REAL_LIM = prove
 let REAL_LIM_SEQUENTIALLY = prove
  (`!f l. (f --> l) sequentially /\ (?N. !n. n >= N ==> real(f n))
          ==> real l`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC(ISPEC `sequentially` REAL_LIM) THEN
-  REWRITE_TAC[SEQUENTIALLY; EVENTUALLY_SEQUENTIALLY;
-             TRIVIAL_LIMIT_SEQUENTIALLY] THEN
-  ASM_MESON_TAC[GE]);;
+  SMT_TAC[EVENTUALLY_SEQUENTIALLY; REAL_LIM; TRIVIAL_LIMIT_SEQUENTIALLY]);;
 
 let REAL_SERIES = prove
  (`!f l s. (f sums l) s /\ (!n. real(f n)) ==> real l`,
@@ -3143,7 +3123,7 @@ let HAS_BOUNDED_VARIATION_ON_COMPLEX_INV = prove
   SUBGOAL_THEN `~(f(a:real^1) = Cx(&0)) /\ ~(f(b:real^1) = Cx(&0))`
   STRIP_ASSUME_TAC THENL
    [RULE_ASSUM_TAC(REWRITE_RULE[division_of; GSYM REAL_NOT_LT]) THEN
-    ASM_MESON_TAC[SUBSET; COMPLEX_NORM_0; ENDS_IN_INTERVAL];
+    ASM_SMT_TAC[SUBSET; COMPLEX_NORM_0; ENDS_IN_INTERVAL];
     ASM_SIMP_TAC[COMPLEX_FIELD
      `~(w = Cx(&0)) /\ ~(z = Cx(&0))
       ==> inv w - inv z = --(w - z) / (z * w)`]] THEN
@@ -3155,7 +3135,7 @@ let HAS_BOUNDED_VARIATION_ON_COMPLEX_INV = prove
   MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_SIMP_TAC[REAL_LT_IMP_LE] THEN
   CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
   RULE_ASSUM_TAC(REWRITE_RULE[division_of; GSYM REAL_NOT_LT]) THEN
-  ASM_MESON_TAC[SUBSET; COMPLEX_NORM_0; ENDS_IN_INTERVAL]);;
+  ASM_SMT_TAC[SUBSET; COMPLEX_NORM_0; ENDS_IN_INTERVAL]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Relations among convergence and absolute convergence for power series.    *)
@@ -3475,7 +3455,7 @@ let POWER_SERIES_UNIFORM_CONVERGENCE_STOLZ_1 = prove
     REPEAT STRIP_TAC THEN REWRITE_TAC[REAL_LT_LE] THEN CONJ_TAC THENL
      [ASM_MESON_TAC[REAL_LE_MUL_EQ; REAL_SUB_LE; NORM_POS_LE; REAL_LE_TRANS];
       DISCH_THEN SUBST_ALL_TAC THEN
-      ASM_MESON_TAC[REAL_SUB_REFL; REAL_MUL_RZERO;NORM_LE_0; VECTOR_SUB_EQ]])
+      ASM_SMT_TAC[REAL_SUB_REFL; REAL_MUL_RZERO;NORM_LE_0; VECTOR_SUB_EQ]])
   and lemma1 = prove
    (`!m n. m < n
            ==> vsum (m..n) (\i. a i * z pow i) =
@@ -3833,7 +3813,7 @@ let POWER_SERIES_LIMIT_POINT_OF_ZEROS = prove
       REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
       REWRITE_TAC[IMAGE; IN_ELIM_THM] THEN
       SUBGOAL_THEN `((\i. c i * (w - z) pow i) sums (f:complex->complex) w) k`
-      MP_TAC THENL [ASM_MESON_TAC[IN_BALL; DIST_SYM]; ALL_TAC] THEN
+      MP_TAC THENL [ASM_SMT_TAC[IN_BALL; DIST_SYM]; ALL_TAC] THEN
       ONCE_REWRITE_TAC[GSYM SERIES_RESTRICT] THEN
       MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] SUMS_EQ) THEN
       X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_UNIV; IN_ELIM_THM] THEN
@@ -3999,7 +3979,7 @@ let REAL_COMPLEX_ENDOMORPHISM = prove
     ASSUME_TAC THENL
      [REPEAT STRIP_TAC THEN MATCH_MP_TAC(COMPLEX_FIELD
        `z * w = Cx(&1) ==> z = inv w`) THEN
-      ASM_MESON_TAC[COMPLEX_MUL_LINV];
+      ASM_SMT_TAC[COMPLEX_MUL_LINV];
       ALL_TAC] THEN
     SUBGOAL_THEN `!q. rational q ==> f(Cx q) = Cx q` ASSUME_TAC THENL
      [ASM_REWRITE_TAC[rational; LEFT_IMP_EXISTS_THM] THEN

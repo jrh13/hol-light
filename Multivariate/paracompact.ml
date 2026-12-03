@@ -21,10 +21,7 @@ let countably_paracompact_space = new_definition
 let PARACOMPACT_IMP_COUNTABLY_PARACOMPACT_SPACE = prove
  (`!top:A topology.
         paracompact_space top ==> countably_paracompact_space top`,
-  GEN_TAC THEN REWRITE_TAC[paracompact_space; countably_paracompact_space] THEN
-  DISCH_TAC THEN X_GEN_TAC `U:(A->bool)->bool` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC STRIP_ASSUME_TAC) THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[countably_paracompact_space; paracompact_space]);;
 
 (* Corollary: Metrizable implies countably paracompact *)
 let METRIZABLE_IMP_COUNTABLY_PARACOMPACT_SPACE = prove
@@ -598,8 +595,8 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
    [FIRST_X_ASSUM(MP_TAC o SPEC `x0:A`) THEN ASM_REWRITE_TAC[] THEN
     STRIP_TAC THEN
     FIRST_X_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET]) THEN
-    REWRITE_TAC[IN_CROSS] THEN ASM_MESON_TAC[];
-    ASM_MESON_TAC[IN_UNIONS]];
+    REWRITE_TAC[IN_CROSS] THEN ASM_SMT_TAC[];
+    ASM_SMT_TAC[IN_UNIONS]];
    ALL_TAC] THEN
   (* Remove COUNTABLE U from context to prevent ASM_ tactic explosions.
      First establish the countability we need. *)
@@ -615,7 +612,7 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
     DISCH_THEN(X_CHOOSE_THEN `y:A` STRIP_ASSUME_TAC) THEN
     ASM_REWRITE_TAC[] THEN
     FIRST_X_ASSUM(MP_TAC o SPEC `y:A`) THEN ASM_REWRITE_TAC[] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN ASM SET_TAC[]];
+    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[]];
    ALL_TAC] THEN
   UNDISCH_THEN `COUNTABLE(U:((A#B)->bool)->bool)` (K ALL_TAC) THEN
   (* Apply countably_paracompact_space to the grouped cover *)
@@ -659,7 +656,7 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
       X_GEN_TAC `y:A` THEN STRIP_TAC THEN
       FIRST_X_ASSUM(MP_TAC o SPEC `y:A`) THEN ASM_REWRITE_TAC[] THEN
       SIMP_TAC[];
-      DISCH_THEN(MP_TAC o MATCH_MP OPEN_IN_SUBSET) THEN ASM SET_TAC[]];
+      DISCH_THEN(MP_TAC o MATCH_MP OPEN_IN_SUBSET) THEN ASM_SMT_TAC[]];
      DISCH_TAC THEN
      EXISTS_TAC `x:A` THEN
      CONJ_TAC THENL
@@ -689,7 +686,7 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
    FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [IN_IMAGE]) THEN
    DISCH_THEN(X_CHOOSE_THEN `p:A` STRIP_ASSUME_TAC) THEN
    EXISTS_TAC `p:A` THEN ASM_REWRITE_TAC[] THEN
-   ASM_MESON_TAC[SUBSET_TRANS];
+   ASM_SMT_TAC[SUBSET_TRANS];
    ALL_TAC] THEN
   (* Step 4: Build the product refinement *)
   EXISTS_TAC `{(z:A->bool) CROSS topspace top' INTER (u:(A#B)->bool) |
@@ -700,7 +697,7 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
    MAP_EVERY X_GEN_TAC [`z:A->bool`; `u:(A#B)->bool`] THEN STRIP_TAC THEN
    MATCH_MP_TAC OPEN_IN_INTER THEN CONJ_TAC THENL
    [ASM_SIMP_TAC[OPEN_IN_CROSS; OPEN_IN_TOPSPACE];
-    ASM_MESON_TAC[SUBSET]];
+    ASM_SMT_TAC[SUBSET]];
    (* Covers the product space *)
    REWRITE_TAC[EXTENSION; IN_UNIONS; IN_ELIM_THM; FORALL_PAIR_THM;
                IN_CROSS] THEN
@@ -709,7 +706,7 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
     DISCH_THEN(X_CHOOSE_THEN `s:(A#B)->bool` STRIP_ASSUME_TAC) THEN
     RULE_ASSUM_TAC(REWRITE_RULE[IN_INTER; IN_CROSS]) THEN
     RULE_ASSUM_TAC(REWRITE_RULE[locally_finite_in]) THEN
-    ASM_MESON_TAC[SUBSET];
+    ASM_SMT_TAC[SUBSET];
     (* Backward: (a,b) in product topspace => find a tube *)
     STRIP_TAC THEN
     SUBGOAL_THEN `(a:A) IN UNIONS Z` MP_TAC THENL
@@ -723,11 +720,11 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
       `(a:A,b:B) IN UNIONS ((Ux:A->((A#B)->bool)->bool)((xw:(A->bool)->A) z))`
       MP_TAC THENL
     [FIRST_X_ASSUM(MP_TAC o SPEC `(xw:(A->bool)->A) z`) THEN
-     ANTS_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+     ANTS_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
      STRIP_TAC THEN
      FIRST_X_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET; FORALL_PAIR_THM;
        IN_CROSS]) THEN
-     ASM_MESON_TAC[SUBSET];
+     ASM_SMT_TAC[SUBSET];
      ALL_TAC] THEN
     REWRITE_TAC[IN_UNIONS] THEN
     DISCH_THEN(X_CHOOSE_THEN `u:(A#B)->bool` STRIP_ASSUME_TAC) THEN
@@ -754,13 +751,13 @@ let COUNTABLY_PARACOMPACT_SPACE_PRODUCT_COMPACT = prove
     ALL_TAC] THEN
    DISCH_THEN(MP_TAC o SELECT_RULE) THEN
    DISCH_THEN(X_CHOOSE_THEN `w':A->bool` STRIP_ASSUME_TAC) THEN
-   CONJ_TAC THENL [ASM_MESON_TAC[SUBSET]; ASM SET_TAC[]];
+   CONJ_TAC THENL [ASM_SMT_TAC[SUBSET]; ASM_SMT_TAC[]];
    (* Locally finite - use LOCALLY_FINITE_PRODUCT_TUBES *)
    MATCH_MP_TAC LOCALLY_FINITE_PRODUCT_TUBES THEN
    EXISTS_TAC `U:((A#B)->bool)->bool` THEN
    ASM_REWRITE_TAC[] THEN
-   CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
-   ASM_MESON_TAC[SUBSET_TRANS]]);;
+   CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
+   ASM_SMT_TAC[SUBSET_TRANS]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Nagata-Smirnov metrization (Munkres Sections 39-40)                       *)
@@ -794,7 +791,7 @@ let CLOSED_G_DELTA_IN_SIGMA_LOCALLY_FINITE_BASE = prove
      `(Sn:num->(A->bool)->bool) n SUBSET (Bn:num->(A->bool)->bool) n`
      MP_TAC THENL
    [EXPAND_TAC "Sn" THEN SET_TAC[]; ALL_TAC] THEN
-   ASM_MESON_TAC[LOCALLY_FINITE_IN_SUBSET];
+   ASM_SMT_TAC[LOCALLY_FINITE_IN_SUBSET];
    ALL_TAC] THEN
   (* closure of UNIONS(Sn n) is disjoint from C *)
   SUBGOAL_THEN
@@ -831,7 +828,7 @@ let CLOSED_G_DELTA_IN_SIGMA_LOCALLY_FINITE_BASE = prove
    SUBGOAL_THEN `top closure_of (b:A->bool) INTER C = {}` ASSUME_TAC THENL
    [SUBGOAL_THEN `top closure_of (b:A->bool) SUBSET v` ASSUME_TAC THENL
     [MATCH_MP_TAC CLOSURE_OF_MINIMAL THEN
-     ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+     ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
      ASM SET_TAC[]];
     ALL_TAC] THEN
    (* b in B = UNIONS {Bn n | n}, so b in Bn m for some m *)
@@ -884,16 +881,16 @@ let CLOSED_G_DELTA_IN_SIGMA_LOCALLY_FINITE_BASE = prove
       `UNIONS ((Sn:num->(A->bool)->bool) m) SUBSET topspace top`
       (fun th -> REWRITE_TAC[th]) THENL
     [REWRITE_TAC[UNIONS_SUBSET] THEN
-     ASM_MESON_TAC[locally_finite_in];
-     ASM SET_TAC[]];
+     ASM_SMT_TAC[locally_finite_in];
+     ASM_SMT_TAC[]];
     (* C subset INTERS: if x in C then x in each Gn *)
     DISCH_TAC THEN X_GEN_TAC `n:num` THEN CONJ_TAC THENL
-    [ASM_MESON_TAC[CLOSED_IN_SUBSET; SUBSET];
+    [ASM_SMT_TAC[CLOSED_IN_SUBSET; SUBSET];
      FIRST_X_ASSUM(MP_TAC o SPEC `n:num`) THEN
      MP_TAC(ISPECL [`top:A topology`;
                      `UNIONS ((Sn:num->(A->bool)->bool) n)`]
                     CLOSURE_OF_SUBSET_TOPSPACE) THEN
-     ASM SET_TAC[]]]]);;
+     ASM_SMT_TAC[]]]]);;
 
 (* Helper: In a normal space, for a closed G_delta set A,
    there exists continuous f with f^{-1}(0) = A *)
@@ -1042,7 +1039,7 @@ let URYSOHN_FUNCTION_G_DELTA = prove
       ASSUME_TAC THENL
     [MATCH_MP_TAC SUM_POS_LE_NUMSEG THEN REPEAT STRIP_TAC THEN
      BETA_TAC THEN MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THENL
-     [ASM_MESON_TAC[CLOSED_IN_SUBSET; SUBSET];
+     [ASM_SMT_TAC[CLOSED_IN_SUBSET; SUBSET];
       MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
      ALL_TAC] THEN
     TRANS_TAC REAL_LET_TRANS
@@ -1059,7 +1056,7 @@ let URYSOHN_FUNCTION_G_DELTA = prove
      BETA_TAC THEN
      GEN_REWRITE_TAC RAND_CONV [GSYM REAL_MUL_LID] THEN
      MATCH_MP_TAC REAL_LE_RMUL THEN CONJ_TAC THENL
-     [ASM_MESON_TAC[CLOSED_IN_SUBSET; SUBSET];
+     [ASM_SMT_TAC[CLOSED_IN_SUBSET; SUBSET];
       MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
      ALL_TAC] THEN
     TRANS_TAC REAL_LET_TRANS `inv(&2) pow m` THEN CONJ_TAC THENL
@@ -1094,7 +1091,7 @@ let URYSOHN_FUNCTION_G_DELTA = prove
      [GEN_TAC THEN CONJ_TAC THENL
       [MATCH_MP_TAC SUM_POS_LE_NUMSEG THEN REPEAT STRIP_TAC THEN
        BETA_TAC THEN MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THENL
-       [ASM_MESON_TAC[];
+       [ASM_SMT_TAC[];
         MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
        TRANS_TAC REAL_LE_TRANS
          `sum(0..m) (\k. inv(&2) pow (k + 1))` THEN
@@ -1103,7 +1100,7 @@ let URYSOHN_FUNCTION_G_DELTA = prove
         BETA_TAC THEN
         GEN_REWRITE_TAC RAND_CONV [GSYM REAL_MUL_LID] THEN
         MATCH_MP_TAC REAL_LE_RMUL THEN CONJ_TAC THENL
-        [ASM_MESON_TAC[];
+        [ASM_SMT_TAC[];
          MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
         REWRITE_TAC[GSYM ADD1; CONJUNCT2 real_pow; SUM_LMUL] THEN
         MP_TAC(ISPECL [`inv(&2)`; `0`; `m:num`] SUM_GP_MULTIPLIED) THEN
@@ -1145,7 +1142,7 @@ let URYSOHN_FUNCTION_G_DELTA = prove
       X_GEN_TAC `n:num` THEN
       MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN DISCH_TAC THEN
       SUBGOAL_THEN `(fn:num->A->real) n x = &1` ASSUME_TAC THENL
-      [FIRST_ASSUM MATCH_MP_TAC THEN ASM SET_TAC[]; ALL_TAC] THEN
+      [FIRST_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC[]; ALL_TAC] THEN
       FIRST_ASSUM(MP_TAC o SPEC `inv(&2) pow (n + 1)`) THEN
       ANTS_TAC THENL
       [MATCH_MP_TAC REAL_POW_LT THEN CONV_TAC REAL_RAT_REDUCE_CONV;
@@ -1170,7 +1167,7 @@ let URYSOHN_FUNCTION_G_DELTA = prove
         REWRITE_TAC[IN_DIFF; IN_NUMSEG] THEN
         REPEAT STRIP_TAC THEN BETA_TAC THEN
         MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THENL
-        [ASM_MESON_TAC[];
+        [ASM_SMT_TAC[];
          MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
         REWRITE_TAC[SUM_SING_NUMSEG] THEN BETA_TAC THEN
         ASM_REWRITE_TAC[REAL_MUL_LID]];
@@ -1181,15 +1178,15 @@ let URYSOHN_FUNCTION_G_DELTA = prove
         MP_TAC THENL
       [MATCH_MP_TAC SUM_POS_LE_NUMSEG THEN REPEAT STRIP_TAC THEN
        BETA_TAC THEN MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THENL
-       [ASM_MESON_TAC[];
+       [ASM_SMT_TAC[];
         MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
        REAL_ARITH_TAC];
       (* x IN INTERS{U n | n} ==> g x = 0 *)
       DISCH_TAC THEN
       SUBGOAL_THEN `(x:A) IN A` ASSUME_TAC THENL
-      [ASM_MESON_TAC[]; ALL_TAC] THEN
+      [ASM_SMT_TAC[]; ALL_TAC] THEN
       SUBGOAL_THEN `!n:num. (fn:num->A->real) n x = &0` ASSUME_TAC THENL
-      [ASM_MESON_TAC[]; ALL_TAC] THEN
+      [ASM_SMT_TAC[]; ALL_TAC] THEN
       SUBGOAL_THEN
         `!m. sum(0..m)
                (\k. (fn:num->A->real) k x * inv(&2) pow (k+1)) = &0`
@@ -1360,9 +1357,9 @@ let NORMAL_SPACE_SIGMA_LOCALLY_FINITE_BASE = prove
      MP_TAC THENL
    [SUBGOAL_THEN `(x:A) IN topspace top DIFF t` MP_TAC THENL
     [SUBGOAL_THEN `(x:A) IN topspace top` ASSUME_TAC THENL
-     [ASM_MESON_TAC[CLOSED_IN_SUBSET; SUBSET]; ALL_TAC] THEN
+     [ASM_SMT_TAC[CLOSED_IN_SUBSET; SUBSET]; ALL_TAC] THEN
      ASM SET_TAC[];
-     ASM SET_TAC[]];
+     ASM_SMT_TAC[]];
     ALL_TAC] THEN
    REWRITE_TAC[IN_UNIONS; IN_ELIM_THM; IN_UNIV] THEN
    DISCH_THEN(X_CHOOSE_THEN `su:A->bool`
@@ -1391,9 +1388,9 @@ let NORMAL_SPACE_SIGMA_LOCALLY_FINITE_BASE = prove
      MP_TAC THENL
    [SUBGOAL_THEN `(x:A) IN topspace top DIFF s` MP_TAC THENL
     [SUBGOAL_THEN `(x:A) IN topspace top` ASSUME_TAC THENL
-     [ASM_MESON_TAC[CLOSED_IN_SUBSET; SUBSET]; ALL_TAC] THEN
+     [ASM_SMT_TAC[CLOSED_IN_SUBSET; SUBSET]; ALL_TAC] THEN
      ASM SET_TAC[];
-     ASM SET_TAC[]];
+     ASM_SMT_TAC[]];
     ALL_TAC] THEN
    REWRITE_TAC[IN_UNIONS; IN_ELIM_THM; IN_UNIV] THEN
    DISCH_THEN(X_CHOOSE_THEN `sv:A->bool`
@@ -1469,7 +1466,7 @@ let NORMAL_SPACE_SIGMA_LOCALLY_FINITE_BASE = prove
     MP_TAC(ISPECL [`top:A topology`; `(U:num->A->bool) m`]
       CLOSURE_OF_SUBSET) THEN
     ANTS_TAC THENL
-    [ASM_MESON_TAC[OPEN_IN_SUBSET]; ASM_MESON_TAC[SUBSET]];
+    [ASM_SMT_TAC[OPEN_IN_SUBSET]; ASM_SMT_TAC[SUBSET]];
     UNDISCH_TAC
       `!k. k IN 0..m
            ==> ~((x:A) IN top closure_of ((V:num->A->bool) k))` THEN
@@ -1478,7 +1475,7 @@ let NORMAL_SPACE_SIGMA_LOCALLY_FINITE_BASE = prove
     MP_TAC(ISPECL [`top:A topology`; `(V:num->A->bool) p`]
       CLOSURE_OF_SUBSET) THEN
     ANTS_TAC THENL
-    [ASM_MESON_TAC[OPEN_IN_SUBSET]; ASM_MESON_TAC[SUBSET]]]]
+    [ASM_SMT_TAC[OPEN_IN_SUBSET]; ASM_SMT_TAC[SUBSET]]]]
    );;
 
 (* Helper: closed sets are Gdelta in regular spaces with sigma-LF base *)
@@ -1529,7 +1526,7 @@ let CLOSED_GDELTA_IN_SIGMA_LF_BASE = prove
     FIRST_X_ASSUM(MP_TAC o SPEC `m:num`) THEN
     MP_TAC(ISPECL [`top:A topology`; `(En:num->A->bool) m`]
       CLOSURE_OF_SUBSET) THEN
-    ASM_MESON_TAC[OPEN_IN_SUBSET; SUBSET; IN_INTER; IN_DIFF]];
+    ASM_SMT_TAC[OPEN_IN_SUBSET; SUBSET; IN_INTER; IN_DIFF]];
    ALL_TAC] THEN
   MATCH_MP_TAC GDELTA_IN_INTERS THEN
   SIMP_TAC[SIMPLE_IMAGE; COUNTABLE_IMAGE; NUM_COUNTABLE] THEN
@@ -1594,7 +1591,7 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
       REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
       DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
       REWRITE_TAC[IN_REAL_INTERVAL]];
-     ASM_MESON_TAC[]];
+     ASM_SMT_TAC[]];
     ALL_TAC] THEN
    REWRITE_TAC[SKOLEM_THM] THEN MESON_TAC[];
    ALL_TAC] THEN
@@ -1664,7 +1661,7 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
     [MATCH_MP_TAC SUM_POS_LE_NUMSEG THEN REPEAT STRIP_TAC THEN
      CONV_TAC(DEPTH_CONV BETA_CONV) THEN
      MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THENL
-     [ASM_MESON_TAC[];
+     [ASM_SMT_TAC[];
       MATCH_MP_TAC REAL_LE_INV THEN
       MATCH_MP_TAC REAL_POW_LE THEN REAL_ARITH_TAC];
      ALL_TAC] THEN
@@ -1682,14 +1679,14 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
        REWRITE_TAC[REAL_INV_POW] THEN
        GEN_REWRITE_TAC RAND_CONV [GSYM REAL_MUL_LID] THEN
        MATCH_MP_TAC REAL_LE_RMUL THEN CONJ_TAC THENL
-       [ASM_MESON_TAC[];
+       [ASM_SMT_TAC[];
         MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
        (* Geometric sum <= inv(2)^(m'+1): use helper *)
-       ASM_MESON_TAC[]];
+       ASM_SMT_TAC[]];
       (* inv(2)^(m'+1) <= inv(2)^N by monotonicity *)
       MATCH_MP_TAC REAL_POW_MONO_INV THEN
       CONV_TAC REAL_RAT_REDUCE_CONV THEN ASM_ARITH_TAC];
-     ASM_MESON_TAC[]]];
+     ASM_SMT_TAC[]]];
    ALL_TAC] THEN
   REWRITE_TAC[REAL_EUCLIDEAN_METRIC] THEN
   DISCH_THEN(X_CHOOSE_THEN `g:A->real` STRIP_ASSUME_TAC) THEN
@@ -1716,7 +1713,7 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
     MATCH_MP_TAC SUM_POS_LE_NUMSEG THEN X_GEN_TAC `i:num` THEN
     STRIP_TAC THEN CONV_TAC(DEPTH_CONV BETA_CONV) THEN
     MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THENL
-    [ASM_MESON_TAC[];
+    [ASM_SMT_TAC[];
      MATCH_MP_TAC REAL_LE_INV THEN
      MATCH_MP_TAC REAL_POW_LE THEN REAL_ARITH_TAC];
     (* g x <= 1: contradiction if g x > 1 *)
@@ -1741,7 +1738,7 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
      REWRITE_TAC[REAL_INV_POW] THEN
      GEN_REWRITE_TAC RAND_CONV [GSYM REAL_MUL_LID] THEN
      MATCH_MP_TAC REAL_LE_RMUL THEN CONJ_TAC THENL
-     [ASM_MESON_TAC[];
+     [ASM_SMT_TAC[];
       MATCH_MP_TAC REAL_POW_LE THEN CONV_TAC REAL_RAT_REDUCE_CONV];
      SUBGOAL_THEN
       `(\k. inv(&2) pow (k + 1)) =
@@ -1759,7 +1756,7 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
   [(* Part 2: g = 0 on s *)
    X_GEN_TAC `x:A` THEN DISCH_TAC THEN
    SUBGOAL_THEN `(x:A) IN topspace top` ASSUME_TAC THENL
-   [ASM SET_TAC[]; ALL_TAC] THEN
+   [ASM_SMT_TAC[]; ALL_TAC] THEN
    SUBGOAL_THEN
     `!n. sum(0..n) (\k. (h:num->A->real) k x * inv(&2 pow (k+1))) = &0`
     ASSUME_TAC THENL
@@ -1767,10 +1764,10 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
     X_GEN_TAC `i:num` THEN STRIP_TAC THEN
     CONV_TAC(DEPTH_CONV BETA_CONV) THEN
     SUBGOAL_THEN `(h:num->A->real) i x = &0` SUBST1_TAC THENL
-    [ASM_MESON_TAC[]; REWRITE_TAC[REAL_MUL_LZERO]];
+    [ASM_SMT_TAC[]; REWRITE_TAC[REAL_MUL_LZERO]];
     ALL_TAC] THEN
    SUBGOAL_THEN `~(&0 < abs((g:A->real) x))`
-    (fun th -> ASM_MESON_TAC[th;
+    (fun th -> ASM_SMT_TAC[th;
        REAL_ARITH `~(&0 < abs x) ==> x = &0`]) THEN
    DISCH_TAC THEN
    FIRST_ASSUM(MP_TAC o SPEC `abs((g:A->real) x)`) THEN
@@ -1807,7 +1804,7 @@ let URYSOHN_FUNCTION_CLOSED_GDELTA = prove
       X_GEN_TAC `j:num` THEN REWRITE_TAC[IN_DIFF; IN_NUMSEG; IN_SING] THEN
       STRIP_TAC THEN CONV_TAC(DEPTH_CONV BETA_CONV) THEN
       MATCH_MP_TAC REAL_LE_MUL THEN CONJ_TAC THENL
-      [ASM_MESON_TAC[];
+      [ASM_SMT_TAC[];
        MATCH_MP_TAC REAL_LE_INV THEN
        MATCH_MP_TAC REAL_POW_LE THEN REAL_ARITH_TAC]]];
     ALL_TAC] THEN
@@ -2611,7 +2608,7 @@ let NAGATA_SMIRNOV_METRIZATION = prove
          ANTS_TAC THENL
          [SUBGOAL_THEN `(z:A) IN (Wb:(A->bool)->A->bool) b0`
             ASSUME_TAC THENL
-          [ASM_MESON_TAC[]; ALL_TAC] THEN
+          [ASM_SMT_TAC[]; ALL_TAC] THEN
           ASM_REWRITE_TAC[];
           DISCH_THEN ACCEPT_TAC]];
         (* b0 NOT IN Fb *)
@@ -2732,7 +2729,7 @@ let NAGATA_SMIRNOV_METRIZATION = prove
         (* nn' > N0: bound by inv(N0) < eps/4 < eps/2 *)
         (* Step 1: b' IN B *)
         SUBGOAL_THEN `(b':A->bool) IN B` ASSUME_TAC THENL
-        [ASM_MESON_TAC[];
+        [ASM_SMT_TAC[];
          ALL_TAC] THEN
         (* Step 2: Factor out inv(SUC nn') *)
         SUBGOAL_THEN
@@ -2750,12 +2747,12 @@ let NAGATA_SMIRNOV_METRIZATION = prove
         [SUBGOAL_THEN
            `&0 <= (g:(A->bool)->A->real) b' y0 /\ g b' y0 <= &1`
            STRIP_ASSUME_TAC THENL
-         [ASM_MESON_TAC[];
+         [ASM_SMT_TAC[];
           ALL_TAC] THEN
          SUBGOAL_THEN
            `&0 <= (g:(A->bool)->A->real) b' z /\ g b' z <= &1`
            STRIP_ASSUME_TAC THENL
-         [ASM_MESON_TAC[];
+         [ASM_SMT_TAC[];
           ALL_TAC] THEN
          ASM_REAL_ARITH_TAC;
          ALL_TAC] THEN
@@ -2822,7 +2819,7 @@ let NAGATA_SMIRNOV_METRIZATION = prove
    [MATCH_MP_TAC OPEN_IN_SUBSET THEN FIRST_ASSUM ACCEPT_TAC;
     X_GEN_TAC `x:A` THEN DISCH_TAC THEN
     SUBGOAL_THEN `(x:A) IN topspace top` ASSUME_TAC THENL
-    [ASM_MESON_TAC[OPEN_IN_SUBSET; SUBSET]; ALL_TAC] THEN
+    [ASM_SMT_TAC[OPEN_IN_SUBSET; SUBSET]; ALL_TAC] THEN
     (* Find base element b0 with x IN b0 SUBSET u *)
     UNDISCH_TAC `!x:A u:A->bool. open_in top u /\ x IN u
       ==> ?b. b IN B /\ x IN b /\ b SUBSET u` THEN
@@ -2870,7 +2867,7 @@ let NAGATA_SMIRNOV_METRIZATION = prove
      REWRITE_TAC[SUBSET; IN_MBALL] THEN ASM_REWRITE_TAC[] THEN
      X_GEN_TAC `y:A` THEN STRIP_TAC THEN
      ASM_CASES_TAC `(y:A) IN b0` THENL
-     [ASM SET_TAC[]; ALL_TAC] THEN
+     [ASM_SMT_TAC[]; ALL_TAC] THEN
      (* ~(y IN b0): derive contradiction *)
      SUBGOAL_THEN `(g:(A->bool)->A->real) b0 y = &0` ASSUME_TAC THENL
      [UNDISCH_TAC
@@ -2940,7 +2937,7 @@ let NAGATA_SMIRNOV_METRIZATION = prove
    X_GEN_TAC `x:A` THEN DISCH_TAC THEN
    (* Get x IN topspace top *)
    SUBGOAL_THEN `(x:A) IN topspace top` ASSUME_TAC THENL
-   [ASM SET_TAC[]; ALL_TAC] THEN
+   [ASM_SMT_TAC[]; ALL_TAC] THEN
    (* Get r > 0 and mball SUBSET u *)
    UNDISCH_TAC
      `!x:A. x IN u
@@ -3093,7 +3090,7 @@ let PARACOMPACT_LOCALLY_METRIZABLE_SIGMA_LF_BASE = prove
       DISCH_TAC THEN
       SUBGOAL_THEN `?c:A->bool. c IN CC /\ z IN c`
         (X_CHOOSE_THEN `c:A->bool` STRIP_ASSUME_TAC) THENL
-      [ASM_MESON_TAC[EXTENSION; IN_UNIONS]; ALL_TAC] THEN
+      [ASM_SMT_TAC[EXTENSION; IN_UNIONS]; ALL_TAC] THEN
       MAP_EVERY EXISTS_TAC [`c:A->bool`; `z:A`] THEN
       ASM_REWRITE_TAC[] THEN
       MATCH_MP_TAC CENTRE_IN_MBALL THEN ASM_SIMP_TAC[] THEN
@@ -3108,7 +3105,7 @@ let PARACOMPACT_LOCALLY_METRIZABLE_SIGMA_LF_BASE = prove
    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
    MAP_EVERY X_GEN_TAC [`c:A->bool`; `x':A`] THEN STRIP_TAC THEN
    MAP_EVERY EXISTS_TAC [`c:A->bool`; `x':A`] THEN
-   ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+   ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
    ALL_TAC] THEN
   REWRITE_TAC[SKOLEM_THM] THEN
   DISCH_THEN(X_CHOOSE_TAC `D:num->(A->bool)->bool`) THEN
@@ -3121,7 +3118,7 @@ let PARACOMPACT_LOCALLY_METRIZABLE_SIGMA_LF_BASE = prove
    (* B is a basis *)
    MAP_EVERY X_GEN_TAC [`x:A`; `u:A->bool`] THEN STRIP_TAC THEN
    SUBGOAL_THEN `(x:A) IN topspace top` ASSUME_TAC THENL
-   [ASM_MESON_TAC[OPEN_IN_SUBSET; SUBSET]; ALL_TAC] THEN
+   [ASM_SMT_TAC[OPEN_IN_SUBSET; SUBSET]; ALL_TAC] THEN
    FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [locally_finite_in]) THEN
    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o SPEC `x:A`)) THEN
    ASM_REWRITE_TAC[] THEN
@@ -3136,7 +3133,7 @@ let PARACOMPACT_LOCALLY_METRIZABLE_SIGMA_LF_BASE = prove
       (u INTER c:A->bool)` MP_TAC THENL
     [SUBGOAL_THEN `subtopology top (c:A->bool) =
        mtopology ((mc:(A->bool)->A metric) c)` (fun th -> REWRITE_TAC[GSYM th])
-     THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+     THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
      REWRITE_TAC[OPEN_IN_SUBTOPOLOGY] THEN
      EXISTS_TAC `u:A->bool` THEN ASM_REWRITE_TAC[];
      ALL_TAC] THEN
@@ -3156,26 +3153,26 @@ let PARACOMPACT_LOCALLY_METRIZABLE_SIGMA_LF_BASE = prove
    SUBGOAL_THEN `FINITE (CC_x:(A->bool)->bool)` ASSUME_TAC THENL
    [MATCH_MP_TAC FINITE_SUBSET THEN
     EXISTS_TAC `{c:A->bool | c IN CC /\ ~(c INTER w = {})}` THEN
-    CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
     EXPAND_TAC "CC_x" THEN REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN
     X_GEN_TAC `c:A->bool` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
     FIRST_X_ASSUM(MP_TAC o MATCH_MP OPEN_IN_SUBSET) THEN ASM SET_TAC[];
     ALL_TAC] THEN
    SUBGOAL_THEN `~(CC_x:(A->bool)->bool = {})` ASSUME_TAC THENL
    [EXPAND_TAC "CC_x" THEN REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; IN_ELIM_THM] THEN
-    ASM_MESON_TAC[EXTENSION; IN_UNIONS]; ALL_TAC] THEN
+    ASM_SMT_TAC[EXTENSION; IN_UNIONS]; ALL_TAC] THEN
    SUBGOAL_THEN `&0 < inf (IMAGE (eps:(A->bool)->real) CC_x)` ASSUME_TAC THENL
    [ASM_SIMP_TAC[REAL_LT_INF_FINITE; FINITE_IMAGE; IMAGE_EQ_EMPTY] THEN
     REWRITE_TAC[FORALL_IN_IMAGE] THEN
     EXPAND_TAC "CC_x" THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    ASM_MESON_TAC[];
+    ASM_SMT_TAC[];
     ALL_TAC] THEN
    MP_TAC(SPEC `inf(IMAGE (eps:(A->bool)->real) CC_x) / &2` REAL_ARCH_INV) THEN
    ASM_REWRITE_TAC[REAL_HALF] THEN
    DISCH_THEN(X_CHOOSE_THEN `N:num` STRIP_ASSUME_TAC) THEN
    SUBGOAL_THEN `?d:A->bool. d IN (D:num->(A->bool)->bool) (N - 1) /\ x IN d`
      (X_CHOOSE_THEN `d:A->bool` STRIP_ASSUME_TAC) THENL
-   [ASM_MESON_TAC[EXTENSION; IN_UNIONS]; ALL_TAC] THEN
+   [ASM_SMT_TAC[EXTENSION; IN_UNIONS]; ALL_TAC] THEN
    EXISTS_TAC `d:A->bool` THEN
    CONJ_TAC THENL
    [REWRITE_TAC[IN_UNIONS; EXISTS_IN_GSPEC; IN_UNIV] THEN
@@ -3191,7 +3188,7 @@ let PARACOMPACT_LOCALLY_METRIZABLE_SIGMA_LF_BASE = prove
    [SUBGOAL_THEN `(x:A) IN mspace((mc:(A->bool)->A metric) c0)` MP_TAC THENL
     [SUBGOAL_THEN `x IN mball ((mc:(A->bool)->A metric) c0)
        ((y:A),inv(&((N - 1) + 1)))` MP_TAC THENL
-     [ASM SET_TAC[]; MESON_TAC[MBALL_SUBSET_MSPACE; SUBSET]];
+     [ASM_SMT_TAC[]; MESON_TAC[MBALL_SUBSET_MSPACE; SUBSET]];
      ASM_SIMP_TAC[]]; ALL_TAC] THEN
    SUBGOAL_THEN `(c0:A->bool) IN CC_x` ASSUME_TAC THENL
    [EXPAND_TAC "CC_x" THEN ASM_REWRITE_TAC[IN_ELIM_THM]; ALL_TAC] THEN
@@ -3219,7 +3216,7 @@ let PARACOMPACT_LOCALLY_METRIZABLE_SIGMA_LF_BASE = prove
      SUBGOAL_THEN
        `(x:A) IN mball((mc:(A->bool)->A metric) c0)
           ((y:A), inv(&(N - 1 + 1)))` MP_TAC THENL
-     [ASM SET_TAC[];
+     [ASM_SMT_TAC[];
       REWRITE_TAC[IN_MBALL] THEN STRIP_TAC] THEN
      SUBGOAL_THEN
        `mdist ((mc:(A->bool)->A metric) c0) ((y:A),(x:A)) +
@@ -3392,7 +3389,7 @@ let PARACOMPACT_HAUSDORFF_IMP_COLLECTIONWISE_NORMAL = prove
    [REWRITE_TAC[SUBSET; IN_UNIONS; IN_DELETE] THEN
     X_GEN_TAC `y:A` THEN DISCH_TAC THEN
     EXISTS_TAC `c:A->bool` THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
-   ASM_MESON_TAC[SUBSET; IN_DIFF];
+   ASM_SMT_TAC[SUBSET; IN_DIFF];
    ALL_TAC] THEN
   (* Apply NORMAL_SPACE_ALT: for each c get H(c) open with c SUBSET H(c)
      and closure(H(c)) SUBSET UNIONS{w | w IN W, w INTER c != {}} *)
@@ -3482,12 +3479,12 @@ let PARACOMPACT_HAUSDORFF_IMP_COLLECTIONWISE_NORMAL = prove
    DISCH_THEN(X_CHOOSE_THEN `z:A` STRIP_ASSUME_TAC) THEN
    SUBGOAL_THEN `(z:A) IN UNIONS {w:A->bool | w IN W /\ ~(w INTER c = {})}`
      MP_TAC THENL
-   [ASM_MESON_TAC[SUBSET]; ALL_TAC] THEN
+   [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
    REWRITE_TAC[IN_UNIONS; IN_ELIM_THM] THEN
    DISCH_THEN(X_CHOOSE_THEN `w:A->bool` STRIP_ASSUME_TAC) THEN
    EXISTS_TAC `w:A->bool` THEN
    CONJ_TAC THENL
-   [ALL_TAC; ASM_REWRITE_TAC[] THEN ASM SET_TAC[]] THEN
+   [ALL_TAC; ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[]] THEN
    (* Variable capture prevents AP_TERM_TAC, so use SUBGOAL_THEN *)
    SUBGOAL_THEN
      `(@c':A->bool. c' IN fam /\ (?x:A. x IN w /\ x IN c')) = c`
@@ -3496,7 +3493,7 @@ let PARACOMPACT_HAUSDORFF_IMP_COLLECTIONWISE_NORMAL = prove
    X_GEN_TAC `c':A->bool` THEN EQ_TAC THENL
    [STRIP_TAC THEN
     SUBGOAL_THEN `~(w INTER c':A->bool = {})` ASSUME_TAC THENL
-    [ASM SET_TAC[]; ALL_TAC] THEN
+    [ASM_SMT_TAC[]; ALL_TAC] THEN
     ASM_CASES_TAC `c':A->bool = c` THEN
     ASM_REWRITE_TAC[] THEN
     (* c' != c: extract c' IN fam from beta-application, derive contradiction *)
@@ -3514,7 +3511,7 @@ let PARACOMPACT_HAUSDORFF_IMP_COLLECTIONWISE_NORMAL = prove
                  EXTENSION; IN_INTER; NOT_IN_EMPTY] THEN
      MESON_TAC[]];
     DISCH_THEN SUBST_ALL_TAC THEN ASM_REWRITE_TAC[] THEN
-    ASM SET_TAC[]];
+    ASM_SMT_TAC[]];
    ALL_TAC] THEN
   (* For each c, UNIONS{cl(H d) | d IN F, d != c} is closed *)
   SUBGOAL_THEN
@@ -3530,7 +3527,7 @@ let PARACOMPACT_HAUSDORFF_IMP_COLLECTIONWISE_NORMAL = prove
    MATCH_MP_TAC LOCALLY_FINITE_IN_SUBSET THEN
    EXISTS_TAC
      `{top closure_of (H:(A->bool)->(A->bool)) d |
-       d IN (fam:(A->bool)->bool)}` THEN ASM SET_TAC[];
+       d IN (fam:(A->bool)->bool)}` THEN ASM_SMT_TAC[];
    ALL_TAC] THEN
   (* Witness with G'(c) = H(c) DIFF UNIONS{cl(H d) | d IN F, d != c} *)
   EXISTS_TAC
@@ -3545,7 +3542,7 @@ let PARACOMPACT_HAUSDORFF_IMP_COLLECTIONWISE_NORMAL = prove
     (* c SUBSET G'(c) *)
     REWRITE_TAC[SUBSET; IN_DIFF] THEN
     X_GEN_TAC `x:A` THEN DISCH_TAC THEN CONJ_TAC THENL
-    [ASM_MESON_TAC[SUBSET]; ALL_TAC] THEN
+    [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
     REWRITE_TAC[IN_UNIONS; NOT_EXISTS_THM; FORALL_IN_GSPEC] THEN
     X_GEN_TAC `d:A->bool` THEN STRIP_TAC THEN
     FIRST_X_ASSUM(MP_TAC o SPECL [`d:A->bool`; `c:A->bool`]) THEN
@@ -3563,7 +3560,7 @@ let PARACOMPACT_HAUSDORFF_IMP_COLLECTIONWISE_NORMAL = prove
     EXISTS_TAC `(H:(A->bool)->(A->bool)) c` THEN CONJ_TAC THENL
     [SET_TAC[]; ALL_TAC] THEN
     MATCH_MP_TAC CLOSURE_OF_SUBSET THEN
-    ASM_MESON_TAC[OPEN_IN_SUBSET];
+    ASM_SMT_TAC[OPEN_IN_SUBSET];
     (* DISJOINT (cl H c) (G'(d)) *)
     REWRITE_TAC[DISJOINT] THEN
     ONCE_REWRITE_TAC[EXTENSION] THEN
@@ -3588,7 +3585,7 @@ let COLLECTIONWISE_NORMAL_IMP_NORMAL = prove
   INTRO_TAC "cs ct dis" THEN
   (* Handle degenerate case s = t first *)
   ASM_CASES_TAC `s:A->bool = t` THENL
-  [ASM_MESON_TAC[DISJOINT_EMPTY_REFL; OPEN_IN_EMPTY;
+  [ASM_SMT_TAC[DISJOINT_EMPTY_REFL; OPEN_IN_EMPTY;
                   EMPTY_SUBSET; DISJOINT_EMPTY];
    ALL_TAC] THEN
   (* Apply collectionwise normality to the two-element family {s, t} *)
@@ -3831,7 +3828,7 @@ let SHRINK_SEQUENCE_LOCALLY_FINITE = prove
     SUBGOAL_THEN `(u:A->bool) INTER (f:num->A->bool) m = {}`
       ASSUME_TAC THENL
      [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-    ASM_MESON_TAC[]]);;
+    ASM_SMT_TAC[]]);;
 
 (* The shrunk sets still cover the space *)
 
@@ -3914,7 +3911,7 @@ let LOCALLY_FINITE_LEVEL_UNION_GEN = prove
       REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
       ASM_CASES_TAC `n1:num = n2` THEN ASM_REWRITE_TAC[] THEN
       USE_THEN "disj" (MP_TAC o SPECL [`n1:num`; `n2:num`]) THEN
-      ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+      ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
       ALL_TAC] THEN
     MATCH_MP_TAC FINITE_SUBSET THEN
     EXISTS_TAC
@@ -3923,7 +3920,7 @@ let LOCALLY_FINITE_LEVEL_UNION_GEN = prove
     CONJ_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
     REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM; IN_UNIV] THEN
     GEN_TAC THEN EXPAND_TAC "N0" THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    DISCH_TAC THEN ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
+    DISCH_TAC THEN ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
     `!n:num. ?W:A->bool. open_in top W /\ x IN W /\
@@ -3949,7 +3946,7 @@ let LOCALLY_FINITE_LEVEL_UNION_GEN = prove
     SUBGOAL_THEN `n0 IN (N0:num->bool)` MP_TAC THENL
      [EXPAND_TAC "N0" THEN REWRITE_TAC[IN_ELIM_THM] THEN
       USE_THEN "sub" (MP_TAC o SPECL [`n0:num`; `s:A->bool`]) THEN
-      ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+      ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
       ASM_REWRITE_TAC[NOT_IN_EMPTY]];
     ALL_TAC] THEN
   EXISTS_TAC `W0 INTER INTERS(IMAGE (Wfn:num->A->bool) N0)` THEN
@@ -3984,7 +3981,7 @@ let LOCALLY_FINITE_LEVEL_UNION_GEN = prove
     `INTERS(IMAGE (Wfn:num->A->bool) N0) SUBSET Wfn n0`
     MP_TAC THENL
    [REWRITE_TAC[SUBSET; IN_INTERS; FORALL_IN_IMAGE] THEN
-    ASM_MESON_TAC[];
+    ASM_SMT_TAC[];
     ALL_TAC] THEN
   ASM SET_TAC[]);;
 
@@ -4092,7 +4089,7 @@ let CLF_OPEN_CLOSURE_IMP_LF_CLOSED = prove
   SUBGOAL_THEN `!n:num. open_in top ((P:num->A->bool) n)`
     (LABEL_TAC "Popen") THENL
    [GEN_TAC THEN EXPAND_TAC "P" THEN
-    MATCH_MP_TAC OPEN_IN_UNIONS THEN ASM_MESON_TAC[SUBSET];
+    MATCH_MP_TAC OPEN_IN_UNIONS THEN ASM_SMT_TAC[SUBSET];
     ALL_TAC] THEN
   SUBGOAL_THEN `UNIONS {(P:num->A->bool) n | n IN (:num)} = topspace top`
     (LABEL_TAC "Pcover") THENL
@@ -4242,7 +4239,7 @@ let CLF_OPEN_CLOSURE_IMP_LF_CLOSED = prove
             EXISTS_TAC `r:A->bool` THEN ASM_REWRITE_TAC[]];
           REFL_TAC];
         SUBGOAL_THEN `(x:A) IN r INTER (S:num->A->bool) n0` ASSUME_TAC THENL
-         [REWRITE_TAC[IN_INTER] THEN ASM_MESON_TAC[]; ALL_TAC] THEN
+         [REWRITE_TAC[IN_INTER] THEN ASM_SMT_TAC[]; ALL_TAC] THEN
         SUBGOAL_THEN `r INTER (S:num->A->bool) n0 SUBSET topspace top`
           ASSUME_TAC THENL
          [MATCH_MP_TAC SUBSET_TRANS THEN EXISTS_TAC `r:A->bool` THEN
@@ -4357,7 +4354,7 @@ let CP_INDEXED_CLOSED_COVER = prove
             ASSUME_TAC)) THEN
         SUBGOAL_THEN `(x:A) IN UNIONS {v:A->bool | v IN V /\
           (f:(A->bool)->(A->bool)) v = u0}` MP_TAC THENL
-         [ASM_MESON_TAC[]; ALL_TAC] THEN
+         [ASM_SMT_TAC[]; ALL_TAC] THEN
         REWRITE_TAC[IN_UNIONS; IN_ELIM_THM] THEN
         DISCH_THEN(X_CHOOSE_THEN `w:A->bool` STRIP_ASSUME_TAC) THEN
         REWRITE_TAC[IN_UNIONS; IN_ELIM_THM] THEN
@@ -4405,7 +4402,7 @@ let CP_IMPLIES_NORMAL_SPACE = prove
       USE_THEN "disj" MP_TAC THEN
       REWRITE_TAC[DISJOINT; EXTENSION; IN_INTER; NOT_IN_EMPTY;
                    IN_UNION; IN_DIFF] THEN
-      ASM_MESON_TAC[SUBSET]];
+      ASM_SMT_TAC[SUBSET]];
     DISCH_THEN(X_CHOOSE_THEN `V:(A->bool)->bool`
       (CONJUNCTS_THEN2 (LABEL_TAC "Vcl")
         (CONJUNCTS_THEN2 (LABEL_TAC "Vcov")
@@ -4443,7 +4440,7 @@ let CP_IMPLIES_NORMAL_SPACE = prove
      [X_GEN_TAC `v:A->bool` THEN EXPAND_TAC "V1" THEN
       REWRITE_TAC[IN_DIFF; IN_ELIM_THM] THEN STRIP_TAC THEN
       USE_THEN "Vdich" (MP_TAC o SPEC `v:A->bool`) THEN
-      ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
+      ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
       ALL_TAC] THEN
     SUBGOAL_THEN
       `UNIONS V1 UNION UNIONS (V DIFF V1:(A->bool)->bool) =
@@ -4466,7 +4463,7 @@ let CP_IMPLIES_NORMAL_SPACE = prove
       ALL_TAC] THEN
     SUBGOAL_THEN `UNIONS (V DIFF V1) SUBSET topspace top DIFF (t:A->bool)`
       ASSUME_TAC THENL
-     [REWRITE_TAC[UNIONS_SUBSET] THEN ASM_MESON_TAC[];
+     [REWRITE_TAC[UNIONS_SUBSET] THEN ASM_SMT_TAC[];
       ALL_TAC] THEN
     REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC OPEN_IN_DIFF THEN ASM_REWRITE_TAC[OPEN_IN_TOPSPACE];
@@ -4529,11 +4526,11 @@ let DOWKER_DISCRETE_EXPANSION = prove
         (X_CHOOSE_THEN `k0:K` STRIP_ASSUME_TAC)
         ASSUME_TAC)) THEN
     EXISTS_TAC `(f:K->A->bool) k0` THEN ASM_SIMP_TAC[] THEN
-    CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+    CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
     MAP_EVERY X_GEN_TAC [`k1:K`; `k2:K`] THEN STRIP_TAC THEN
     SUBGOAL_THEN `!k':K. k' IN s /\ ~((f:K->A->bool) k0 INTER f k' = {})
                          ==> k' = k0`
-      (fun th -> ASM_MESON_TAC[th]) THEN
+      (fun th -> ASM_SMT_TAC[th]) THEN
     X_GEN_TAC `k':K` THEN STRIP_TAC THEN
     MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN DISCH_TAC THEN
     UNDISCH_TAC `~((f:K->A->bool) k0 INTER f k' = {})` THEN
@@ -4568,13 +4565,13 @@ let DOWKER_DISCRETE_EXPANSION = prove
       EXISTS_TAC `topspace top DIFF v0:A->bool` THEN CONJ_TAC THENL
        [MATCH_MP_TAC CLOSURE_OF_MINIMAL THEN CONJ_TAC THENL
          [SUBGOAL_THEN `u0 SUBSET topspace top:A->bool` MP_TAC THENL
-           [ASM_MESON_TAC[OPEN_IN_SUBSET]; ALL_TAC] THEN
+           [ASM_SMT_TAC[OPEN_IN_SUBSET]; ALL_TAC] THEN
           UNDISCH_TAC `DISJOINT u0 (v0:A->bool)` THEN
           REWRITE_TAC[DISJOINT] THEN SET_TAC[];
           MATCH_MP_TAC CLOSED_IN_DIFF THEN
           ASM_REWRITE_TAC[CLOSED_IN_TOPSPACE]];
         SUBGOAL_THEN `S' SUBSET topspace top:A->bool` MP_TAC THENL
-         [ASM_MESON_TAC[OPEN_IN_SUBSET]; ALL_TAC] THEN
+         [ASM_SMT_TAC[OPEN_IN_SUBSET]; ALL_TAC] THEN
         UNDISCH_TAC `topspace top DIFF S' SUBSET (v0:A->bool)` THEN
         SET_TAC[]]];
     ALL_TAC] THEN
@@ -4599,12 +4596,12 @@ let DOWKER_DISCRETE_EXPANSION = prove
       X_GEN_TAC `k:K` THEN DISCH_TAC THEN
       MATCH_MP_TAC(SET_RULE
         `(a:A->bool) SUBSET t ==> a INTER r SUBSET t`) THEN
-      ASM_MESON_TAC[OPEN_IN_SUBSET];
+      ASM_SMT_TAC[OPEN_IN_SUBSET];
       ALL_TAC] THEN
     X_GEN_TAC `x:A` THEN DISCH_TAC THEN
     ASM_CASES_TAC `(x:A) IN top closure_of R` THENL
      [SUBGOAL_THEN `(x:A) IN S'` ASSUME_TAC THENL
-       [ASM SET_TAC[]; ALL_TAC] THEN
+       [ASM_SMT_TAC[]; ALL_TAC] THEN
       UNDISCH_TAC `(x:A) IN S'` THEN EXPAND_TAC "S'" THEN
       REWRITE_TAC[IN_ELIM_THM] THEN
       DISCH_THEN(X_CHOOSE_THEN `v1:A->bool`
@@ -4631,12 +4628,12 @@ let DOWKER_DISCRETE_EXPANSION = prove
         DISCH_THEN(CONJUNCTS_THEN2
           (X_CHOOSE_THEN `k0:K` STRIP_ASSUME_TAC) ASSUME_TAC) THEN
         EXISTS_TAC `k0:K` THEN ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-        ASM_MESON_TAC[]];
+        ASM_SMT_TAC[]];
       EXISTS_TAC `topspace top DIFF top closure_of R:A->bool` THEN
       REPEAT CONJ_TAC THENL
        [MATCH_MP_TAC OPEN_IN_DIFF THEN
         REWRITE_TAC[OPEN_IN_TOPSPACE; CLOSED_IN_CLOSURE_OF];
-        ASM SET_TAC[];
+        ASM_SMT_TAC[];
         MATCH_MP_TAC FINITE_SUBSET THEN
         EXISTS_TAC `{}:(A->bool)->bool` THEN
         REWRITE_TAC[FINITE_EMPTY; SUBSET; NOT_IN_EMPTY; IN_ELIM_THM] THEN
@@ -4648,7 +4645,7 @@ let DOWKER_DISCRETE_EXPANSION = prove
          [MATCH_MP_TAC SUBSET_TRANS THEN EXISTS_TAC `R:A->bool` THEN
           REWRITE_TAC[INTER_SUBSET] THEN
           MATCH_MP_TAC CLOSURE_OF_SUBSET THEN
-          ASM_MESON_TAC[OPEN_IN_SUBSET];
+          ASM_SMT_TAC[OPEN_IN_SUBSET];
           UNDISCH_TAC
             `~(t INTER (topspace top DIFF top closure_of R:A->bool) =
                {})` THEN
@@ -4666,21 +4663,7 @@ let CLOSED_REFINEMENT_IMP_PARACOMPACT = prove
                      (!v. v IN V ==> ?u. u IN U /\ v SUBSET u) /\
                      locally_finite_in top V)
         ==> paracompact_space top`,
-  GEN_TAC THEN STRIP_TAC THEN
-  REWRITE_TAC[paracompact_space] THEN
-  X_GEN_TAC `U:(A->bool)->bool` THEN STRIP_TAC THEN
-  MP_TAC(ISPEC `top:A topology` LF_COVERING_IMP_LF_OPEN) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN
-    X_GEN_TAC `B:(A->bool)->bool` THEN STRIP_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `B:(A->bool)->bool`) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(X_CHOOSE_THEN `C:(A->bool)->bool` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `C:(A->bool)->bool` THEN ASM_REWRITE_TAC[];
-    DISCH_THEN(MP_TAC o SPEC `U:(A->bool)->bool`) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(X_CHOOSE_THEN `W:(A->bool)->bool` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `W:(A->bool)->bool` THEN ASM_REWRITE_TAC[]]);;
+  SMT_TAC[LF_COVERING_IMP_LF_OPEN; paracompact_space]);;
 
 let MICHAEL_PARACOMPACT = prove
  (`!top:A topology.
@@ -4791,7 +4774,7 @@ let MICHAEL_PARACOMPACT = prove
            [(* Each element is open: w is open, UNIONS{C n v|...} closed *)
             X_GEN_TAC `w:A->bool` THEN DISCH_TAC THEN
             MATCH_MP_TAC OPEN_IN_DIFF THEN CONJ_TAC THENL
-             [ASM_MESON_TAC[];
+             [ASM_SMT_TAC[];
               USE_THEN "IHcp" (MP_TAC o SPEC
                 `{v:A->bool | v IN W /\
                    (ord:(A->bool)->(A->bool)->bool) v w /\
@@ -4805,7 +4788,7 @@ let MICHAEL_PARACOMPACT = prove
               X_GEN_TAC `ww:A->bool` THEN DISCH_TAC THEN
               MATCH_MP_TAC SUBSET_TRANS THEN
               EXISTS_TAC `ww:A->bool` THEN
-              CONJ_TAC THENL [SET_TAC[]; ASM_MESON_TAC[OPEN_IN_SUBSET]];
+              CONJ_TAC THENL [SET_TAC[]; ASM_SMT_TAC[OPEN_IN_SUBSET]];
               (* topspace SUBSET UNIONS{...} via well-ordering least element *)
               REWRITE_TAC[SUBSET] THEN
               X_GEN_TAC `xx:A` THEN DISCH_TAC THEN
@@ -4845,7 +4828,7 @@ let MICHAEL_PARACOMPACT = prove
               REWRITE_TAC[IN_DIFF; IN_UNIONS; IN_ELIM_THM] THEN
               CONJ_TAC THENL
                [USE_THEN "IHsub" (MP_TAC o SPEC `ww:A->bool`) THEN
-                ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+                ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
                 REWRITE_TAC[NOT_EXISTS_THM;
                   TAUT `~(p /\ q) <=> p ==> ~q`] THEN
                 X_GEN_TAC `ss:A->bool` THEN
@@ -4855,7 +4838,7 @@ let MICHAEL_PARACOMPACT = prove
                 MP_TAC(MATCH_MP WOSET_ANTISYM
                   (ASSUME
                     `woset(ord:(A->bool)->(A->bool)->bool)`)) THEN
-                ASM_MESON_TAC[]]]];
+                ASM_SMT_TAC[]]]];
           ALL_TAC] THEN
         (* Step I-2: Apply CP to get indexed closed cover *)
         SUBGOAL_THEN
@@ -4910,7 +4893,7 @@ let MICHAEL_PARACOMPACT = prove
                 (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC)) THEN
               EXISTS_TAC `w':A->bool` THEN
               DISCH_TAC THEN ASM_REWRITE_TAC[];
-              EXISTS_TAC `v:A->bool` THEN ASM_MESON_TAC[]];
+              EXISTS_TAC `v:A->bool` THEN ASM_SMT_TAC[]];
             ALL_TAC] THEN
           (* Define c'(w) = UNIONS{v IN V | g(v) = w} *)
           EXISTS_TAC
@@ -4972,7 +4955,7 @@ let MICHAEL_PARACOMPACT = prove
                 REWRITE_TAC[SUBSET; IN_UNIONS; IN_ELIM_THM] THEN
                 X_GEN_TAC `y:A` THEN DISCH_TAC THEN
                 EXISTS_TAC `vv:A->bool` THEN
-                ASM_MESON_TAC[];
+                ASM_SMT_TAC[];
                 (* backward *)
                 REWRITE_TAC[SUBSET; IN_UNIONS; IN_ELIM_THM] THEN
                 X_GEN_TAC `y:A` THEN
@@ -5088,7 +5071,7 @@ let MICHAEL_PARACOMPACT = prove
          [(* Each OO(w') is open *)
           X_GEN_TAC `w':A->bool` THEN DISCH_TAC THEN
           MATCH_MP_TAC OPEN_IN_DIFF THEN CONJ_TAC THENL
-           [ASM_MESON_TAC[];
+           [ASM_SMT_TAC[];
             USE_THEN "Ccp_n" (MP_TAC o SPEC
               `{v:A->bool | v IN W /\
                  (ord:(A->bool)->(A->bool)->bool) v w' /\
@@ -5102,7 +5085,7 @@ let MICHAEL_PARACOMPACT = prove
             X_GEN_TAC `w':A->bool` THEN DISCH_TAC THEN
             MATCH_MP_TAC SUBSET_TRANS THEN
             EXISTS_TAC `w':A->bool` THEN
-            CONJ_TAC THENL [SET_TAC[]; ASM_MESON_TAC[OPEN_IN_SUBSET]];
+            CONJ_TAC THENL [SET_TAC[]; ASM_SMT_TAC[OPEN_IN_SUBSET]];
             REWRITE_TAC[SUBSET] THEN X_GEN_TAC `xx:A` THEN DISCH_TAC THEN
             REWRITE_TAC[IN_UNIONS; IN_ELIM_THM] THEN
             USE_THEN "wos"
@@ -5138,7 +5121,7 @@ let MICHAEL_PARACOMPACT = prove
             REWRITE_TAC[IN_DIFF; IN_UNIONS; IN_ELIM_THM] THEN
             CONJ_TAC THENL
              [USE_THEN "Csb_n" (MP_TAC o SPEC `ww:A->bool`) THEN
-              ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+              ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
               REWRITE_TAC[NOT_EXISTS_THM;
                 TAUT `~(p /\ q) <=> p ==> ~q`] THEN
               X_GEN_TAC `ss:A->bool` THEN
@@ -5148,7 +5131,7 @@ let MICHAEL_PARACOMPACT = prove
               MP_TAC(MATCH_MP WOSET_ANTISYM
                 (ASSUME
                   `woset(ord:(A->bool)->(A->bool)->bool)`)) THEN
-              ASM_MESON_TAC[]]]];
+              ASM_SMT_TAC[]]]];
         ALL_TAC] THEN
       (* Got V from CP. Construct c' indexed by W *)
       DISCH_THEN(X_CHOOSE_THEN `V2:(A->bool)->bool`
@@ -5208,7 +5191,7 @@ let MICHAEL_PARACOMPACT = prove
           X_GEN_TAC `v:A->bool` THEN DISCH_TAC THEN
           REWRITE_TAC[SUBSET; IN_UNIONS; IN_ELIM_THM] THEN
           X_GEN_TAC `y:A` THEN DISCH_TAC THEN
-          EXISTS_TAC `v:A->bool` THEN ASM_MESON_TAC[];
+          EXISTS_TAC `v:A->bool` THEN ASM_SMT_TAC[];
           REWRITE_TAC[SUBSET; IN_UNIONS; IN_ELIM_THM] THEN
           X_GEN_TAC `y:A` THEN
           DISCH_THEN(X_CHOOSE_THEN `v:A->bool`
@@ -5219,7 +5202,7 @@ let MICHAEL_PARACOMPACT = prove
           CONJ_TAC THENL
            [EXISTS_TAC `(g2:(A->bool)->(A->bool)) v` THEN
             CONJ_TAC THENL
-             [ASM_MESON_TAC[];
+             [ASM_SMT_TAC[];
               REFL_TAC];
             REWRITE_TAC[IN_UNIONS; IN_ELIM_THM] THEN
             EXISTS_TAC `v:A->bool` THEN ASM_REWRITE_TAC[]]];
@@ -5311,7 +5294,7 @@ let MICHAEL_PARACOMPACT = prove
          [ASM_REWRITE_TAC[]; REWRITE_TAC[IN_UNIONS; IN_ELIM_THM]] THEN
         MESON_TAC[];
         ALL_TAC] THEN
-      SUBGOAL_THEN `v:A->bool = w` (fun th -> ASM_MESON_TAC[th]) THEN
+      SUBGOAL_THEN `v:A->bool = w` (fun th -> ASM_SMT_TAC[th]) THEN
       MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN DISCH_TAC THEN
       SUBGOAL_THEN
         `(y:A) IN
@@ -5322,7 +5305,7 @@ let MICHAEL_PARACOMPACT = prove
         EXISTS_TAC `(C:num->(A->bool)->(A->bool)) n v` THEN
         ASM_REWRITE_TAC[] THEN EXISTS_TAC `v:A->bool` THEN
         ASM_REWRITE_TAC[];
-        ASM_MESON_TAC[]];
+        ASM_SMT_TAC[]];
       ALL_TAC] THEN
     (* Step 5c: VV n w are pairwise disjoint for fixed n *)
     SUBGOAL_THEN
@@ -5358,7 +5341,7 @@ let MICHAEL_PARACOMPACT = prove
          (C:num->(A->bool)->(A->bool)) n w1 = {}`
         ASSUME_TAC THENL
        [EXPAND_TAC "VV" THEN ASM SET_TAC[]; ALL_TAC] THEN
-      ASM SET_TAC[];
+      ASM_SMT_TAC[];
       ALL_TAC] THEN
     (* Step 6: {VV (SUC n) w | n, w} covers X *)
     SUBGOAL_THEN
@@ -5413,7 +5396,7 @@ let MICHAEL_PARACOMPACT = prove
         DISCH_THEN(MP_TAC o SPECL
           [`(mn:num->(A->bool)) (SUC k)`;
            `(mn:num->(A->bool)) k`]) THEN
-        ANTS_TAC THENL [ASM_MESON_TAC[IN]; ALL_TAC] THEN
+        ANTS_TAC THENL [ASM_SMT_TAC[IN]; ALL_TAC] THEN
         DISCH_THEN(DISJ_CASES_THEN2
           (fun th -> ACCEPT_TAC th)
           ASSUME_TAC) THEN
@@ -5423,12 +5406,12 @@ let MICHAEL_PARACOMPACT = prove
          [(* Equal: use reflexivity *)
           USE_THEN "wos" (MP_TAC o MATCH_MP WOSET_REFL) THEN
           USE_THEN "fldW" (fun th -> REWRITE_TAC[th]) THEN
-          ASM_MESON_TAC[IN];
+          ASM_SMT_TAC[IN];
           (* Distinct: derive contradiction via Csub_strong *)
           SUBGOAL_THEN
             `~((x:A) IN (C:num->(A->bool)->(A->bool)) k
               ((mn:num->(A->bool)) k))`
-            (fun th -> ASM_MESON_TAC[th]) THEN
+            (fun th -> ASM_SMT_TAC[th]) THEN
           USE_THEN "Csub_strong"
             (MP_TAC o SPECL [`k:num`;
               `(mn:num->(A->bool)) (SUC k)`]) THEN
@@ -5439,7 +5422,7 @@ let MICHAEL_PARACOMPACT = prove
           DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) MP_TAC) THEN
           REWRITE_TAC[NOT_EXISTS_THM;
             TAUT `~(p /\ q) <=> p ==> ~q`] THEN
-          ASM_MESON_TAC[]];
+          ASM_SMT_TAC[]];
         ALL_TAC] THEN
       (* Range {mn k | k} has a least element by WOSET_WELL *)
       USE_THEN "wos"
@@ -5515,7 +5498,7 @@ let MICHAEL_PARACOMPACT = prove
       DISCH_THEN(MP_TAC o SPEC `x:A`) THEN
       ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
       DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) ASSUME_TAC) THEN
-      ASM_MESON_TAC[];
+      ASM_SMT_TAC[];
       ALL_TAC] THEN
     (* Step 7: Apply CP to the cover {VV (SUC n) w} to get cc *)
     MP_TAC(ISPECL [`top:A topology`;
@@ -5630,7 +5613,7 @@ let MICHAEL_PARACOMPACT = prove
       POP_ASSUM(STRIP_ASSUME_TAC o
         GEN_REWRITE_RULE I [IN_ELIM_THM]) THEN
       USE_THEN "Eprop" (MP_TAC o SPEC `nn:num`) THEN
-      ASM_MESON_TAC[];
+      ASM_SMT_TAC[];
       ALL_TAC] THEN
     CONJ_TAC THENL
      [(* UNIONS = topspace *)
@@ -5830,12 +5813,12 @@ let PARACOMPACT_SPACE_CLOSED_MAP_IMAGE = prove
           REWRITE_TAC[SUBSET; IN_UNIONS; IN_ELIM_THM] THEN
           X_GEN_TAC `x:A` THEN DISCH_TAC THEN
           SUBGOAL_THEN `(f:A->B) x IN topspace top'` ASSUME_TAC THENL
-           [ASM_MESON_TAC[continuous_map]; ALL_TAC] THEN
+           [ASM_SMT_TAC[continuous_map]; ALL_TAC] THEN
           SUBGOAL_THEN `(f:A->B) x IN UNIONS U` MP_TAC THENL
            [ASM_MESON_TAC[]; REWRITE_TAC[IN_UNIONS]] THEN
           DISCH_THEN(X_CHOOSE_THEN `u:B->bool` STRIP_ASSUME_TAC) THEN
           EXISTS_TAC `{x:A | x IN topspace top /\ (f:A->B) x IN u}` THEN
-          REWRITE_TAC[IN_ELIM_THM] THEN ASM_MESON_TAC[]]];
+          REWRITE_TAC[IN_ELIM_THM] THEN ASM_SMT_TAC[]]];
       ALL_TAC] THEN
     DISCH_THEN(X_CHOOSE_THEN `K:(A->bool)->bool`
       (CONJUNCTS_THEN2 (LABEL_TAC "Kclosed")
@@ -5849,7 +5832,7 @@ let PARACOMPACT_SPACE_CLOSED_MAP_IMAGE = prove
       X_GEN_TAC `k:A->bool` THEN DISCH_TAC THEN
       FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [closed_map]) THEN
       DISCH_THEN(MP_TAC o SPEC `k:A->bool`) THEN
-      ASM_MESON_TAC[];
+      ASM_SMT_TAC[];
       (* Covers Y *)
       MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
        [REWRITE_TAC[UNIONS_SUBSET; FORALL_IN_GSPEC] THEN
@@ -5858,18 +5841,18 @@ let PARACOMPACT_SPACE_CLOSED_MAP_IMAGE = prove
         EXISTS_TAC `IMAGE (f:A->B) (topspace top)` THEN
         CONJ_TAC THENL
          [MATCH_MP_TAC IMAGE_SUBSET THEN
-          ASM_MESON_TAC[closed_in; SUBSET];
-          ASM SET_TAC[]];
+          ASM_SMT_TAC[closed_in; SUBSET];
+          ASM_SMT_TAC[]];
         REWRITE_TAC[SUBSET; IN_UNIONS; IN_ELIM_THM] THEN
         X_GEN_TAC `y:B` THEN DISCH_TAC THEN
         SUBGOAL_THEN `(y:B) IN IMAGE (f:A->B) (topspace top)` MP_TAC THENL
-         [ASM SET_TAC[]; REWRITE_TAC[IN_IMAGE]] THEN
+         [ASM_SMT_TAC[]; REWRITE_TAC[IN_IMAGE]] THEN
         DISCH_THEN(X_CHOOSE_THEN `x:A` STRIP_ASSUME_TAC) THEN
         SUBGOAL_THEN `(x:A) IN UNIONS K` MP_TAC THENL
-         [ASM SET_TAC[]; REWRITE_TAC[IN_UNIONS]] THEN
+         [ASM_SMT_TAC[]; REWRITE_TAC[IN_UNIONS]] THEN
         DISCH_THEN(X_CHOOSE_THEN `k:A->bool` STRIP_ASSUME_TAC) THEN
         EXISTS_TAC `IMAGE (f:A->B) k` THEN
-        CONJ_TAC THENL [ASM_MESON_TAC[]; ASM SET_TAC[]]];
+        CONJ_TAC THENL [ASM_SMT_TAC[]; ASM SET_TAC[]]];
       (* Refines U *)
       REWRITE_TAC[FORALL_IN_GSPEC] THEN
       X_GEN_TAC `k0:A->bool` THEN DISCH_TAC THEN
@@ -5889,7 +5872,7 @@ let PARACOMPACT_SPACE_CLOSED_MAP_IMAGE = prove
         FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [IN_ELIM_THM]) THEN
         DISCH_THEN(X_CHOOSE_THEN `u0':B->bool` STRIP_ASSUME_TAC) THEN
         EXISTS_TAC `u0':B->bool` THEN ASM_REWRITE_TAC[] THEN
-        ASM SET_TAC[];
+        ASM_SMT_TAC[];
         ALL_TAC] THEN
       EXISTS_TAC `u0:B->bool` THEN ASM_REWRITE_TAC[] THEN
       REWRITE_TAC[SUBSET; IN_IMAGE] THEN
@@ -5897,7 +5880,7 @@ let PARACOMPACT_SPACE_CLOSED_MAP_IMAGE = prove
       DISCH_THEN(X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC) THEN
       ASM_REWRITE_TAC[] THEN
       SUBGOAL_THEN `(a:A) IN {x | x IN topspace top /\ (f:A->B) x IN u0}`
-        MP_TAC THENL [ASM SET_TAC[]; SIMP_TAC[IN_ELIM_THM]];
+        MP_TAC THENL [ASM_SMT_TAC[]; SIMP_TAC[IN_ELIM_THM]];
       (* Closure-preserving: every sub-union is closed *)
       X_GEN_TAC `SS:(B->bool)->bool` THEN DISCH_TAC THEN
       ABBREV_TAC `S0 = {k:A->bool | k IN K /\ IMAGE (f:A->B) k IN SS}` THEN
@@ -5914,7 +5897,7 @@ let PARACOMPACT_SPACE_CLOSED_MAP_IMAGE = prove
           REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN
           DISCH_THEN(MP_TAC o SPEC `s:B->bool`) THEN ASM_REWRITE_TAC[] THEN
           DISCH_THEN(X_CHOOSE_THEN `kk:A->bool` STRIP_ASSUME_TAC) THEN
-          EXISTS_TAC `kk:A->bool` THEN ASM_MESON_TAC[];
+          EXISTS_TAC `kk:A->bool` THEN ASM_SMT_TAC[];
           DISCH_THEN(X_CHOOSE_THEN `kk:A->bool` STRIP_ASSUME_TAC) THEN
           ASM_REWRITE_TAC[]];
         ALL_TAC] THEN
@@ -5947,7 +5930,7 @@ let PARACOMPACT_SPACE_CLOSED_MAP_IMAGE = prove
       SUBGOAL_THEN `closed_in top (UNIONS S0:A->bool)` ASSUME_TAC THENL
        [MATCH_MP_TAC CLOSED_IN_LOCALLY_FINITE_UNIONS THEN CONJ_TAC THENL
          [REPEAT STRIP_TAC THEN USE_THEN "Kclosed" MATCH_MP_TAC THEN
-          ASM SET_TAC[];
+          ASM_SMT_TAC[];
           MATCH_MP_TAC LOCALLY_FINITE_IN_SUBSET THEN
           EXISTS_TAC `K:(A->bool)->bool` THEN ASM_REWRITE_TAC[]];
         ALL_TAC] THEN

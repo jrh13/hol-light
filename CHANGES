@@ -8,6 +8,41 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Thu  3rd Dec 2026       Library/frag.ml, Library/grouptheory.ml,
+                        Library/ringtheory.ml, Library/ring_det.ml,
+                        Library/fieldtheory.ml, Multivariate/*
+
+Continued to replace slow calls of MESON, METIS and SET_TAC and laborious
+tactic proofs by the SMT rule, with the same criteria and checks as in the
+entry of 2nd December 2026 below, in the algebra files
+Library/grouptheory.ml, ringtheory.ml, ring_det.ml and fieldtheory.ml (and
+frag.ml), and in the rest of Multivariate: the files that
+Multivariate/make_complex.ml loads from metric.ml to cauchy.ml, and
+cvectors.ml, flyspeck.ml, gamma.ml, geom.ml, infinite_galois.ml,
+lpspaces.ml, msum.ml, paracompact.ml, profinite_groups.ml,
+specialtopologies.ml, tarski.ml, wlog.ml and wlog_examples.ml. There are
+5321 replacements in 37 files, and again no theorem is changed: 4334 calls
+of MESON_TAC, ASM_MESON_TAC, MESON, their METIS analogues, SET_TAC and
+SET_RULE inside proofs are replaced by SMT_TAC, ASM_SMT_TAC or SMT with the
+same theorems (where that at least halves the time taken and saves 10
+milliseconds or more), 255 short proofs are replaced as a whole on the same
+grounds, and 732 proofs whose tactics took three or more lines are replaced
+by a single line SMT_TAC[...] that is no slower. For example, a call of
+ASM_MESON_TAC in LOCALLY_FINITE_IN_HOMEOMORPHIC_IMAGE (in the file
+Multivariate/metric.ml) took 12.3 seconds and ASM_SMT_TAC takes 0.03, and
+one in ISOMORPHIC_TO_TRIVIAL_RING (Library/ringtheory.ml) took 4.0 seconds
+and now takes 0.01.
+
+In CPU time under the bytecode toplevel on the machine used, and not
+counting the files that each one loads first, Library/ringtheory.ml now
+takes 49 seconds instead of 85, Library/fieldtheory.ml 22 instead of 37,
+Library/grouptheory.ml 29 instead of 38, Multivariate/metric.ml 84 instead
+of 120, integration.ml 42 instead of 61, paths.ml 59 instead of 77,
+measure.ml 50 instead of 66, cauchy.ml 42 instead of 56 and paracompact.ml
+19 instead of 39; and everything that Multivariate/make_complex.ml loads up
+to cauchy.ml takes 640 seconds instead of 799. The sources are about 2800
+lines shorter. This was done by Claude Fable 5.2.
+
 Wed  2nd Dec 2026       pair.ml, arith.ml, wf.ml, calc_num.ml,
                         normalizer.ml, lists.ml, realax.ml, calc_int.ml,
                         realarith.ml, real.ml, calc_rat.ml, int.ml, sets.ml,
