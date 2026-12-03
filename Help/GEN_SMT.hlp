@@ -1,0 +1,40 @@
+\DOC GEN_SMT
+
+\TYPE {GEN_SMT : int -> thm list -> term -> thm}
+
+\SYNOPSIS
+Attempt to prove a term as {SMT} does, with a given limit on the clauses added
+during the search.
+
+\DESCRIBE
+A call {GEN_SMT n [theorems] `tm`} attempts to prove {tm} from {theorems} just
+as {SMT[theorems] `tm`} does, except that the number of clauses that may be
+added during the search (instances of quantified formulas and of the theorems,
+and the clauses that the theory solvers return) is limited by {n} rather than
+by the value of {smt_max_instances}. Indeed {SMT} is {GEN_SMT} given the
+current value of that reference. With a small {n} the attempt either succeeds
+soon or gives up, so that it can be followed by another method.
+
+\FAILURE
+Fails if the term is not proved, as {SMT} does; in particular when the limit
+would be passed.
+
+\EXAMPLE
+One instance of the hypothesis is needed here:
+{
+  # GEN_SMT 1 [] `(!x:A. P x ==> Q x) /\ P a ==> Q a`;;
+  val it : thm = |- (!x. P x ==> Q x) /\ P a ==> Q a
+
+  # GEN_SMT 0 [] `(!x:A. P x ==> Q x) /\ P a ==> Q a`;;
+  Exception: Failure "SMT: too many instances".
+}
+
+\USES
+Making a quick attempt before falling back on something else. For example,
+{SET_TAC} gives the formula that its rewriting produces to {GEN_SMT 300 []},
+which settles nearly all such goals at once, and only if that fails to {MESON}.
+
+\SEEALSO
+SET_TAC, SMT, smt_max_instances, SMT_TAC.
+
+\ENDDOC

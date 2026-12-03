@@ -8,6 +8,68 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Thu  3rd Dec 2026       sets.ml, smt.ml, UnitTests/smt_tests.ml, Help/*
+
+Made SET_TAC, and so SET_RULE, give the formula that its rewriting produces
+first to SMT, in a quick attempt limited to 300 instances of quantified
+formulas, and only if that fails to MESON, which then gets exactly the goal
+that it got before; so SET_TAC proves all that it did. Nearly every goal
+given to it in practice is settled by the quick attempt, and much faster.
+Of the 10968 calls of SET_TAC and SET_RULE made while everything that
+Multivariate/make_complex.ml loads up to cauchy.ml is loaded, in the files
+as they were before the replacements of the last two entries, all but 53
+are settled that way, and the time spent in those calls goes from 170
+seconds to 47; for the 1770 calls in Library/grouptheory.ml, ringtheory.ml,
+ring_det.ml and fieldtheory.ml it goes from 26 seconds to 6.5. The worst
+that happens to a single call is that one goes from 0.01 seconds to 1.7
+(ASM SET_TAC[real_ge] in CONVEX_HULL_CARATHEODORY_AFF_DIM), and the next
+worst from 0.05 to 0.3. Since SMT deals with linear arithmetic, SET_TAC now
+also proves some goals that mix it with the set operations, for example
+{x | x < 3} SUBSET {x:num | x < 5}.
+
+The quick attempt is made by GEN_SMT, a new form of SMT that takes the
+limit on the clauses added during the search as its first argument, so that
+no reference has to be changed to make a call with another limit: SET_TAC
+uses GEN_SMT 300 [], and SMT ths is GEN_SMT (!smt_max_instances) ths.
+
+The goals on which that attempt was slow or failed showed up weaknesses in
+the way the SMT rule instantiates quantified formulas, and it has three
+changes:
+
+- A formula in which a hypothesis equates a quantified variable to a term,
+  such as !y. (?x. y = f x /\ P x) ==> Q y, which is what a statement about
+  all the members of IMAGE f s unfolds to, is now used as well in the form
+  that the one-point rule gives it, here !x. P x ==> Q (f x). The instances
+  wanted of the first have terms f a for y that need not occur anywhere,
+  while those of the second are found by matching. For example
+  SMT[IN_IMAGE] now proves ~(s = {}) ==> ~(IMAGE f s = {}).
+
+- The abstraction under a quantifier counted as a term of its type like any
+  other, which any variable of that type might be given. That is how the
+  predicate of an induction scheme gets its value, but for a variable that
+  ranges over sets it gave ever larger formulas as instances, and could go
+  on without end: SMT[] `(!c. R c ==> ~(!x. ~(c x /\ p x))) ==> ?c. R c`
+  ran for more than ten minutes, and now fails at once. Such a body is now
+  given only to a variable that its formula uses solely as a function, as
+  that predicate is, and only in the last resort.
+
+- A numeral that came from evaluating something in an instance was given
+  to variables in its turn, so that a hypothesis like
+  !n. g n < inv(&2 pow n) led from 2 to 4, 16, 65536 and beyond. Such
+  values are no longer used in that way.
+
+Of the 2946 theorems that SMT proved from named lemmas in the tests made
+for the earlier changes, 2942 are still proved, in 15% less time (none of
+the other four is proved by SMT in the sources), and all of the calls of
+SMT made while the library files of the last two entries are loaded are
+still proved, in the same time. The theorems of the core and of those
+files are unchanged. In CPU time under the bytecode toplevel on the
+machine used, everything that Multivariate/make_complex.ml loads up to
+cauchy.ml now takes 553 seconds instead of 637: there paths.ml takes 47
+instead of 60, polytope.ml 13 instead of 22, degree.ml 15 instead of 23,
+moretop.ml 13 instead of 21, metric.ml 75 instead of 86 and
+Library/grouptheory.ml 26 instead of 34. This was done by Claude Fable 5.2.
+
 Thu  3rd Dec 2026       Library/frag.ml, Library/grouptheory.ml,
                         Library/ringtheory.ml, Library/ring_det.ml,
                         Library/fieldtheory.ml, Multivariate/*

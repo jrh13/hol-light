@@ -325,7 +325,10 @@ let CHOICE_DEF = prove
   REWRITE_TAC[CHOICE; EXTENSION; NOT_IN_EMPTY; NOT_FORALL_THM; EXISTS_THM]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Tactic to automate some routine set theory by reduction to FOL.           *)
+(* Tactic to automate some routine set theory by reduction to FOL. The       *)
+(* formula that results is given first to SMT, allowed only 300 instances of *)
+(* quantified formulas, which settles nearly all such goals at once; the     *)
+(* rest are left to MESON.                                                   *)
 (* ------------------------------------------------------------------------- *)
 
 let SET_TAC =
@@ -336,12 +339,13 @@ let SET_TAC =
     REWRITE_CONV[NOT_IN_EMPTY; IN_UNIV; IN_UNION; IN_INTER; IN_DIFF; IN_INSERT;
                  IN_DELETE; IN_REST; IN_INTERS; IN_UNIONS; IN_IMAGE;
                  IN_ELIM_THM; IN] in
+  let SMT_QUICK_TAC (asl,w) = ACCEPT_TAC (GEN_SMT 300 [] w) (asl,w) in
   fun ths ->
     MAP_EVERY MP_TAC ths THEN POP_ASSUM_LIST(K ALL_TAC) THEN
     REPEAT(COND_CASES_TAC THEN POP_ASSUM MP_TAC) THEN
     CONV_TAC PRESET_CONV THEN MAP_EVERY MP_TAC
      (filter (fun th -> CONV_RULE PRESET_CONV th = TRUTH) ths) THEN
-    REWRITE_TAC[IN] THEN MESON_TAC[];;
+    REWRITE_TAC[IN] THEN (SMT_QUICK_TAC ORELSE MESON_TAC[]);;
 
 let SET_RULE tm = prove(tm,SET_TAC[]);;
 

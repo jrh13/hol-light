@@ -3,6 +3,7 @@
 (* solvers for theories and with instantiation of quantified formulas.       *)
 (*                                                                           *)
 (*      SMT : thm list -> term -> thm                                        *)
+(*      GEN_SMT : int -> thm list -> term -> thm                             *)
 (*      SMT_TAC, ASM_SMT_TAC : thm list -> tactic                            *)
 (*                                                                           *)
 (* These are used like MESON, MESON_TAC and ASM_MESON_TAC, but are meant for *)
@@ -65,11 +66,19 @@
 (* matching finds none, a last resort is tried on the formulas of the        *)
 (* problem and the theorems given: the hypotheses of a formula (as in        *)
 (* P[x] /\ ... ==> Q[x]) are matched against the terms that have arisen,     *)
-(* and other variables are given the terms of the original problem in turn.  *)
-(* If that too finds nothing, instances are made as in resolution, by        *)
-(* unifying a positive literal of one formula with a negative literal of     *)
-(* another. The test against the assignment and these last steps follow the  *)
-(* first-order prover of Chris Walton's QILean project.                      *)
+(* and other variables are given the terms of the original problem in turn;  *)
+(* a variable that stands for a predicate, as in an induction scheme, also   *)
+(* the bodies of the quantified formulas there. If that too finds nothing,   *)
+(* instances are made as in resolution, by unifying a positive literal of    *)
+(* one formula with a negative literal of another. The test against the      *)
+(* assignment and these last steps follow the first-order prover of Chris    *)
+(* Walton's QILean project.                                                  *)
+(*                                                                           *)
+(* A formula in which a hypothesis equates a quantified variable to a term,  *)
+(* such as !y. (?x. y = f x /\ P x) ==> Q y, is used as well in the form     *)
+(* that the one-point rule gives it, here !x. P x ==> Q (f x): the instances *)
+(* wanted of the first have terms f a for y that need not occur anywhere,    *)
+(* while those of the second are found by matching.                          *)
 (*                                                                           *)
 (* Support for a theory is added in these ways, as the files named above do: *)
 (*                                                                           *)
@@ -96,11 +105,13 @@ needs "sat.ml";;
 
 (* ------------------------------------------------------------------------- *)
 (* Settings (the limit on conflicts in the search is sat_max_conflicts).     *)
+(* The limit on the clauses added in a call is an argument of GEN_SMT, and   *)
+(* smt_max_instances is what SMT and the tactics give it.                    *)
 (* ------------------------------------------------------------------------- *)
 
 let smt_verbose = ref false;;           (* report statistics for each call  *)
 let smt_trace = ref false;;             (* print each clause that is added  *)
-let smt_max_instances = ref 20000;;     (* limit on clauses added in a call *)
+let smt_max_instances = ref 20000;;     (* limit on clauses added, for SMT  *)
 let smt_depth = ref 5;;                 (* limit on chains of instances     *)
 let smt_max_branches = ref 30;;         (* limit on splits for integrality  *)
 let smt_branches = ref 0;;              (* number of those in this call     *)
@@ -114,6 +125,11 @@ let smt_branches = ref 0;;              (* number of those in this call     *)
 (* are also listed by type and by head function, for use in instantiation,   *)
 (* and each term has a "generation": 0 for the terms of the original         *)
 (* problem, and otherwise the generation of the instance introducing it.     *)
+(* The abstraction under a quantifier is not listed with the terms of its    *)
+(* type but kept apart, and a value that came from evaluating something in   *)
+(* an instance (16 from 2 EXP 4) is not listed at all: neither is to be put  *)
+(* for a variable as a matter of course, or instances would breed instances  *)
+(* without end.                                                              *)
 (*                                                                           *)
 (* Each variable has a kind: 0 for an atom, 1-5 for a formula built by       *)
 (* /\, \/, ==>, <=> or a conditional (with the literals of its parts), and   *)
@@ -125,11 +141,13 @@ type smt_quant =
  {qvars : term list;                    (* variables to instantiate         *)
   qthm : thm;                           (* theorem with those free          *)
   qpats : term list;                    (* subterms usable as patterns      *)
+  qfuns : term list;                    (* variables used only as functions *)
   qpoly : bool;                         (* can types be instantiated too?   *)
   qenum : bool};;                       (* try all terms in the last resort? *)
 
 type smt_state =
  {sat : sat_solver;
+  limit : int;                          (* on the clauses added in the call *)
   leaves : (term,int) Hashtbl.t;
   combs : (int * int,int) Hashtbl.t;
   tids : (term,int) Hashtbl.t;          (* numbers of terms looked up       *)
@@ -142,6 +160,8 @@ type smt_state =
   mutable tused : bool array;           (* term number: listed below?       *)
   bytype : (hol_type,int list ref) Hashtbl.t;
   byhead : (string,int list ref) Hashtbl.t;
+  binders : (hol_type,int list ref) Hashtbl.t;  (* bodies of quantifiers    *)
+  computed : (term,unit) Hashtbl.t;     (* values that evaluation produced  *)
   mutable gen : int;                    (* generation of terms being added  *)
   mutable boolargs : int list;          (* boolean arguments of functions   *)
   mutable forced : int list;            (* literals always to be relevant   *)
@@ -167,12 +187,13 @@ type smt_state =
   mutable nchecks : int;
   mutable nlemmas : int};;
 
-let smt_create() =
- {sat = sat_create(); leaves = Hashtbl.create 1000;
+let smt_create limit =
+ {sat = sat_create(); limit = limit; leaves = Hashtbl.create 1000;
   combs = Hashtbl.create 1000; tids = Hashtbl.create 1000; nterms = 0;
   tterm = [||]; trator = [||];
   trand = [||]; tvar = [||]; tgen = [||]; tused = [||];
-  bytype = Hashtbl.create 100; byhead = Hashtbl.create 100; gen = 0;
+  bytype = Hashtbl.create 100; byhead = Hashtbl.create 100;
+  binders = Hashtbl.create 20; computed = Hashtbl.create 20; gen = 0;
   boolargs = []; forced = []; opened = []; vtid = [||]; vkind = [||];
   vargs = [||];
   roots = [||]; nroots = 0; known = Hashtbl.create 1000; growing = [];
@@ -230,7 +251,7 @@ let rec smt_tid st tm =
       try let r = Hashtbl.find tab key in r := k :: !r
       with Not_found -> Hashtbl.add tab key (ref [k]) in
     st.tused.(k) <- true;
-    add st.bytype (type_of tm);
+    if not (Hashtbl.mem st.computed tm) then add st.bytype (type_of tm);
     match fst(strip_comb tm) with
       Const(s,_) | Var(s,_) when is_comb tm -> add st.byhead s
     | _ -> ());
@@ -240,7 +261,16 @@ and smt_rator_tid st tm =
   match tm with
     Comb(f,x) when (match f with Const("NUMERAL",_) -> false | _ -> true) ->
       let i = smt_rator_tid st f in
-      let j = smt_tid st x in
+      (* The body of a quantifier is kept apart from the terms of its type *)
+      let j = match f with
+                Const(("!" | "?"),_) ->
+                  let j = smt_rator_tid st x in
+                  let ty = type_of x in
+                  let r = try Hashtbl.find st.binders ty with Not_found ->
+                          let r = ref [] in Hashtbl.add st.binders ty r; r in
+                  if not (mem j (!r)) then r := j :: !r;
+                  j
+              | _ -> smt_tid st x in
       (try Hashtbl.find st.combs (i,j) with Not_found ->
        let k = smt_newterm st tm i j in
        Hashtbl.add st.combs (i,j) k;
@@ -754,9 +784,23 @@ let smt_patterns =
       | _ -> acc in
     pats [] tm [];;
 
+(* ------------------------------------------------------------------------- *)
+(* Does the variable v occur in tm only as a function applied to arguments?  *)
+(* Such a variable stands for a predicate or the like, and it may need to be *)
+(* given a formula of the problem as its value (see smt_instances).          *)
+(* ------------------------------------------------------------------------- *)
+
+let rec smt_applied v tm =
+  match tm with
+    Comb(f,x) -> x <> v && smt_applied v x && (f = v || smt_applied v f)
+  | Abs(_,b) -> smt_applied v b
+  | _ -> true;;
+
 let smt_quant poly th vs =
-  {qvars = vs; qthm = th; qpats = smt_patterns vs (concl th); qpoly = poly;
-   qenum = not poly};;
+  {qvars = vs; qthm = th; qpats = smt_patterns vs (concl th);
+   qfuns = filter (fun v -> can dest_fun_ty (type_of v) &&
+                            smt_applied v (concl th)) vs;
+   qpoly = poly; qenum = not poly};;
 
 (* ------------------------------------------------------------------------- *)
 (* Choose patterns to cover the variables "need": if possible every minimal  *)
@@ -907,6 +951,92 @@ let SMT_SIMP_AT_CONV =
   fun tms -> TRY_CONV (around tms);;
 
 (* ------------------------------------------------------------------------- *)
+(* The one-point rule. A formula such as !y. (?x. y = f x /\ P x) ==> Q y    *)
+(* is of little use as it stands: the instances wanted have terms f a for y, *)
+(* which need not occur anywhere. But it is equivalent to                    *)
+(* !x. P x ==> Q (f x). Given a theorem with the variables vs to be          *)
+(* instantiated, this returns such consequences of it. For each clause of    *)
+(* the formula (the two directions of an equivalence count separately), the  *)
+(* quantifiers that range over the clause are brought to the front:          *)
+(* universal ones where the formula is to be true, existential ones where    *)
+(* false. Then a variable that a hypothesis of the clause equates to a term  *)
+(* is replaced by that term. The clauses where this does nothing are left    *)
+(* out, as are those it makes trivial.                                       *)
+(* ------------------------------------------------------------------------- *)
+
+let SMT_UNWIND =
+  let pos_conv = GEN_REWRITE_CONV I
+   [LEFT_IMP_EXISTS_THM; RIGHT_IMP_FORALL_THM; LEFT_OR_FORALL_THM;
+    RIGHT_OR_FORALL_THM; NOT_EXISTS_THM]
+  and neg_conv = GEN_REWRITE_CONV I
+   [LEFT_AND_EXISTS_THM; RIGHT_AND_EXISTS_THM; NOT_FORALL_THM]
+  and refl_conv = GEN_REWRITE_CONV ONCE_DEPTH_CONV [REFL_CLAUSE]
+  and t_tm = `T` in
+  let rec pull conv tm = TRY_CONV (conv THENC BINDER_CONV (pull conv)) tm in
+  let rec pos tm =
+    match tm with
+      Comb(Const("!",_),Abs(_,_)) -> BINDER_CONV pos tm
+    | Comb(Comb(Const("==>",_),_),_) ->
+        (COMB2_CONV (RAND_CONV neg) pos THENC pull pos_conv) tm
+    | Comb(Comb(Const("\\/",_),_),_) ->
+        (BINOP_CONV pos THENC pull pos_conv) tm
+    | Comb(Const("~",_),_) -> (RAND_CONV neg THENC pull pos_conv) tm
+    | _ -> REFL tm
+  and neg tm =
+    match tm with
+      Comb(Const("?",_),Abs(_,_)) -> BINDER_CONV neg tm
+    | Comb(Comb(Const("/\\",_),_),_) ->
+        (BINOP_CONV neg THENC pull neg_conv) tm
+    | Comb(Const("~",_),_) -> (RAND_CONV pos THENC pull neg_conv) tm
+    | _ -> REFL tm in
+  (* Whether there is anything to do: a hypothesis that equates a variable
+     to a term, in a formula that is to be true or false according to sign *)
+  let rec scan sign vs tm =
+    match tm with
+      Comb(Const("~",_),p) -> scan (not sign) vs p
+    | Comb(Comb(Const("==>",_),p),q) when sign ->
+        scan false vs p || scan true vs q
+    | Comb(Comb(Const("\\/",_),p),q) when sign ->
+        scan true vs p || scan true vs q
+    | Comb(Comb(Const("/\\",_),p),q) when not sign ->
+        scan false vs p || scan false vs q
+    | Comb(Const("!",_),Abs(x,p)) when sign -> scan sign (x::vs) p
+    | Comb(Const("?",_),Abs(x,p)) when not sign -> scan sign (x::vs) p
+    | Comb(Comb(Const("=",_),l),r) when not sign ->
+        mem l vs && not (vfree_in l r) || mem r vs && not (vfree_in r l)
+    | _ -> false in
+  let rec top vs tm =
+    match tm with
+      Comb(Comb(Const("/\\",_),p),q) -> top vs p || top vs q
+    | Comb(Comb(Const("=",_),p),q) when type_of p = bool_ty ->
+        scan false vs p || scan true vs q || scan false vs q || scan true vs p
+    | _ -> scan true vs tm in
+  let rec views th =
+    let tm = concl th in
+    if is_conj tm then views (CONJUNCT1 th) @ views (CONJUNCT2 th)
+    else if is_iff tm then let th1,th2 = EQ_IMP_RULE th in [th1; th2]
+    else [th] in
+  let rec unwind vs th =
+    match (try Some(tryfind (fun l ->
+                 let a,b = dest_eq(dest_neg l) in
+                 if mem a vs && not (vfree_in a b) then a,b
+                 else if mem b vs && not (vfree_in b a) then b,a
+                 else fail()) (sat_disjuncts(concl th)))
+           with Failure _ -> None) with
+      Some(x,t) -> unwind (subtract vs [x]) (INST [t,x] th)
+    | None -> vs,th in
+  fun (gv:hol_type->term) vs th ->
+    if not (top vs (concl th)) then [] else
+    mapfilter (fun th ->
+      let th1 = CONV_RULE pos th in
+      let ys = map (gv o type_of) (fst(strip_forall(concl th1))) in
+      let vs',th2 = unwind (vs @ ys) (SPECL ys th1) in
+      if length vs' = length vs + length ys then fail() else
+      let th3 = CONV_RULE (refl_conv THENC SMT_SIMP_CONV) th2 in
+      if concl th3 = t_tm then fail() else
+      GENL (filter (fun v -> vfree_in v (concl th3)) vs') th3) (views th);;
+
+(* ------------------------------------------------------------------------- *)
 (* Which types can get new terms as instances are made? An instance of a     *)
 (* formula has a new term for each subterm containing a quantified variable, *)
 (* and new witnesses for any quantifier inside it that needs them. So this   *)
@@ -996,6 +1126,9 @@ let rec smt_views tm =
 (* hypothesis equates to a term is given that term, a variable of a function *)
 (* type may also be given a function that is applied in the problem, and a   *)
 (* variable with no candidate at all gets a term made up for the purpose.    *)
+(* A variable that the formula uses only as a function may then be given     *)
+(* the body of a quantified formula of the original problem as well: so P in *)
+(* an induction scheme gets (\n. Q[n]) where (!n. Q[n]) is to be proved.     *)
 (* ------------------------------------------------------------------------- *)
 
 let smt_instances =
@@ -1029,11 +1162,20 @@ let smt_instances =
                 else if ty' = ty then (k,tyin)::acc else acc
             | _ -> acc) st.leaves []
       | _ -> [] in
+    (* The bodies of the quantified formulas of the original problem, by
+       type: for a variable used only as a function, in the last resort *)
+    let bodies v =
+      if exhaust && mem v q.qfuns then
+        Hashtbl.fold (fun ty l acc ->
+          (ty,filter (fun i -> st.tgen.(i) = 0) (!l)) :: acc) st.binders []
+      else [] in
     let all_of v =
       let ty = type_of v in
       if ty = bool_ty then [smt_tid st t; smt_tid st f] else
       let l = try !(Hashtbl.find st.bytype ty) with Not_found -> [] in
-      let ops = if fixed v || exhaust then map fst (operators ty []) else [] in
+      let ops =
+        (if fixed v || exhaust then map fst (operators ty []) else []) @
+        (try assoc ty (bodies v) with Failure _ -> []) in
       (* A type is not empty: if there is no term of it, make one up, unless
          instances may be found by matching and bring terms with them *)
       if l = [] && ops = [] && (fixed v || exhaust)
@@ -1056,7 +1198,11 @@ let smt_instances =
             Some tyin' ->
               itlist (fun i acc -> if first i then (i,tyin')::acc else acc)
                      (!l) acc
-          | None -> acc) st.bytype []) @ operators ty tyin in
+          | None -> acc) st.bytype []) @ operators ty tyin @
+       flat (map (fun (ty',l) ->
+         match (try Some(type_match ty ty' tyin) with Failure _ -> None) with
+           Some tyin' -> map (fun i -> i,tyin') l
+         | None -> []) (bodies v)) in
       (* If there is none, but the type is settled, make a term up *)
       if l <> [] ||
          exists (fun tv -> not (exists (fun (_,tv') -> tv' = tv) tyin))
@@ -1140,8 +1286,14 @@ let smt_instances =
                could give something to do *)
             let tms = filter (not o smt_inert) (map fst sub) in
             found (itlist max gens 0)
-                  (if tms = [] then th
-                   else CONV_RULE (SMT_SIMP_AT_CONV tms) th)) in
+                  (if tms = [] then th else
+                   let th' = CONV_RULE (SMT_SIMP_AT_CONV tms) th in
+                   (* The values that evaluation has produced are not to be
+                      put for variables in their turn *)
+                   List.iter (fun v -> Hashtbl.replace st.computed v ())
+                    (subtract (find_terms smt_value (concl th'))
+                              (find_terms smt_value (concl th)));
+                   th')) in
     (* A partial instance in which one of the literals is already true in the
        model cannot lead to an instance that fails there, and is given up *)
     let dead (env,tyin) =
@@ -1162,7 +1314,8 @@ let smt_instances =
               if rest = [] && not exhaust || not (dead e') then
                 let g = st.tgen.(i) in
                 enumerate rest e'
-                 ((if fixed v && not q.qpoly then g else g + 1)::gens))
+                 ((if fixed v && not q.qpoly && not (exhaust && mem v q.qfuns)
+                   then g else g + 1)::gens))
            (candidates v tyin) in
     (* Match pattern against term number i, modulo congruence. A variable
        is given the oldest term of the class, so that instances that are
@@ -1396,7 +1549,7 @@ let smt_quantifiers =
   let count = ref st.nlemmas in
   let add fix g th =
     incr count;
-    if !count > !smt_max_instances then failwith "too many instances" else
+    if !count > st.limit then failwith "too many instances" else
     results := (g,hyp th,fix,th) :: !results in
   let active = ref [] in
   let instances owner q fix =
@@ -1409,6 +1562,12 @@ let smt_quantifiers =
         let q = try Hashtbl.find st.quants v with Not_found ->
                 let vs,th = SMT_BODY (smt_genvar st)
                                      (if b then tm else mk_neg tm) in
+                (* What the one-point rule gives is asserted as a formula
+                   in its own right *)
+                List.iter (fun th' ->
+                  results := (st.tgen.(smt_tid st tm),hyp th',true,th') ::
+                             !results)
+                 (SMT_UNWIND (smt_genvar st) vs th);
                 let th = CONV_RULE SMT_SIMP_CONV th in
                 let q = smt_quant false th vs in
                 (* Skolem functions for the witnesses that instances will
@@ -1455,6 +1614,7 @@ let smt_quantifiers =
 (* type variables may be instantiated too. So e.g. |- !x y. FST(x,y) = x is  *)
 (* instantiated for each pair (x,y) that turns up. This is a simple way of   *)
 (* supporting a theory when a few such instances are all that is needed.     *)
+(* What the one-point rule gives for a lemma is used as a further lemma.     *)
 (* ------------------------------------------------------------------------- *)
 
 let smt_lemma_quants (gv:hol_type->term) th =
@@ -1462,10 +1622,14 @@ let smt_lemma_quants (gv:hol_type->term) th =
     let th' = SPEC_ALL th in
     if is_conj(concl th') then flat(map split (CONJUNCTS th'))
     else [th'] in
-  map (fun th ->
+  let quant th =
     let th' = GEN_ALL th in
     let vs = map (gv o type_of) (fst(strip_forall(concl th'))) in
-    smt_quant true (CONV_RULE SMT_SIMP_CONV (SPECL vs th')) vs) (split th);;
+    smt_quant true (CONV_RULE SMT_SIMP_CONV (SPECL vs th')) vs in
+  flat (map (fun th ->
+    let q = quant th in
+    q :: filter (fun q' -> q'.qvars <> [])
+                (map quant (SMT_UNWIND gv q.qvars q.qthm))) (split th));;
 
 (* ------------------------------------------------------------------------- *)
 (* The lemmas, and the index beyond those of all their variables: the        *)
@@ -1603,7 +1767,10 @@ let smt_final st () =
     false;;
 
 (* ------------------------------------------------------------------------- *)
-(* The main rule.                                                            *)
+(* The main rule, with a given limit on the clauses that may be added during *)
+(* the search (instances of quantified formulas and of lemmas, and what the  *)
+(* theory solvers return); SMT is this with the limit smt_max_instances. A   *)
+(* small limit gives an attempt that either succeeds soon or gives up.       *)
 (* ------------------------------------------------------------------------- *)
 
 let SMT_PRESIMP_CONV =
@@ -1627,10 +1794,10 @@ let SMT_PRESIMP_CONV =
     let tm' = rand(concl th) in
     if can (find_term is_term_cond) tm' then TRANS th (conds tm') else th;;
 
-let SMT =
+let GEN_SMT =
   let t_tm = `T` in
-  fun ths tm ->
-    let st = smt_create() in
+  fun limit ths tm ->
+    let st = smt_create limit in
     st.lemmas <- !smt_lemmas;
     st.fresh <- itlist (fun th n -> max n (genvar_index(concl th::hyp th)))
                        ths (max (!smt_lemma_index) (genvar_index [tm]));
@@ -1671,6 +1838,8 @@ let SMT =
     report();
     if subset (hyp th) (unions(map hyp ths)) then th
     else failwith "SMT: unexpected hypotheses in result";;
+
+let SMT ths tm = GEN_SMT (!smt_max_instances) ths tm;;
 
 (* ------------------------------------------------------------------------- *)
 (* Functions given by abstractions, which are otherwise just atomic terms:   *)

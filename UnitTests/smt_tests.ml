@@ -295,6 +295,24 @@ smt_test
   ==> (!p. 1 <= p /\ (p = SUC n \/ p <= n) ==> p divides SUC n * FACT n)`;;
 smt_test [APPEND; LENGTH] `LENGTH (APPEND [a:A; b] [c]) = 3`;;
 
+(* The one-point rule: where a hypothesis equates a quantified variable to a
+   term, the term is put for it. Membership of an image unfolds to such a
+   formula, and the terms f a wanted for its variable need not occur *)
+
+smt_test [IN_IMAGE] `~(s = {}) ==> ~(IMAGE (f:A->B) s = {})`;;
+smt_test [IN_IMAGE] `IMAGE (f:A->B) (s UNION t) = IMAGE f s UNION IMAGE f t`;;
+smt_test []
+ `(!y:B. (?x:A. y = f x /\ P x) ==> Q y) /\ (!y. Q y ==> R y) /\ P a
+  ==> R (f a)`;;
+
+(* Inductions: the predicate of the scheme is given the body of the formula
+   that is to be proved *)
+
+smt_test [num_INDUCTION] `f 0 = 0 /\ (!n. f (SUC n) = f n) ==> !n. f n = 0`;;
+smt_test [FINITE_INDUCT_STRONG]
+ `(P:(A->bool)->bool) {} /\ (!x s. P s ==> P (x INSERT s))
+  ==> !s. FINITE s ==> P s`;;
+
 (* One with type variables alone is used at each type that fits *)
 
 smt_test [FINITE_EMPTY]
@@ -374,6 +392,31 @@ smt_test [] `(s:A->bool) UNION (t INTER u) = (s UNION t) INTER (s UNION u)`;;
 smt_test [] `{a:A,b} SUBSET {b,c,a} /\ {a,b} = {b,a,a}`;;
 smt_test [] `(x:num) IN {y | y > 2} ==> x IN {y | y > 1}`;;
 smt_test [] `(a:A) IN s ==> a INSERT (s DELETE a) = s`;;
+
+(* ------------------------------------------------------------------------- *)
+(* GEN_SMT takes the limit on the clauses added during the search as an      *)
+(* argument: one instance is needed here.                                    *)
+(* ------------------------------------------------------------------------- *)
+
+GEN_SMT 1 [] `(!x:A. P x ==> Q x) /\ P a ==> Q a`;;
+if can (GEN_SMT 0 []) `(!x:A. P x ==> Q x) /\ P a ==> Q a`
+then failwith "GEN_SMT: unexpected success" else ();;
+
+(* ------------------------------------------------------------------------- *)
+(* SET_TAC and SET_RULE give the formula that their rewriting produces to    *)
+(* GEN_SMT 300 before MESON, so that arithmetic can be used in it.           *)
+(* ------------------------------------------------------------------------- *)
+
+SET_RULE `{x | x < 3} SUBSET {x:num | x < 5}`;;
+SET_RULE `!n. {i | i < n} UNION {i | n <= i} = (:num)`;;
+SET_RULE `IMAGE (\x. x + 1) {1,2} = {2,3}`;;
+SET_RULE `{x:real | &0 < x /\ x < &1} INTER {x | &2 < x} = {}`;;
+
+(* One that SMT gives up, and so is left to MESON as before *)
+
+prove
+ (`~(?a:real. (:real) = {a})`,
+  SET_TAC[REAL_ARITH `~(&1 = &0)`]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Adding a theory solver. Given the literals that currently hold, a solver  *)
