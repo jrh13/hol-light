@@ -8,6 +8,52 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
+
+Made the linear arithmetic procedures split a goal into cases only as far
+as a refutation needs them: REAL_ARITH, INT_ARITH, ARITH_RULE, their
+tactics, and the other procedures built on GEN_REAL_ARITH such as
+NORM_ARITH. They prove what they proved before.
+
+GEN_REAL_ARITH used to put the negated goal into disjunctive normal form
+first, then to look through every disjunct for abs, max and min to
+eliminate, and then to refute the disjuncts one by one. So each disjunction
+doubled the work, whether or not it had anything to do with the proof, and
+the procedures make a disjunction of each disequation, each conditional,
+each subtraction of natural numbers and each DIV or MOD by a divisor that
+may be zero. For example, a call of ASM_ARITH_TAC in Multivariate with 19
+hypotheses, five of them of the form ~(x = 0) and five with DIV, took 1.8
+seconds to prove J < N, although one of the hypotheses was SUC J <= N.
+
+Now the formula is left as it is, and the cases are split as they are met.
+When the refutation found for one case of a disjunction does not use the
+assumption of that case (it is not among the hypotheses of the theorem
+derived), it serves as the refutation of the disjunction as a whole, and
+if that was the first case the second is not looked at. And abs, max and
+min are eliminated only where no formulas are left to split, one term at a
+time and from just the atoms that contain the term, which gives a
+disjunction that is treated in the same way (they were eliminated from
+whole disjuncts, all of whose atoms were normalized again each time). The
+term chosen is the first abs, max or min in the atom met last, where it
+used to be an abs if there was one anywhere in the disjunct, then a max,
+then a min. The underlying prover is still given the atoms of one case at
+a time, with abs, max and min eliminated, only for fewer cases.
+
+Of the 13137 calls of ARITH_RULE, INT_ARITH and REAL_ARITH made while
+Multivariate/make_complex.ml is loaded (486 of which fail), the 10 slowest
+took 18.9 of the 66.3 seconds in all; now the calls take 24.0 seconds and
+the 10 slowest of them 2.2, with the same outcome for every call, and the
+example above takes 0.05 seconds. A goal with n disequations that the proof
+does not need took 0.7 seconds for n = 8 and 2.4 times as long for each one
+more; with n = 30 it now takes 0.07 seconds. On 3450 random goals over the
+reals, the integers and the natural numbers the old and new procedures
+agree wherever the old ones finish within the 2 or 3 seconds allowed, as
+they do not for 302 of the goals (the new ones for 9).
+Multivariate/make_complex.ml loads in 464 seconds instead of 506,
+Autoformalization/godel_completeness.ml in 1455 instead of 1896, and
+Autoformalization/fifteen_theorem.ml in 4713 instead of 4920. This was done
+by Claude Fable 5.2.
+
 Fri  4th Dec 2026       calc_rat.ml, UnitTests/basic_tests.ml,
                         Help/REAL_INT_ELSE_RAT_CONV.hlp [new file]
 

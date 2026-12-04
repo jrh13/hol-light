@@ -354,6 +354,40 @@ let _ =
   assert (concl(REAL_ARITH tm) = tm);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that the linear arithmetic procedures split into cases only where a  *)
+(* refutation uses the assumption of a case (each of these disequations, and *)
+(* each of these atoms with abs and max, used to double the time or more),   *)
+(* and that abs, max and min are still eliminated where that is needed:      *)
+(* nested, in several atoms, under a quantifier and over the integers.       *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  let cases ty mk =
+    let vars s = map (fun i -> mk_var(s^string_of_int i,ty)) (1--30) in
+    list_mk_conj(map2 mk (vars "a") (vars "b")) in
+  assert (ok ARITH_RULE
+   (mk_imp(cases `:num` (fun a b -> mk_neg(mk_eq(a,b))),
+           `x < y /\ y < z ==> x + 1 < z`)));
+  assert (ok INT_ARITH
+   (mk_imp(cases `:int` (fun a b -> mk_neg(mk_eq(a,b))),
+           `x:int < y /\ y < z ==> x + &1 < z`)));
+  assert (ok REAL_ARITH
+   (mk_imp(cases `:real` (fun a b ->
+             subst [a,`a:real`; b,`b:real`] `abs(a - b) >= max a b`),
+           `x:real < y /\ y < z ==> x < z`)));
+  assert (ok REAL_ARITH
+   `abs(x - y) < e /\ abs(y - z) < e ==> abs(x - z) < &2 * e`);
+  assert (ok REAL_ARITH
+   `abs(max x y - max z w) <= max (abs(x - z)) (abs(y - w))`);
+  assert (ok REAL_ARITH
+   `&0 <= abs x /\ (abs x = &0 <=> x = &0) /\ min x y <= max x y`);
+  assert (ok REAL_ARITH `(?x. y < x /\ x < &0) ==> y < &0`);
+  assert (ok INT_ARITH
+   `abs(x - y) <= &1 /\ abs(y - z) <= &1 ==> abs(x - z:int) <= &2`);
+  assert (not(can REAL_ARITH `abs x < &1 ==> x < &0`));;
+
+(* ------------------------------------------------------------------------- *)
 (* Test ARITH_RULE and INTEGER_RULE on goals with variables named like the   *)
 (* ones they make, and existential variables named like free variables.      *)
 (* ------------------------------------------------------------------------- *)

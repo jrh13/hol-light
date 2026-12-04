@@ -253,7 +253,7 @@ let GEN_REAL_ARITH =
   fun (mk_numeric,
        NUMERIC_EQ_CONV,NUMERIC_GE_CONV,NUMERIC_GT_CONV,
        POLY_CONV,POLY_NEG_CONV,POLY_ADD_CONV,POLY_MUL_CONV,
-       absconv1,absconv2,prover) ->
+       absconv1,absterm,absconv2,prover) ->
   let REAL_INEQ_CONV pth tm =
     let lop,r = dest_comb tm in
     let th = INST [rand lop,x_tm; r,y_tm] pth in
@@ -333,40 +333,55 @@ let GEN_REAL_ARITH =
     NNF_CONV THENC DEPTH_BINOP_CONV or_tm CONDS_ELIM_CONV THENC
     NNF_NORM_CONV THENC
     SKOLEM_CONV THENC
-    PRENEX_CONV THENC
-    WEAK_DNF_CONV in
-  let rec overall dun ths =
-    match ths with
-      [] ->
-        let eq,ne = partition (is_req o concl) dun in
-        let le,nl = partition (is_ge o concl) ne in
-        let lt = filter (is_gt o concl) nl in
-        prover hol_of_positivstellensatz (eq,le,lt)
-    | th::oths ->
-        let tm = concl th in
-        if is_conj tm then
-          let th1,th2 = CONJ_PAIR th in
-          overall dun (th1::th2::oths)
-        else if is_disj tm then
-          let th1 = overall dun (ASSUME (lhand tm)::oths)
-          and th2 = overall dun (ASSUME (rand tm)::oths) in
-          DISJ_CASES th th1 th2
-        else overall (th::dun) oths in
+    PRENEX_CONV
+  and ABS1_CONV =
+    TOP_DEPTH_CONV(absconv1 THENC BINOP_CONV (LAND_CONV POLY_CONV))
+  and unused tm th = not(exists (aconv tm) (hyp th)) in
   fun tm ->
     let NNF_NORM_CONV' =
       GEN_NNF_CONV false
         (CACHE_CONV REAL_INEQ_NORM_CONV,fun t -> failwith "") in
-    let rec absremover t =
-     (TOP_DEPTH_CONV(absconv1 THENC BINOP_CONV (LAND_CONV POLY_CONV)) THENC
-      TRY_CONV(absconv2 THENC NNF_NORM_CONV' THENC BINOP_CONV absremover)) t in
+    let ABS2_RULE t =
+      CONV_RULE(absconv2 t THENC NNF_NORM_CONV' THENC BINOP_CONV ABS1_CONV) in
+    (* The cases are split only as they are met, with the atoms so far in    *)
+    (* dun, or in adun if they contain a term that absterm finds, and when   *)
+    (* the refutation of a case does not use the assumption of that case it  *)
+    (* serves for the whole split. Where no formulas are left, such a term   *)
+    (* is eliminated from the atoms that contain it, giving two more cases.  *)
+    let rec overall dun adun ths =
+      match ths with
+        [] ->
+          (match adun with
+             [] ->
+               let eq,ne = partition (is_req o concl) dun in
+               let le,nl = partition (is_ge o concl) ne in
+               let lt = filter (is_gt o concl) nl in
+               prover hol_of_positivstellensatz (eq,le,lt)
+           | ath::_ ->
+               let t = absterm(concl ath) in
+               let aths,oths = partition (free_in t o concl) adun in
+               overall dun oths [ABS2_RULE t (end_itlist CONJ aths)])
+      | th::oths ->
+          let tm = concl th in
+          if is_conj tm then
+            let th1,th2 = CONJ_PAIR th in
+            overall dun adun (th1::th2::oths)
+          else if is_disj tm then
+            let th1 = overall dun adun (ASSUME (lhand tm)::oths) in
+            if unused (lhand tm) th1 then th1 else
+            let th2 = overall dun adun (ASSUME (rand tm)::oths) in
+            if unused (rand tm) th2 then th2 else
+            DISJ_CASES th th1 th2
+          else if can absterm tm then overall dun (th::adun) oths
+          else overall (th::dun) adun oths in
     let th0 = init_conv(mk_neg tm) in
     let tm0 = rand(concl th0) in
     let th =
       if tm0 = false_tm then fst(EQ_IMP_RULE th0) else
       let evs,bod = strip_exists tm0 in
       let avs,ibod = strip_forall bod in
-      let th1 = itlist MK_FORALL avs (DEPTH_BINOP_CONV or_tm absremover ibod) in
-      let th2 = overall [] [SPECL avs (ASSUME(rand(concl th1)))] in
+      let th1 = itlist MK_FORALL avs (ABS1_CONV ibod) in
+      let th2 = overall [] [] [SPECL avs (ASSUME(rand(concl th1)))] in
       let th3 =
         itlist SIMPLE_CHOOSE evs (PROVE_HYP (EQ_MP th1 (ASSUME bod)) th2) in
       DISCH_ALL(PROVE_HYP (EQ_MP th0 (ASSUME (mk_neg tm))) th3) in
@@ -498,7 +513,7 @@ let REAL_ARITH =
    (mk_realintconst,
     REAL_INT_EQ_CONV,REAL_INT_GE_CONV,REAL_INT_GT_CONV,
     REAL_POLY_CONV,REAL_POLY_NEG_CONV,REAL_POLY_ADD_CONV,REAL_POLY_MUL_CONV,
-    NO_CONV,NO_CONV,REAL_LINEAR_PROVER)
+    NO_CONV,(fun tm -> failwith ""),K NO_CONV,REAL_LINEAR_PROVER)
   and deabs_conv = REWRITE_CONV[real_abs; real_max; real_min] in
   fun tm ->
     let th1 = deabs_conv tm in
@@ -596,7 +611,7 @@ let GEN_REAL_ARITH =
        a + b + x > r /\ a + b + y > r) /\
       (a + b + min x y + c > r <=>
        a + b + x + c > r /\ a + b + y + c > r)`]
-  and ABSMAXMIN_ELIM_CONV2 =
+  and ABSMAXMIN_TERM,ABSMAXMIN_ELIM_CONV2 =
     let pth_abs = prove
      (`P(abs x) <=> (x >= &0 /\ P x) \/ (&0 > x /\ P (--x))`,
       REWRITE_TAC[real_abs; real_gt; real_ge] THEN COND_CASES_TAC THEN
@@ -616,30 +631,25 @@ let GEN_REAL_ARITH =
     let is_max = is_binop `real_max`
     and is_min = is_binop `real_min`
     and is_abs t = is_comb t && rator t = abs_tm in
+    (* A term to eliminate: an abs, max or min that is free in tm.         *)
+    (fun tm -> find_term
+      (fun t -> (is_abs t || is_max t || is_min t) && free_in t tm) tm),
     (* v does not occur in tm, free or bound, so abstracting over it       *)
     (* captures nothing and the beta-reduction gives back tm itself.       *)
-    let eliminate_construct p c tm =
-      let t = find_term (fun t -> p t && free_in t tm) tm in
+    (fun t tm ->
       let v = mk_genvar(genvar_index [tm],type_of t) in
       let th0 = SYM(BETA_CONV(mk_comb(mk_abs(v,subst[v,t] tm),t))) in
       let p,ax = dest_comb(rand(concl th0)) in
+      let th1 =
+        if is_abs t then INST [p,p_tm; rand ax,x_tm] pth_abs else
+        INST [p,p_tm; lhand ax,x_tm; rand ax,y_tm]
+             (if is_max t then pth_max else pth_min) in
       CONV_RULE(RAND_CONV(BINOP_CONV(RAND_CONV BETA_CONV)))
-               (TRANS th0 (c p ax)) in
-    let elim_abs =
-      eliminate_construct is_abs
-        (fun p ax -> INST [p,p_tm; rand ax,x_tm] pth_abs)
-    and elim_max =
-      eliminate_construct is_max
-        (fun p ax -> let ax,y = dest_comb ax in
-                     INST [p,p_tm; rand ax,x_tm; y,y_tm] pth_max)
-    and elim_min =
-      eliminate_construct is_min
-        (fun p ax -> let ax,y = dest_comb ax in
-                     INST [p,p_tm; rand ax,x_tm; y,y_tm] pth_min) in
-    FIRST_CONV [elim_abs; elim_max; elim_min] in
+               (TRANS th0 th1)) in
   fun (mkconst,EQ,GE,GT,NORM,NEG,ADD,MUL,PROVER) ->
         GEN_REAL_ARITH(mkconst,EQ,GE,GT,NORM,NEG,ADD,MUL,
-                       ABSMAXMIN_ELIM_CONV1,ABSMAXMIN_ELIM_CONV2,PROVER);;
+                       ABSMAXMIN_ELIM_CONV1,ABSMAXMIN_TERM,
+                       ABSMAXMIN_ELIM_CONV2,PROVER);;
 
 (* ------------------------------------------------------------------------- *)
 (* Incorporate that. This gets overwritten again in "calc_rat.ml".           *)
