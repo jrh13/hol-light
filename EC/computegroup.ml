@@ -71,10 +71,11 @@ let ECGROUP_MUL_CONV =
 
 let ECGROUP_POW_CONV =
   let pth = prove
-   (`!G x m n.
+   (`!G x:A.
         x IN group_carrier G
-        ==> group_pow G x (2 * n) = group_pow G (group_mul G x x) n`,
-   SIMP_TAC[GSYM GROUP_POW_2; GROUP_POW_POW])
+        ==> group_mul G x x IN group_carrier G /\
+            !n. group_pow G x (2 * n) = group_pow G (group_mul G x x) n`,
+   SIMP_TAC[GROUP_MUL; GSYM GROUP_POW_2; GROUP_POW_POW])
   and dth = prove
    (`NUMERAL(BIT0 n) = 2 * NUMERAL n`,
     REWRITE_TAC[MULT_2] THEN REWRITE_TAC[BIT0] THEN
@@ -83,22 +84,30 @@ let ECGROUP_POW_CONV =
   let conv_0 tm =
    (GEN_REWRITE_CONV I [CONJUNCT1 group_pow] THENC
     ECGROUP_ID_CONV) tm
-  and conv_1 = GEN_REWRITE_CONV I [CONJUNCT2 group_pow]
-  and conv_2 = PART_MATCH (lhand o rand) pth in
-  let rec conv tm =
+  and conv_1 = GEN_REWRITE_CONV I [CONJUNCT2 group_pow] in
+  (* The theorem cth, worked out only if it is needed, says that the point  *)
+  (* is in the group. That is checked by computation just for the point     *)
+  (* given: it follows for each of the successive doubles.                  *)
+  let rec conv cth tm =
     match tm with
       Comb(Comb(Comb(Const("group_pow",_),g),x),ntm) ->
         let n = dest_numeral ntm in
         if n =/ num_0 then conv_0 tm
         else if mod_num n num_2 =/ num_1 then
           (RAND_CONV num_CONV THENC conv_1 THENC
-           RAND_CONV conv THENC ECGROUP_MUL_CONV) tm
+           RAND_CONV (conv cth) THENC ECGROUP_MUL_CONV) tm
         else
           let th1 = RAND_CONV num_half_CONV tm in
-          let th2 = conv_2 (rand(concl th1)) in
-          let th3 = MP th2
-           (EQT_ELIM((ECGROUP_CARRIER_CONV(lhand(concl th2))))) in
-          let th4 = TRANS th1 th3 in
-          CONV_RULE(RAND_CONV(LAND_CONV ECGROUP_MUL_CONV THENC conv)) th4
+          let cth1,th2 = CONJ_PAIR(MATCH_MP pth (Lazy.force cth)) in
+          let th3 = ECGROUP_MUL_CONV(lhand(concl cth1)) in
+          let cth2 = CONV_RULE(LAND_CONV(K th3)) cth1
+          and th4 = CONV_RULE(RAND_CONV(LAND_CONV(K th3)))
+                              (SPEC (rand(rand(rand(concl th1)))) th2) in
+          CONV_RULE(RAND_CONV(conv (lazy cth2))) (TRANS th1 th4)
      | _ -> failwith "ECGROUP_POW_CONV" in
-  conv;;
+  fun tm ->
+    match tm with
+      Comb(Comb(Comb(Const("group_pow",_),g),x),_) ->
+        let ctm = lhand(concl(ISPECL [g;x] pth)) in
+        conv (lazy(EQT_ELIM(ECGROUP_CARRIER_CONV ctm))) tm
+    | _ -> failwith "ECGROUP_POW_CONV";;

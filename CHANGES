@@ -8,6 +8,20 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       EC/computegroup.ml
+
+Made ECGROUP_POW_CONV check by computation that a point is on the curve
+only for the point it is given. It used to do so again before each
+doubling, for the point reached by then, though that follows from the
+closure of the group. For the curve P-256 the check took 0.12 seconds
+against 0.20 for the doubling itself, and GROUP_ELEMENT_ORDER_G256 now
+takes 76 seconds instead of 105. The theorems of this kind account for
+about two thirds of the time of EC/make.ml, which now takes 6023 seconds
+instead of 7114. (Most of what remains in them is arithmetic on large
+numerals: in a sampling profile of GROUP_ELEMENT_ORDER_G256, 74% of the
+time is inside the conversions for numeral arithmetic, most of that in
+multiplication.) This was done by Claude Fable 5.2.
+
 Fri  4th Dec 2026       grobner.ml, normalizer.ml, UnitTests/basic_tests.ml,
                         Help/NUM_RING.hlp
 
