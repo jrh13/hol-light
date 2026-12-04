@@ -546,12 +546,38 @@ let sat_define =
     | _ -> 0,[];;
 
 (* ------------------------------------------------------------------------- *)
+(* A standard form of a term under alpha-conversion, so that terms differing *)
+(* only in the names of bound variables can be looked up as the same thing:  *)
+(* each bound variable is renamed according to the number of binders around  *)
+(* it, passing over any name that a free variable of the term has (with the  *)
+(* same type), so that none is captured.                                     *)
+(* ------------------------------------------------------------------------- *)
+
+let sat_alpha =
+  let rec has_abs tm =
+    match tm with
+      Abs(_,_) -> true
+    | Comb(f,x) -> has_abs f || has_abs x
+    | _ -> false in
+  let rec canon fvs n env tm =
+    match tm with
+      Var(_,_) -> (try assoc tm env with Failure _ -> tm)
+    | Comb(f,x) -> mk_comb(canon fvs n env f,canon fvs n env x)
+    | Abs(v,b) ->
+        let v' = mk_var("%" ^ string_of_int n,type_of v) in
+        if mem v' fvs then canon fvs (n + 1) env tm
+        else mk_abs(v',canon fvs (n + 1) ((v,v')::env) b)
+    | _ -> tm in
+  fun tm -> if has_abs tm then canon (frees tm) 0 [] tm else tm;;
+
+(* ------------------------------------------------------------------------- *)
 (* The rule. The truth values T and F are first simplified away, together    *)
 (* with double negations. (This is also needed for the theorems of clauses   *)
 (* to be put together correctly: a formula `p <=> F` would be confused with  *)
-(* the hypothesis saying that the literal `p` is false.) Then the negation   *)
-(* of the formula is asserted, as one clause for each of its conjuncts, and  *)
-(* the refutation found gives the formula itself.                            *)
+(* the hypothesis saying that the literal `p` is false.) Bound variables are *)
+(* given standard names, so that atoms differing only in those are the same  *)
+(* atom. Then the negation of the formula is asserted, as one clause for     *)
+(* each of its conjuncts, and the refutation found gives the formula itself. *)
 (* ------------------------------------------------------------------------- *)
 
 let SAT_TRUTH_CLAUSES = TAUT
@@ -592,7 +618,7 @@ let SAT_RULE =
   fun tm ->
     let eth = conv tm in
     let tm' = rand(concl eth) in
-    EQ_MP (SYM eth) (if tm' = t then TRUTH else prove tm');;
+    EQ_MP (SYM eth) (if tm' = t then TRUTH else prove (sat_alpha tm'));;
 
 (* ------------------------------------------------------------------------- *)
 (* Tactics: for a goal that is a tautology in itself, or given the           *)

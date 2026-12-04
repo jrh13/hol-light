@@ -19,6 +19,11 @@ sat_test `T /\ (p \/ ~p) /\ ~F`;;
 if can SAT_RULE `p ==> q` || can SAT_RULE `p /\ F`
 then failwith "sat_test: unexpected success" else ();;
 
+(* Atoms that differ only in the names of bound variables are one atom *)
+
+sat_test `(!x:A. P x) ==> (!y:A. P y)`;;
+sat_test `(\x:A. x) = f /\ q \/ r ==> r \/ q /\ (\y:A. y) = f`;;
+
 prove
  (`p /\ (p ==> q) /\ (q ==> r) ==> r`,
   SAT_TAC);;
@@ -383,6 +388,19 @@ smt_test []
  `(!R:A->A->bool. proper R = (\x y. R x y /\ ~(x = y))) /\ proper l a b
   ==> l a b /\ ~(a = b)`;;
 
+(* Abstractions are looked up with standard names put for their bound
+   variables. A free variable that has such a name must not be taken for a
+   bound one: here that would make a constant function and the identity
+   the same term *)
+
+let smt_test_name = vsubst [mk_var("%0",`:A`),`a:A`];;
+
+smt_test []
+ (smt_test_name
+   `(\v:A. a:A) = (\v. v) ==> P (\v:A. a:A) ==> (P:(A->A)->bool) (\v. v)`);;
+smt_test_fails []
+ (smt_test_name `P (\v:A. a:A) ==> (P:(A->A)->bool) (\v. v)`);;
+
 (* ------------------------------------------------------------------------- *)
 (* Sets, by instantiating the lemmas about membership.                       *)
 (* ------------------------------------------------------------------------- *)
@@ -400,6 +418,17 @@ smt_test [] `(a:A) IN s ==> a INSERT (s DELETE a) = s`;;
 
 GEN_SMT 1 [] `(!x:A. P x ==> Q x) /\ P a ==> Q a`;;
 if can (GEN_SMT 0 []) `(!x:A. P x ==> Q x) /\ P a ==> Q a`
+then failwith "GEN_SMT: unexpected success" else ();;
+
+(* The limit is on the clauses from every source: one is needed from the
+   arithmetic solver in the first of these and one from congruence in the
+   second, but none in the third *)
+
+GEN_SMT 1 [] `x:real <= y /\ y <= z ==> x <= z`;;
+GEN_SMT 1 [] `x:A = y ==> (f:A->B) x = f y`;;
+GEN_SMT 0 [] `p /\ (p ==> q) ==> q`;;
+if can (GEN_SMT 0 []) `x:real <= y /\ y <= z ==> x <= z` ||
+   can (GEN_SMT 0 []) `x:A = y ==> (f:A->B) x = f y`
 then failwith "GEN_SMT: unexpected success" else ();;
 
 (* ------------------------------------------------------------------------- *)

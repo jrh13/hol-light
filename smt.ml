@@ -228,20 +228,10 @@ let smt_newterm st tm i j =
   k;;
 
 (* ------------------------------------------------------------------------- *)
-(* Abstractions are identified up to alpha-conversion, by renaming the bound *)
-(* variables in a standard way before looking them up.                       *)
+(* The number of a term, entering it in the table if it is new. Abstractions *)
+(* are identified up to alpha-conversion, by renaming the bound variables in *)
+(* a standard way (sat_alpha) before looking them up.                        *)
 (* ------------------------------------------------------------------------- *)
-
-let smt_alpha =
-  let rec canon n env tm =
-    match tm with
-      Var(_,_) -> (try assoc tm env with Failure _ -> tm)
-    | Comb(f,x) -> mk_comb(canon n env f,canon n env x)
-    | Abs(v,b) ->
-        let v' = mk_var("%" ^ string_of_int n,type_of v) in
-        mk_abs(v',canon (n + 1) ((v,v')::env) b)
-    | _ -> tm in
-  fun tm -> if is_abs tm then canon 0 [] tm else tm;;
 
 let rec smt_tid st tm =
   let k = try Hashtbl.find st.tids tm with Not_found ->
@@ -281,7 +271,7 @@ and smt_rator_tid st tm =
        then st.boolargs <- j::st.boolargs;
        k)
   | _ ->
-      let tm' = smt_alpha tm in
+      let tm' = sat_alpha tm in
       (try Hashtbl.find st.leaves tm' with Not_found ->
        let k = smt_newterm st tm (-1) (-1) in
        Hashtbl.add st.leaves tm' k;
@@ -320,7 +310,7 @@ let rec smt_tid_old st tm =
             when (match f with Const("NUMERAL",_) -> false | _ -> true) ->
               let i = smt_tid_old st f in
               Hashtbl.find st.combs (i,smt_tid_old st x)
-          | _ -> Hashtbl.find st.leaves (smt_alpha tm) in
+          | _ -> Hashtbl.find st.leaves (sat_alpha tm) in
   Hashtbl.add st.tids tm k; k;;
 
 let rec smt_lit_old st tm =
@@ -1748,6 +1738,10 @@ let smt_final st () =
               else if open_new <> [] then [] else
               try tryfind theory (!smt_theories)
               with Failure _ -> quantifiers() in
+      (* The limit is on the clauses from all these sources together (the
+         instances are also counted while they are made, in smt_quantifiers,
+         so that no more are made than can be used) *)
+      if st.nlemmas + length l > st.limit then failwith "too many instances";
       sat_backtrack s 0;
       List.iter (fun tm -> st.forced <- smt_lit st tm :: st.forced;
                            st.opened <- tm :: st.opened) open_new;

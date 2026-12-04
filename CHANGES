@@ -8,6 +8,49 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       sat.ml, smt.ml, UnitTests/smt_tests.ml,
+                        Help/SAT_RULE.hlp
+
+Fixed three faults in the SAT and SMT rules that a separate review of them
+found:
+
+- GEN_SMT could add more clauses than the limit it was given. The count
+  was compared with the limit only while instances of quantified formulas
+  were being made, so that clauses from the theory solvers and from
+  congruence closure were added whatever it was: GEN_SMT 0 [] proved
+  x <= y /\ y <= z ==> x <= z, with one clause from the arithmetic solver.
+  The limit is now applied where the clauses from all the sources are
+  added, as the documentation of GEN_SMT says it is; SET_TAC relies on it
+  to keep its first attempt, with GEN_SMT 300, short. While all the targets
+  of holtest.mk are loaded, just one call is affected: a SET_TAC in
+  GENERAL_REDUCTION_THEOREM (Multivariate/misc.ml) whose first attempt
+  succeeded with 306 clauses, and which now leaves its goal to MESON, in
+  no more time. No call of SMT or of the tactics made from it came near
+  the limit of 20000 that they use: none added as many as 1000 clauses.
+
+- SAT_RULE took atoms that differ only in the names of bound variables for
+  different atoms, so that it failed on (!x. P x) ==> (!y. P y), which TAUT
+  proves. The bound variables of the formula are now given standard names
+  before anything else is done.
+
+- SMT looks an abstraction up with the standard names %0, %1, ... put for
+  its bound variables, so as to identify abstractions up to
+  alpha-conversion, and it took a free variable with such a name for a
+  bound one. (No such name can be parsed, but mk_var will make one.) With
+  a free variable %0 in place of a in
+  (\v. a) = (\v. v) ==> P (\v. a) ==> P (\v. v), it treated the two
+  abstractions as the same term and so failed, when the proof that it put
+  together on that footing was rejected at the end: nothing unsound could
+  come of it. The names are now chosen apart from the free variables of
+  the term. This is done by a new function sat_alpha, which SAT_RULE uses
+  as well.
+
+There are tests for all three in UnitTests/smt_tests.ml. Of the 2946
+theorems that SMT proved from named lemmas in the earlier tests, the same
+2942 are proved, in the same time, and all the targets of holtest.mk load
+as before, in 53546 seconds of CPU time against 53569. This was done by
+Claude Fable 5.2.
+
 Thu  3rd Dec 2026       sets.ml, smt.ml, UnitTests/smt_tests.ml, Help/*
 
 Made SET_TAC, and so SET_RULE, give the formula that its rewriting produces

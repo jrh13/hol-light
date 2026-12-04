@@ -9,8 +9,9 @@ Proves a propositional tautology using a SAT solver.
 Given a term {tm} that is an instance of a propositional tautology, {SAT_RULE}
 returns the theorem {|- tm}. The formula is seen as built by the propositional
 connectives (and conditionals between formulas) from atoms, which may be any
-other formulas, such as {x < y} or {!n. P n}, as well as Boolean variables.
-The negation of the formula is put into clauses and refuted by a search of the
+other formulas, such as {x < y} or {!n. P n}, as well as Boolean variables;
+two that differ only in the names of bound variables are the same atom. The
+negation of the formula is put into clauses and refuted by a search of the
 kind made by modern SAT solvers (conflict-driven clause learning), and the
 steps of resolution involved are then performed by primitive inference. No
 external tools are used.
