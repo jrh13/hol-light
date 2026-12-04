@@ -393,6 +393,32 @@ let _ =
    `!a b n:int. coprime(a,n) /\ (a * b == a) (mod n) ==> (b == &1) (mod n)`);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test the conversions for rational constants: on integer constants, where  *)
+(* the conversions for those do the work, on other constants, and on terms   *)
+(* that are not constants, where they must still fail.                       *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let check conv tm res = assert (rand(concl(conv tm)) = res) in
+  check REAL_RAT_ADD_CONV `-- &7 + &3` `-- &4`;
+  check REAL_RAT_ADD_CONV `&1 / &2 + &1 / &2` `&1`;
+  check REAL_RAT_ADD_CONV `&3 + -- &1 / &2` `&5 / &2`;
+  check REAL_RAT_SUB_CONV `&2 - &5` `-- &3`;
+  check REAL_RAT_SUB_CONV `#1.5 - &1` `&1 / &2`;
+  check REAL_RAT_MUL_CONV `-- &6 * &7` `-- &42`;
+  check REAL_RAT_MUL_CONV `&0 * -- &7` `&0`;
+  check REAL_RAT_MUL_CONV `&2 / &3 * &3` `&2`;
+  check REAL_RAT_LE_CONV `-- &2 <= -- &3` `F`;
+  check REAL_RAT_LT_CONV `-- &0 < &1 / &2` `T`;
+  check REAL_RAT_EQ_CONV `&4 / &2 = &2` `T`;
+  check REAL_RAT_EQ_CONV `&3 = -- &3` `F`;
+  check REAL_RAT_GE_CONV `&3 >= &3` `T`;
+  check REAL_RAT_GT_CONV `&2 > &5 / &2` `F`;
+  check REAL_RAT_REDUCE_CONV `&2 * (&3 + &4) - &1 / &2 <= &27 / &2` `T`;
+  assert (not(can REAL_RAT_MUL_CONV `&0 * &n`));
+  assert (not(can REAL_RAT_LE_CONV `-- &m <= &n`));;
+
+(* ------------------------------------------------------------------------- *)
 (* Test that X_CHOOSE_TAC rejects a variable that is free in the hypotheses  *)
 (* of an assumption, whose use would make the justification fail.           *)
 (* ------------------------------------------------------------------------- *)

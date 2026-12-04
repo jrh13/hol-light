@@ -89,6 +89,16 @@ let REAL_INT_RAT_CONV =
   TRY_CONV(GEN_REWRITE_CONV I [pth]);;
 
 (* ------------------------------------------------------------------------- *)
+(* Use the conversion for integer constants if both arguments are integer    *)
+(* constants, as they mostly are in practice, and otherwise the general one. *)
+(* ------------------------------------------------------------------------- *)
+
+let REAL_INT_ELSE_RAT_CONV (iconv:conv) (rconv:conv) tm =
+  match tm with
+    Comb(Comb(_,l),r) when is_realintconst l && is_realintconst r -> iconv tm
+  | _ -> rconv tm;;
+
+(* ------------------------------------------------------------------------- *)
 (* Relational operations.                                                    *)
 (* ------------------------------------------------------------------------- *)
 
@@ -109,7 +119,8 @@ let REAL_RAT_LE_CONV =
     let th2 = (BINOP_CONV REAL_INT_MUL_CONV THENC REAL_INT_LE_CONV)
               (rand(concl th1)) in
     TRANS th1 th2 in
-   BINOP_CONV REAL_INT_RAT_CONV THENC RAW_REAL_RAT_LE_CONV;;
+   REAL_INT_ELSE_RAT_CONV REAL_INT_LE_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC RAW_REAL_RAT_LE_CONV);;
 
 let REAL_RAT_LT_CONV =
   let pth = prove
@@ -130,7 +141,8 @@ let REAL_RAT_LT_CONV =
     let th2 = (BINOP_CONV REAL_INT_MUL_CONV THENC REAL_INT_LT_CONV)
               (rand(concl th1)) in
     TRANS th1 th2 in
-   BINOP_CONV REAL_INT_RAT_CONV THENC RAW_REAL_RAT_LT_CONV;;
+   REAL_INT_ELSE_RAT_CONV REAL_INT_LT_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC RAW_REAL_RAT_LT_CONV);;
 
 let REAL_RAT_GE_CONV =
   GEN_REWRITE_CONV I [real_ge] THENC REAL_RAT_LE_CONV;;
@@ -155,7 +167,8 @@ let REAL_RAT_EQ_CONV =
     let th2 = (BINOP_CONV REAL_INT_MUL_CONV THENC REAL_INT_EQ_CONV)
               (rand(concl th1)) in
     TRANS th1 th2 in
-   BINOP_CONV REAL_INT_RAT_CONV THENC RAW_REAL_RAT_EQ_CONV;;
+   REAL_INT_ELSE_RAT_CONV REAL_INT_EQ_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC RAW_REAL_RAT_EQ_CONV);;
 
 let REAL_RAT_SGN_CONV =
   GEN_REWRITE_CONV I [real_sgn] THENC
@@ -266,8 +279,9 @@ let REAL_RAT_ADD_CONV =
                REAL_INT_MUL_CONV) tm2
     and th3 = (RAND_CONV REAL_INT_MUL_CONV THENC REAL_INT_MUL_CONV) tm3 in
     MP th1 (TRANS th2 (SYM th3)) in
-   BINOP_CONV REAL_INT_RAT_CONV THENC
-   RAW_REAL_RAT_ADD_CONV THENC TRY_CONV(GEN_REWRITE_CONV I [REAL_DIV_1]);;
+   REAL_INT_ELSE_RAT_CONV REAL_INT_ADD_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC
+     RAW_REAL_RAT_ADD_CONV THENC TRY_CONV(GEN_REWRITE_CONV I [REAL_DIV_1]));;
 
 (* ------------------------------------------------------------------------- *)
 (* Subtraction.                                                              *)
@@ -277,8 +291,9 @@ let REAL_RAT_SUB_CONV =
   let pth = prove
    (`x - y = x + --y`,
     REWRITE_TAC[real_sub]) in
-  GEN_REWRITE_CONV I [pth] THENC
-  RAND_CONV REAL_RAT_NEG_CONV THENC REAL_RAT_ADD_CONV;;
+  REAL_INT_ELSE_RAT_CONV REAL_INT_SUB_CONV
+   (GEN_REWRITE_CONV I [pth] THENC
+    RAND_CONV REAL_RAT_NEG_CONV THENC REAL_RAT_ADD_CONV);;
 
 (* ------------------------------------------------------------------------- *)
 (* Multiplication.                                                           *)
@@ -338,8 +353,9 @@ let REAL_RAT_MUL_CONV =
       let th2 = MP th0 th1 in
       let th3 = BINOP_CONV REAL_INT_MUL_CONV (rand(concl th2)) in
       TRANS th2 th3 in
-   BINOP_CONV REAL_INT_RAT_CONV THENC
-   RAW_REAL_RAT_MUL_CONV THENC TRY_CONV(GEN_REWRITE_CONV I [REAL_DIV_1]);;
+   REAL_INT_ELSE_RAT_CONV REAL_INT_MUL_CONV
+    (BINOP_CONV REAL_INT_RAT_CONV THENC
+     RAW_REAL_RAT_MUL_CONV THENC TRY_CONV(GEN_REWRITE_CONV I [REAL_DIV_1]));;
 
 (* ------------------------------------------------------------------------- *)
 (* Division.                                                                 *)

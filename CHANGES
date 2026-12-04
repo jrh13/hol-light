@@ -8,6 +8,38 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       calc_rat.ml, UnitTests/basic_tests.ml,
+                        Help/REAL_INT_ELSE_RAT_CONV.hlp [new file]
+
+Made the conversions REAL_RAT_LE_CONV, REAL_RAT_LT_CONV, REAL_RAT_EQ_CONV,
+REAL_RAT_ADD_CONV, REAL_RAT_SUB_CONV and REAL_RAT_MUL_CONV, and so also
+REAL_RAT_GE_CONV, REAL_RAT_GT_CONV, REAL_RAT_REDUCE_CONV and the normalizer
+REAL_POLY_CONV, deal with two integer constants by the corresponding
+conversion for integer constants (REAL_INT_LE_CONV and so on), as
+REAL_RAT_POW_CONV did already. They used to treat every constant as a
+ratio: to add &2 and &3, both were given the denominator 1, three
+denominators were proved positive, five products and a sum were worked out,
+and the denominator of the result was removed again, which took 94
+microseconds against 5 for REAL_INT_ADD_CONV. The results are exactly as
+before: the new function REAL_INT_ELSE_RAT_CONV, which makes the choice,
+applies the integer conversion only when both arguments are integer
+literals, so that the conversions still fail on such terms as &0 * &n or
+-- &m <= &n, which the integer conversions would accept.
+
+In a sampling profile of Multivariate/make_complex.ml being loaded, 3.6%
+of all the time went into adding constants as ratios, mostly in linear
+arithmetic (REAL_ARITH and the procedures that reduce to it, which
+together take 19% of the time): of the time spent there making a HOL proof
+from a certificate, 44% was in such additions and 20% in comparisons of
+constants as ratios. With this change the 208 targets of holtest.mk other
+than EC/make.ml that can be run here (all but those that need zchaff or
+cadical) take 5.9% less CPU time in all, and none takes more: for example
+100/platonic.ml takes 634 seconds instead of 769, Examples/apery.ml 708
+instead of 817, Baker/make.ml 1011 instead of 1071 and Multivariate/
+make_complex.ml 506 instead of 538. With this change and the last two
+together, those targets and EC/make.ml take 48256 seconds instead of 53569.
+This was done by Claude Fable 5.2.
+
 Fri  4th Dec 2026       EC/computegroup.ml
 
 Made ECGROUP_POW_CONV check by computation that a point is on the curve

@@ -1,0 +1,37 @@
+\DOC REAL_INT_ELSE_RAT_CONV
+
+\TYPE {REAL_INT_ELSE_RAT_CONV : conv -> conv -> conv}
+
+\SYNOPSIS
+Applies one conversion if both arguments of a binary operator are integer
+constants of type {:real}, and otherwise another.
+
+\DESCRIBE
+The call {REAL_INT_ELSE_RAT_CONV iconv rconv `c1 op c2`} applies the conversion
+{iconv} to the term if both {c1} and {c2} are integer literals of type {:real}
+(of the form {&n} or {-- &n} for a numeral {n}, nonzero in the second case),
+and applies {rconv} to it otherwise, including when the term is not a binary
+operator applied to two arguments at all.
+
+\FAILURE
+Fails if the conversion that is applied fails.
+
+\EXAMPLE
+{
+  # REAL_INT_ELSE_RAT_CONV REAL_INT_ADD_CONV NO_CONV `&2 + &3`;;
+  val it : thm = |- &2 + &3 = &5
+
+  # REAL_INT_ELSE_RAT_CONV REAL_INT_ADD_CONV NO_CONV `&2 + &1 / &2`;;
+  Exception: Failure "NO_CONV".
+}
+
+\USES
+Mainly for internal use, in the conversions for rational constants such as
+{REAL_RAT_ADD_CONV}: these deal with integer constants, much the commonest
+case, by the corresponding conversions for integer constants such as
+{REAL_INT_ADD_CONV}, which are several times faster.
+
+\SEEALSO
+REAL_INT_ADD_CONV, REAL_INT_RAT_CONV, REAL_RAT_ADD_CONV, REAL_RAT_REDUCE_CONV.
+
+\ENDDOC
