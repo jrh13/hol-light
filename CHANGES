@@ -8,6 +8,23 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       realarith.ml
+
+Made two smaller savings in the linear arithmetic procedures. First,
+REAL_LINEAR_PROVER turns the refutation it has found into a single linear
+combination of the hypotheses before that is translated into a HOL proof.
+Elimination builds a refutation up in steps, each of which multiplies two
+earlier results by constants and adds them, so a hypothesis could be
+reached along many paths, and every intermediate result was multiplied and
+normalized on each of them. Now each hypothesis that is used is multiplied
+once, by its coefficient in the whole combination, and not at all if that
+is 1. Second, GEN_REAL_ARITH applies SKOLEM_CONV and PRENEX_CONV only to a
+term in which a quantifier occurs: all their rewrites are for quantified
+terms, and on the usual term without one they made three passes over every
+subterm, down to the bits of the numerals. The 13137 calls of the previous
+entry now take 19.7 seconds instead of 24.0, of which the translation of
+refutations takes 3.8 instead of 6.1. This was done by Claude Fable 5.2.
+
 Fri  4th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
 
 Made the linear arithmetic procedures split a goal into cases only as far

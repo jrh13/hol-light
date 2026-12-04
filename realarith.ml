@@ -328,12 +328,17 @@ let GEN_REAL_ARITH =
       CONV_RULE(FIRST_CONV[NUMERIC_GE_CONV; NUMERIC_GT_CONV; NUMERIC_EQ_CONV])
                (translate prf) in
   let init_conv =
+    let is_quantifier tm =
+      match tm with
+        Const("!",_) | Const("?",_) -> true
+      | _ -> false in
     TOP_DEPTH_CONV BETA_CONV THENC
     PRESIMP_CONV THENC
     NNF_CONV THENC DEPTH_BINOP_CONV or_tm CONDS_ELIM_CONV THENC
     NNF_NORM_CONV THENC
-    SKOLEM_CONV THENC
-    PRENEX_CONV
+    (* (all the rewrites of these two are for terms with a quantifier) *)
+    (fun tm -> if can (find_term is_quantifier) tm
+               then (SKOLEM_CONV THENC PRENEX_CONV) tm else REFL tm)
   and ABS1_CONV =
     TOP_DEPTH_CONV(absconv1 THENC BINOP_CONV (LAND_CONV POLY_CONV))
   and unused tm th = not(exists (aconv tm) (hyp th)) in
@@ -446,12 +451,32 @@ let REAL_LINEAR_PROVER =
                      and q' = Product(Rational_lt(abs_num c),q) in
                      linear_add e' t',Sum(p',q') in
                    linear_eqs(map xform es,map xform les,map xform lts) in
+  (* The refutation found is a linear combination of the hypotheses, built *)
+  (* up in steps that multiply and add the intermediate results. It is     *)
+  (* turned into one that multiplies each hypothesis once, by its          *)
+  (* coefficient in the whole combination (unless that is 1).              *)
+  let rec coefficients c prf acc =
+    match prf with
+      Sum(p1,p2) -> coefficients c p1 (coefficients c p2 acc)
+    | Product(Rational_lt d,p) -> coefficients (c */ d) p acc
+    | Eqmul(t,p) -> coefficients (c */ rat_of_term t) p acc
+    | _ -> (prf |-> c +/ tryapplyd acc prf num_0) acc in
+  let combination prf =
+    let scale (p,c) =
+      if c =/ num_1 then p else
+      match p with
+        Axiom_eq _ -> Eqmul(term_of_rat c,p)
+      | _ -> Product(Rational_lt c,p) in
+    end_itlist (fun p q -> Sum(p,q))
+     (map scale (filter (fun (p,c) -> c <>/ num_0)
+                        (graph(coefficients num_1 prf undefined)))) in
   let linear_prover =
    fun (eq,le,lt) ->
     let eqs = map2 (fun p n -> p,Axiom_eq n) eq (0--(length eq-1))
     and les = map2 (fun p n -> p,Axiom_le n) le (0--(length le-1))
     and lts = map2 (fun p n -> p,Axiom_lt n) lt (0--(length lt-1)) in
-    linear_eqs(eqs,les,lts) in
+    let e,prf = linear_eqs(eqs,les,lts) in
+    e,combination prf in
   let lin_of_hol =
     let one_tm = `&1`
     and zero_tm = `&0`
