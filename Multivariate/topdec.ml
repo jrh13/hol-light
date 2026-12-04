@@ -31,13 +31,15 @@
 (*                                                                           *)
 (* If parts of the statement are outside this language, they are treated     *)
 (* as variables; a failure then only means that the statement cannot be      *)
-(* proved on that reading, and the report lists those parts.  The type of    *)
-(* points is always treated as arbitrary: a statement about a particular     *)
-(* finite type can be a theorem and still be reported as not valid, when     *)
-(* every counter-model has more points than the type.  And "all              *)
-(* topological spaces" is meant: a statement that is true in the             *)
-(* euclidean spaces but not in general, for instance because they are        *)
-(* connected, is not valid.                                                  *)
+(* proved on that reading, and the report lists those parts.  It also        *)
+(* lists any variable that is used both as a point and as a proposition,     *)
+(* as can happen when the points have type bool: its two uses are treated    *)
+(* as unrelated.  The type of points is always treated as arbitrary: a       *)
+(* statement about a particular finite type can be a theorem and still be    *)
+(* reported as not valid, when every counter-model has more points than      *)
+(* the type.  And "all topological spaces" is meant: a statement that is     *)
+(* true in the euclidean spaces but not in general, for instance because     *)
+(* they are connected, is not valid.                                         *)
 (*                                                                           *)
 (* Counter-models are printed unless topdec_show_countermodel is set to      *)
 (* false.  With topdec_verbose set, the sizes of the derivations, the        *)
@@ -209,7 +211,8 @@ let rec string_of_fm (f : fm) : string =
 (* ------------------------------------------------------------------------- *)
 (* Statements.  Emp t says that t is empty; Mem(x,t) that the named point    *)
 (* x is in t; Conn t that t is a connected subset of the space; Prop p is    *)
-(* an uninterpreted proposition.                                             *)
+(* an uninterpreted proposition, and so is Cprop t, which stands for         *)
+(* Conn t where connectedness is not interpreted.                            *)
 (* ------------------------------------------------------------------------- *)
 
 type stmt =
@@ -219,6 +222,7 @@ type stmt =
   | Mem of string * fm
   | Conn of fm
   | Prop of string
+  | Cprop of fm
   | Not of stmt
   | And of stmt * stmt
   | Or of stmt * stmt
@@ -736,43 +740,74 @@ type cmodel =
     vars : (string * bool array) list;
     named : (string * int) list;
     props : (string * bool) list;
+    cprops : (fm * bool) list;
     (* How the model came out of the search (empty for other models): the  *)
     (* root nodes, a search node for each point, and the global facts.     *)
     mroots : (string option * int) list;
     mnode : int array;
-    mglobals : sfm list }
+    mglobals : sfm list;
+    (* The values of compound terms that have been worked out.             *)
+    mvalues : (fm, bool array) func ref }
 
-let rec eval_fm (m : cmodel) (i : int) (f : fm) : bool =
+(* The value of a term at every point.  Those of compound terms are kept     *)
+(* with the model, so that no term is evaluated twice in the same model;     *)
+(* otherwise the work grows exponentially with the nesting of interiors      *)
+(* and closures.                                                             *)
+
+let rec eval_all (m : cmodel) (f : fm) : bool array =
   match f with
-    Var v -> (try (assoc v m.vars).(i) with Failure _ -> false)
-  | Empty -> false
-  | Univ -> true
-  | Space -> m.inspace.(i)
-  | Union(a,b) -> eval_fm m i a || eval_fm m i b
-  | Inter(a,b) -> eval_fm m i a && eval_fm m i b
-  | Diff(a,b) -> eval_fm m i a && not (eval_fm m i b)
-  | Interior a ->
-      m.inspace.(i) &&
-      (let ok = ref true in
-       for j = 0 to m.size - 1 do
-         if m.rel.(i).(j) && not (eval_fm m j a) then ok := false
-       done;
-       !ok)
-  | Closure a ->
-      m.inspace.(i) &&
-      (let ok = ref false in
-       for j = 0 to m.size - 1 do
-         if m.rel.(i).(j) && eval_fm m j a then ok := true
-       done;
-       !ok)
-  | Frontier a -> eval_fm m i (Closure a) && not (eval_fm m i (Interior a))
+    Var v -> (try assoc v m.vars with Failure _ -> Array.make m.size false)
+  | Empty -> Array.make m.size false
+  | Univ -> Array.make m.size true
+  | Space -> m.inspace
+  | _ ->
+      try apply !(m.mvalues) f with Failure _ ->
+        let each g = Array.init m.size g in
+        let value =
+          (match f with
+             Union(a,b) ->
+               let x = eval_all m a and y = eval_all m b in
+               each (fun i -> x.(i) || y.(i))
+           | Inter(a,b) ->
+               let x = eval_all m a and y = eval_all m b in
+               each (fun i -> x.(i) && y.(i))
+           | Diff(a,b) ->
+               let x = eval_all m a and y = eval_all m b in
+               each (fun i -> x.(i) && not y.(i))
+           | Interior a ->
+               let x = eval_all m a in
+               each (fun i ->
+                       m.inspace.(i) &&
+                       (let ok = ref true in
+                        for j = 0 to m.size - 1 do
+                          if m.rel.(i).(j) && not x.(j) then ok := false
+                        done;
+                        !ok))
+           | Closure a ->
+               let x = eval_all m a in
+               each (fun i ->
+                       m.inspace.(i) &&
+                       (let ok = ref false in
+                        for j = 0 to m.size - 1 do
+                          if m.rel.(i).(j) && x.(j) then ok := true
+                        done;
+                        !ok))
+           | Frontier a ->
+               let x = eval_all m (Closure a)
+               and y = eval_all m (Interior a) in
+               each (fun i -> x.(i) && not y.(i))
+           | _ -> failwith "eval_all") in
+        m.mvalues := (f |-> value) !(m.mvalues);
+        value
+
+let eval_fm (m : cmodel) (i : int) (f : fm) : bool = (eval_all m f).(i)
 
 (* Connectedness in a finite model: the set must lie in the space, and it    *)
 (* must be connected as a graph when two points are joined whenever one      *)
 (* is in the closure of the other.                                           *)
 
 let connected_in_model (m : cmodel) (f : fm) : bool =
-  let ins = Array.init m.size (fun i -> eval_fm m i f) in
+  let ins = eval_all m f in
   let ok = ref true in
   for i = 0 to m.size - 1 do
     if ins.(i) && not m.inspace.(i) then ok := false
@@ -803,13 +838,15 @@ let rec eval_stmt (m : cmodel) (s : stmt) : bool =
   | Ff -> false
   | Conn f -> connected_in_model m f
   | Emp f ->
+      let ins = eval_all m f in
       let ok = ref true in
       for i = 0 to m.size - 1 do
-        if eval_fm m i f then ok := false
+        if ins.(i) then ok := false
       done;
       !ok
   | Mem(x,f) -> eval_fm m (assoc x m.named) f
   | Prop p -> assocd p m.props false
+  | Cprop f -> assocd f m.cprops false
   | Not a -> not (eval_stmt m a)
   | And(a,b) -> eval_stmt m a && eval_stmt m b
   | Or(a,b) -> eval_stmt m a || eval_stmt m b
@@ -837,6 +874,7 @@ let rec stmt_vars (s : stmt) (acc : string list) : string list =
   | Mem(_,f) -> fm_vars f acc
   | Conn f -> fm_vars f acc
   | Prop _ -> acc
+  | Cprop _ -> acc
   | Not a -> stmt_vars a acc
   | And(a,b) -> stmt_vars a (stmt_vars b acc)
   | Or(a,b) -> stmt_vars a (stmt_vars b acc)
@@ -848,7 +886,8 @@ let rec stmt_vars (s : stmt) (acc : string list) : string list =
 (* keeps the model small without affecting which terms hold where.           *)
 
 let build_model (vars : string list) (roots : (string option * int) list)
-                (props : (string * bool) list) (gl : sfm list) : cmodel =
+                (props : (string * bool) list) (cprops : (fm * bool) list)
+                (gl : sfm list) : cmodel =
   let by_label = ref undefined in
   let labels = ref [] in
   let reps = ref [] in
@@ -900,9 +939,11 @@ let build_model (vars : string list) (roots : (string option * int) list)
                  match nm with Some x -> (x, index id) :: acc | None -> acc)
               roots [];
     props = props;
+    cprops = cprops;
     mroots = roots;
     mnode = Array.of_list (rev !reps);
-    mglobals = gl }
+    mglobals = gl;
+    mvalues = ref undefined }
 
 (* ------------------------------------------------------------------------- *)
 (* The top level.  The negated statement is analysed by a tableau over its   *)
@@ -978,6 +1019,7 @@ let texpand (sf : bool * stmt) : texpansion =
   | Mem(_,_) -> Tlit
   | Conn _ -> Tlit
   | Prop _ -> Tlit
+  | Cprop _ -> Tlit
   | Not a -> Talph [(not sg,a)]
   | And(a,b) ->
       if sg then Talph [(true,a); (true,b)]
@@ -1042,6 +1084,7 @@ let rec stmt_points (s : stmt) (acc : string list) : string list =
   | Mem(x,_) -> insert x acc
   | Conn _ -> acc
   | Prop _ -> acc
+  | Cprop _ -> acc
   | Not a -> stmt_points a acc
   | And(a,b) -> stmt_points a (stmt_points b acc)
   | Or(a,b) -> stmt_points a (stmt_points b acc)
@@ -1049,13 +1092,11 @@ let rec stmt_points (s : stmt) (acc : string list) : string list =
   | Iff(a,b) -> stmt_points a (stmt_points b acc)
 
 (* The basic procedure knows nothing about connectedness: a statement        *)
-(* Conn t is treated as an uninterpreted proposition.                        *)
-
-let conn_name (f : fm) : string = "connected " ^ string_of_fm f
+(* Conn t is treated as the uninterpreted proposition Cprop t.               *)
 
 let rec conn_to_prop (s : stmt) : stmt =
   match s with
-    Conn f -> Prop (conn_name f)
+    Conn f -> Cprop f
   | Not a -> Not (conn_to_prop a)
   | And(a,b) -> And(conn_to_prop a, conn_to_prop b)
   | Or(a,b) -> Or(conn_to_prop a, conn_to_prop b)
@@ -1134,7 +1175,13 @@ let decide_within (limit : int) (s0 : stmt) : outcome =
               (fun l acc ->
                  match l with (sg, Prop p) -> (p,sg) :: acc | _ -> acc)
               lits [] in
-          raise (Countermodel (build_model vars (rev roots) props gl))
+          let cprops =
+            rev_itlist
+              (fun l acc ->
+                 match l with (sg, Cprop f) -> (f,sg) :: acc | _ -> acc)
+              lits [] in
+          raise (Countermodel
+                   (build_model vars (rev roots) props cprops gl))
       | (kind,pos,neg) :: rest ->
           let facts =
             (match kind with
@@ -1282,11 +1329,11 @@ let print_model (m : cmodel) : unit =
     (fun (x,i) ->
        print_string ("  point " ^ x ^ " = " ^ string_of_int i ^ "\n"))
     m.named;
-  do_list
-    (fun (p,b) ->
-       print_string
-         ("  " ^ p ^ " is " ^ (if b then "true" else "false") ^ "\n"))
-    m.props
+  let truth (p,b) =
+    print_string
+      ("  " ^ p ^ " is " ^ (if b then "true" else "false") ^ "\n") in
+  do_list truth m.props;
+  do_list (fun (f,b) -> truth ("connected " ^ string_of_fm f,b)) m.cprops
 
 (* ------------------------------------------------------------------------- *)
 (* Connectedness.                                                            *)
@@ -1415,8 +1462,9 @@ let quotient (m : cmodel) (theta : fm list) : cmodel * int array =
   let tbl = ref undefined in
   let blk = Array.make m.size 0 in
   let nb = ref 0 in
+  let values = map (eval_all m) theta in
   for i = 0 to m.size - 1 do
-    let sg = map (fun t -> eval_fm m i t) theta in
+    let sg = map (fun a -> a.(i)) values in
     (try blk.(i) <- apply !tbl sg
      with Failure _ ->
        tbl := (sg |-> !nb) !tbl; blk.(i) <- !nb; incr nb)
@@ -1451,9 +1499,11 @@ let quotient (m : cmodel) (theta : fm list) : cmodel * int array =
                 m.vars;
      named = map (fun (x,i) -> (x, blk.(i))) m.named;
      props = m.props;
+     cprops = m.cprops;
      mroots = [];
      mnode = [| |];
-     mglobals = [] }, blk)
+     mglobals = [];
+     mvalues = ref undefined }, blk)
 
 (* A counter-model is presented in as small a form as these two steps        *)
 (* give: collapsing it, and leaving out points one at a time, as long as     *)
@@ -1470,9 +1520,11 @@ let without (m : cmodel) (k : int) : cmodel =
                m.vars;
     named = map (fun (x,i) -> (x, if i < k then i else i - 1)) m.named;
     props = m.props;
+    cprops = m.cprops;
     mroots = [];
     mnode = [| |];
-    mglobals = [] }
+    mglobals = [];
+    mvalues = ref undefined }
 
 let rec smaller (keep : cmodel -> bool) (thetas : fm list list)
                 (m : cmodel) : cmodel =
@@ -1656,7 +1708,8 @@ let repair (m : cmodel) (f : fm) : cmodel =
     match !found with
       None -> md
     | Some roots ->
-        fix (build_model vars roots md.props md.mglobals) (tries - 1) in
+        fix (build_model vars roots md.props md.cprops md.mglobals)
+            (tries - 1) in
   let m' = fix m 40 in
   { m' with named = m'.named @
                     filter (fun (x,_) -> not (can (assoc x) m'.named))
@@ -1697,24 +1750,24 @@ let decide_conn (s0 : stmt) : conn_outcome =
   else
   let sq = conn_to_prop s0 in
   let pnames = stmt_points s0 [] in
+  (* New variables, with names that the statement does not use. *)
+  let used = stmt_vars s0 [] in
   let counter = ref 0 in
+  let rec fresh () =
+    incr counter;
+    let c = "%c" ^ string_of_int !counter in
+    if mem c used then fresh () else c in
   let intros =
-    itlist
-      (fun (f,pos,_) acc ->
-         if pos then (incr counter;
-                      (f, "%c" ^ string_of_int !counter) :: acc)
-         else acc)
-      occ [] in
+    itlist (fun (f,pos,_) acc -> if pos then (f, fresh ()) :: acc else acc)
+           occ [] in
   let h1s =
-    map (fun (f,c) -> Imp(conn_instance f (Var c), Prop (conn_name f)))
-        intros in
+    map (fun (f,c) -> Imp(conn_instance f (Var c), Cprop f)) intros in
   let theta = sorted_subterms (s0 :: h1s) in
   let insts = ref [] in
   let current () =
     let hyps =
       h1s @
-      map (fun (f,b) -> Imp(Prop (conn_name f), conn_instance f b))
-          (rev !insts) in
+      map (fun (f,b) -> Imp(Cprop f, conn_instance f b)) (rev !insts) in
     itlist (fun h acc -> Imp(h,acc)) hyps sq in
   let complete m =
     { m with named =
@@ -1730,11 +1783,9 @@ let decide_conn (s0 : stmt) : conn_outcome =
       let keep q = not (eval_stmt q s0) in
       let m = smaller keep [sorted_subterms [s0]; theta] m in
       (* Record which of the sets really are connected in the model. *)
-      let names = map (fun (f,_,_) -> conn_name f) occ in
       Cinvalid
-        { m with props =
-            filter (fun (p,_) -> not (mem p names)) m.props @
-            map (fun (f,_,_) -> (conn_name f, connected_in_model m f)) occ } in
+        { m with cprops =
+            map (fun (f,_,_) -> (f, connected_in_model m f)) occ } in
   let limit = ref 0 in
   let rec loop () =
     incr conn_rounds;
@@ -1745,7 +1796,7 @@ let decide_conn (s0 : stmt) : conn_outcome =
     | Invalid m ->
         if !conn_rounds = 1 && !conn_work_limit > 0 then
           (limit := !work + !conn_work_limit; work_limit := !limit);
-        let holds f = assocd (conn_name f) m.props false in
+        let holds f = assocd f m.cprops false in
         let bad md =
           filter
             (fun (f,_,neg) -> neg && holds f && not (connected_in_model md f))
@@ -2122,6 +2173,7 @@ let topdec_context =
       | Topdec.Emp f -> canon_emp f
       | Topdec.Mem(x,f) -> mk_in (rev_assoc x !points) (tm_of_fm f)
       | Topdec.Conn f -> failwith "tm_of_stmt: connectedness"
+      | Topdec.Cprop f -> failwith "tm_of_stmt: connectedness"
       | Topdec.Prop p -> rev_assoc p !props
       | Topdec.Not a -> mk_neg(tm_of_stmt a)
       | Topdec.And(a,b) -> mk_conj(tm_of_stmt a,tm_of_stmt b)
@@ -2129,12 +2181,16 @@ let topdec_context =
       | Topdec.Imp(a,b) -> mk_imp(tm_of_stmt a,tm_of_stmt b)
       | Topdec.Iff(a,b) -> mk_iff(tm_of_stmt a,tm_of_stmt b) in
     (* The parts of the statement that were not understood: every term      *)
-    (* treated as a variable that is not one, and the topology if it is     *)
-    (* not a variable.                                                      *)
+    (* treated as a variable that is not one, the topology if it is not a   *)
+    (* variable, and every variable that is both a point and a proposition  *)
+    (* (the points then have type bool), since nothing here connects the    *)
+    (* two.  Each is listed once.                                           *)
     let foreign () =
-      filter (fun tm -> not (is_var tm))
-             (top :: rev (map fst !props) @ rev (map fst !setvars) @
-              rev (map fst !points)) in
+      let pts = map fst !points and prs = map fst !props in
+      let odd tm = not (is_var tm) || (mem tm pts && mem tm prs) in
+      rev (rev_itlist insert
+            (filter odd (top :: rev prs @ rev (map fst !setvars) @ rev pts))
+            []) in
     top,ety,setty,
     (space_tm,empty_tm,univ_tm,inter_tm,diff_tm,interior_tm),
     mk_in,mk_bin,setvars,points,fm_of,tm_of_fm,stmt_of,canon_emp,tm_of_stmt,
@@ -2160,8 +2216,14 @@ let topdec_refuted foreign m =
         (print_string
            ("TOPDEC_RULE: no proof found.  These terms are outside the " ^
             "language\nunderstood and were treated as variables:\n");
-         do_list (fun tm -> print_string ("  `" ^ string_of_term tm ^ "`\n"))
-                 tms;
+         do_list
+           (fun tm ->
+              print_string
+               ("  `" ^ string_of_term tm ^ "`" ^
+                (if is_var tm
+                 then " (as a point and as a proposition, unrelated)"
+                 else "") ^ "\n"))
+           tms;
          print_string "Read that way, the statement fails in this model:\n";
          Topdec.print_model m)
       else ();
@@ -2549,8 +2611,17 @@ let TOPDEC_RULE =
            do_list (fun th -> print_thm th; print_newline()) eths)
         else ();
         let goal = itlist (curry mk_imp) (map concl eths @ h1s) body in
-        let th1 = rev_itlist (fun e th -> MP th e) eths
-                             (TOPDEC_BASIC_RULE goal) in
+        (* The search found that these instances suffice, so the basic     *)
+        (* procedure can only fail here if something is wrong.              *)
+        let shown = !topdec_show_countermodel in
+        topdec_show_countermodel := false;
+        let gth =
+          (try TOPDEC_BASIC_RULE goal
+           with Failure _ ->
+             topdec_show_countermodel := shown;
+             failwith "TOPDEC_RULE: internal error (connectedness)") in
+        topdec_show_countermodel := shown;
+        let th1 = rev_itlist (fun e th -> MP th e) eths gth in
         let th2 = funpow (length h1s) UNDISCH th1 in
         itlist (fun (cv,ex) th -> CHOOSE (cv,ex) th) ithms th2 in
   (* The same with t as the topology; reports are printed if show is set. *)

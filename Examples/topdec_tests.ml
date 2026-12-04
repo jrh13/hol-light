@@ -154,7 +154,14 @@ let topdec_valid_examples =
   (* A particular topology in place of a variable. *)
   `!s t. connected_in euclideanreal s /\ connected_in euclideanreal t /\
          ~(s INTER t = {})
-         ==> connected_in euclideanreal (s UNION t)`];;
+         ==> connected_in euclideanreal (s UNION t)`;
+  (* The same statement with two names for the set; the name must not     *)
+  (* matter, though the search itself calls the space SPACE.              *)
+  `!top s:A->bool.
+        connected_space top /\ s = topspace top ==> connected_in top s`;
+  `!top SPACE:A->bool.
+        connected_space top /\ SPACE = topspace top
+        ==> connected_in top SPACE`];;
 
 let topdec_invalid_examples =
  [`!top s t:A->bool.
@@ -189,7 +196,21 @@ let topdec_invalid_examples =
   `!top:A topology. !s.
         connected_space top /\ connected_in top (top frontier_of s)
         ==> connected_in top s`;
-  `!s t:A->bool. s UNION t SUBSET s`];;
+  `!s t:A->bool. s UNION t SUBSET s`;
+  (* Many nested closures.  The counter-model has two points, and working *)
+  (* out the terms in it must not take time exponential in the nesting.   *)
+  `!top s:A->bool.
+        top closure_of s = topspace top /\
+        top closure_of (topspace top DIFF s) = topspace top
+        ==> top closure_of (top closure_of (top closure_of (top closure_of
+            (top closure_of (top closure_of (top closure_of (top closure_of
+            (top closure_of (top closure_of (top closure_of (top closure_of
+            (top closure_of (top closure_of s))))))))))))) = {}`;
+  (* A proposition that happens to be called "connected s". *)
+  list_mk_forall
+   ([`top:A topology`; `s:A->bool`],
+    mk_imp(mk_var("connected s",bool_ty),
+           `connected_in (top:A topology) s`))];;
 
 (* ------------------------------------------------------------------------- *)
 (* More examples, from a second implementation of the same procedure         *)
@@ -462,6 +483,8 @@ let topdec_outside_examples =
         (!u. open_in top u ==> open_in top' u) /\ open_in top s
         ==> open_in top' s`;
   `connected_space euclideanreal`;
+  (* A theorem, but p and q are points and propositions at once. *)
+  `!p q:bool. !s:bool->bool. p /\ q /\ p IN s ==> q IN s`;
   (* Outside the language of the rule, but TOPDEC_SEARCH_TAC proves them. *)
   `!top:A topology. !s.
         (!t. open_in top t /\ t SUBSET s ==> t = {})
