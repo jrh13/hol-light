@@ -699,11 +699,20 @@ let empty_ss =
 
 let basic_ss =
   let rewmaker = mk_rewrites true in
+  (* The basic net with the basic congruences, made again only when one of *)
+  (* them has changed, instead of entering the congruences at every call.  *)
+  let cong_net =
+    let memo = ref ([],empty_net,empty_net) in
+    fun () ->
+      let congs = basic_congs() and net = basic_net() in
+      let congs0,net0,cnet0 = !memo in
+      if congs0 == congs && net0 == net then cnet0 else
+      let cnet = itlist net_of_cong congs net in
+      (memo := (congs,net,cnet); cnet) in
   fun thl ->
     let cthms = itlist rewmaker thl [] in
-    let net' = itlist (net_of_thm true) cthms (basic_net()) in
-    let net'' = itlist net_of_cong (basic_congs()) net' in
-  Simpset(net'',basic_prover,[satisfy_prover],rewmaker);;
+    let net' = itlist (net_of_thm true) cthms (cong_net()) in
+  Simpset(net',basic_prover,[satisfy_prover],rewmaker);;
 
 let SIMP_CONV thl = SIMPLIFY_CONV (basic_ss []) thl;;
 

@@ -8,6 +8,37 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       nets.ml, simp.ml, drule.ml
+
+Removed three small overheads of rewriting and simplification, with no
+change in any result.
+
+The function "lookup" for term nets used strip_comb on each term, which
+makes the list of the operands and raises an exception to stop at the
+operator, and then usually raised another one because the net had no edge
+for that operator and number of operands. Now it finds the operator and
+counts the operands first, and makes the list only if there is an edge.
+Looking up every subterm of some typical terms in the basic net takes 219
+nanoseconds on average instead of 322. Lookups take 9% of the time when
+Multivariate/make_complex.ml is loaded, 15% for Autoformalization/
+godel_completeness.ml and 20% for Autoformalization/fifteen_theorem.ml.
+
+The function basic_ss, and so every call of SIMP_TAC, ASM_SIMP_TAC and the
+like, entered all the basic congruences into the net again, which includes
+setting up the matching for each of them. The net with the basic
+congruences is now kept, and made again only when the basic rewrites,
+conversions or congruences have changed.
+
+PART_MATCH and GEN_PART_MATCH worked out the free variables of the
+conclusion of the theorem even when it has no hypotheses (they only serve
+to find the variables shared with the hypotheses), and at each application
+proved the body of the theorem alpha-equivalent to itself when no bound
+variable was to be renamed.
+
+With these changes Multivariate/make_complex.ml loads in 439 seconds instead
+of 462, and Autoformalization/godel_completeness.ml in 1239 instead of 1270.
+This was done by Claude Fable 5.2.
+
 Fri  4th Dec 2026       equal.ml, UnitTests/basic_tests.ml
 
 Fixed an exponential slowdown of the depth conversions, and so of all
