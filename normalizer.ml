@@ -440,7 +440,9 @@ let SEMIRING_NORMALIZERS_CONV =
       PADD in
 
 (* ------------------------------------------------------------------------- *)
-(* Multiplication of two polynomials.                                        *)
+(* Multiplication of two polynomials. A multiple of the right-hand one is    *)
+(* added up for each monomial of the left-hand one, which is quicker with    *)
+(* the polynomial of fewer monomials on the left, so they are put that way.  *)
 (* ------------------------------------------------------------------------- *)
 
     let POLYNOMIAL_MUL_CONV =
@@ -458,12 +460,17 @@ let SEMIRING_NORMALIZERS_CONV =
           let th2 = AP_TERM tm3 (POLYNOMIAL_MONOMIAL_MUL_CONV tm4) in
           let th3 = TRANS th1 (MK_COMB(th2,PMUL tm2)) in
           TRANS th3 (POLYNOMIAL_ADD_CONV (rand(concl th3))) in
+      let rec longer l r =
+        is_add l && (not(is_add r) || longer (rand l) (rand r)) in
       fun tm ->
         let l,r = dest_mul tm in
         if l = zero_tm then INST [r,a_tm] pthm_11
         else if r = zero_tm then INST [l,a_tm] pthm_12
         else if l = one_tm then INST [r,a_tm] pthm_13
         else if r = one_tm then INST [l,a_tm] pthm_14
+        else if longer l r then
+          let th1 = INST [l,a_tm; r,b_tm] pthm_09 in
+          TRANS th1 (PMUL(rand(concl th1)))
         else PMUL tm in
 
 (* ------------------------------------------------------------------------- *)

@@ -365,6 +365,34 @@ let _ =
   assert (concl(ARITH_RULE tm1) = tm1 && concl(INTEGER_RULE tm2) = tm2);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test the ring procedures: equations alone (rational coefficients, a free  *)
+(* variable of another type and a quantifier inside), a field, disequations  *)
+(* that are needed and one that is not, the semiring of natural numbers,     *)
+(* and cofactors that must come out as integers.                             *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  assert (ok REAL_RING
+   `!x y z:real. x / &2 + y = &3 /\ x - y / &3 = z ==> &7 * x = &6 * z + &6`);
+  assert (ok REAL_RING
+   `&3 * x + &5 * y = &1 /\ &7 * x - &2 * y = &4 ==> &41 * x = &22`);
+  assert (ok REAL_RING
+   `(f:A->real) a * x = y /\ f a = &2 ==> !z. z * y = &2 * x * z`);
+  assert (ok REAL_FIELD
+   `~(x = y) ==> (x pow 2 - y pow 2) / (x - y) = x + y`);
+  assert (ok INT_RING `!x y z:int. x * y = x * z /\ ~(x = &0) ==> y = z`);
+  assert (ok INT_RING
+   `!x y:int. x pow 2 = y /\ x * y = &8 ==> x pow 6 = &64 /\ y pow 3 = &64`);
+  assert (ok INT_RING
+   `!x y:int. x + y = &1 /\ x - y = &1 /\ ~(x = &2) ==> y pow 2 = x - &1`);
+  assert (ok NUM_RING `!x y:num. ~(x * y = 1 + x /\ y = 1)`);
+  assert (ok NUM_RING `!m n:num. m * n = 0 /\ ~(m = 0) ==> n EXP 3 = 0`);
+  assert (ok NUMBER_RULE `(p == 2) (mod p) <=> p divides 2 EXP 1`);
+  assert (ok INTEGER_RULE
+   `!a b n:int. coprime(a,n) /\ (a * b == a) (mod n) ==> (b == &1) (mod n)`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test that X_CHOOSE_TAC rejects a variable that is free in the hypotheses  *)
 (* of an assumption, whose use would make the justification fail.           *)
 (* ------------------------------------------------------------------------- *)

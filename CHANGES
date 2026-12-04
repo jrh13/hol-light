@@ -8,6 +8,96 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       grobner.ml, normalizer.ml, UnitTests/basic_tests.ml,
+                        Help/NUM_RING.hlp
+
+Made the ring procedures much faster on large problems: RING and so
+REAL_RING, INT_RING, NUM_RING, COMPLEX_RING and the procedures for rings and
+fields in general of Library/ringtheory.ml, with everything built on them
+(REAL_FIELD, NUMBER_RULE, INTEGER_RULE, RING_TAC, FIELD_TAC and so on). They
+prove what they proved before. There are six changes, the first five in
+grobner.ml:
+
+- The Groebner basis algorithm adds a new polynomial to the basis, and its
+  critical pairs to the list, in the way of Gebauer and Moeller, which
+  leaves out most of the pairs that would only reduce to zero. This replaces
+  the test of Buchberger's second criterion that was made when a pair was
+  taken, by comparing polynomials. A monomial is now kept with its total
+  degree in front of the exponents, so that comparing two of them does not
+  add the exponents up each time, and reduction looks for a polynomial to
+  reduce by without raising and catching exceptions. On 5580 of the
+  systems that arise while EC/make.ml is loaded, this part of the work took
+  500 seconds and now takes 25; for the largest, with 25 variables and 18
+  polynomials, it took 360 seconds and 12264 S-polynomials, and now takes
+  11 seconds and 6379.
+
+- The polynomials that enter the basis are numbered (by a new constructor
+  Step of the type history), and what is worked out for one of them, its
+  cofactors or a theorem, is kept and used wherever it occurs again.
+
+- When there are only equations and the ring has negation, the HOL proof
+  follows the derivation of the contradiction. It used to normalize an
+  equation at every step of every reduction, so that a polynomial being
+  reduced was normalized again for each monomial taken out of it. Now each
+  numbered polynomial is proved zero by one normalization, of the sum (as a
+  balanced tree) of the monomial multiples of earlier ones that make it up.
+  The multipliers are made integers by scaling, as they already were in
+  rings without division: in fields the coefficients used to be rationals,
+  on which the normalizers are much slower. And an equation of the problem
+  is normalized only if the derivation uses it.
+
+- When the proof comes from a certificate instead (disequations in a ring
+  without division, or a semiring), the cofactors were made into terms with
+  their monomials in the order of the Groebner basis algorithm. Among
+  monomials of the same degree that is the reverse of the order that the
+  normalizers use, so normalizing a cofactor of n monomials took about n^2
+  steps. The monomials are now put in the normalizers' order first, and the
+  products are added up as a balanced tree.
+
+- RING quantified the free variables of the formula at the start, so that
+  after the negation they were existential quantifiers to be pulled to the
+  front, stripped off, and put back one at a time with CHOOSE at the end.
+  They are now simply left free. On the 1558 calls made while
+  EC/weierstrass.ml is loaded, where a formula typically has 20 or 30
+  variables, this took 10.9 of the 24.6 seconds that were left after the
+  other changes, and now takes 0.8.
+
+- In normalizer.ml, the product of two polynomials is worked out with the
+  one that has fewer monomials on the left, since a multiple of the
+  right-hand polynomial is added in for each monomial of the left-hand one:
+  multiplying a polynomial of 462 monomials by one of 2 took 0.80 seconds
+  one way round and 0.06 the other. This helps other uses of the
+  normalizers too: EDWARDS_ADD_ASSOC in EC/edwards.ml takes 3 seconds
+  instead of 39.
+
+The initial polynomials are still tried in their order when a polynomial is
+reduced, because NUMBER_RULE and INTEGER_RULE depend on the cofactors that
+come out being integers, which is partly a matter of that order: of 3806
+calls for cofactors made while EC/make.ml, Examples/apery.ml, Multivariate/
+make_complex.ml and about twenty files of Library were being loaded, 3794
+give exactly the cofactors that they gave before, and the others give
+integers too. The messages printed are the same ones, except that there
+is no longer a separate "Generating HOL version of scaled proof"; there are
+fewer lines about the basis, with other numbers in them (so an example in
+Help/NUM_RING.hlp has changed). In the procedures for general rings a proof
+can depend on side conditions about the characteristic, which come from the
+constant that the derivation ends with; a different derivation could in
+principle end with another, but no proof in the tests is affected.
+
+In CPU time under the bytecode toplevel on the machine used, the files of
+EC that are about curves in general (misc.ml to montwe.ml in EC/make.ml)
+now load in 112 seconds instead of 773, of which the time inside RING is 59
+seconds instead of 682: MONTGOMERY_XZDIFFADD takes 16 seconds instead of
+395, MONTGOMERY_ADD_ASSOC 24 instead of 81, WEIERSTRASS_ADD_ASSOC 15
+instead of 75, and WEIERSTRASS_OF_JACOBIAN_ADD 10 instead of 70. All of
+EC/make.ml takes 7114 seconds instead of 7747 (the rest is mostly
+arithmetic on the numbers of the particular curves). Of the other targets
+of holtest.mk, 100/pascal.ml takes 260 seconds instead of 488, Examples/
+apery.ml 817 instead of 979, WZ/make.ml 573 instead of 708, 100/quartic.ml
+48 instead of 108, 100/ceva.ml 218 instead of 258 and 100/chords.ml 217
+instead of 242; all of them load as before, and none takes more than half
+a second longer. This was done by Claude Fable 5.2.
+
 Fri  4th Dec 2026       sat.ml, smt.ml, UnitTests/smt_tests.ml,
                         Help/SAT_RULE.hlp
 

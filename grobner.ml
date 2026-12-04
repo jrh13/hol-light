@@ -13,13 +13,17 @@
 needs "normalizer.ml";;
 
 (* ------------------------------------------------------------------------- *)
-(* Type for recording history, i.e. how a polynomial was obtained.           *)
+(* Type for recording history, i.e. how a polynomial was obtained. The       *)
+(* polynomials put in a basis are numbered: "Step(n,h)" is number n, with    *)
+(* history h, so that what is worked out from a history can be kept for      *)
+(* each of them and used wherever it occurs.                                 *)
 (* ------------------------------------------------------------------------- *)
 
 type history =
    Start of int
  | Mmul of (num * (int list)) * history
- | Add of history * history;;
+ | Add of history * history
+ | Step of int * history;;
 
 (* ------------------------------------------------------------------------- *)
 (* Overall function; everything else is local.                               *)
@@ -28,18 +32,16 @@ type history =
 let RING_AND_IDEAL_CONV =
 
   (* ----------------------------------------------------------------------- *)
-  (* Monomial ordering.                                                      *)
+  (* Monomial ordering. A monomial is the list of its total degree and then  *)
+  (* the exponents of the variables, so that this need not add them up.      *)
+  (* The second function gives the monomial with all exponents zero.         *)
   (* ----------------------------------------------------------------------- *)
 
-  let morder_lt =
-    let rec lexorder l1 l2 =
-      match (l1,l2) with
-          [],[] -> false
-        | (x1::o1,x2::o2) -> x1 > x2 || x1 = x2 && lexorder o1 o2
-        | _ -> failwith "morder: inconsistent monomial lengths" in
-    fun m1 m2 -> let n1 = itlist (+) m1 0
-                 and n2 = itlist (+) m2 0 in
-                 n1 < n2 || n1 = n2 && lexorder m1 m2 in
+  let morder_lt m1 m2 =
+    let n1 = hd m1 and n2 = hd m2 in
+    n1 < n2 || n1 = n2 && tl m1 > tl m2 in
+
+  let mconst vars = 0::map (fun v -> 0) vars in
 
   (* ----------------------------------------------------------------------- *)
   (* Arithmetic on canonical polynomials.                                    *)
@@ -85,7 +87,7 @@ let RING_AND_IDEAL_CONV =
 
   let rec grob_pow vars l n =
     if n < 0 then failwith "grob_pow: negative power"
-    else if n = 0 then [num_1,map (fun v -> 0) vars]
+    else if n = 0 then [num_1,mconst vars]
     else grob_mul l (grob_pow vars l (n - 1)) in
 
   (* ----------------------------------------------------------------------- *)
@@ -100,25 +102,28 @@ let RING_AND_IDEAL_CONV =
   (* Lowest common multiple of two monomials.                                *)
   (* ----------------------------------------------------------------------- *)
 
-  let mlcm (c1,m1) (c2,m2) = (num_1,map2 max m1 m2) in
+  let mlcm (c1,m1) (c2,m2) =
+    let m = map2 max (tl m1) (tl m2) in (num_1,itlist (+) m 0::m) in
 
   (* ----------------------------------------------------------------------- *)
-  (* Reduce monomial cm by polynomial pol, returning replacement for cm.     *)
+  (* Test if one monomial divides another.                                   *)
   (* ----------------------------------------------------------------------- *)
 
-  let reduce1 cm (pol,hpol) =
-    match pol with
-      [] -> failwith "reduce1"
-    | cm1::cms -> try let (c,m) = mdiv cm cm1 in
-                      (grob_cmul (minus_num c,m) cms,
-                       Mmul((minus_num c,m),hpol))
-                  with Failure _ -> failwith "reduce1" in
+  let rec mdivides m1 m2 =
+    match (m1,m2) with
+      (x1::o1,x2::o2) -> x1 <= x2 && mdivides o1 o2
+    | _ -> true in
 
   (* ----------------------------------------------------------------------- *)
-  (* Try this for all polynomials in a basis.                                *)
+  (* Reduce monomial cm by the first polynomial in a basis whose head        *)
+  (* monomial divides it, returning replacement for cm.                      *)
   (* ----------------------------------------------------------------------- *)
 
-  let reduceb cm basis = tryfind (fun p -> reduce1 cm p) basis in
+  let reduceb cm basis =
+    let pol,hpol =
+      find (fun (p,_) -> p <> [] && mdivides (snd(hd p)) (snd cm)) basis in
+    let c,m = mdiv cm (hd pol) in
+    grob_cmul (minus_num c,m) (tl pol),Mmul((minus_num c,m),hpol) in
 
   (* ----------------------------------------------------------------------- *)
   (* Reduction of a polynomial (always picking largest monomial possible).   *)
@@ -171,38 +176,6 @@ let RING_AND_IDEAL_CONV =
   let forder ((c1,m1),_) ((c2,m2),_) = morder_lt m1 m2 in
 
   (* ----------------------------------------------------------------------- *)
-  (* Stupid stuff forced on us by lack of equality test on num type.         *)
-  (* ----------------------------------------------------------------------- *)
-
-  let rec poly_lt p q =
-    match (p,q) with
-      p,[] -> false
-    | [],q -> true
-    | (c1,m1)::o1,(c2,m2)::o2 ->
-          c1 </ c2 ||
-          c1 =/ c2 && (m1 < m2 || m1 = m2 && poly_lt o1 o2) in
-
-  let align ((p,hp),(q,hq)) =
-    if poly_lt p q then ((p,hp),(q,hq)) else ((q,hq),(p,hp)) in
-
-  let poly_eq p1 p2 =
-    forall2 (fun (c1,m1) (c2,m2) -> c1 =/ c2 && m1 = m2) p1 p2 in
-
-  let memx ((p1,h1),(p2,h2)) ppairs =
-    not (exists (fun ((q1,_),(q2,_)) -> poly_eq p1 q1 && poly_eq p2 q2)
-                ppairs) in
-
-  (* ----------------------------------------------------------------------- *)
-  (* Buchberger's second criterion.                                          *)
-  (* ----------------------------------------------------------------------- *)
-
-  let criterion2 basis (lcm,((p1,h1),(p2,h2))) opairs =
-    exists (fun g -> not(poly_eq (fst g) p1) && not(poly_eq (fst g) p2) &&
-                     can (mdiv lcm) (hd(fst g)) &&
-                     not(memx (align(g,(p1,h1))) (map snd opairs)) &&
-                     not(memx (align(g,(p2,h2))) (map snd opairs))) basis in
-
-  (* ----------------------------------------------------------------------- *)
   (* Test for hitting constant polynomial.                                   *)
   (* ----------------------------------------------------------------------- *)
 
@@ -210,26 +183,49 @@ let RING_AND_IDEAL_CONV =
     length p = 1 && forall ((=) 0) (snd(hd p)) in
 
   (* ----------------------------------------------------------------------- *)
-  (* Grobner basis algorithm.                                                *)
+  (* Add a polynomial to a basis and its critical pairs to the list of the   *)
+  (* others, in the way of Gebauer and Moeller. A new pair is left out if    *)
+  (* the LCM of another new pair divides its LCM (they are taken in order,   *)
+  (* so it is enough to look at those kept so far, and of several with the   *)
+  (* same LCM just one is kept), and then so are those with orthogonal head  *)
+  (* monomials. An old pair is left out if the new head monomial divides its *)
+  (* LCM, unless that is also the LCM of the new polynomial with one of its  *)
+  (* two. The polynomials whose head monomials the new one divides leave the *)
+  (* basis: reduction would never use them again anyway, since it takes the  *)
+  (* first polynomial that will do.                                          *)
   (* ----------------------------------------------------------------------- *)
 
-  let rec grobner_basis basis pairs =
+  let update (basis,pairs) (p,_ as ph) =
+    let m = snd(hd p) in
+    let orth,rest = partition (fun (l,(q,_)) -> orthogonal l (fst q) p)
+     (map (fun q -> mlcm (hd(fst q)) (hd p),(q,ph)) basis) in
+    let cps = rev_itlist (fun (l,_ as cp) cps ->
+      if exists (fun (l',_) -> mdivides (snd l') (snd l)) cps then cps
+      else cp::cps) (mergesort forder rest) orth in
+    let newcps = rev(fst(chop_list (length cps - length orth) cps))
+    and oldcps = filter
+     (fun (l,(q1,q2)) -> not(mdivides m (snd l)) ||
+                         snd(mlcm (hd(fst q1)) (hd p)) = snd l ||
+                         snd(mlcm (hd(fst q2)) (hd p)) = snd l) pairs in
+    ph::(filter (fun (q,_) -> not(mdivides m (snd(hd q)))) basis),
+    merge forder oldcps newcps in
+
+  (* ----------------------------------------------------------------------- *)
+  (* Grobner basis algorithm; n is the number for the next new polynomial.   *)
+  (* ----------------------------------------------------------------------- *)
+
+  let rec grobner_basis n (basis,pairs) =
     Format.print_string(string_of_int(length basis)^" basis elements and "^
                         string_of_int(length pairs)^" critical pairs");
     Format.print_newline();
     match pairs with
       [] -> basis
     | (l,(p1,p2))::opairs ->
-          let (sp,hist as sph) = monic (reduce basis (spoly l p1 p2)) in
-          if sp = [] || criterion2 basis (l,(p1,p2)) opairs
-          then grobner_basis basis opairs else
-          if constant_poly sp then grobner_basis (sph::basis) [] else
-          let rawcps =
-            map (fun p -> mlcm (hd(fst p)) (hd sp),align(p,sph)) basis in
-          let newcps = filter
-            (fun (l,(p,q)) -> not(orthogonal l (fst p) (fst q))) rawcps in
-          grobner_basis (sph::basis)
-                  (merge forder opairs (mergesort forder newcps)) in
+          let sp,hist = monic (reduce basis (spoly l p1 p2)) in
+          if sp = [] then grobner_basis n (basis,opairs) else
+          let sph = sp,Step(n,hist) in
+          if constant_poly sp then sph::basis
+          else grobner_basis (n + 1) (update (basis,opairs) sph) in
 
   (* ----------------------------------------------------------------------- *)
   (* Interreduce initial polynomials.                                        *)
@@ -243,19 +239,16 @@ let RING_AND_IDEAL_CONV =
                else grobner_interreduce (p'::rpols) ps in
 
   (* ----------------------------------------------------------------------- *)
-  (* Overall function.                                                       *)
+  (* Overall function. The initial polynomials keep their order in the basis *)
+  (* (the last one is added to it first).                                    *)
   (* ----------------------------------------------------------------------- *)
 
   let grobner pols =
     let npols = map2 (fun p n -> p,Start n) pols (0--(length pols - 1)) in
     let phists = filter (fun (p,_) -> p <> []) npols in
-    let bas = grobner_interreduce [] (map monic phists) in
-    let prs0 = allpairs (fun x y -> x,y) bas bas in
-    let prs1 = filter (fun ((x,_),(y,_)) -> poly_lt x y) prs0 in
-    let prs2 = map (fun (p,q) -> mlcm (hd(fst p)) (hd(fst q)),(p,q)) prs1 in
-    let prs3 =
-      filter (fun (l,(p,q)) -> not(orthogonal l (fst p) (fst q))) prs2 in
-    grobner_basis bas (mergesort forder prs3) in
+    let bas0 = grobner_interreduce [] (map monic phists) in
+    let bas = map2 (fun (p,h) k -> p,Step(k,h)) bas0 (0--(length bas0 - 1)) in
+    grobner_basis (length bas) (itlist (C update) bas ([],[])) in
 
   (* ----------------------------------------------------------------------- *)
   (* Get proof of contradiction from Grobner basis.                          *)
@@ -266,26 +259,30 @@ let RING_AND_IDEAL_CONV =
     snd(find (fun (p,h) -> length p = 1 && forall ((=)0) (snd(hd p))) gb) in
 
   (* ----------------------------------------------------------------------- *)
-  (* Turn proof into a certificate as sum of multipliers.                    *)
-  (*                                                                         *)
-  (* In principle this is very inefficient: in a heavily shared proof it may *)
-  (* make the same calculation many times. Could add a cache or something.   *)
+  (* Turn proof into a certificate as sum of multipliers. Those for each     *)
+  (* numbered polynomial are worked out once, however often it is used.      *)
   (* ----------------------------------------------------------------------- *)
 
-  let rec resolve_proof vars prf =
-    match prf with
-      Start(-1) -> []
-    | Start m -> [m,[num_1,map (K 0) vars]]
-    | Mmul(pol,lin) ->
-          let lis = resolve_proof vars lin in
-          map (fun (n,p) -> n,grob_cmul pol p) lis
-    | Add(lin1,lin2) ->
-          let lis1 = resolve_proof vars lin1
-          and lis2 = resolve_proof vars lin2 in
-          let dom = setify(union (map fst lis1) (map fst lis2)) in
-          map (fun n -> let a = try assoc n lis1 with Failure _ -> []
-                        and b = try assoc n lis2 with Failure _ -> [] in
-                        n,grob_add a b) dom in
+  let resolve_proof vars prf =
+    let cache = Hashtbl.create 100 in
+    let rec resolve prf =
+      match prf with
+        Start(-1) -> []
+      | Start m -> [m,[num_1,mconst vars]]
+      | Step(k,lin) ->
+            (try Hashtbl.find cache k with Not_found ->
+             let lis = resolve lin in Hashtbl.add cache k lis; lis)
+      | Mmul(pol,lin) ->
+            let lis = resolve lin in
+            map (fun (n,p) -> n,grob_cmul pol p) lis
+      | Add(lin1,lin2) ->
+            let lis1 = resolve lin1
+            and lis2 = resolve lin2 in
+            let dom = setify(union (map fst lis1) (map fst lis2)) in
+            map (fun n -> let a = try assoc n lis1 with Failure _ -> []
+                          and b = try assoc n lis2 with Failure _ -> [] in
+                          n,grob_add a b) dom in
+    resolve prf in
 
   (* ----------------------------------------------------------------------- *)
   (* Run the procedure and produce Weak Nullstellensatz certificate.         *)
@@ -313,16 +310,17 @@ let RING_AND_IDEAL_CONV =
   let grobner_strong vars pols pol =
     if pol = [] then 1,num_1,[] else
     let vars' = (concl TRUTH)::vars in
-    let grob_z = [num_1,1::(map (fun x -> 0) vars)]
-    and grob_1 = [num_1,(map (fun x -> 0) vars')]
-    and augment = map (fun (c,m) -> (c,0::m)) in
+    let grob_z = [num_1,1::1::(map (fun x -> 0) vars)]
+    and grob_1 = [num_1,mconst vars']
+    and augment = map (fun (c,m) -> (c,hd m::0::tl m)) in
     let pols' = map augment pols
     and pol' = augment pol in
     let allpols = (grob_sub (grob_mul grob_z pol') grob_1)::pols' in
     let l,cert = grobner_weak vars' allpols in
-    let d = itlist (itlist (max o hd o snd) o snd) cert 0 in
+    let d = itlist (itlist (max o hd o tl o snd) o snd) cert 0 in
     let transform_monomial (c,m) =
-      grob_cmul (c,tl m) (grob_pow vars pol (d - hd m)) in
+      let k = hd(tl m) in
+      grob_cmul (c,(hd m - k)::tl(tl m)) (grob_pow vars pol (d - k)) in
     let transform_polynomial q = itlist (grob_add o transform_monomial) q [] in
     let cert' = map (fun (c,q) -> c-1,transform_polynomial q)
                     (filter (fun (k,_) -> k <> 0) cert) in
@@ -412,10 +410,10 @@ let RING_AND_IDEAL_CONV =
       else tm::acc in
     let rec grobify_term vars tm =
       try if not(mem tm vars) then failwith "" else
-          [num_1,map (fun i -> if i = tm then 1 else 0) vars]
+          [num_1,1::map (fun i -> if i = tm then 1 else 0) vars]
       with Failure _ -> try
           let x = ring_dest_const tm in
-          if x =/ num_0 then [] else [x,map (fun v -> 0) vars]
+          if x =/ num_0 then [] else [x,mconst vars]
       with Failure _ -> try
           grob_neg(grobify_term vars (ring_dest_neg tm))
       with Failure _ -> try
@@ -452,7 +450,7 @@ let RING_AND_IDEAL_CONV =
         if n = 1 then v else ring_mk_pow v (mk_small_numeral n) in
       let holify_monomial vars (c,m) =
         let xps = map holify_varpow
-          (filter (fun (_,n) -> n <> 0) (zip vars m)) in
+          (filter (fun (_,n) -> n <> 0) (zip vars (tl m))) in
         end_itlist ring_mk_mul (ring_mk_const c :: xps) in
       let holify_polynomial vars p =
         if p = [] then ring_mk_const (num_0)
@@ -465,68 +463,53 @@ let RING_AND_IDEAL_CONV =
     let NOT_EQ_01 = PROVE_NZ (num_1)
     and INE_RULE n = MATCH_MP(MATCH_MP pth_ine (PROVE_NZ n))
     and MK_ADD th1 th2 = MK_COMB(AP_TERM ring_add_tm th1,th2) in
+    (* Sum of equations, as a balanced tree so that normalizing it adds up   *)
+    (* polynomials of similar sizes.                                         *)
+    let rec MK_SUM ths =
+      match ths with
+        [] -> REFL(ring_mk_const num_0)
+      | [th] -> th
+      | _ -> let ths1,ths2 = chop_list (length ths / 2) ths in
+             MK_ADD (MK_SUM ths1) (MK_SUM ths2) in
+    (* HOL proof along a derivation. Each numbered polynomial is proved zero *)
+    (* once, by normalizing the sum of the monomial multiples of earlier     *)
+    (* ones that its history gives. The multipliers are made integers, so    *)
+    (* what is proved zero is the polynomial times the number kept with the  *)
+    (* theorem. An equation is normalized only if the derivation uses it.    *)
     let execute_proof vars eths prf =
       let x,th1 = SPEC_VAR(CONJUNCT1(CONJUNCT2 RING_INTEGRAL)) in
       let y,th2 = SPEC_VAR th1 in
       let z,th3 = SPEC_VAR th2 in
       let SUB_EQ_RULE = GEN_REWRITE_RULE I
         [SYM(INST [mk_comb(ring_neg_tm,z),x] th3)] in
-      let initpols = map (CONV_RULE(BINOP_CONV RING_NORMALIZE_CONV) o
-                          SUB_EQ_RULE) eths in
-      let ADD_RULE th1 th2 =
-         CONV_RULE (BINOP_CONV RING_NORMALIZE_CONV)
-                   (MK_COMB(AP_TERM ring_add_tm th1,th2))
-      and MUL_RULE vars m th =
-         CONV_RULE (BINOP_CONV RING_NORMALIZE_CONV)
-                   (AP_TERM (mk_comb(ring_mul_tm,holify_polynomial vars [m]))
-                            th) in
-      let rec assoceq a l =
-        match l with
-         [] -> failwith "assoceq"
-        | (x,y)::t -> if x==a then y else assoceq a t in
-      let run_proof =
-        if is_iff(snd(strip_forall(concl RABINOWITSCH_THM))) then
-         (Format.print_string("Generating HOL version of proof");
-          Format.print_newline();
-          let execache = ref [] in
-          let memoize prf x = (execache := (prf,x)::(!execache)); x in
-          let rec run_proof vars prf =
-            try assoceq prf (!execache) with Failure _ ->
-            (match prf with
-               Start m -> el m initpols
-             | Add(p1,p2) ->
-                memoize prf (ADD_RULE (run_proof vars p1) (run_proof vars p2))
-             | Mmul(m,p2) ->
-                memoize prf (MUL_RULE vars m (run_proof vars p2))) in
-          fun vars prf ->
-            let ans = run_proof vars prf in
-            (execache := []; ans))
-        else
-         (Format.print_string("Generating HOL version of scaled proof");
-          Format.print_newline();
-          let km = map (fun x -> 0) vars in
-          let execache = ref [] in
-          let memoize prf x = (execache := (prf,x)::(!execache)); x in
-          let rec run_scaled_proof vars prf =
-            try assoceq prf (!execache) with Failure _ ->
-            (match prf with
-               Start m -> (num_1,el m initpols)
-             | Add(p1,p2) ->
-                    let d1,th1 = run_scaled_proof vars p1
-                    and d2,th2 = run_scaled_proof vars p2 in
-                    let d = lcm_num d1 d2 in
-                    memoize prf
-                     (d,ADD_RULE (MUL_RULE vars (d//d1,km) th1)
-                                 (MUL_RULE vars (d//d2,km) th2))
-             | Mmul((c,xs),p2) ->
-                    let e = denominator c in
-                    let d,th = run_scaled_proof vars p2 in
-                    memoize prf ((d */ e),MUL_RULE vars (c */ e,xs) th)) in
-          fun vars prf ->
-            let _,ans = run_scaled_proof vars prf in
-            (execache := []; ans)) in
-      let th = run_proof vars prf in
-      CONV_RULE RING_EQ_CONV th in
+      let initpols = map (fun th -> lazy
+        (CONV_RULE(BINOP_CONV RING_NORMALIZE_CONV) (SUB_EQ_RULE th))) eths in
+      Format.print_string("Generating HOL version of proof");
+      Format.print_newline();
+      let rec linearize cm prf acc =
+        match prf with
+          Add(p1,p2) -> linearize cm p2 (linearize cm p1 acc)
+        | Mmul(cm',p) -> linearize (grob_mmul cm cm') p acc
+        | _ -> (cm,prf)::acc in
+      let cache = Hashtbl.create 100 in
+      let rec run_proof prf =
+        match prf with
+          Start m -> num_1,Lazy.force(el m initpols)
+        | Step(k,p) ->
+            (try Hashtbl.find cache k with Not_found ->
+             let dth = run_step p in Hashtbl.add cache k dth; dth)
+        | _ -> run_step prf
+      and run_step prf =
+        let lin = map
+         (fun ((c,m),p) -> let d,th = run_proof p in (c // d,m),th)
+         (linearize (num_1,mconst vars) prf []) in
+        let d = itlist (lcm_num o denominator o fst o fst) lin num_1 in
+        let MUL_RULE ((c,m),th) =
+          AP_TERM (mk_comb(ring_mul_tm,holify_polynomial vars [c */ d,m]))
+                  th in
+        d,CONV_RULE (BINOP_CONV RING_NORMALIZE_CONV)
+                    (MK_SUM (map MUL_RULE lin)) in
+      CONV_RULE RING_EQ_CONV (snd(run_proof prf)) in
     let REFUTE tm =
       if tm = false_tm then ASSUME tm else
       let nths0,eths0 = partition (is_neg o concl) (CONJUNCTS(ASSUME tm)) in
@@ -558,6 +541,11 @@ let RING_AND_IDEAL_CONV =
           vars,l,cert,th2 in
       Format.print_string("Translating certificate to HOL inferences");
       Format.print_newline();
+      (* The monomials of the cofactors are put in the order that the      *)
+      (* normalizers use (by degree and then lexicographically), so that   *)
+      (* these have little to do with them.                                *)
+      let cert = map
+        (fun (i,p) -> i,mergesort (fun (_,m1) (_,m2) -> m1 > m2) p) cert in
       let cert_pos = map
         (fun (i,p) -> i,filter (fun (c,m) -> c >/ num_0) p) cert
       and cert_neg = map
@@ -568,8 +556,7 @@ let RING_AND_IDEAL_CONV =
       and herts_neg =
         map (fun (i,p) -> i,holify_polynomial vars p) cert_neg in
       let thm_fn pols =
-        if pols = [] then REFL(ring_mk_const num_0) else
-        end_itlist MK_ADD
+        MK_SUM
         (map (fun (i,p) -> AP_TERM(mk_comb(ring_mul_tm,p)) (el i eths))
              pols) in
       let th1 = thm_fn herts_pos and th2 = thm_fn herts_neg in
@@ -578,11 +565,8 @@ let RING_AND_IDEAL_CONV =
                           (INE_RULE l th3) in
       let l,r = dest_eq(rand(concl th4)) in
       EQ_MP (EQF_INTRO th4) (REFL l) in
-  let ring_ty = snd(dest_fun_ty(snd(dest_fun_ty(type_of ring_add_tm)))) in
   let RING tm =
-    let avs = filter ((=) ring_ty o type_of) (frees tm) in
-    let tm' = list_mk_forall(avs,tm) in
-    let th1 = INITIAL_CONV(mk_neg tm') in
+    let th1 = INITIAL_CONV(mk_neg tm) in
     let evs,bod = strip_exists(rand(concl th1)) in
     if is_forall bod then failwith "RING: non-universal formula" else
     let th1a = WEAK_DNF_CONV bod in
@@ -598,7 +582,7 @@ let RING_AND_IDEAL_CONV =
               let etm',th' = CHOOSES oevs (etm,th) in
               mk_exists(ev,etm'),CHOOSE (ev,ASSUME (mk_exists(ev,etm'))) th' in
       CHOOSES evs (bod,th2) in
-    SPECL avs (MATCH_MP (FINAL_RULE (DISCH finbod th3)) th1)
+    MATCH_MP (FINAL_RULE (DISCH finbod th3)) th1
   and ideal tms tm =
     let rawvars = itlist grobvars (tm::tms) [] in
     let vars = sort (fun x y -> x < y) (setify rawvars) in
