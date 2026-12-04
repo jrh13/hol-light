@@ -8,6 +8,72 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Thu  3rd Dec 2026       Multivariate/topdec.ml [new file], Examples/topdec_tests.ml [new file], holtest.mk
+
+Added a decision procedure for universal statements of general topology,
+written by Claude Fable 5.2. The new file Multivariate/topdec.ml gives a
+rule TOPDEC_RULE, with tactics TOPDEC_TAC and ASM_TOPDEC_TAC, for
+statements about an arbitrary topology in the sense of
+Multivariate/metric.ml: it proves them if they hold in all topological
+spaces, and otherwise prints a finite counter-model and fails. The
+statements can be built from set variables by UNION, INTER, DIFF,
+interior_of, closure_of and frontier_of, with the predicates =, SUBSET,
+open_in, closed_in, connected_in, connected_space and separated_in,
+points x in atoms x IN s, subtopologies, and the propositional
+connectives, all under universal quantifiers. For example:
+
+  # TOPDEC_RULE
+     `!top s t:A->bool.
+          open_in top s
+          ==> top closure_of (s INTER top closure_of t) =
+              top closure_of (s INTER t)`;;
+  val it : thm =
+    |- forall top s t.
+           open_in top s
+           ==> top closure_of (s INTER top closure_of t) =
+               top closure_of (s INTER t)
+
+  # TOPDEC_RULE
+     `!top s t x:A.
+          connected_in top s /\ connected_in top t /\ x IN s /\ x IN t
+          ==> connected_in top (s UNION t)`;;
+  val it : thm =
+    |- forall top s t x.
+           connected_in top s /\ connected_in top t /\ x IN s /\ x IN t
+           ==> connected_in top (s UNION t)
+
+  # TOPDEC_RULE
+     `!top s:A->bool.
+          connected_in top s ==> connected_in top (top interior_of s)`;;
+  TOPDEC_RULE: not valid in all topological spaces; counter-model:
+    points: {0,1,2,3}
+    SPACE = {0,1,2,3}
+    order (x<=y: x is in the closure of {y}): 2<=0 2<=1 2<=3
+      smallest open set containing 0 = {0}
+      smallest open set containing 1 = {1}
+      smallest open set containing 2 = {0,1,2,3}
+      smallest open set containing 3 = {3}
+    s = {0,1,2}
+    connected s is true
+    connected int(s) is false
+  Exception: Failure "TOPDEC_RULE: not valid in all topological spaces".
+
+Without connectedness this is the classical decision method for the modal
+logic S4 (McKinsey and Tarski), here a tableau search done outside the
+logic whose result is then replayed by inference. Hypotheses of
+connectedness are dealt with by adding instances of the definition until
+the statement is proved or a counter-model has the right sets connected.
+The comments in the file give the background and references, and the
+argument that this always terminates. A further tactic TOPDEC_SEARCH_TAC
+tries simple witnesses for existential goals and instances of universally
+quantified assumptions as well. TOPDEC_RULE proves the statements of 181
+of the theorems in Multivariate/metric.ml, and TOPDEC_SEARCH_TAC 9 more.
+
+The file Examples/topdec_tests.ml has examples and tests: those library
+theorems, goals that should be refuted or reported as outside the
+language, and random goals. It is loaded after Multivariate/topdec.ml by
+the new target Multivariate/topdec-tests in holtest.mk.
+
 Wed  2nd Dec 2026       Cadical/cadical.ml, Cadical/ldrup.ml
 
 Made CADICAL_REFUTE_GEN, and hence CADICAL_REFUTE and CADICAL_PROVE,
