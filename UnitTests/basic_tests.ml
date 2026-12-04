@@ -497,6 +497,26 @@ let _ =
   assert (aconv (rhs(concl th')) `nsum(0..n) (\i. i)`);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that rewriting keeps facts about free variables off bound variables  *)
+(* of the same names under many such binders (each used to double the time), *)
+(* with each kind of depth conversion, and that a fact that does apply under *)
+(* a binder of a variable free in it has the bound variable renamed.         *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let vs = map (fun i -> mk_var("x"^string_of_int i,`:num`)) (1--30) in
+  let ps = map (fun v -> mk_comb(`P:num->bool`,v)) vs in
+  let tm = list_mk_forall(vs,mk_conj(list_mk_conj ps,`Q(0 + 0):bool`)) in
+  let ths = ADD_CLAUSES::map ASSUME ps in
+  let res = list_mk_forall(vs,mk_conj(list_mk_conj ps,`Q 0:bool`)) in
+  List.iter (fun conv ->
+    assert (rhs(concl(GEN_REWRITE_CONV conv ths tm)) = res))
+   [ONCE_DEPTH_CONV; DEPTH_CONV; REDEPTH_CONV; TOP_DEPTH_CONV; TOP_SWEEP_CONV];
+  let th = REWRITE_CONV [ASSUME `(f:num->num) a = g(x:num)`; ASSUME `P(x:num):bool`]
+                        `!x:num. P x /\ R (f(a:num):num) x` in
+  assert (rhs(concl th) = `!x':num. P x' /\ R ((g:num->num) x) x'`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test ASM_ARITH_TAC and ASM_REAL_ARITH_TAC with many irrelevant            *)
 (* assumptions, and with assumptions that only the fallback to all of them   *)
 (* can use.                                                                  *)

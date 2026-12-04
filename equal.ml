@@ -209,6 +209,8 @@ let (BINOP2_CONV:conv->conv->conv) =
 (* version to avoid a great deal of reuilding of terms.                      *)
 (* ------------------------------------------------------------------------- *)
 
+exception Abs_abandon of term * term list;;
+
 let (ONCE_DEPTH_CONV: conv->conv),
     (DEPTH_CONV: conv->conv),
     (REDEPTH_CONV: conv->conv),
@@ -232,30 +234,57 @@ let (ONCE_DEPTH_CONV: conv->conv),
          with Failure _ -> AP_TERM l (conv r))
     | _ -> failwith "COMB_QCONV: Not a combination" in
   let rec REPEATQC conv tm = THENCQC conv (REPEATQC conv) tm in
-  let SUB_QCONV conv tm =
+  (* During one call of a depth conversion, bvs holds the bound variables  *)
+  (* that the term at hand is under, innermost first. A result with a      *)
+  (* hypothesis in which one of them is free becomes part of the result    *)
+  (* for the body of that abstraction, on which ABS is then sure to fail,  *)
+  (* so the pass over that body is abandoned at once, and the body is      *)
+  (* converted with a new variable, as ABS_CONV would do at the end.       *)
+  let CHECKQC bvs conv tm =
+    let th = conv tm in
+    if hyp th = [] then th else
+    match filter (fun v -> exists (vfree_in v) (hyp th)) (!bvs) with
+      [] -> th
+    | v::_ -> raise (Abs_abandon(v,hyp th)) in
+  let SUB_QCONV bvs conv tm =
     match tm with
-      Abs(_,_) -> ABS_CONV conv tm
+      Abs(v,bod) ->
+        let outer = !bvs in
+        (try bvs := v::outer;
+             let th = ABS_CONV conv tm in
+             bvs := outer; th
+         with e ->
+           bvs := outer;
+           match e with
+             Abs_abandon(v',hyps) when v' = v ->
+               let gv = mk_genvar(genvar_index (bod::hyps),type_of v) in
+               let gth = ABS_CONV conv (mk_abs(gv,vsubst[gv,v] bod)) in
+               let gtm = concl gth in
+               let v' = variant (frees gtm) v in
+               let l' = alpha v' (lhand gtm) and r' = alpha v' (rand gtm) in
+               EQ_MP (ALPHA gtm (mk_eq(l',r'))) gth
+           | _ -> raise e)
     | _ -> COMB_QCONV conv tm in
-  let rec ONCE_DEPTH_QCONV conv tm =
-      (conv ORELSEC (SUB_QCONV (ONCE_DEPTH_QCONV conv))) tm
-  and DEPTH_QCONV conv tm =
-    THENQC (SUB_QCONV (DEPTH_QCONV conv))
+  let rec ONCE_DEPTH_QCONV bvs conv tm =
+      (conv ORELSEC (SUB_QCONV bvs (ONCE_DEPTH_QCONV bvs conv))) tm
+  and DEPTH_QCONV bvs conv tm =
+    THENQC (SUB_QCONV bvs (DEPTH_QCONV bvs conv))
            (REPEATQC conv) tm
-  and REDEPTH_QCONV conv tm =
-    THENQC (SUB_QCONV (REDEPTH_QCONV conv))
-           (THENCQC conv (REDEPTH_QCONV conv)) tm
-  and TOP_DEPTH_QCONV conv tm =
+  and REDEPTH_QCONV bvs conv tm =
+    THENQC (SUB_QCONV bvs (REDEPTH_QCONV bvs conv))
+           (THENCQC conv (REDEPTH_QCONV bvs conv)) tm
+  and TOP_DEPTH_QCONV bvs conv tm =
     THENQC (REPEATQC conv)
-           (THENCQC (SUB_QCONV (TOP_DEPTH_QCONV conv))
-                    (THENCQC conv (TOP_DEPTH_QCONV conv))) tm
-  and TOP_SWEEP_QCONV conv tm =
+           (THENCQC (SUB_QCONV bvs (TOP_DEPTH_QCONV bvs conv))
+                    (THENCQC conv (TOP_DEPTH_QCONV bvs conv))) tm
+  and TOP_SWEEP_QCONV bvs conv tm =
     THENQC (REPEATQC conv)
-           (SUB_QCONV (TOP_SWEEP_QCONV conv)) tm in
-  (fun c -> TRY_CONV (ONCE_DEPTH_QCONV c)),
-  (fun c -> TRY_CONV (DEPTH_QCONV c)),
-  (fun c -> TRY_CONV (REDEPTH_QCONV c)),
-  (fun c -> TRY_CONV (TOP_DEPTH_QCONV c)),
-  (fun c -> TRY_CONV (TOP_SWEEP_QCONV c));;
+           (SUB_QCONV bvs (TOP_SWEEP_QCONV bvs conv)) tm in
+  let DEPTH qconv conv tm =
+    let bvs = ref [] in
+    try qconv bvs (CHECKQC bvs conv) tm with Failure _ -> REFL tm in
+  DEPTH ONCE_DEPTH_QCONV,DEPTH DEPTH_QCONV,DEPTH REDEPTH_QCONV,
+  DEPTH TOP_DEPTH_QCONV,DEPTH TOP_SWEEP_QCONV;;
 
 (* ------------------------------------------------------------------------- *)
 (* Apply at leaves of op-tree; NB any failures at leaves cause failure.      *)

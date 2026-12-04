@@ -8,6 +8,33 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       equal.ml, UnitTests/basic_tests.ml
+
+Fixed an exponential slowdown of the depth conversions, and so of all
+rewriting, when theorems with hypotheses are applied under binders whose
+variables are free in those hypotheses: typically, ASM_REWRITE_TAC on a goal
+with bound variables named like free variables of the assumptions. A step
+that applies such a theorem in the body of the abstraction (a fact about the
+free variable used for the bound one) gives a result that cannot be
+abstracted over the variable. ABS_CONV found that out only when the whole
+body had been converted, and then converted the body again with the variable
+renamed, so under n such binders the innermost body was converted 2^n times.
+For example, rewriting !x1 ... x14. P x1 /\ ... /\ P x14 with the
+assumptions P x1, ..., P x14 took 5.3 seconds, and five times as long for
+each two variables more.
+
+During each call, the depth conversions now keep a list of the bound
+variables that the subterm at hand is under. When the result of a step has
+a hypothesis in which one of them is free, the pass over the body of that
+abstraction is abandoned at once (by the new exception Abs_abandon), and the
+body is converted with the variable renamed, just as ABS_CONV would have
+done at the end; so the results are the same as before. The example takes
+0.004 seconds, and 0.04 with 30 variables. The simplifier already did much
+the same for its own depth conversions. Autoformalization/
+godel_completeness.ml, where three proofs spent 270 seconds in rewriting of
+this kind, loads in 1270 seconds instead of 1455. This was done by Claude
+Fable 5.2.
+
 Fri  4th Dec 2026       realarith.ml
 
 Made two smaller savings in the linear arithmetic procedures. First,
