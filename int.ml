@@ -2185,7 +2185,7 @@ let ARITH_RULE =
       let th3 = GENL avs (rev_itlist (C MP) pths th2) in
       EQ_MP (SYM th1) th3
     with Failure msg ->
-      failwith ("ARITH_RULE `" ^ (string_of_term tm) ^ "`: " ^ msg);;
+      failwith ("ARITH_RULE " ^ string_of_small_term tm ^ ": " ^ msg);;
 
 let ARITH_TAC = CONV_TAC(EQT_INTRO o ARITH_RULE);;
 
@@ -2322,7 +2322,7 @@ let INT_ARITH =
       let th2 = REAL_ARITH(mk_neg(rand(concl th1))) in
       EQ_MP th0 (EQ_MP (AP_TERM not_tm (SYM th1)) th2)
     with Failure m ->
-      failwith ("INT_ARITH `" ^ (string_of_term tm) ^ "`: " ^ m);;
+      failwith ("INT_ARITH " ^ string_of_small_term tm ^ ": " ^ m);;
 
 let INT_ARITH_TAC = CONV_TAC(EQT_INTRO o INT_ARITH);;
 

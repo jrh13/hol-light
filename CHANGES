@@ -8,6 +8,39 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       printer.ml, class.ml, calc_rat.ml, int.ml,
+                        Library/words.ml, UnitTests/basic_tests.ml,
+                        Help/string_of_small_term.hlp [new file]
+
+Made the rules that put the term they could not prove into their failure
+message show `...` in place of a big term: one made of more than 200
+variables, constants, combinations and abstractions. These are ARITH_RULE,
+INT_ARITH, REAL_ARITH, TAUT, WORD_RULE, WORD_BITWISE_RULE, WORD_ARITH and
+WORD_BLAST, and so the tactics made from them; the new function
+string_of_small_term makes the choice. For smaller terms the messages are
+as before, for example
+
+  # REAL_ARITH `x < y ==> y < x`;;
+  Exception: Failure
+   "REAL_ARITH `x < y ==> y < x`: linear_ineqs: no contradiction".
+
+Printing a term takes about 10 microseconds for each of its parts, which
+for a big term can be much longer than the failed attempt to prove it, and
+these rules are often used where they usually fail and nobody reads the
+message. In Autoformalization/fifteen_theorem.ml several proofs apply TRY
+ASM_ARITH_TAC to each of up to 11400 cases, and in a sampling profile of
+that file being loaded 27% of all the time (1395 of 5213 seconds) went into
+printing terms for the failure messages of ARITH_RULE and REAL_ARITH.
+That file now loads in 3208 seconds instead of 4408. With this change and
+the four before it, the 209 targets of holtest.mk that can be run here (all
+but the one that needs zchaff) take 41219 seconds of CPU time in all
+instead of 48314, none of them more than before: for example
+Autoformalization/fifteen_theorem.ml 3208 instead of 4935,
+Autoformalization/godel_completeness.ml 1236 instead of 1898, Sieve/make.ml
+633 instead of 792, Baker/make.ml 913 instead of 1024, ANT/make.ml 670
+instead of 761, Multivariate/make_complex.ml 438 instead of 504 and
+EC/make.ml 5817 instead of 6012. This was done by Claude Fable 5.2.
+
 Fri  4th Dec 2026       nets.ml, simp.ml, drule.ml
 
 Removed three small overheads of rewriting and simplification, with no

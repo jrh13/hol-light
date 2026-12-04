@@ -3405,7 +3405,7 @@ let WORD_RULE =
       let th = ONCE_DEPTH_CONV WORD_VAL_CONG_CONV bod in
       GENL avs (EQT_ELIM(TRANS th (EQT_INTRO(wordprover (rand(concl th))))))
     with Failure m ->
-      failwith ("WORD_RULE `" ^ (string_of_term tm) ^ "`: " ^ m);;
+      failwith ("WORD_RULE " ^ string_of_small_term tm ^ ": " ^ m);;
 
 (* ------------------------------------------------------------------------- *)
 (* A somewhat complementary purely bitwise decision procedure.               *)
@@ -3439,7 +3439,7 @@ let WORD_BITWISE_RULE tm =
   try
     prove(tm,WORD_BITWISE_TAC)
   with Failure m ->
-    failwith ("WORD_BITWISE_RULE `" ^ (string_of_term tm) ^ "`: " ^ m);;
+    failwith ("WORD_BITWISE_RULE " ^ string_of_small_term tm ^ ": " ^ m);;
 
 let WORD_BITWISE_TAC = CONV_TAC WORD_BITWISE_RULE;;
 
@@ -3477,7 +3477,7 @@ let WORD_ARITH tm =
   try
     prove(tm,WORD_ARITH_TAC)
   with Failure m ->
-    failwith ("WORD_ARITH `" ^ (string_of_term tm) ^ "`: " ^ m);;
+    failwith ("WORD_ARITH " ^ string_of_small_term tm ^ ": " ^ m);;
 
 let WORD_ARITH_TAC = CONV_TAC WORD_ARITH;;
 
@@ -6832,7 +6832,7 @@ let WORD_BLAST =
       prove(tm,REPEAT(GEN_TAC ORELSE CONJ_TAC) THEN
               (tac_word ORELSE tac_num))
     with Failure m ->
-      failwith ("WORD_BLAST `" ^ (string_of_term tm) ^ "`: " ^ m);;
+      failwith ("WORD_BLAST " ^ string_of_small_term tm ^ ": " ^ m);;
 
 (* ------------------------------------------------------------------------- *)
 (* Subadditivity (and a bit more) of popcount.                               *)

@@ -561,7 +561,7 @@ let REAL_ARITH =
     try
       let th = init tm in EQ_MP (SYM th) (pure(rand(concl th)))
     with Failure m ->
-      failwith ("REAL_ARITH `" ^ (string_of_term tm) ^ "`: " ^ m);;
+      failwith ("REAL_ARITH " ^ string_of_small_term tm ^ ": " ^ m);;
 
 let REAL_ARITH_TAC = CONV_TAC REAL_ARITH;;
 

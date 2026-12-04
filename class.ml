@@ -379,7 +379,7 @@ let TAUT =
   fun tm ->
     try prove(tm,TAUT_TAC)
     with Failure _ ->
-      failwith ("TAUT `" ^ (string_of_term tm) ^ "`: cannot solve");;
+      failwith ("TAUT " ^ string_of_small_term tm ^ ": cannot solve");;
 
 (* ------------------------------------------------------------------------- *)
 (* Throw monotonicity in.                                                    *)

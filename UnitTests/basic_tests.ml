@@ -453,6 +453,28 @@ let _ =
   assert (not(can REAL_RAT_LE_CONV `-- &m <= &n`));;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that a failure message of the arithmetic rules shows the term when   *)
+(* it is small, and not when it is big.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let starts s rule tm =
+    try ignore(rule tm); false
+    with Failure m ->
+      String.length m >= String.length s &&
+      String.sub m 0 (String.length s) = s in
+  let big =
+    list_mk_conj(map (fun i -> mk_eq(mk_var("x"^string_of_int i,`:num`),`0`))
+                     (1--40)) in
+  assert (string_of_small_term `x + 1` = "`x + 1`");
+  assert (string_of_small_term big = "`...`");
+  assert (starts "ARITH_RULE `1 = 0`: " ARITH_RULE `1 = 0`);
+  assert (starts "ARITH_RULE `...`: " ARITH_RULE (mk_imp(big,`1 = 0`)));
+  assert (starts "INT_ARITH `x < y`: " INT_ARITH `x:int < y`);
+  assert (starts "REAL_ARITH `x < y`: " REAL_ARITH `x:real < y`);
+  assert (starts "TAUT `p ==> q`: " TAUT `p ==> q`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test that X_CHOOSE_TAC rejects a variable that is free in the hypotheses  *)
 (* of an assumption, whose use would make the justification fail.           *)
 (* ------------------------------------------------------------------------- *)
