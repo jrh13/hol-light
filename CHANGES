@@ -47,15 +47,15 @@ connectives, all under universal quantifiers. For example:
           connected_in top s ==> connected_in top (top interior_of s)`;;
   TOPDEC_RULE: not valid in all topological spaces; counter-model:
     points: {0,1,2,3}
-    SPACE = {0,1,2,3}
+    topspace top = {0,1,2,3}
     order (x<=y: x is in the closure of {y}): 2<=0 2<=1 2<=3
       smallest open set containing 0 = {0}
       smallest open set containing 1 = {1}
       smallest open set containing 2 = {0,1,2,3}
       smallest open set containing 3 = {3}
     s = {0,1,2}
-    connected s is true
-    connected int(s) is false
+    connected_in top s is true
+    connected_in top (top interior_of s) is false
   Exception: Failure "TOPDEC_RULE: not valid in all topological spaces".
 
 Without connectedness this is the classical decision method for the modal

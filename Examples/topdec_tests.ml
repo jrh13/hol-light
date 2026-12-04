@@ -206,6 +206,16 @@ let topdec_invalid_examples =
             (top closure_of (top closure_of (top closure_of (top closure_of
             (top closure_of (top closure_of (top closure_of (top closure_of
             (top closure_of (top closure_of s))))))))))))) = {}`;
+  (* Many nested frontiers, each of which is the closure less the         *)
+  (* interior of the same set: that set must not be gone through twice.   *)
+  `!top s:A->bool.
+        ~(top frontier_of (top frontier_of (top frontier_of
+          (top frontier_of (top frontier_of (top frontier_of (top frontier_of
+          (top frontier_of (top frontier_of (top frontier_of (top frontier_of
+          (top frontier_of (top frontier_of (top frontier_of (top frontier_of
+          (top frontier_of (top frontier_of (top frontier_of (top frontier_of
+          (top frontier_of (top frontier_of (top frontier_of (top frontier_of
+          (top frontier_of s))))))))))))))))))))))) = {})`;
   (* A proposition that happens to be called "connected s". *)
   list_mk_forall
    ([`top:A topology`; `s:A->bool`],

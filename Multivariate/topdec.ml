@@ -1290,13 +1290,18 @@ let rec tproof_size (p : tproof) : int =
   | Tbeta(_,q1,q2) -> 1 + tproof_size q1 + tproof_size q2
   | Tleaf _ -> 1
 
-let print_model (m : cmodel) : unit =
+(* Printing of a counter-model.  The caller says what the space is to be     *)
+(* called and how to say that a term is connected.                           *)
+
+let print_model_with (space : string) (connected : fm -> string)
+                     (m : cmodel) : unit =
   let pts l =
     "{" ^ String.concat "," (map string_of_int l) ^ "}" in
   let range = 0--(m.size - 1) in
   print_string ("  points: " ^ pts range ^ "\n");
   print_string
-    ("  SPACE = " ^ pts (filter (fun i -> m.inspace.(i)) range) ^ "\n");
+    ("  " ^ space ^ " = " ^ pts (filter (fun i -> m.inspace.(i)) range) ^
+     "\n");
   let pairs = ref [] in
   do_list
     (fun i ->
@@ -1333,7 +1338,10 @@ let print_model (m : cmodel) : unit =
     print_string
       ("  " ^ p ^ " is " ^ (if b then "true" else "false") ^ "\n") in
   do_list truth m.props;
-  do_list (fun (f,b) -> truth ("connected " ^ string_of_fm f,b)) m.cprops
+  do_list (fun (f,b) -> truth (connected f,b)) m.cprops
+
+let print_model (m : cmodel) : unit =
+  print_model_with "SPACE" (fun f -> "connected " ^ string_of_fm f) m
 
 (* ------------------------------------------------------------------------- *)
 (* Connectedness.                                                            *)
@@ -1428,8 +1436,14 @@ let rec fm_size (f : fm) : int =
   | Frontier a -> 1 + fm_size a
   | _ -> 1
 
+(* The subterms of f, added to the list acc, which is taken to contain the   *)
+(* subterms of its members already.  A term that is there is not gone        *)
+(* through again; otherwise a frontier, whose operand is below both its      *)
+(* closure and its interior, would double the work at each nesting.          *)
+
 let rec fm_subterms (f : fm) (acc : fm list) : fm list =
-  let acc = insert f acc in
+  if mem f acc then acc else
+  let acc = f :: acc in
   match f with
     Union(a,b) -> fm_subterms a (fm_subterms b acc)
   | Inter(a,b) -> fm_subterms a (fm_subterms b acc)
@@ -2191,24 +2205,34 @@ let topdec_context =
       rev (rev_itlist insert
             (filter odd (top :: rev prs @ rev (map fst !setvars) @ rev pts))
             []) in
+    (* Printing of a counter-model, in the terms of the statement. *)
+    let conn_tm =
+      mk_mconst("connected_in",
+                mk_fun_ty (type_of top) (mk_fun_ty setty bool_ty)) in
+    let show m =
+      Topdec.print_model_with (string_of_term space_tm)
+        (fun f ->
+           try string_of_term (mk_comb(mk_comb(conn_tm,top),tm_of_fm f))
+           with Failure _ -> "connected " ^ Topdec.string_of_fm f)
+        m in
     top,ety,setty,
     (space_tm,empty_tm,univ_tm,inter_tm,diff_tm,interior_tm),
     mk_in,mk_bin,setvars,points,fm_of,tm_of_fm,stmt_of,canon_emp,tm_of_stmt,
-    foreign;;
+    foreign,show;;
 
 (* What to do with a counter-model.  It settles the matter only if the       *)
 (* whole statement was understood.  Otherwise it is a counter-model for the  *)
 (* reading in which the other parts are variables, and the statement may     *)
 (* well be true.                                                             *)
 
-let topdec_refuted foreign m =
+let topdec_refuted foreign show m =
   match foreign() with
     [] ->
       if !topdec_show_countermodel then
         (print_string
            ("TOPDEC_RULE: not valid in all topological spaces; " ^
             "counter-model:\n");
-         Topdec.print_model m)
+         show m)
       else ();
       failwith "TOPDEC_RULE: not valid in all topological spaces"
   | tms ->
@@ -2225,7 +2249,7 @@ let topdec_refuted foreign m =
                  else "") ^ "\n"))
            tms;
          print_string "Read that way, the statement fails in this model:\n";
-         Topdec.print_model m)
+         show m)
       else ();
       failwith "TOPDEC_RULE: not proved; some terms are not understood";;
 
@@ -2243,7 +2267,7 @@ let TOPDEC_BASIC_RULE =
     let top,ety,setty,
         (space_tm,empty_tm,univ_tm,inter_tm,diff_tm,interior_tm),
         mk_in,mk_bin,setvars,points,fm_of,tm_of_fm,stmt_of,canon_emp,
-        tm_of_stmt,foreign = topdec_context body in
+        tm_of_stmt,foreign,show = topdec_context body in
     let tm_of_sfm x (sg,f) =
       let t = mk_in x (tm_of_fm f) in if sg then t else mk_neg t in
     (* A variable for a point that the statement does not name.  One is     *)
@@ -2396,7 +2420,7 @@ let TOPDEC_BASIC_RULE =
     let outcome = Topdec.decide st in
     let t1 = Sys.time() in
     match outcome with
-      Topdec.Invalid m -> topdec_refuted foreign m
+      Topdec.Invalid m -> topdec_refuted foreign show m
     | Topdec.Valid tp ->
         if !topdec_verbose then
           (let lvs = Topdec.tleaves tp in
@@ -2581,10 +2605,10 @@ let TOPDEC_RULE =
   let core body =
     if not (can (find_term is_conn) body) then TOPDEC_BASIC_RULE body else
     let top,ety,setty,_,mk_in,mk_bin,setvars,points,fm_of,tm_of_fm,stmt_of,
-        canon_emp,tm_of_stmt,foreign = topdec_context body in
+        canon_emp,tm_of_stmt,foreign,show = topdec_context body in
     let st,_ = stmt_of true body in
     match Topdec.decide_conn st with
-      Topdec.Cinvalid m -> topdec_refuted foreign m
+      Topdec.Cinvalid m -> topdec_refuted foreign show m
     | Topdec.Cunknown ->
         failwith "TOPDEC_RULE: gave up (limit on the search reached)"
     | Topdec.Cvalid(_,insts,intros) ->
@@ -2617,9 +2641,12 @@ let TOPDEC_RULE =
         topdec_show_countermodel := false;
         let gth =
           (try TOPDEC_BASIC_RULE goal
-           with Failure _ ->
+           with e ->
              topdec_show_countermodel := shown;
-             failwith "TOPDEC_RULE: internal error (connectedness)") in
+             (match e with
+                Failure _ ->
+                  failwith "TOPDEC_RULE: internal error (connectedness)"
+              | _ -> raise e)) in
         topdec_show_countermodel := shown;
         let th1 = rev_itlist (fun e th -> MP th e) eths gth in
         let th2 = funpow (length h1s) UNDISCH th1 in
