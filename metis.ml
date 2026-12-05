@@ -55,7 +55,8 @@ let null = function
     [] -> true
   | _  -> false
 let tabulate (n,f) =
-  let rec go i = if i == n then [] else f i :: go (i+1)
+  if n < 0 then invalid_arg "Metis_prover.Mlist.tabulate" else 
+  let rec go i = if i = n then [] else f i :: go (i+1)
   in  go 0
 let find p l = try Some (List.find p l) with Not_found -> None;;
 let rec first f = function
