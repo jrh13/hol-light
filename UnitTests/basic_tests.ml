@@ -506,7 +506,7 @@ let _ =
 (* ------------------------------------------------------------------------- *)
 
 let _ =
-  let vs = map (fun i -> mk_var("x"^string_of_int i,`:num`)) (1--10) in
+  let vs = map (fun i -> mk_var("x"^string_of_int i,`:num`)) (1--30) in
   let fty = itlist (fun _ ty -> mk_fun_ty `:num` ty) vs `:num` in
   let f = mk_var("f",fty) and g = mk_var("g",fty) in
   let facts = map (fun v -> ASSUME(mk_eq(v,`0`))) vs in

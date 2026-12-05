@@ -8,6 +8,46 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri  4th Dec 2026       simp.ml, UnitTests/basic_tests.ml
+
+Made the simplifier abandon a pass over the body of an abstraction as soon
+as a step inside an abstraction nested in it has a hypothesis in which the
+variable of the outer one is free, as the depth conversions for rewriting
+do since the entry for equal.ml below. The simplifier already abandoned
+such a pass early, but only for steps directly in that body: the frame of
+an abstraction in between stopped the check, on the grounds that the inner
+abstraction might still take the renaming route and discard the step. It
+does discard its first pass then, but at the first step with a hypothesis
+in which its own variable is free, and the steps before that one are made
+again in its second pass, so they do reach the abstractions around it. So
+the frame of an abstraction no longer stops the check, and the results are
+the same as before: 123 problems made by hand and 260000 random ones, with
+binders named like free variables of the facts, conditional rewrites whose
+conditions are proved from such facts or from the context, congruence
+rules and permutative rewrites, give identical theorems, and all of
+holtest.mk loads as before in the same time.
+
+When the facts about the outer variables are met first, each binder of a
+variable that is free in the facts no longer doubles the time. For example,
+simplifying !x1 ... x14. f x1 ... x14 + 0 = g x1 ... x14 with the
+assumptions x1 = 0, ..., x14 = 0 takes 0.02 seconds instead of 2.7, and
+0.25 seconds with 30 variables.
+
+Neither this change nor the one for rewriting removes the doubling when
+the facts about the inner variables are met first. Then the pass over an
+outer abstraction is abandoned after the inner ones have been renamed, and
+when it is made again the same discoveries are made again inside it:
+rewriting !x1 ... x16. P x16 /\ ... /\ P x1 with the assumptions P x1, ...,
+P x16 still takes 1.7 seconds, and simplifying it 4.8. What the two changes
+remove is the work of finishing passes that are bound to fail. Of the 185
+seconds that the change for rewriting saved in Autoformalization/
+godel_completeness.ml, what is left is 0.4 seconds in all the abandoned
+passes together. (Keeping the variables that have clashed during a call,
+so as to rename them at once when they are met again, makes every order
+fast, but it changed the result of 24 in 120000 random problems with
+permutative rewrites, so it was not done.) This was done by Claude Fable
+5.2.
+
 Fri  4th Dec 2026       printer.ml, class.ml, calc_rat.ml, int.ml,
                         Library/words.ml, UnitTests/basic_tests.ml,
                         Help/string_of_small_term.hlp [new file]

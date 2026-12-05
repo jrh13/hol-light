@@ -375,14 +375,17 @@ let AUGMENT_SIMPSET cth (Simpset(net,prover,provers,rewmaker)) =
 (* 2^n passes. Now the first pass is abandoned as soon as a step that is     *)
 (* sure to be part of its result has such a hypothesis. The passes under way *)
 (* are kept on a stack of frames, and a step is sure to reach a frame unless *)
-(* a frame in between can still discard it: an abstraction may take the      *)
-(* renaming route, and a congruence rule may fail after a successful         *)
-(* simplification, by GENL for the bound variables of an antecedent, or by   *)
-(* GEN_PART_MATCH when its right-hand side is not a variable. Steps in       *)
-(* side-condition proofs and witness searches do not count. An antecedent    *)
-(* fails at once in the same way when its bound variables are free in a      *)
-(* hypothesis that is sure to reach it, as GENL would then make it fail. The *)
-(* results are the same as before.                                           *)
+(* a frame in between can still discard it: a congruence rule may fail after *)
+(* a successful simplification, by GENL for the bound variables of an        *)
+(* antecedent, or by GEN_PART_MATCH when its right-hand side is not a        *)
+(* variable. (An abstraction in between that takes the renaming route also   *)
+(* discards its first pass, but it does so at the first step with a          *)
+(* hypothesis in which its own variable is free, and the steps before that   *)
+(* one are made again in its second pass, so they do reach the frames around *)
+(* it.) Steps in side-condition proofs and witness searches do not count. An *)
+(* antecedent fails at once in the same way when its bound variables are     *)
+(* free in a hypothesis that is sure to reach it, as GENL would then make it *)
+(* fail. The results are the same as before.                                 *)
 (* ------------------------------------------------------------------------- *)
 
 exception Simp_abandon of (term list * term list * bool);;
@@ -495,7 +498,7 @@ let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
             let v' = variant (frees gtm) v in
             let l' = alpha v' l and r' = alpha v' r in
             EQ_MP (ALPHA gtm (mk_eq(l',r'))) gth in
-          let f = ([v],[],true) in
+          let f = ([v],[],false) in
           let th =
             match (try Some(within f (strat ss lev) bod)
                    with Simp_abandon f' when f' == f -> None) with
