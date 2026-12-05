@@ -142,6 +142,7 @@ EXTENDED_EXAMPLES:=\
 	Multivariate/paracompact \
 	Multivariate/specialtopologies \
 	Multivariate/tarski \
+	Multivariate/topdec-tests \
 	RichterHilbertAxiomGeometry/Topology \
 	RichterHilbertAxiomGeometry/TarskiAxiomGeometry_read \
 	Functionspaces/make \
@@ -257,6 +258,13 @@ $(LOGDIR)/Library/rstc-reduct.ready:
 	@echo '### Loading Library/rstc.ml,reduct.ml' > $(LOGDIR)/Library/rstc-reduct
 	@(echo 'loadt "Library/rstc.ml";;'; echo 'loadt "Examples/reduct.ml";;') | (time $(HOLLIGHT)) >> $(LOGDIR)/Library/rstc-reduct 2>&1
 	@touch $(LOGDIR)/Library/rstc-reduct.ready
+
+$(LOGDIR)/Multivariate/topdec-tests.ready:
+	@mkdir -p $(LOGDIR)/$$(dirname Multivariate/topdec-tests)
+	@echo '### Loading Multivariate/topdec.ml,Examples/topdec_tests.ml'
+	@echo '### Loading Multivariate/topdec.ml,Examples/topdec_tests.ml' > $(LOGDIR)/Multivariate/topdec-tests
+	@(echo 'loadt "Multivariate/topdec.ml";;'; echo 'loadt "Examples/topdec_tests.ml";;') | (time $(HOLLIGHT)) >> $(LOGDIR)/Multivariate/topdec-tests 2>&1
+	@touch $(LOGDIR)/Multivariate/topdec-tests.ready
 
 $(LOGDIR)/Mizarlight/make.ready:
 	@mkdir -p $(LOGDIR)/$$(dirname Mizarlight/make)
