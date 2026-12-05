@@ -1,0 +1,39 @@
+\DOC extend_smt_lemmas
+
+\TYPE {extend_smt_lemmas : thm list -> unit}
+
+\SYNOPSIS
+Add lemmas to be used automatically by {SMT}.
+
+\DESCRIBE
+The theorems given are added to the lemmas that {SMT} always has available,
+as if they were included in the list of theorems in every call. A lemma is
+used by matching patterns occurring in it against the terms that arise in the
+problem, and adding the corresponding instance; its type variables may be
+instantiated too. For example the lemma {|- !s t x. x IN s UNION t <=> x IN s
+\/ x IN t} is instantiated whenever a term of the form {x IN s UNION t} turns
+up. This is a simple way of supporting a new theory when a few such instances
+are all that is needed.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+{
+  # extend_smt_lemmas [IN_IMAGE];;
+  val it : unit = ()
+
+  # SMT[] `(x:A) IN s ==> (f:A->B) x IN IMAGE f s`;;
+  val it : thm = |- x IN s ==> f x IN IMAGE f s
+}
+
+\COMMENTS
+A lemma whose instances contain new terms that match the lemma again, such as
+associativity, can produce a great many instances. The number of successive
+rounds of instantiation is bounded by {smt_depth}.
+
+\SEEALSO
+extend_smt_convs, extend_smt_rewrites, extend_smt_values, SMT, smt_depth,
+smt_theories.
+
+\ENDDOC

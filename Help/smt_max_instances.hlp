@@ -1,0 +1,22 @@
+\DOC smt_max_instances
+
+\TYPE {smt_max_instances : int ref}
+
+\SYNOPSIS
+Limit on the clauses added during a call of {SMT}.
+
+\DESCRIBE
+The search made by {SMT} adds clauses as it goes: instances of quantified
+formulas and of lemmas, and the clauses that the theory solvers return. The
+value of {smt_max_instances} is the limit on their number in one call of {SMT},
+{SMT_TAC} or {ASM_SMT_TAC}, which fails when it would be passed; the default is
+20000. To use another limit for a particular call, give it to {GEN_SMT}
+instead of changing this.
+
+\FAILURE
+Not applicable.
+
+\SEEALSO
+GEN_SMT, sat_max_conflicts, SMT, smt_depth.
+
+\ENDDOC

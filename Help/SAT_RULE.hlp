@@ -1,0 +1,41 @@
+\DOC SAT_RULE
+
+\TYPE {SAT_RULE : term -> thm}
+
+\SYNOPSIS
+Proves a propositional tautology using a SAT solver.
+
+\DESCRIBE
+Given a term {tm} that is an instance of a propositional tautology, {SAT_RULE}
+returns the theorem {|- tm}. The formula is seen as built by the propositional
+connectives (and conditionals between formulas) from atoms, which may be any
+other formulas, such as {x < y} or {!n. P n}, as well as Boolean variables;
+two that differ only in the names of bound variables are the same atom. The
+negation of the formula is put into clauses and refuted by a search of the
+kind made by modern SAT solvers (conflict-driven clause learning), and the
+steps of resolution involved are then performed by primitive inference. No
+external tools are used.
+
+\FAILURE
+Fails if the term is not an instance of a tautology, or if the limit
+{sat_max_conflicts} on the length of the search was reached.
+
+\EXAMPLE
+{
+  # SAT_RULE `(p ==> q) <=> (~q ==> ~p)`;;
+  val it : thm = |- p ==> q <=> ~q ==> ~p
+
+  # SAT_RULE `(x < 2 ==> P x) \/ ~P x \/ x < 2`;;
+  val it : thm = |- (x < 2 ==> P x) \/ ~P x \/ x < 2
+}
+
+\COMMENTS
+This does the same job as {TAUT}, which works by case analysis and is quite
+adequate for small formulas but soon becomes very slow as they grow. The
+solver is the one underlying {SMT}, which proves propositional tautologies
+too, but also reasons about what the atoms say.
+
+\SEEALSO
+ASM_SAT_TAC, SAT_TAC, SMT, TAUT.
+
+\ENDDOC

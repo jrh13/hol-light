@@ -1,0 +1,61 @@
+\DOC smt_theories
+
+\TYPE {smt_theories : (string * ((term -> term) -> term list -> thm list)) list ref}
+
+\SYNOPSIS
+The theory solvers used by {SMT}.
+
+\DESCRIBE
+Each element of the list is a name and a theory solver. Whenever the SAT
+solver inside {SMT} finds an assignment of truth values to the atomic formulas
+of the problem, and congruence closure finds nothing wrong with it, the
+solvers are tried in order. A solver is given the atomic formulas that matter
+as a list of literals, i.e. each atom or its negation according to its value.
+It should return a list of theorems {A |- p}, where every hypothesis in {A} is
+one of those literals. Usually this is a refutation {A |- F} of some of the
+literals. But {p} can be any formula that the solver wants taken into
+account, for example a case split {|- x = y \/ x < y \/ y < x} or a
+consequence {A |- x = y}. If the literals seem consistent to the solver it
+should return the empty list. The first solver to return something not
+already known wins, and the search by the SAT solver then resumes. A solver
+that fails is taken to have given up on those literals: the search continues
+with the other solvers, but if nothing else refutes them then {SMT} fails with
+a message naming the solver and its failure, and not just for want of a proof.
+
+The first argument to a solver is a function mapping a term to a canonical
+representative of its class under the congruence closure of the literals.
+A solver that treats some subterms as atomic can use it to tell when two of
+them are known to be equal; moreover a hypothesis of a theorem it returns may
+also be an equation between two terms with the same representative, which
+will then be replaced by the literals responsible.
+
+\EXAMPLE
+The following solver simply tries an existing decision procedure on the
+literals that mention divisibility, and it is then added to the list:
+{
+  # let SMT_DIVIDES (rep:term->term) lits =
+      let divides t = is_const t && fst(dest_const t) = "num_divides" in
+      let lits' = filter (can (find_term divides)) lits in
+      if lits' = [] then [] else
+      try [UNDISCH_ALL(NUMBER_RULE(itlist (curry mk_imp) lits' `F`))]
+      with Failure _ -> [];;
+
+  # smt_theories := (!smt_theories) @ ["divides",SMT_DIVIDES];;
+
+  # SMT[] `a divides b /\ (b divides c \/ b = c) /\ x < y
+           ==> a divides c /\ x <= y`;;
+  val it : thm =
+    |- a divides b /\ (b divides c \/ b = c) /\ x < y
+       ==> a divides c /\ x <= y
+}
+
+\COMMENTS
+The fewer literals a refutation depends on, the more assignments it rules
+out, so it is worth making the hypotheses of the theorem just the literals
+actually used. The built-in solvers {SMT_ARITH}, {SMT_CONSTRUCTORS} and
+{SMT_FUNCTIONS} are examples.
+
+\SEEALSO
+extend_smt_arith, extend_smt_lemmas, SMT.
+
+\ENDDOC

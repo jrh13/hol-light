@@ -608,7 +608,7 @@ let OPEN_CONTAINS_BALL = prove
 
 let OPEN_CONTAINS_BALL_EQ = prove
  (`!s. open s ==> (!x. x IN s <=> ?e. &0 < e /\ ball(x,e) SUBSET s)`,
-  MESON_TAC[OPEN_CONTAINS_BALL; SUBSET; CENTRE_IN_BALL]);;
+  SMT_TAC[CENTRE_IN_BALL; OPEN_CONTAINS_BALL]);;
 
 let BALL_EQ_EMPTY = prove
  (`!x e. (ball(x,e) = {}) <=> e <= &0`,
@@ -633,7 +633,7 @@ let OPEN_CONTAINS_CBALL = prove
 
 let OPEN_CONTAINS_CBALL_EQ = prove
  (`!s. open s ==> (!x. x IN s <=> ?e. &0 < e /\ cball(x,e) SUBSET s)`,
-  MESON_TAC[OPEN_CONTAINS_CBALL; SUBSET; REAL_LT_IMP_LE; CENTRE_IN_CBALL]);;
+  SMT_TAC[CENTRE_IN_CBALL; OPEN_CONTAINS_CBALL]);;
 
 let SPHERE_EQ_EMPTY = prove
  (`!a:real^N r. sphere(a,r) = {} <=> r < &0`,
@@ -664,13 +664,13 @@ let ORTHOGONAL_TRANSFORMATION_BALL = prove
  (`!f:real^N->real^N r.
     orthogonal_transformation f ==> IMAGE f (ball(vec 0,r)) = ball(vec 0,r)`,
   REWRITE_TAC[EXTENSION; IN_IMAGE; IN_BALL_0] THEN
-  MESON_TAC[ORTHOGONAL_TRANSFORMATION_INVERSE; ORTHOGONAL_TRANSFORMATION]);;
+  SMT_TAC[ORTHOGONAL_TRANSFORMATION_INVERSE; ORTHOGONAL_TRANSFORMATION]);;
 
 let ORTHOGONAL_TRANSFORMATION_CBALL = prove
  (`!f:real^N->real^N r.
     orthogonal_transformation f ==> IMAGE f (cball(vec 0,r)) = cball(vec 0,r)`,
   REWRITE_TAC[EXTENSION; IN_IMAGE; IN_CBALL_0] THEN
-  MESON_TAC[ORTHOGONAL_TRANSFORMATION_INVERSE; ORTHOGONAL_TRANSFORMATION]);;
+  SMT_TAC[ORTHOGONAL_TRANSFORMATION_INVERSE; ORTHOGONAL_TRANSFORMATION]);;
 
 let ORTHOGONAL_TRANSFORMATION_SPHERE = prove
  (`!f:real^N->real^N r.
@@ -723,11 +723,7 @@ let CLOSED_IN_CLOSED = prove
 let CLOSED_SUBSET_EQ = prove
  (`!u s:real^N->bool.
         closed s ==> (closed_in (subtopology euclidean u) s <=> s SUBSET u)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP CLOSED_IN_SUBSET) THEN
-    REWRITE_TAC[TOPSPACE_EUCLIDEAN_SUBTOPOLOGY];
-    REWRITE_TAC[CLOSED_IN_CLOSED] THEN EXISTS_TAC `s:real^N->bool` THEN
-    ASM SET_TAC[]]);;
+  SMT_TAC[CLOSED_IN_CLOSED]);;
 
 let CLOSED_IN_INTER_CLOSED = prove
  (`!s t u:real^N->bool.
@@ -819,7 +815,7 @@ let CLOSED_IN_CLOSED_TRANS = prove
 let OPEN_IN_OPEN_EQ = prove
  (`!s t. open s
          ==> (open_in (subtopology euclidean s) t <=> open t /\ t SUBSET s)`,
-  MESON_TAC[OPEN_OPEN_IN_TRANS; OPEN_IN_OPEN_TRANS; open_in]);;
+  SMT_TAC[OPEN_IN_OPEN_TRANS; OPEN_OPEN_IN_TRANS; open_in]);;
 
 let CLOSED_IN_CLOSED_EQ = prove
  (`!s t. closed s
@@ -1132,7 +1128,7 @@ let SEGMENT_TRANSLATION = prove
   REWRITE_TAC[VECTOR_ARITH `(&1 - u) % (c + a) + u % (c + b) =
                             c + (&1 - u) % a + u % b`] THEN
   REWRITE_TAC[VECTOR_ARITH `c + a:real^N = c + b <=> a = b`] THEN
-  MESON_TAC[]);;
+  SMT_TAC[]);;
 
 add_translation_invariants
  [CONJUNCT1 SEGMENT_TRANSLATION; CONJUNCT2 SEGMENT_TRANSLATION];;
@@ -1164,9 +1160,7 @@ let IN_OPEN_SEGMENT_ALT = prove
  (`!a b x:real^N.
         x IN segment(a,b) <=>
         x IN segment[a,b] /\ ~(x = a) /\ ~(x = b) /\ ~(a = b)`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `a:real^N = b` THEN
-  ASM_REWRITE_TAC[SEGMENT_REFL; IN_SING; NOT_IN_EMPTY] THEN
-  ASM_MESON_TAC[IN_OPEN_SEGMENT]);;
+  SMT_TAC[IN_OPEN_SEGMENT; SEGMENT_REFL]);;
 
 let COLLINEAR_DIST_IN_CLOSED_SEGMENT = prove
  (`!a b x. collinear {x,a,b} /\
@@ -1335,7 +1329,7 @@ let CONNECTED_CLOSED_SET = prove
                        e1 UNION e2 = s /\ e1 INTER e2 = {}))`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[CONNECTED_CLOSED_IN_EQ] THEN
   ASM_SIMP_TAC[CLOSED_IN_CLOSED_EQ] THEN AP_TERM_TAC THEN
-  REPEAT(AP_TERM_TAC THEN ABS_TAC) THEN SET_TAC[]);;
+  REPEAT(AP_TERM_TAC THEN ABS_TAC) THEN SMT_TAC[]);;
 
 let CONNECTED_OPEN_SET = prove
  (`!s:real^N->bool.
@@ -1345,7 +1339,7 @@ let CONNECTED_OPEN_SET = prove
                        e1 UNION e2 = s /\ e1 INTER e2 = {}))`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[CONNECTED_OPEN_IN_EQ] THEN
   ASM_SIMP_TAC[OPEN_IN_OPEN_EQ] THEN AP_TERM_TAC THEN
-  REPEAT(AP_TERM_TAC THEN ABS_TAC) THEN SET_TAC[]);;
+  REPEAT(AP_TERM_TAC THEN ABS_TAC) THEN SMT_TAC[]);;
 
 let CONNECTED_IFF_CONNECTABLE_POINTS = prove
  (`!s:real^N->bool.
@@ -1430,9 +1424,7 @@ let CONNECTED_UNION = prove
  (`!s t:real^N->bool.
         connected s /\ connected t /\ ~(s INTER t = {})
         ==> connected (s UNION t)`,
-  REWRITE_TAC[GSYM UNIONS_2; GSYM INTERS_2] THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONNECTED_UNIONS THEN
-  ASM SET_TAC[]);;
+  SMT_TAC[CONNECTED_UNIONS; INTERS_2; UNIONS_2]);;
 
 let CONNECTED_DIFF_OPEN_FROM_CLOSED = prove
  (`!s t u:real^N->bool.
@@ -1539,7 +1531,7 @@ let CONNECTED_FROM_CLOSED_UNION_AND_INTER_LOCAL = prove
        ASM SET_TAC[]] THEN
      CONJ_TAC THENL [MATCH_MP_TAC CLOSED_IN_UNION THEN CONJ_TAC; ALL_TAC] THEN
      MATCH_MP_TAC CLOSED_IN_SUBSET_TRANS THEN EXISTS_TAC `u:real^N->bool` THEN
-     (CONJ_TAC THENL [ASM_MESON_TAC[CLOSED_IN_TRANS]; ALL_TAC]) THEN
+     (CONJ_TAC THENL [ASM_SMT_TAC[CLOSED_IN_TRANS]; ALL_TAC]) THEN
      REPEAT(FIRST_X_ASSUM(MP_TAC o MATCH_MP CLOSED_IN_IMP_SUBSET)) THEN
      ASM SET_TAC[])]);;
 
@@ -1580,7 +1572,7 @@ let CONNECTED_FROM_OPEN_UNION_AND_INTER_LOCAL = prove
        ASM SET_TAC[]] THEN
      CONJ_TAC THENL [MATCH_MP_TAC OPEN_IN_UNION THEN CONJ_TAC; ALL_TAC] THEN
      MATCH_MP_TAC OPEN_IN_SUBSET_TRANS THEN EXISTS_TAC `u:real^N->bool` THEN
-     (CONJ_TAC THENL [ASM_MESON_TAC[OPEN_IN_TRANS]; ALL_TAC]) THEN
+     (CONJ_TAC THENL [ASM_SMT_TAC[OPEN_IN_TRANS]; ALL_TAC]) THEN
      REPEAT(FIRST_X_ASSUM(MP_TAC o MATCH_MP OPEN_IN_IMP_SUBSET)) THEN
      ASM SET_TAC[])]);;
 
@@ -1628,7 +1620,7 @@ let CONNECTED_INDUCTION = prove
     MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC[];
     REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_UNION] THEN
     X_GEN_TAC `c:real^N` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `c:real^N`) THEN ASM SET_TAC[];
+    FIRST_X_ASSUM(MP_TAC o SPEC `c:real^N`) THEN ASM_SMT_TAC[];
     REWRITE_TAC[EXTENSION; IN_INTER; NOT_IN_EMPTY; IN_ELIM_THM] THEN
     X_GEN_TAC `c:real^N` THEN DISCH_THEN(CONJUNCTS_THEN2
      (X_CHOOSE_THEN `t:real^N->bool` STRIP_ASSUME_TAC)
@@ -1655,7 +1647,7 @@ let CONNECTED_EQUIVALENCE_RELATION_GEN = prove
                ==> !b c. b IN s /\ c IN s /\ P b /\ P c /\ R a b ==> R a c`
   MP_TAC THENL [ALL_TAC; ASM_MESON_TAC[]] THEN
   GEN_TAC THEN DISCH_TAC THEN MATCH_MP_TAC CONNECTED_INDUCTION THEN
-  ASM_MESON_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let CONNECTED_INDUCTION_SIMPLE = prove
  (`!P s:real^N->bool.
@@ -1666,7 +1658,7 @@ let CONNECTED_INDUCTION_SIMPLE = prove
         ==> !a b. a IN s /\ b IN s /\ P a ==> P b`,
   MP_TAC(ISPEC `\x:real^N. T` CONNECTED_INDUCTION) THEN
   REWRITE_TAC[] THEN
-  REPEAT(MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN MESON_TAC[]);;
+  REPEAT(MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN SMT_TAC[]);;
 
 let CONNECTED_EQUIVALENCE_RELATION = prove
  (`!R s:real^N->bool.
@@ -1757,7 +1749,7 @@ let DISCRETE_SET = prove
 let CLOSED_LIMPT = prove
  (`!s. closed s <=> !x. x limit_point_of s ==> x IN s`,
   REWRITE_TAC[closed] THEN ONCE_REWRITE_TAC[OPEN_SUBOPEN] THEN
-  REWRITE_TAC[limit_point_of; IN_DIFF; IN_UNIV; SUBSET] THEN MESON_TAC[]);;
+  REWRITE_TAC[limit_point_of; IN_DIFF; IN_UNIV; SUBSET] THEN SMT_TAC[]);;
 
 let LIMPT_EMPTY = prove
  (`!x. ~(x limit_point_of {})`,
@@ -1800,10 +1792,7 @@ let FINITE_SET_AVOID = prove
 
 let LIMIT_POINT_FINITE = prove
  (`!s a. FINITE s ==> ~(a limit_point_of s)`,
-  REWRITE_TAC[LIMPT_APPROACHABLE; GSYM REAL_NOT_LE] THEN
-  REWRITE_TAC[NOT_FORALL_THM; NOT_IMP; NOT_EXISTS_THM; REAL_NOT_LE;
-    REAL_NOT_LT; TAUT `~(a /\ b /\ c) <=> a /\ b ==> ~c`] THEN
-  MESON_TAC[FINITE_SET_AVOID; DIST_SYM]);;
+  SMT_TAC[DIST_SYM; FINITE_SET_AVOID; LIMPT_APPROACHABLE]);;
 
 let LIMPT_SING = prove
  (`!x y:real^N. ~(x limit_point_of {y})`,
@@ -1882,15 +1871,7 @@ let LIMPT_OF_OPEN_IN = prove
  (`!s t x:real^N.
         open_in (subtopology euclidean s) t /\ x limit_point_of s /\ x IN t
         ==> x limit_point_of t`,
-  REWRITE_TAC[open_in; SUBSET; LIMPT_APPROACHABLE] THEN
-  REPEAT GEN_TAC THEN STRIP_TAC THEN X_GEN_TAC `e:real` THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `x:real^N`) THEN ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `d:real` STRIP_ASSUME_TAC) THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `min d e / &2`) THEN
-  ANTS_TAC THENL [ASM_REAL_ARITH_TAC; MATCH_MP_TAC MONO_EXISTS] THEN
-  GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THEN
-  TRY(FIRST_X_ASSUM MATCH_MP_TAC) THEN ASM_REWRITE_TAC[] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[LIMPT_APPROACHABLE; open_in]);;
 
 let LIMPT_OF_OPEN = prove
  (`!s x:real^N. open s /\ x IN s ==> x limit_point_of s`,
@@ -2029,10 +2010,7 @@ let INTERIOR_INTERS_SUBSET = prove
 let UNION_INTERIOR_SUBSET = prove
  (`!s t:real^N->bool.
         interior s UNION interior t SUBSET interior(s UNION t)`,
-  SIMP_TAC[INTERIOR_MAXIMAL_EQ; OPEN_UNION; OPEN_INTERIOR] THEN
-  REPEAT GEN_TAC THEN MATCH_MP_TAC(SET_RULE
-   `s SUBSET s' /\ t SUBSET t' ==> (s UNION t) SUBSET (s' UNION t')`) THEN
-  REWRITE_TAC[INTERIOR_SUBSET]);;
+  SMT_TAC[INTERIOR_MAXIMAL_EQ; INTERIOR_SUBSET; OPEN_INTERIOR; OPEN_UNION]);;
 
 let INTERIOR_EQ_EMPTY = prove
  (`!s:real^N->bool. interior s = {} <=> !t. open t /\ t SUBSET s ==> t = {}`,
@@ -2129,7 +2107,7 @@ let CLOSURE_HULL = prove
   GEN_TAC THEN MATCH_MP_TAC(GSYM HULL_UNIQUE) THEN
   REWRITE_TAC[CLOSED_CLOSURE; SUBSET] THEN
   REWRITE_TAC[closure; IN_UNION; IN_ELIM_THM; CLOSED_LIMPT] THEN
-  MESON_TAC[limit_point_of]);;
+  SMT_TAC[limit_point_of]);;
 
 let CLOSURE_EQ = prove
  (`!s. (closure s = s) <=> closed s`,
@@ -2211,9 +2189,7 @@ let CLOSURE_UNIONS = prove
 
 let CLOSURE_EQ_EMPTY = prove
  (`!s. closure s = {} <=> s = {}`,
-  GEN_TAC THEN EQ_TAC THEN SIMP_TAC[CLOSURE_EMPTY] THEN
-  MATCH_MP_TAC(SET_RULE `s SUBSET t ==> t = {} ==> s = {}`) THEN
-  REWRITE_TAC[CLOSURE_SUBSET]);;
+  SMT_TAC[CLOSURE_EMPTY; CLOSURE_SUBSET]);;
 
 let CLOSURE_SUBSET_EQ = prove
  (`!s:real^N->bool. closure s SUBSET s <=> closed s`,
@@ -2230,11 +2206,7 @@ let CLOSURE_MINIMAL_LOCAL = prove
  (`!s t u:real^N->bool.
         closed_in (subtopology euclidean s) u /\ t SUBSET u
         ==> s INTER closure t SUBSET u`,
-  REPEAT GEN_TAC THEN
-  SIMP_TAC[IMP_CONJ; CLOSED_IN_CLOSED; LEFT_IMP_EXISTS_THM; SUBSET_INTER] THEN
-  REPEAT STRIP_TAC THEN REWRITE_TAC[INTER_SUBSET] THEN
-  MATCH_MP_TAC(SET_RULE `t SUBSET u ==> s INTER t SUBSET u`) THEN
-  MATCH_MP_TAC CLOSURE_MINIMAL THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[CLOSED_IN_CLOSED; CLOSURE_MINIMAL; SUBSET_INTER]);;
 
 let CLOSURE_OPEN_IN_INTER_CLOSURE = prove
  (`!s t u:real^N->bool.
@@ -2333,9 +2305,7 @@ let INTERIOR_DIFF = prove
 
 let LIMPT_OF_CLOSURE = prove
  (`!x:real^N s. x limit_point_of closure s <=> x limit_point_of s`,
-  REWRITE_TAC[closure; IN_UNION; IN_ELIM_THM; LIMIT_POINT_UNION] THEN
-  REPEAT GEN_TAC THEN MATCH_MP_TAC(TAUT `(q ==> p) ==> (p \/ q <=> p)`) THEN
-  REWRITE_TAC[LIMPT_OF_LIMPTS]);;
+  SMT_TAC[LIMIT_POINT_UNION; LIMPT_OF_LIMPTS; closure]);;
 
 let PERFECT_FROM_CLOSURE = prove
  (`!s:real^N->bool.
@@ -2588,10 +2558,7 @@ let FRONTIER_OPEN_STRADDLE_INTER = prove
 
 let FRONTIER_UNION_INTERIOR = prove
  (`!s:real^N->bool. frontier s UNION interior s = closure s`,
-  GEN_TAC THEN REWRITE_TAC[frontier] THEN
-  MP_TAC(ISPEC `s:real^N->bool` INTERIOR_SUBSET) THEN
-  MP_TAC(ISPEC `s:real^N->bool` CLOSURE_SUBSET) THEN
-  SET_TAC[]);;
+  SMT_TAC[CLOSURE_SUBSET; INTERIOR_SUBSET; frontier]);;
 
 let FRONTIER_STRADDLE = prove
  (`!a:real^N s.
@@ -2618,11 +2585,7 @@ let FRONTIER_UNIV = prove
 
 let FRONTIER_SUBSET_EQ = prove
  (`!s:real^N->bool. (frontier s) SUBSET s <=> closed s`,
-  GEN_TAC THEN EQ_TAC THEN SIMP_TAC[FRONTIER_SUBSET_CLOSED] THEN
-  REWRITE_TAC[frontier] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP (SET_RULE
-   `s DIFF t SUBSET u ==> t SUBSET u ==> s SUBSET u`)) THEN
-  REWRITE_TAC[INTERIOR_SUBSET; CLOSURE_SUBSET_EQ]);;
+  SMT_TAC[CLOSURE_SUBSET_EQ; INTERIOR_SUBSET; frontier]);;
 
 let FRONTIER_COMPLEMENT = prove
  (`!s:real^N->bool. frontier(UNIV DIFF s) = frontier s`,
@@ -2833,29 +2796,19 @@ let FRONTIER_UNION = prove
 
 let CLOSURE_UNION_FRONTIER = prove
  (`!s:real^N->bool. closure s = s UNION frontier s`,
-  GEN_TAC THEN REWRITE_TAC[frontier] THEN
-  MP_TAC(ISPEC `s:real^N->bool` INTERIOR_SUBSET) THEN
-  MP_TAC(ISPEC `s:real^N->bool` CLOSURE_SUBSET) THEN
-  SET_TAC[]);;
+  SMT_TAC[CLOSURE_SUBSET; INTERIOR_SUBSET; frontier]);;
 
 let FRONTIER_INTERIOR_SUBSET = prove
  (`!s:real^N->bool. frontier(interior s) SUBSET frontier s`,
-  GEN_TAC THEN REWRITE_TAC[frontier; INTERIOR_INTERIOR] THEN
-  MATCH_MP_TAC(SET_RULE `s SUBSET t ==> s DIFF u SUBSET t DIFF u`) THEN
-  SIMP_TAC[SUBSET_CLOSURE; INTERIOR_SUBSET]);;
+  SMT_TAC[INTERIOR_INTERIOR; INTERIOR_SUBSET; SUBSET_CLOSURE; frontier]);;
 
 let FRONTIER_CLOSURE_SUBSET = prove
  (`!s:real^N->bool. frontier(closure s) SUBSET frontier s`,
-  GEN_TAC THEN REWRITE_TAC[frontier; CLOSURE_CLOSURE] THEN
-  MATCH_MP_TAC(SET_RULE `s SUBSET t ==> u DIFF t SUBSET u DIFF s`) THEN
-  SIMP_TAC[SUBSET_INTERIOR; CLOSURE_SUBSET]);;
+  SMT_TAC[CLOSURE_CLOSURE; CLOSURE_SUBSET; SUBSET_INTERIOR; frontier]);;
 
 let SET_DIFF_FRONTIER = prove
  (`!s:real^N->bool. s DIFF frontier s = interior s`,
-  GEN_TAC THEN REWRITE_TAC[frontier] THEN
-  MP_TAC(ISPEC `s:real^N->bool` INTERIOR_SUBSET) THEN
-  MP_TAC(ISPEC `s:real^N->bool` CLOSURE_SUBSET) THEN
-  SET_TAC[]);;
+  SMT_TAC[CLOSURE_SUBSET; INTERIOR_SUBSET; frontier]);;
 
 let FRONTIER_INTER_SUBSET_INTER = prove
  (`!s t:real^N->bool.
@@ -3019,16 +2972,12 @@ let EVENTUALLY_WITHIN_TOPOLOGICAL = prove
         eventually P (at a within s) <=>
         ?t. open t /\ a IN t /\
             !x. x IN s INTER (t DELETE a) ==> P x`,
-  REWRITE_TAC[at; EVENTUALLY_WITHIN_IMP; GSYM MTOPOLOGY_EUCLIDEAN_METRIC] THEN
-  SIMP_TAC[EVENTUALLY_ATPOINTOF; HAUSDORFF_SPACE_MTOPOLOGY] THEN
-  REWRITE_TAC[MTOPOLOGY_EUCLIDEAN_METRIC; TOPSPACE_EUCLIDEAN] THEN
-  REWRITE_TAC[IN_UNIV; OPEN_IN] THEN SET_TAC[]);;
+  SMT_TAC[EVENTUALLY_ATPOINTOF; EVENTUALLY_WITHIN_IMP; OPEN_IN;
+          TOPSPACE_EUCLIDEAN; at]);;
 
 let TRIVIAL_LIMIT_WITHIN = prove
  (`!a:real^N. trivial_limit (at a within s) <=> ~(a limit_point_of s)`,
-  REWRITE_TAC[at; GSYM MTOPOLOGY_EUCLIDEAN_METRIC] THEN
-  SIMP_TAC[TRIVIAL_LIMIT_ATPOINTOF_WITHIN; HAUSDORFF_SPACE_MTOPOLOGY] THEN
-  REWRITE_TAC[MTOPOLOGY_EUCLIDEAN_METRIC; LIMIT_POINT_IN_DERIVED_SET]);;
+  SMT_TAC[LIMIT_POINT_IN_DERIVED_SET; TRIVIAL_LIMIT_ATPOINTOF_WITHIN; at]);;
 
 let LIM_WITHIN_CLOSED_TRIVIAL = prove
  (`!a s. closed s /\ ~(a IN s) ==> trivial_limit (at a within s)`,
@@ -3057,7 +3006,7 @@ let EVENTUALLY_HAPPENS_AT = prove
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `eventually (\b:real^N. ~(b = a) /\ P b) (at a)` MP_TAC THENL
    [POP_ASSUM MP_TAC THEN REWRITE_TAC[EVENTUALLY_AT] THEN
-    MESON_TAC[DIST_NZ; DIST_SYM];
+    SMT_TAC[DIST_NZ; DIST_SYM];
     DISCH_THEN(MP_TAC o MATCH_MP EVENTUALLY_HAPPENS) THEN
     SIMP_TAC[TRIVIAL_LIMIT_AT]]);;
 
@@ -3161,17 +3110,13 @@ let EVENTUALLY_WITHIN_INTERIOR = prove
 
 let EVENTUALLY_IN_OPEN = prove
  (`!s a:real^N. open s /\ a IN s ==> eventually (\x. x IN s) (at a)`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`s:real^N->bool`; `a:real^N`] IN_INTERIOR_EVENTUALLY) THEN
-  ASM_SIMP_TAC[INTERIOR_OPEN]);;
+  SMT_TAC[INTERIOR_OPEN; IN_INTERIOR_EVENTUALLY]);;
 
 let EVENTUALLY_WITHIN_OPEN = prove
  (`!f a:real^M s.
         a IN s /\ open s
         ==> (eventually P (at a within s) <=> eventually P (at a))`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC EVENTUALLY_WITHIN_INTERIOR THEN
-  ASM_MESON_TAC[INTERIOR_OPEN]);;
+  SMT_TAC[EVENTUALLY_WITHIN_INTERIOR; INTERIOR_OPEN]);;
 
 let EVENTUALLY_WITHIN_OPEN_IN = prove
  (`!P a s t:real^N->bool.
@@ -3230,9 +3175,7 @@ let EVENTUALLY_SCALABLE_PROPERTY = prove
 let EVENTUALLY_SCALABLE_PROPERTY_EQ = prove
  (`!P. (!c x:real^N. &0 <= c /\ P x ==> P(c % x))
        ==> (eventually P (at (vec 0)) <=> !x. P x)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN REWRITE_TAC[ALWAYS_EVENTUALLY] THEN
-  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] EVENTUALLY_SCALABLE_PROPERTY) THEN
-  ASM_SIMP_TAC[]);;
+  SMT_TAC[ALWAYS_EVENTUALLY; EVENTUALLY_SCALABLE_PROPERTY]);;
 
 let ONORM_LE_EVENTUALLY = prove
  (`!f:real^M->real^N b.
@@ -3255,9 +3198,7 @@ let EVENTUALLY_WITHIN_REFLECT = prove
 let EVENTUALLY_AT_REFLECT = prove
  (`!P a:real^N.
         eventually (\x. P(--x)) (at(--a)) <=> eventually P (at a)`,
-  REPEAT GEN_TAC THEN ONCE_REWRITE_TAC[GSYM WITHIN_UNIV] THEN
-  GEN_REWRITE_TAC RAND_CONV [GSYM EVENTUALLY_WITHIN_REFLECT] THEN
-  REWRITE_TAC[REFLECT_UNIV]);;
+  SMT_TAC[EVENTUALLY_WITHIN_REFLECT; REFLECT_UNIV; WITHIN_UNIV]);;
 
 let EVENTUALLY_WITHIN_DELETE = prove
  (`!P:real^N->bool s a.
@@ -3307,13 +3248,7 @@ let LIM_EVENTUALLY_IN_OPEN_IN = prove
         l IN s /\ open_in (subtopology euclidean u) s /\
         eventually (\x. f x IN u) net /\ (f --> l) net
         ==> eventually (\x. f x IN s) net`,
-  MP_TAC TENDSTO_ALT_WITHIN THEN
-  REPEAT(MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
-  STRIP_TAC THEN X_GEN_TAC `s:real^N->bool` THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
-  ASM_REWRITE_TAC[] THEN
-  ANTS_TAC THENL [ASM_MESON_TAC[OPEN_IN_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
-  DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[OPEN_IN_IMP_SUBSET; TENDSTO_ALT_WITHIN]);;
 
 let LIM_EVENTUALLY_IN_OPEN = prove
  (`!net f:A->real^N l s.
@@ -3339,9 +3274,7 @@ let LIM_WITHIN_ZERO = prove
  (`!f:real^M->real^N l s a.
         (f --> l) (at a within s) <=>
         ((\x. f(a + x)) --> l) (at(vec 0) within IMAGE (\x. x - a) s)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[tendsto] THEN
-  GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [EVENTUALLY_WITHIN_ZERO] THEN
-  REWRITE_TAC[]);;
+  SMT_TAC[EVENTUALLY_WITHIN_ZERO; tendsto]);;
 
 let LIM_WITHIN_DELETE = prove
  (`!f:real^M->real^N l s a.
@@ -3454,10 +3387,7 @@ let LIM_SEQUENTIALLY = prove
 
 let LIM_EVENTUALLY = prove
  (`!net f l. eventually (\x. f x = l) net ==> (f --> l) net`,
-  SIMP_TAC[tendsto] THEN REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ_ALT]
-        EVENTUALLY_MONO)) THEN
-  ASM_SIMP_TAC[DIST_REFL]);;
+  SMT_TAC[DIST_REFL; EVENTUALLY_MONO; tendsto]);;
 
 let LIM_POSINFINITY_SEQUENTIALLY = prove
  (`!f l. (f --> l) at_posinfinity ==> ((\n. f(&n)) --> l) sequentially`,
@@ -3484,7 +3414,7 @@ let LIM_SELF_WITHIN = prove
             ==> ?d. &0 < d /\
                      !x. x IN s /\ dist(x,a) < d ==> dist(f x,f a) < e`,
   REPEAT GEN_TAC THEN REWRITE_TAC[LIM_WITHIN; GSYM DIST_NZ] THEN
-  AP_TERM_TAC THEN ABS_TAC THEN MESON_TAC[DIST_REFL]);;
+  AP_TERM_TAC THEN ABS_TAC THEN SMT_TAC[DIST_REFL]);;
 
 let LIM_SELF_AT = prove
  (`!f:real^M->real^N a.
@@ -3546,12 +3476,7 @@ let LIM_UNION = prove
  (`!f x l s t.
         (f --> l) (at x within s) /\ (f --> l) (at x within t)
         ==> (f --> l) (at x within (s UNION t))`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[LIM_WITHIN; IN_UNION] THEN
-  REWRITE_TAC[AND_FORALL_THM] THEN MATCH_MP_TAC MONO_FORALL THEN
-  X_GEN_TAC `e:real` THEN ASM_CASES_TAC `&0 < e` THEN ASM_SIMP_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2
-   (X_CHOOSE_TAC `d1:real`) (X_CHOOSE_TAC `d2:real`)) THEN
-  EXISTS_TAC `min d1 d2` THEN ASM_MESON_TAC[REAL_LT_MIN]);;
+  SMT_TAC[LIM_WITHIN]);;
 
 let LIM_UNION_UNIV = prove
  (`!f x l s t.
@@ -3580,7 +3505,7 @@ let LIM_COMPOSE_WITHIN = prove
   FIRST_X_ASSUM(MP_TAC o SPEC `d:real`) THEN
   ASM_REWRITE_TAC[GSYM EVENTUALLY_AND] THEN
   MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] EVENTUALLY_MONO) THEN
-  ASM_MESON_TAC[DIST_REFL]);;
+  ASM_SMT_TAC[DIST_REFL]);;
 
 let LIM_COMPOSE_AT = prove
  (`!net f:A->real^N g:real^N->real^P y z.
@@ -3691,12 +3616,7 @@ let INFINITE_OPEN_IN = prove
  (`!u s:real^N->bool.
       open_in (subtopology euclidean u) s /\ (?x. x IN s /\ x limit_point_of u)
       ==> INFINITE s`,
-  REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [OPEN_IN_OPEN]) THEN
-  DISCH_THEN(X_CHOOSE_THEN `t:real^N->bool` STRIP_ASSUME_TAC) THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `t:real^N->bool` o
-        GEN_REWRITE_RULE I [LIMPT_INFINITE_OPEN]) THEN
-  FIRST_X_ASSUM SUBST_ALL_TAC THEN ASM SET_TAC[]);;
+  SMT_TAC[LIMPT_INFINITE_OPEN; OPEN_IN_OPEN]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Condensation points.                                                      *)
@@ -3894,7 +3814,7 @@ let LIM_NULL_CMUL_EQ = prove
         ((\x. c % f x) --> vec 0) net <=> c = &0 \/ (f --> vec 0) net`,
   REPEAT GEN_TAC THEN ASM_CASES_TAC `c = &0` THEN
   ASM_REWRITE_TAC[VECTOR_MUL_LZERO; LIM_CONST] THEN
-  ASM_MESON_TAC[LIM_CMUL_EQ; VECTOR_MUL_RZERO]);;
+  ASM_SMT_TAC[LIM_CMUL_EQ; VECTOR_MUL_RZERO]);;
 
 let LIM_NULL_CMUL = prove
  (`!net f c. (f --> vec 0) net ==> ((\x. c % f x) --> vec 0) net`,
@@ -3925,17 +3845,13 @@ let LIM_NULL_ADD = prove
  (`!net f g:A->real^N.
         (f --> vec 0) net /\ (g --> vec 0) net
         ==> ((\x. f x + g x) --> vec 0) net`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP LIM_ADD) THEN
-  REWRITE_TAC[VECTOR_ADD_LID]);;
+  SMT_TAC[LIM_ADD; VECTOR_ADD_LID]);;
 
 let LIM_NULL_SUB = prove
  (`!net f g:A->real^N.
         (f --> vec 0) net /\ (g --> vec 0) net
         ==> ((\x. f x - g x) --> vec 0) net`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP LIM_SUB) THEN
-  REWRITE_TAC[VECTOR_SUB_RZERO]);;
+  SMT_TAC[LIM_SUB; VECTOR_SUB_RZERO]);;
 
 let LIM_NULL_COMPARISON = prove
  (`!net f g. eventually (\x. norm(f x) <= g x) net /\
@@ -4104,12 +4020,7 @@ let TENDSTO_LIM = prove
 let LIM_CONST_EQ = prove
  (`!net:(A net) c d:real^N.
         ((\x. c) --> d) net <=> trivial_limit net \/ c = d`,
-  REPEAT GEN_TAC THEN
-  ASM_CASES_TAC `trivial_limit (net:A net)` THEN
-  ASM_SIMP_TAC[LIM_TRIVIAL] THEN
-  EQ_TAC THEN SIMP_TAC[LIM_CONST] THEN DISCH_TAC THEN
-  MATCH_MP_TAC(SPEC `net:A net` LIM_UNIQUE) THEN
-  EXISTS_TAC `(\x. c):A->real^N` THEN ASM_REWRITE_TAC[LIM_CONST]);;
+  SMT_TAC[LIM_CONST; LIM_TRIVIAL; LIM_UNIQUE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* These are special for limits out of the same vector space.                *)
@@ -4126,9 +4037,7 @@ let LIM_AT_ID = prove
 let LIM_AT_ZERO = prove
  (`!f:real^M->real^N l a.
         (f --> l) (at a) <=> ((\x. f(a + x)) --> l) (at(vec 0))`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[tendsto] THEN
-  GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [EVENTUALLY_AT_ZERO] THEN
-  REWRITE_TAC[]);;
+  SMT_TAC[EVENTUALLY_AT_ZERO; tendsto]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Some unwieldy but occasionally useful theorems about uniform limits.      *)
@@ -4321,7 +4230,7 @@ let LIM_TRANSFORM_AT = prove
         (!x'. &0 < dist(x',x) /\ dist(x',x) < d ==> f(x') = g(x')) /\
         (f --> l) (at x)
         ==> (g --> l) (at x)`,
-  ONCE_REWRITE_TAC[GSYM WITHIN_UNIV] THEN MESON_TAC[LIM_TRANSFORM_WITHIN]);;
+  ONCE_REWRITE_TAC[GSYM WITHIN_UNIV] THEN SMT_TAC[LIM_TRANSFORM_WITHIN]);;
 
 let LIM_TRANSFORM_EQ = prove
  (`!net f:A->real^N g l.
@@ -4380,7 +4289,7 @@ let LIM_TRANSFORM_AWAY_AT = prove
         (f --> l) (at a)
         ==> (g --> l) (at a)`,
   ONCE_REWRITE_TAC[GSYM WITHIN_UNIV] THEN
-  MESON_TAC[LIM_TRANSFORM_AWAY_WITHIN]);;
+  SMT_TAC[LIM_TRANSFORM_AWAY_WITHIN]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Alternatively, within an open set.                                        *)
@@ -4444,9 +4353,7 @@ let LINEAR_SEQUENTIAL_LIMIT = prove
         eventually (\n. linear(f n)) sequentially /\
         (!x. ((\n. f n x) --> g x) sequentially)
         ==> linear g`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC(ISPEC `sequentially` LINEAR_LIMIT) THEN
-  ASM_MESON_TAC[TRIVIAL_LIMIT_SEQUENTIALLY]);;
+  SMT_TAC[LINEAR_LIMIT; TRIVIAL_LIMIT_SEQUENTIALLY]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Another quite common idiom of an explicit conditional in a sequence.      *)
@@ -4521,8 +4428,7 @@ let CLOSED_CONTAINS_SEQUENTIAL_LIMIT = prove
 let CLOSED_SEQUENTIAL_LIMITS = prove
  (`!s. closed s <=>
        !x l. (!n. x(n) IN s) /\ (x --> l) sequentially ==> l IN s`,
-  MESON_TAC[CLOSURE_SEQUENTIAL; CLOSURE_CLOSED;
-            CLOSED_LIMPT; LIMPT_SEQUENTIAL; IN_DELETE]);;
+  SMT_TAC[CLOSED_LIMPT; LIMPT_SEQUENTIAL]);;
 
 let CLOSED_IN_SEQUENTIAL_LIMITS = prove
  (`!u s:real^N->bool.
@@ -4538,7 +4444,7 @@ let CLOSED_IN_SEQUENTIAL_LIMITS = prove
 let CLOSED_APPROACHABLE = prove
  (`!x s. closed s
          ==> ((!e. &0 < e ==> ?y. y IN s /\ dist(y,x) < e) <=> x IN s)`,
-  MESON_TAC[CLOSURE_CLOSED; CLOSURE_APPROACHABLE]);;
+  SMT_TAC[CLOSURE_CLOSED; CLOSURE_APPROACHABLE]);;
 
 let IN_CLOSURE_DELETE = prove
  (`!s x:real^N. x IN closure(s DELETE x) <=> x limit_point_of s`,
@@ -4898,10 +4804,7 @@ let CONNECTED_LIMIT_POINTS_EQ_CLOSURE = prove
  (`!s:real^N->bool.
         connected s /\ ~(?a. s = {a})
         ==> {x | x limit_point_of s} = closure s`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[closure] THEN
-  REWRITE_TAC[SET_RULE `l = s UNION l <=> s SUBSET l`] THEN
-  REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN
-  ASM_MESON_TAC[CONNECTED_IMP_PERFECT]);;
+  SMT_TAC[CONNECTED_IMP_PERFECT; closure]);;
 
 let CONNECTED_LIMIT_POINTS = prove
  (`!s:real^N->bool. connected s ==> connected {x | x limit_point_of s}`,
@@ -5267,10 +5170,7 @@ let BOUNDED_SUBSET_OPEN_INTERVAL = prove
 
 let BOUNDED_SUBSET_CLOSED_INTERVAL_SYMMETRIC = prove
  (`!s:real^N->bool. bounded s ==> ?a. s SUBSET interval[--a,a]`,
-  GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP BOUNDED_SUBSET_OPEN_INTERVAL_SYMMETRIC) THEN
-  MATCH_MP_TAC MONO_EXISTS THEN
-  SIMP_TAC[IN_BALL; IN_INTERVAL; SUBSET; REAL_LT_IMP_LE]);;
+  SMT_TAC[BOUNDED_SUBSET_OPEN_INTERVAL_SYMMETRIC; IN_INTERVAL]);;
 
 let BOUNDED_SUBSET_CLOSED_INTERVAL = prove
  (`!s:real^N->bool. bounded s ==> ?a b. s SUBSET interval[a,b]`,
@@ -5288,8 +5188,7 @@ let BOUNDED_HAS_SUP = prove
  (`!s. bounded(IMAGE lift s) /\ ~(s = {})
        ==> (!x. x IN s ==> x <= sup s) /\
            (!b. (!x. x IN s ==> x <= b) ==> sup s <= b)`,
-  REWRITE_TAC[BOUNDED_LIFT; IMAGE_EQ_EMPTY] THEN
-  MESON_TAC[SUP; REAL_ARITH `abs(x) <= a ==> x <= a`]);;
+  SMT_TAC[BOUNDED_LIFT; SUP]);;
 
 let SUP_INSERT = prove
  (`!x s. bounded (IMAGE lift s)
@@ -5734,13 +5633,7 @@ let CAUCHY_CONVERGENT_SUBSEQUENCE = prove
 
 let COMPACT_IMP_COMPLETE = prove
  (`!s:real^N->bool. compact s ==> complete s`,
-  GEN_TAC THEN REWRITE_TAC[complete; compact] THEN
-  MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC `f:num->real^N` THEN
-  DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
-  DISCH_THEN(X_CHOOSE_THEN `r:num->num` STRIP_ASSUME_TAC) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC CAUCHY_CONVERGENT_SUBSEQUENCE THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[CAUCHY_CONVERGENT_SUBSEQUENCE; compact; complete]);;
 
 let COMPLETE_UNIV = prove
  (`complete(:real^N)`,
@@ -5836,7 +5729,7 @@ let CONVERGENT_EQ_CAUCHY_WITHIN = prove
     EXISTS_TAC `ball(a:real^M,d)` THEN
     ASM_REWRITE_TAC[OPEN_BALL; CENTRE_IN_BALL; IN_INTER; IN_DELETE] THEN
     ASM_REWRITE_TAC[IN_BALL; DIST_NZ]] THEN
-  ASM_MESON_TAC[DIST_SYM]);;
+  ASM_SMT_TAC[DIST_SYM]);;
 
 let CONVERGENT_EQ_CAUCHY_AT = prove
  (`!f:real^M->real^N a.
@@ -6146,9 +6039,7 @@ let COMPACT_DIFF = prove
 
 let COMPACT_SPHERE = prove
  (`!a:real^N r. compact(sphere(a,r))`,
-  REPEAT GEN_TAC THEN
-  REWRITE_TAC[GSYM FRONTIER_CBALL] THEN MATCH_MP_TAC COMPACT_FRONTIER THEN
-  REWRITE_TAC[COMPACT_CBALL]);;
+  SMT_TAC[COMPACT_CBALL; COMPACT_FRONTIER; FRONTIER_CBALL]);;
 
 let BOUNDED_SPHERE = prove
  (`!a:real^N r. bounded(sphere(a,r))`,
@@ -6477,10 +6368,7 @@ let CONTINUOUS_TRIVIAL_LIMIT = prove
 
 let CONTINUOUS_WITHIN = prove
  (`!f x:real^M. f continuous (at x within s) <=> (f --> f(x)) (at x within s)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[continuous] THEN
-
-  ASM_CASES_TAC `trivial_limit(at (x:real^M) within s)` THEN
-  ASM_SIMP_TAC[LIM_TRIVIAL; NETLIMIT_WITHIN]);;
+  SMT_TAC[NETLIMIT_WITHIN; continuous]);;
 
 let LIM_CONTINUOUS_SELF_WITHIN = prove
  (`!f:real^M->real^N s x y.
@@ -6513,7 +6401,7 @@ let CONTINUOUS_TRANSFORM_WITHIN = prove
         f continuous (at x within s)
         ==> g continuous (at x within s)`,
   REWRITE_TAC[CONTINUOUS_WITHIN] THEN
-  MESON_TAC[LIM_TRANSFORM_WITHIN; DIST_REFL]);;
+  SMT_TAC[LIM_TRANSFORM_WITHIN; DIST_REFL]);;
 
 let CONTINUOUS_TRANSFORM_AT = prove
  (`!f g:real^M->real^N x d.
@@ -6521,7 +6409,7 @@ let CONTINUOUS_TRANSFORM_AT = prove
         f continuous (at x)
         ==> g continuous (at x)`,
   REWRITE_TAC[CONTINUOUS_AT] THEN
-  MESON_TAC[LIM_TRANSFORM_AT; DIST_REFL]);;
+  SMT_TAC[LIM_TRANSFORM_AT; DIST_REFL]);;
 
 let CONTINUOUS_TRANSFORM_WITHIN_OPEN = prove
  (`!f g:real^M->real^N s a.
@@ -6529,7 +6417,7 @@ let CONTINUOUS_TRANSFORM_WITHIN_OPEN = prove
         (!x. x IN s ==> f x = g x) /\
         f continuous at a
         ==> g continuous at a`,
-  MESON_TAC[CONTINUOUS_AT; LIM_TRANSFORM_WITHIN_OPEN]);;
+  SMT_TAC[CONTINUOUS_AT; LIM_TRANSFORM_WITHIN_OPEN]);;
 
 let CONTINUOUS_TRANSFORM_WITHIN_OPEN_IN = prove
  (`!f g:real^M->real^N s t a.
@@ -6537,7 +6425,7 @@ let CONTINUOUS_TRANSFORM_WITHIN_OPEN_IN = prove
         (!x. x IN s ==> f x = g x) /\
         f continuous (at a within t)
         ==> g continuous (at a within t)`,
-  MESON_TAC[CONTINUOUS_WITHIN; LIM_TRANSFORM_WITHIN_OPEN_IN]);;
+  SMT_TAC[CONTINUOUS_WITHIN; LIM_TRANSFORM_WITHIN_OPEN_IN]);;
 
 let CONTINUOUS_TRANSFORM_WITHIN_SET_IMP = prove
  (`!f a s t. eventually (\x. x IN t ==> x IN s) (at a) /\
@@ -6555,7 +6443,7 @@ let continuous_within = prove
             ==> ?d. &0 < d /\
                     !x'. x' IN s /\ dist(x',x) < d ==> dist(f(x'),f(x)) < e`,
   REWRITE_TAC[CONTINUOUS_WITHIN; LIM_WITHIN] THEN
-  REWRITE_TAC[GSYM DIST_NZ] THEN MESON_TAC[DIST_REFL]);;
+  REWRITE_TAC[GSYM DIST_NZ] THEN SMT_TAC[DIST_REFL]);;
 
 let continuous_at = prove
  (`f continuous (at x) <=>
@@ -6582,7 +6470,7 @@ let CONTINUOUS_EQ_CAUCHY_WITHIN = prove
                            ==> dist(f x,f x') < e`,
   REPEAT GEN_TAC THEN REWRITE_TAC[continuous_within; IN_INSERT] THEN
   EQ_TAC THEN DISCH_TAC THEN X_GEN_TAC `e:real` THEN DISCH_TAC THENL
-   [ALL_TAC; ASM_MESON_TAC[DIST_REFL]] THEN
+   [ALL_TAC; ASM_SMT_TAC[DIST_REFL]] THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `e / &2`) THEN ASM_REWRITE_TAC[REAL_HALF] THEN
   MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `d:real` THEN STRIP_TAC THEN
   ASM_REWRITE_TAC[] THEN MAP_EVERY X_GEN_TAC [`x:real^M`; `y:real^M`] THEN
@@ -6612,7 +6500,7 @@ let CONTINUOUS_WITHIN_BALL = prove
                     ==> ?d. &0 < d /\
                             IMAGE f (ball(x,d) INTER s) SUBSET ball(f x,e)`,
   SIMP_TAC[SUBSET; FORALL_IN_IMAGE; IN_BALL; continuous_within; IN_INTER] THEN
-  MESON_TAC[DIST_SYM]);;
+  SMT_TAC[DIST_SYM]);;
 
 let CONTINUOUS_AT_BALL = prove
  (`!f x. f continuous (at x) <=>
@@ -6801,18 +6689,14 @@ let CONTINUOUS_ON_RESTRICT = prove
         (!x. x IN s ==> P x)
         ==> ((\x. if P x then f x else g x) continuous_on s <=>
              f continuous_on s)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN
-  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] CONTINUOUS_ON_EQ) THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[CONTINUOUS_ON_EQ]);;
 
 let UNIFORMLY_CONTINUOUS_ON_RESTRICT = prove
  (`!P f g:real^M->real^N s.
         (!x. x IN s ==> P x)
         ==> ((\x. if P x then f x else g x) uniformly_continuous_on s <=>
              f uniformly_continuous_on s)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN
-  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] UNIFORMLY_CONTINUOUS_ON_EQ) THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[UNIFORMLY_CONTINUOUS_ON_EQ]);;
 
 let CONTINUOUS_ON_SING = prove
  (`!f:real^M->real^N a. f continuous_on {a}`,
@@ -6826,7 +6710,7 @@ let CONTINUOUS_ON_EMPTY = prove
 let CONTINUOUS_ON_NO_LIMPT = prove
  (`!f:real^M->real^N s.
      ~(?x. x limit_point_of s) ==> f continuous_on s`,
-  REWRITE_TAC[continuous_on; LIMPT_APPROACHABLE] THEN MESON_TAC[DIST_REFL]);;
+  REWRITE_TAC[continuous_on; LIMPT_APPROACHABLE] THEN SMT_TAC[DIST_REFL]);;
 
 let CONTINUOUS_ON_FINITE = prove
  (`!f:real^M->real^N s. FINITE s ==> f continuous_on s`,
@@ -6975,7 +6859,7 @@ let LIM_WITHIN_SEQUENTIALLY_DECREASING = prove
   REWRITE_TAC[EUCLIDEAN_METRIC; IN_UNIV; INTER_UNIV] THEN
   EQ_TAC THEN MATCH_MP_TAC MONO_FORALL THEN GEN_TAC THEN
   REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC WLOG_LT THEN ASM_MESON_TAC[REAL_LT_REFL]);;
+  MATCH_MP_TAC WLOG_LT THEN ASM_SMT_TAC[REAL_LT_REFL]);;
 
 let LIM_AT_SEQUENTIALLY = prove
  (`!f:real^M->real^N a l.
@@ -7005,7 +6889,7 @@ let CONTINUOUS_WITHIN_SEQUENTIALLY_INJ,
    `(p ==> q) /\ (q ==> r) /\ (~p ==> ~r)
     ==> (p <=> q) /\ (p <=> r)`) THEN
   REPEAT CONJ_TAC THENL
-   [MESON_TAC[CONTINUOUS_WITHIN_SEQUENTIALLY; IN_DELETE];
+   [SMT_TAC[CONTINUOUS_WITHIN_SEQUENTIALLY; IN_DELETE];
     ONCE_REWRITE_TAC[SWAP_FORALL_THM] THEN
     MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC `x:num->real^M` THEN
     DISCH_THEN(fun th -> REPEAT STRIP_TAC THEN MP_TAC th) THEN
@@ -7088,7 +6972,7 @@ let LIM_CONTINUOUS_FUNCTION_WITHIN = prove
   DISCH_THEN(MP_TAC o MATCH_MP (MESON[]
    `(!x. P x ==> Q x) /\ R ==> !x. P x ==> Q x /\ R`)) THEN
   REWRITE_TAC[GSYM EVENTUALLY_AND] THEN
-  REWRITE_TAC[eventually] THEN ASM_MESON_TAC[]);;
+  REWRITE_TAC[eventually] THEN ASM_SMT_TAC[]);;
 
 let LIMIT_POINT_OF_IMAGE_GEN = prove
  (`!f:real^M->real^N s u x.
@@ -7114,7 +6998,7 @@ let LIMIT_POINT_OF_IMAGE_GEN = prove
       SUBGOAL_THEN
        `{n:num | p n IN u /\ (f:real^M->real^N)(p n) = f x} =
         {n | p n IN {z | z IN s INTER u /\ f z = f x}}`
-      SUBST1_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+      SUBST1_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
       MATCH_MP_TAC FINITE_FINITE_PREIMAGE THEN ASM_REWRITE_TAC[] THEN
       REPEAT STRIP_TAC THEN MATCH_MP_TAC(MESON[FINITE_SUBSET; FINITE_SING]
        `(?a. s SUBSET {a}) ==> FINITE s`) THEN
@@ -7388,11 +7272,7 @@ let CONTINUOUS_ON_COMPONENTWISE_LIFT = prove
         f continuous_on s <=>
         !i. 1 <= i /\ i <= dimindex(:N)
             ==> (\x. lift((f x)$i)) continuous_on s`,
-  REPEAT GEN_TAC THEN
-  REWRITE_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN] THEN
-  GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
-   [CONTINUOUS_COMPONENTWISE_LIFT] THEN
-  MESON_TAC[]);;
+  SMT_TAC[CONTINUOUS_COMPONENTWISE_LIFT; CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN]);;
 
 let CONTINUOUS_ON_REFLECT = prove
  (`!f:real^M->real^N s.
@@ -7602,9 +7482,7 @@ let CONTINUOUS_WITHIN_COMPOSE = prove
 let CONTINUOUS_AT_COMPOSE = prove
  (`!f g x. f continuous (at x) /\ g continuous (at (f x))
            ==> (g o f) continuous (at x)`,
-  ONCE_REWRITE_TAC[GSYM WITHIN_UNIV] THEN
-  MESON_TAC[CONTINUOUS_WITHIN_COMPOSE; IN_IMAGE; CONTINUOUS_WITHIN_SUBSET;
-            SUBSET_UNIV; IN_UNIV]);;
+  SMT_TAC[CONTINUOUS_WITHIN_COMPOSE; CONTINUOUS_WITHIN_SUBSET; WITHIN_UNIV]);;
 
 let CONTINUOUS_ON_COMPOSE = prove
  (`!f g s. f continuous_on s /\ g continuous_on (IMAGE f s)
@@ -7627,11 +7505,11 @@ let CONTINUOUS_WITHIN_OPEN = prove
     DISCH_THEN(CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
     GEN_REWRITE_TAC LAND_CONV [open_def] THEN
     DISCH_THEN(MP_TAC o SPEC `(f:real^M->real^N) x`) THEN
-    ASM_MESON_TAC[IN_BALL; DIST_SYM; OPEN_BALL; CENTRE_IN_BALL; DIST_SYM];
+    ASM_SMT_TAC[IN_BALL; DIST_SYM; OPEN_BALL; CENTRE_IN_BALL; DIST_SYM];
     DISCH_TAC THEN X_GEN_TAC `e:real` THEN DISCH_TAC THEN
     FIRST_X_ASSUM(MP_TAC o SPEC `ball((f:real^M->real^N) x,e)`) THEN
     ASM_SIMP_TAC[OPEN_BALL; CENTRE_IN_BALL] THEN
-    MESON_TAC[open_def; IN_BALL; REAL_LT_TRANS; DIST_SYM]]);;
+    SMT_TAC[open_def; IN_BALL; REAL_LT_TRANS; DIST_SYM]]);;
 
 let CONTINUOUS_AT_OPEN = prove
  (`!f:real^M->real^N x.
@@ -7644,11 +7522,11 @@ let CONTINUOUS_AT_OPEN = prove
     DISCH_THEN(CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
     GEN_REWRITE_TAC LAND_CONV [open_def] THEN
     DISCH_THEN(MP_TAC o SPEC `(f:real^M->real^N) x`) THEN
-    ASM_MESON_TAC[IN_BALL; DIST_SYM; OPEN_BALL; CENTRE_IN_BALL];
+    ASM_SMT_TAC[IN_BALL; DIST_SYM; OPEN_BALL; CENTRE_IN_BALL];
     DISCH_TAC THEN X_GEN_TAC `e:real` THEN DISCH_TAC THEN
     FIRST_X_ASSUM(MP_TAC o SPEC `ball((f:real^M->real^N) x,e)`) THEN
     ASM_SIMP_TAC[OPEN_BALL; CENTRE_IN_BALL] THEN
-    MESON_TAC[open_def; IN_BALL; REAL_LT_TRANS; DIST_SYM]]);;
+    SMT_TAC[open_def; IN_BALL; REAL_LT_TRANS; DIST_SYM]]);;
 
 let CONTINUOUS_ON_OPEN_GEN = prove
  (`!f:real^M->real^N s t.
@@ -7671,7 +7549,7 @@ let CONTINUOUS_ON_OPEN_GEN = prove
     REWRITE_TAC[open_in; SUBSET; IN_INTER; IN_ELIM_THM; IN_BALL; IN_IMAGE] THEN
     REWRITE_TAC[AND_FORALL_THM] THEN DISCH_THEN(MP_TAC o SPEC `x:real^M`) THEN
     RULE_ASSUM_TAC(REWRITE_RULE[SUBSET; FORALL_IN_IMAGE]) THEN
-    ASM_MESON_TAC[DIST_REFL; DIST_SYM]]);;
+    ASM_SMT_TAC[DIST_REFL; DIST_SYM]]);;
 
 let CONTINUOUS_ON_OPEN = prove
  (`!f:real^M->real^N s.
@@ -7686,14 +7564,14 @@ let CONTINUOUS_OPEN_IN_PREIMAGE_GEN = prove
         f continuous_on s /\ IMAGE f s SUBSET t /\
         open_in (subtopology euclidean t) u
         ==> open_in (subtopology euclidean s) {x | x IN s /\ f x IN u}`,
-  MESON_TAC[CONTINUOUS_ON_OPEN_GEN]);;
+  SMT_TAC[CONTINUOUS_ON_OPEN_GEN]);;
 
 let CONTINUOUS_ON_IMP_OPEN_IN = prove
  (`!f:real^M->real^N s t.
         f continuous_on s /\
         open_in (subtopology euclidean (IMAGE f s)) t
         ==> open_in (subtopology euclidean s) {x | x IN s /\ f x IN t}`,
-  MESON_TAC[CONTINUOUS_ON_OPEN]);;
+  SMT_TAC[CONTINUOUS_ON_OPEN]);;
 
 let CONTINUOUS_OPEN_IN_PREIMAGE_SUBSET = prove
  (`!f:real^M->real^N s t u v.
@@ -7744,14 +7622,14 @@ let CONTINUOUS_CLOSED_IN_PREIMAGE_GEN = prove
         f continuous_on s /\ IMAGE f s SUBSET t /\
         closed_in (subtopology euclidean t) u
         ==> closed_in (subtopology euclidean s) {x | x IN s /\ f x IN u}`,
-  MESON_TAC[CONTINUOUS_ON_CLOSED_GEN]);;
+  SMT_TAC[CONTINUOUS_ON_CLOSED_GEN]);;
 
 let CONTINUOUS_ON_IMP_CLOSED_IN = prove
  (`!f:real^M->real^N s t.
         f continuous_on s /\
         closed_in (subtopology euclidean (IMAGE f s)) t
         ==> closed_in (subtopology euclidean s) {x | x IN s /\ f x IN t}`,
-  MESON_TAC[CONTINUOUS_ON_CLOSED]);;
+  SMT_TAC[CONTINUOUS_ON_CLOSED]);;
 
 let CONTINUOUS_CLOSED_IN_PREIMAGE_SUBSET = prove
  (`!f:real^M->real^N s t u v.
@@ -8086,7 +7964,7 @@ let CLOSED_PCROSS_EQ = prove
     MATCH_MP_TAC MONO_FORALL THEN REPEAT STRIP_TAC THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN MATCH_MP_TAC(MESON[]
      `(?x. P x (\n. x)) ==> (?s x. P x s)`) THEN
-    ASM_MESON_TAC[DIST_PASTECART_CANCEL];
+    ASM_SMT_TAC[DIST_PASTECART_CANCEL];
     ONCE_REWRITE_TAC[MESON[]
      `(!x l. P x l) /\ (!y m. Q y m) <=> (!x y l m. P x l /\ Q y m)`] THEN
     REPEAT(MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
@@ -8102,9 +7980,7 @@ let COMPACT_PCROSS_EQ = prove
  (`!s:real^M->bool t:real^N->bool.
         compact (s PCROSS t) <=>
         s = {} \/ t = {} \/ compact s /\ compact t`,
-  REWRITE_TAC[COMPACT_EQ_BOUNDED_CLOSED; CLOSED_PCROSS_EQ;
-              BOUNDED_PCROSS_EQ] THEN
-  MESON_TAC[]);;
+  SMT_TAC[BOUNDED_PCROSS_EQ; CLOSED_PCROSS_EQ; COMPACT_EQ_BOUNDED_CLOSED]);;
 
 let COMPACT_PCROSS = prove
  (`!s:real^M->bool t:real^N->bool.
@@ -8166,7 +8042,7 @@ let PASTECART_IN_INTERIOR_SUBTOPOLOGY = prove
   EXISTS_TAC `ball(x:real^M,e / &2) INTER s` THEN
   EXISTS_TAC `ball(y:real^N,e / &2) INTER t` THEN
   SUBGOAL_THEN `(x:real^M) IN s /\ (y:real^N) IN t` STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBSET; PASTECART_IN_PCROSS]; ALL_TAC] THEN
+   [ASM_SMT_TAC[SUBSET; PASTECART_IN_PCROSS]; ALL_TAC] THEN
   ASM_SIMP_TAC[INTER_SUBSET; IN_INTER; CENTRE_IN_BALL; REAL_HALF] THEN
   REWRITE_TAC[IN_BALL] THEN REPEAT(CONJ_TAC THENL
    [MESON_TAC[REAL_SUB_LT; NORM_ARITH
@@ -8420,7 +8296,7 @@ let QUOTIENT_MAP_IMP_CONTINUOUS_OPEN = prove
           ==> (open_in (subtopology euclidean s) {x | x IN s /\ f x IN u} <=>
                open_in (subtopology euclidean t) u))
      ==> f continuous_on s`,
-  MESON_TAC[OPEN_IN_IMP_SUBSET; CONTINUOUS_ON_OPEN_GEN]);;
+  SMT_TAC[OPEN_IN_IMP_SUBSET; CONTINUOUS_ON_OPEN_GEN]);;
 
 let QUOTIENT_MAP_IMP_CONTINUOUS_CLOSED = prove
  (`!f:real^M->real^N s t.
@@ -8429,7 +8305,7 @@ let QUOTIENT_MAP_IMP_CONTINUOUS_CLOSED = prove
           ==> (closed_in (subtopology euclidean s) {x | x IN s /\ f x IN u} <=>
                closed_in (subtopology euclidean t) u))
      ==> f continuous_on s`,
-  MESON_TAC[CLOSED_IN_IMP_SUBSET; CONTINUOUS_ON_CLOSED_GEN]);;
+  SMT_TAC[CLOSED_IN_IMP_SUBSET; CONTINUOUS_ON_CLOSED_GEN]);;
 
 let OPEN_MAP_IMP_QUOTIENT_MAP = prove
  (`!f:real^M->real^N s.
@@ -8655,7 +8531,7 @@ let QUOTIENT_MAP_RESTRICT = prove
   (ANTS_TAC THENL [ASM SET_TAC[]; ALL_TAC]) THEN
   (MATCH_MP_TAC EQ_IMP THEN BINOP_TAC THENL
     [MATCH_MP_TAC(MESON[] `t = s /\ (P s <=> Q s) ==> (P s <=> Q t)`) THEN
-     CONJ_TAC THENL [ASM SET_TAC[]; REWRITE_TAC[IN_ELIM_THM]];
+     CONJ_TAC THENL [ASM_SMT_TAC[]; REWRITE_TAC[IN_ELIM_THM]];
      ALL_TAC]) THEN
   (EQ_TAC THENL
     [MATCH_MP_TAC(ONCE_REWRITE_RULE[IMP_CONJ_ALT] OPEN_IN_SUBSET_TRANS) ORELSE
@@ -8664,7 +8540,7 @@ let QUOTIENT_MAP_RESTRICT = prove
      MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ_ALT] CLOSED_IN_TRANS)]) THEN
   (MATCH_MP_TAC CONTINUOUS_OPEN_IN_PREIMAGE_GEN ORELSE
    MATCH_MP_TAC CONTINUOUS_CLOSED_IN_PREIMAGE_GEN ORELSE ASM_SIMP_TAC[]) THEN
-  ASM SET_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let CONNECTED_MONOTONE_QUOTIENT_PREIMAGE_GEN = prove
  (`!f:real^M->real^N s t c.
@@ -8685,7 +8561,7 @@ let CONNECTED_MONOTONE_QUOTIENT_PREIMAGE_GEN = prove
   ASM_REWRITE_TAC[monotone_map; quotient_map; CONNECTED_IN_SUBTOPOLOGY;
                   CONNECTED_IN_EUCLIDEAN; TOPSPACE_EUCLIDEAN_SUBTOPOLOGY;
                   SUBSET_RESTRICT; SUBSET_REFL] THEN
-  ASM_MESON_TAC[OPEN_IN_IMP_SUBSET; CLOSED_IN_IMP_SUBSET]);;
+  ASM_SMT_TAC[OPEN_IN_IMP_SUBSET; CLOSED_IN_IMP_SUBSET]);;
 
 let CONNECTED_MONOTONE_QUOTIENT_PREIMAGE = prove
  (`!f:real^M->real^N s t.
@@ -9062,11 +8938,7 @@ let PROPER_MAP_EQ = prove
         (!k. closed_in (subtopology euclidean s) k
              ==> closed_in (subtopology euclidean t) (IMAGE f k)) /\
         (!a. a IN t ==> compact {x | x IN s /\ f x = a})`,
-  REPEAT GEN_TAC THEN
-  MATCH_MP_TAC(TAUT
-   `(p ==> (q <=> r /\ s)) /\ (r ==> p) ==> (p /\ q <=> r /\ s)`) THEN
-  REWRITE_TAC[PROPER_MAP] THEN
-  MESON_TAC[CLOSED_IN_REFL; CLOSED_IN_IMP_SUBSET]);;
+  SMT_TAC[CLOSED_IN_IMP_SUBSET; CLOSED_IN_REFL; PROPER_MAP]);;
 
 let PROPER_MAP_FROM_COMPACT = prove
  (`!f:real^M->real^N s k t.
@@ -9414,9 +9286,7 @@ let CONTINUOUS_ON_UNION_LOCAL_OPEN = prove
 let CONTINUOUS_ON_UNION_OPEN = prove
  (`!f s t. open s /\ open t /\ f continuous_on s /\ f continuous_on t
            ==> f continuous_on (s UNION t)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_ON_UNION_LOCAL_OPEN THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN MATCH_MP_TAC OPEN_OPEN_IN_TRANS THEN
-  ASM_SIMP_TAC[OPEN_UNION] THEN SET_TAC[]);;
+  SMT_TAC[CONTINUOUS_ON_UNION_LOCAL_OPEN; OPEN_OPEN_IN_TRANS; OPEN_UNION]);;
 
 let CONTINUOUS_ON_CASES_LOCAL_OPEN = prove
  (`!P f g:real^M->real^N s t.
@@ -9425,10 +9295,7 @@ let CONTINUOUS_ON_CASES_LOCAL_OPEN = prove
         f continuous_on s /\ g continuous_on t /\
         (!x. x IN s /\ ~P x \/ x IN t /\ P x ==> f x = g x)
         ==> (\x. if P x then f x else g x) continuous_on (s UNION t)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_ON_UNION_LOCAL_OPEN THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN MATCH_MP_TAC CONTINUOUS_ON_EQ THENL
-   [EXISTS_TAC `f:real^M->real^N`; EXISTS_TAC `g:real^M->real^N`] THEN
-  ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]);;
+  SMT_TAC[CONTINUOUS_ON_EQ; CONTINUOUS_ON_UNION_LOCAL_OPEN]);;
 
 let CONTINUOUS_ON_CASES_OPEN = prove
  (`!P f g s t.
@@ -9930,7 +9797,7 @@ let FORALL_IN_INTERMEDIATE_CLOSURE_EQ = prove
          closed t /\ f continuous_on s' /\ s SUBSET s' /\ s' SUBSET closure s
          ==> ((!x. x IN s' ==> f x IN t) <=>
               (!x. x IN s ==> f x IN t))`,
-  MESON_TAC[FORALL_IN_INTERMEDIATE_CLOSURE; SUBSET]);;
+  SMT_TAC[FORALL_IN_INTERMEDIATE_CLOSURE; SUBSET]);;
 
 let CONTINUOUS_LE_ON_INTERMEDIATE_CLOSURE = prove
  (`!f:real^M->real s s' a.
@@ -9991,7 +9858,7 @@ let FORALL_IN_CLOSURE_EQ = prove
          closed t /\ f continuous_on closure s
          ==> ((!x. x IN closure s ==> f x IN t) <=>
               (!x. x IN s ==> f x IN t))`,
-  MESON_TAC[FORALL_IN_CLOSURE; CLOSURE_SUBSET; SUBSET]);;
+  SMT_TAC[FORALL_IN_CLOSURE; CLOSURE_SUBSET; SUBSET]);;
 
 let SUP_CLOSURE = prove
  (`!s. sup(IMAGE drop (closure s)) = sup(IMAGE drop s)`,
@@ -10036,8 +9903,7 @@ let CONTINUOUS_AGREE_ON_CLOSURE = prove
         g continuous_on closure s /\ h continuous_on closure s /\
         (!x. x IN s ==> g x = h x)
         ==> !x. x IN closure s ==> g x = h x`,
-  MESON_TAC[CONTINUOUS_AGREE_ON_INTERMEDIATE_CLOSURE;
-            CLOSURE_SUBSET; SUBSET_REFL]);;
+  SMT_TAC[CLOSURE_SUBSET; CONTINUOUS_AGREE_ON_INTERMEDIATE_CLOSURE]);;
 
 let CONTINUOUS_CLOSED_IN_PREIMAGE_CONSTANT = prove
  (`!f:real^M->real^N s a.
@@ -10256,7 +10122,7 @@ let CAUCHY_CONTINUOUS_EXTENDS_TO_CLOSURE = prove
   REWRITE_TAC[MCOMPLETE_EUCLIDEAN; cauchy_continuous_map; CAUCHY_IN_SUBMETRIC;
               CAUCHY_IN_EUCLIDEAN; MTOPOLOGY_EUCLIDEAN_METRIC;
               EUCLIDEAN_CLOSURE_OF; CONTINUOUS_MAP_EUCLIDEAN] THEN
-  MESON_TAC[]);;
+  SMT_TAC[]);;
 
 let UNIFORMLY_CONTINUOUS_EXTENDS_TO_CLOSURE = prove
  (`!f:real^M->real^N s.
@@ -10270,7 +10136,7 @@ let UNIFORMLY_CONTINUOUS_EXTENDS_TO_CLOSURE = prove
   MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `g:real^M->real^N` THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
    [ASM_MESON_TAC[UNIFORMLY_CONTINUOUS_ON_CLOSURE; UNIFORMLY_CONTINUOUS_ON_EQ];
-    ASM_MESON_TAC[CONTINUOUS_AGREE_ON_CLOSURE]]);;
+    ASM_SMT_TAC[CONTINUOUS_AGREE_ON_CLOSURE]]);;
 
 let CAUCHY_CONTINUOUS_IMP_CONTINUOUS = prove
  (`!f:real^M->real^N s.
@@ -10311,8 +10177,8 @@ let BOUNDED_LIPSCHITZ_IMAGE = prove
         (?B. !x y. x IN s /\ y IN s ==> norm(f x - f y) <= B * norm(x - y)) /\
         bounded s
         ==> bounded (IMAGE f s)`,
-  MESON_TAC[BOUNDED_UNIFORMLY_CONTINUOUS_IMAGE;
-            LIPSCHITZ_IMP_UNIFORMLY_CONTINUOUS_ON]);;
+  SMT_TAC[BOUNDED_UNIFORMLY_CONTINUOUS_IMAGE;
+          LIPSCHITZ_IMP_UNIFORMLY_CONTINUOUS_ON]);;
 
 let LIPSCHITZ_IMP_CONTINUOUS_ON = prove
  (`!f:real^M->real^N s.
@@ -10509,28 +10375,19 @@ let CONTINUOUS_AT_AVOID = prove
  (`!f:real^M->real^N x a.
         f continuous (at x) /\ ~(f x = a)
         ==> ?e. &0 < e /\ !y. dist(x,y) < e ==> ~(f y = a)`,
-  MP_TAC CONTINUOUS_WITHIN_AVOID THEN
-  REPLICATE_TAC 2 (MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
-  DISCH_THEN(MP_TAC o SPEC `(:real^M)`) THEN
-  MATCH_MP_TAC MONO_FORALL THEN GEN_TAC THEN
-  REWRITE_TAC[WITHIN_UNIV; IN_UNIV]);;
+  SMT_TAC[CONTINUOUS_WITHIN_AVOID; WITHIN_UNIV]);;
 
 let CONTINUOUS_ON_AVOID = prove
  (`!f:real^M->real^N x s a.
         f continuous_on s /\ x IN s /\ ~(f x = a)
         ==> ?e. &0 < e /\ !y. y IN s /\ dist(x,y) < e ==> ~(f y = a)`,
-  REWRITE_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN] THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_WITHIN_AVOID THEN
-  ASM_SIMP_TAC[]);;
+  SMT_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN; CONTINUOUS_WITHIN_AVOID]);;
 
 let CONTINUOUS_ON_OPEN_AVOID = prove
  (`!f:real^M->real^N x s a.
         f continuous_on s /\ open s /\ x IN s /\ ~(f x = a)
         ==> ?e. &0 < e /\ !y. dist(x,y) < e ==> ~(f y = a)`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `open(s:real^M->bool)` THEN
-  ASM_SIMP_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_AT] THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_AT_AVOID THEN
-  ASM_SIMP_TAC[]);;
+  SMT_TAC[CONTINUOUS_AT_AVOID; CONTINUOUS_ON_EQ_CONTINUOUS_AT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Proving a function is constant by proving open-ness of level set.         *)
@@ -10658,7 +10515,7 @@ let OPEN_SUMS = prove
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
   X_GEN_TAC `e:real` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   X_GEN_TAC `z:real^N` THEN DISCH_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
-  ASM_MESON_TAC[VECTOR_ADD_SYM; VECTOR_ARITH `(z - y) + y:real^N = z`;
+  ASM_SMT_TAC[VECTOR_ADD_SYM; VECTOR_ARITH `(z - y) + y:real^N = z`;
                 NORM_ARITH `dist(z:real^N,x + y) < e ==> dist(z - y,x) < e`]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -10823,7 +10680,7 @@ let UPPER_LOWER_HEMICONTINUOUS_EXPLICIT = prove
     ASM_REWRITE_TAC[GSYM MEMBER_NOT_EMPTY] THEN
     EXISTS_TAC `a:real^N` THEN
     ASM_REWRITE_TAC[IN_INTER; CENTRE_IN_BALL; REAL_HALF] THEN
-    ASM SET_TAC[];
+    ASM_SMT_TAC[];
     DISCH_THEN(X_CHOOSE_THEN `d2:real`
      (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "2")))] THEN
   EXISTS_TAC `min d1 d2:real` THEN ASM_REWRITE_TAC[REAL_LT_MIN] THEN
@@ -10831,14 +10688,14 @@ let UPPER_LOWER_HEMICONTINUOUS_EXPLICIT = prove
    [ALL_TAC;
     REMOVE_THEN "1" (MP_TAC o SPEC `x':real^M`) THEN
     ASM_REWRITE_TAC[] THEN
-    ANTS_TAC THENL [ASM_MESON_TAC[DIST_SYM]; ALL_TAC] THEN
+    ANTS_TAC THENL [ASM_SMT_TAC[DIST_SYM]; ALL_TAC] THEN
     REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_BALL] THEN
     REWRITE_TAC[VECTOR_ARITH `x:real^N = a + b <=> x - a = b`;
                 DIST_0; ONCE_REWRITE_RULE[CONJ_SYM] UNWIND_THM1] THEN
     REWRITE_TAC[dist]] THEN
   REMOVE_THEN "2" (MP_TAC o SPEC `x':real^M`) THEN
   ASM_REWRITE_TAC[INTERS_GSPEC; IN_ELIM_THM] THEN
-  ANTS_TAC THENL [ASM_MESON_TAC[DIST_SYM]; ALL_TAC] THEN
+  ANTS_TAC THENL [ASM_SMT_TAC[DIST_SYM]; ALL_TAC] THEN
   DISCH_THEN(LABEL_TAC "3") THEN
   X_GEN_TAC `y:real^N` THEN DISCH_TAC THEN
   UNDISCH_TAC `(f:real^M->real^N->bool) x SUBSET
@@ -10850,7 +10707,7 @@ let UPPER_LOWER_HEMICONTINUOUS_EXPLICIT = prove
   ASM_REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; IN_INTER; IN_BALL] THEN
   MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `z:real^N` THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  ASM_MESON_TAC[DIST_TRIANGLE_HALF_L; DIST_SYM]);;
+  ASM_SMT_TAC[DIST_TRIANGLE_HALF_L; DIST_SYM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Connected components, considered as a "connectedness" relation or a set.  *)
@@ -10936,9 +10793,7 @@ let CONNECTED_COMPONENT_UNIV = prove
 
 let CONNECTED_COMPONENT_EQ_UNIV = prove
  (`!s x. connected_component s x = (:real^N) <=> s = (:real^N)`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN SIMP_TAC[CONNECTED_COMPONENT_UNIV] THEN
-  MATCH_MP_TAC(SET_RULE `s SUBSET t ==> s = UNIV ==> t = UNIV`) THEN
-  REWRITE_TAC[CONNECTED_COMPONENT_SUBSET]);;
+  SMT_TAC[CONNECTED_COMPONENT_SUBSET; CONNECTED_COMPONENT_UNIV]);;
 
 let CONNECTED_COMPONENT_EQ_SELF = prove
  (`!s x. connected s /\ x IN s ==> connected_component s x = s`,
@@ -11236,7 +11091,7 @@ let CONNECTED_COMPONENT_INTERMEDIATE_SUBSET = prove
     CONJ_TAC THENL [ASM_MESON_TAC[CONNECTED_COMPONENT_REFL; IN]; ALL_TAC] THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC CONNECTED_COMPONENT_MAXIMAL THEN
     ASM SET_TAC[];
-    ASM_MESON_TAC[CONNECTED_COMPONENT_EQ_EMPTY; SUBSET]]);;
+    ASM_SMT_TAC[CONNECTED_COMPONENT_EQ_EMPTY; SUBSET]]);;
 
 let CONNECTED_UNIONS_STRONG = prove
  (`!f:(real^N->bool)->bool.
@@ -11407,12 +11262,7 @@ let UNIONS_COMPONENTS = prove
 
 let PAIRWISE_DISJOINT_COMPONENTS = prove
  (`!u:real^N->bool. pairwise DISJOINT (components u)`,
-  GEN_TAC THEN REWRITE_TAC[pairwise;DISJOINT] THEN
-  MAP_EVERY X_GEN_TAC [`s:real^N->bool`; `t:real^N->bool`] THEN STRIP_TAC THEN
-  ASSERT_TAC `(?a. s:real^N->bool = connected_component u a) /\
-  ?b. t:real^N->bool = connected_component u b`
-  THENL [ASM_MESON_TAC[IN_COMPONENTS];
-  ASM_MESON_TAC[CONNECTED_COMPONENT_NONOVERLAP]]);;
+  SMT_TAC[CONNECTED_COMPONENT_NONOVERLAP; DISJOINT; IN_COMPONENTS; pairwise]);;
 
 let IN_COMPONENTS_NONEMPTY = prove
  (`!s c. c IN components s ==> ~(c = {})`,
@@ -11482,9 +11332,7 @@ let CLOSED_COMPONENTS = prove
 
 let COMPACT_CONNECTED_COMPONENT = prove
  (`!s a:real^N. compact s ==> compact(connected_component s a)`,
-  REPEAT GEN_TAC THEN
-  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ_ALT] CLOSED_IN_COMPACT) THEN
-  REWRITE_TAC[CLOSED_IN_CONNECTED_COMPONENT]);;
+  SMT_TAC[CLOSED_IN_COMPACT; CLOSED_IN_CONNECTED_COMPONENT]);;
 
 let COMPACT_COMPONENTS = prove
  (`!s c:real^N->bool. compact s /\ c IN components s ==> compact c`,
@@ -11846,7 +11694,7 @@ let CONNECTED_UNIONS_PAIRWISE = prove
   MP_TAC THENL
    [REWRITE_TAC[RIGHT_EXISTS_AND_THM] THEN
     REWRITE_TAC[CONJ_ASSOC; LEFT_EXISTS_AND_THM] THEN CONJ_TAC THEN
-    ASM_MESON_TAC[IN_COMPONENTS_NONEMPTY; IN_COMPONENTS_SUBSET;
+    ASM_SMT_TAC[IN_COMPONENTS_NONEMPTY; IN_COMPONENTS_SUBSET;
                   MEMBER_NOT_EMPTY; SUBSET];
     REWRITE_TAC[IN_UNIONS; LEFT_IMP_EXISTS_THM; IMP_CONJ]] THEN
   MAP_EVERY X_GEN_TAC [`a1:real^N`; `a2:real^N`] THEN DISCH_TAC THEN
@@ -11923,9 +11771,7 @@ let FINITE_COMPONENTS_UNION = prove
  (`!s t:real^N->bool.
         FINITE(components s) /\ FINITE(components t)
         ==> FINITE(components(s UNION t))`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM CARD_ADD_FINITE_EQ] THEN
-  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ_ALT] CARD_LE_FINITE) THEN
-  REWRITE_TAC[CARD_LE_COMPONENTS_UNION]);;
+  SMT_TAC[CARD_ADD_FINITE_EQ; CARD_LE_COMPONENTS_UNION; CARD_LE_FINITE]);;
 
 let COUNTABLE_COMPONENTS_UNION = prove
  (`!s t:real^N->bool.
@@ -11964,7 +11810,7 @@ let MINIMAL_SEPARATING_COMMON_COMPONENT_FRONTIER = prove
          (!c. c IN components((:real^N) DIFF s) ==> frontier c = s)
          ==> connected((:real^N) DIFF t)`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[CONNECTED_IFF_CONNECTED_COMPONENT] THEN
-  REWRITE_TAC[IN_DIFF; IN_UNIV] THEN MATCH_MP_TAC(MESON[]
+  REWRITE_TAC[IN_DIFF; IN_UNIV] THEN MATCH_MP_TAC(SMT[]
    `!Q. (!x y z. R x y /\ R y z ==> R x z) /\ (!x y. R x y ==> R y x) /\
         (?y. P y /\ Q y) /\
         (?y. P y /\ ~Q y) /\
@@ -12051,8 +11897,8 @@ let CONTINUOUS_EQ_CAUCHY_CONTINUOUS_CLOSED = prove
         closed s
         ==> (f continuous_on s <=>
              !x. cauchy x /\ (!n. x n IN s) ==> cauchy(f o x))`,
-  MESON_TAC[CAUCHY_CONTINUOUS_IMP_CONTINUOUS;
-            CONTINUOUS_CLOSED_IMP_CAUCHY_CONTINUOUS]);;
+  SMT_TAC[CAUCHY_CONTINUOUS_IMP_CONTINUOUS;
+          CONTINUOUS_CLOSED_IMP_CAUCHY_CONTINUOUS]);;
 
 let UNIFORMLY_CONTINUOUS_EQ_CAUCHY_CONTINUOUS_BOUNDED = prove
  (`!f:real^M->real^N s.
@@ -12141,7 +11987,7 @@ let UNIFORMLY_CONTINUOUS_ON_UNION = prove
   MATCH_MP_TAC CONVERGENT_IMP_CAUCHY THEN
   EXISTS_TAC `(f:real^M->real^N) l` THEN
   FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [CONTINUOUS_ON_SEQUENTIALLY]) THEN
-  DISCH_THEN MATCH_MP_TAC THEN ASM_MESON_TAC[IN_UNION; CLOSURE_INC]);;
+  DISCH_THEN MATCH_MP_TAC THEN ASM_SMT_TAC[IN_UNION; CLOSURE_INC]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A uniformly convergent limit of continuous functions is continuous.       *)
@@ -12344,7 +12190,7 @@ let CONTINUOUS_ATTAINS_SUP = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(SPEC `IMAGE (f:real^N->real) s` COMPACT_ATTAINS_SUP) THEN
   ASM_SIMP_TAC[GSYM IMAGE_o; COMPACT_CONTINUOUS_IMAGE; IMAGE_EQ_EMPTY] THEN
-  MESON_TAC[IN_IMAGE]);;
+  SMT_TAC[IN_IMAGE]);;
 
 let CONTINUOUS_ATTAINS_INF = prove
  (`!f:real^N->real s.
@@ -12353,7 +12199,7 @@ let CONTINUOUS_ATTAINS_INF = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(SPEC `IMAGE (f:real^N->real) s` COMPACT_ATTAINS_INF) THEN
   ASM_SIMP_TAC[GSYM IMAGE_o; COMPACT_CONTINUOUS_IMAGE; IMAGE_EQ_EMPTY] THEN
-  MESON_TAC[IN_IMAGE]);;
+  SMT_TAC[IN_IMAGE]);;
 
 let DISTANCE_ATTAINS_SUP = prove
  (`!s a. compact s /\ ~(s = {})
@@ -12500,10 +12346,7 @@ let CONTINUOUS_AT_WITHIN_INV = prove
  (`!f s a:real^N.
         (lift o f) continuous (at a within s) /\ ~(f a = &0)
         ==> (lift o inv o f) continuous (at a within s)`,
-  REPEAT GEN_TAC THEN
-  ASM_CASES_TAC `trivial_limit (at (a:real^N) within s)` THEN
-  ASM_SIMP_TAC[CONTINUOUS_TRIVIAL_LIMIT] THEN
-  ASM_SIMP_TAC[NETLIMIT_WITHIN; CONTINUOUS_INV]);;
+  SMT_TAC[CONTINUOUS_INV; NETLIMIT_WITHIN]);;
 
 let CONTINUOUS_AT_INV = prove
  (`!f a. (lift o f) continuous at a /\ ~(f a = &0)
@@ -13645,7 +13488,7 @@ let CONTINUOUS_CLOSED_GRAPH_EQ = prove
    [REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM; EXISTS_PASTECART;
                 FSTCART_PASTECART; IN_INTER; IN_ELIM_PASTECART_THM;
                 PASTECART_IN_PCROSS; PASTECART_INJ] THEN
-    ASM SET_TAC[];
+    ASM_SMT_TAC[];
     MATCH_MP_TAC CLOSED_MAP_FSTCART THEN EXISTS_TAC `t:real^N->bool` THEN
     ASM_REWRITE_TAC[] THEN MATCH_MP_TAC CLOSED_IN_INTER THEN
     ASM_REWRITE_TAC[] THEN  MATCH_MP_TAC CLOSED_IN_PCROSS THEN
@@ -13777,10 +13620,7 @@ let NOT_INTERVAL_UNIV = prove
 let OPEN_INTERVAL_MIDPOINT = prove
  (`!a b:real^N.
         ~(interval(a,b) = {}) ==> (inv(&2) % (a + b)) IN interval(a,b)`,
-  REWRITE_TAC[INTERVAL_NE_EMPTY; IN_INTERVAL] THEN
-  SIMP_TAC[VECTOR_MUL_COMPONENT; VECTOR_ADD_COMPONENT] THEN
-  REPEAT GEN_TAC THEN MATCH_MP_TAC MONO_FORALL THEN GEN_TAC THEN
-  MATCH_MP_TAC MONO_IMP THEN REWRITE_TAC[] THEN REAL_ARITH_TAC);;
+  SMT_TAC[IN_INTERVAL; VECTOR_ADD_COMPONENT; VECTOR_MUL_COMPONENT]);;
 
 let OPEN_CLOSED_INTERVAL_CONVEX = prove
  (`!a b x y:real^N e.
@@ -14080,7 +13920,7 @@ let IMAGE_TWIZZLE_INTERVAL = prove
     ASM_REWRITE_TAC[GSYM IN_NUMSEG] THEN
     ASM_MESON_TAC[PERMUTES_INVERSE_EQ; PERMUTES_IN_IMAGE];
     REWRITE_TAC[GSYM IN_NUMSEG] THEN
-    ASM_MESON_TAC[PERMUTES_INVERSES; PERMUTES_IN_IMAGE]]);;
+    ASM_SMT_TAC[PERMUTES_INVERSES; PERMUTES_IN_IMAGE]]);;
 
 let EQ_INTERVAL = prove
  (`(!a b c d:real^N.
@@ -14281,8 +14121,7 @@ let SUBSET_INTERVAL_1 = prove
         (interval(a,b) SUBSET interval(c,d) <=>
                 drop b <= drop a \/
                 drop c <= drop a /\ drop a < drop b /\ drop b <= drop d)`,
-  REWRITE_TAC[SUBSET_INTERVAL; FORALL_1; DIMINDEX_1; drop] THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[DIMINDEX_1; FORALL_1; SUBSET_INTERVAL; drop]);;
 
 let EQ_INTERVAL_1 = prove
  (`!a b c d:real^1.
@@ -14816,16 +14655,13 @@ let IS_INTERVAL_PCROSS_EQ = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
   SIMP_TAC[pastecart; LAMBDA_BETA] THEN
   REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[REAL_LE_REFL] THEN
-  ASM_MESON_TAC[DIMINDEX_FINITE_SUM; ARITH_RULE
+  ASM_SMT_TAC[DIMINDEX_FINITE_SUM; ARITH_RULE
       `1 <= i /\ i <= m + n /\ ~(i <= m) ==> 1 <= i - m /\ i - m <= n`]);;
 
 let IS_INTERVAL_INTER = prove
  (`!s t:real^N->bool.
         is_interval s /\ is_interval t ==> is_interval(s INTER t)`,
-  REWRITE_TAC[is_interval; IN_INTER] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MAP_EVERY X_GEN_TAC [`a:real^N`; `b:real^N`; `x:real^N`] THEN
-  REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-  MAP_EVERY EXISTS_TAC [`a:real^N`; `b:real^N`] THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[is_interval]);;
 
 let INTERVAL_SUBSET_IS_INTERVAL = prove
  (`!s a b:real^N.
@@ -14834,8 +14670,8 @@ let INTERVAL_SUBSET_IS_INTERVAL = prove
   REWRITE_TAC[is_interval] THEN REPEAT STRIP_TAC THEN
   ASM_CASES_TAC `interval[a:real^N,b] = {}` THEN
   ASM_REWRITE_TAC[EMPTY_SUBSET] THEN
-  EQ_TAC THENL [ASM_MESON_TAC[ENDS_IN_INTERVAL; SUBSET]; ALL_TAC] THEN
-  REWRITE_TAC[SUBSET; IN_INTERVAL] THEN ASM_MESON_TAC[]);;
+  EQ_TAC THENL [ASM_SMT_TAC[ENDS_IN_INTERVAL; SUBSET]; ALL_TAC] THEN
+  REWRITE_TAC[SUBSET; IN_INTERVAL] THEN ASM_SMT_TAC[]);;
 
 let INTERVAL_CONTAINS_COMPACT_NEIGHBOURHOOD = prove
  (`!s x:real^N.
@@ -14872,7 +14708,7 @@ let INTERVAL_CONTAINS_COMPACT_NEIGHBOURHOOD = prove
     MESON_TAC[REAL_SUB_LT; REAL_LT_01];
     ASM_MESON_TAC[REAL_LE_LT];
     DISJ2_TAC THEN CONJ_TAC THEN MATCH_MP_TAC IS_INTERVAL_POINTWISE THEN
-    ASM_MESON_TAC[];
+    ASM_SMT_TAC[];
     X_GEN_TAC `y:real^N` THEN
     DISCH_THEN(CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
     REWRITE_TAC[AND_FORALL_THM] THEN MATCH_MP_TAC MONO_FORALL THEN
@@ -15008,11 +14844,11 @@ let CARD_FRONTIER_INTERVAL_1 = prove
       (?x y z. Q x y z /\ P(f x y z))`] THEN
     SIMP_TAC[LEFT_IMP_EXISTS_THM; GSYM CONJ_ASSOC; FORALL_LIFT; LIFT_EQ] THEN
     REWRITE_TAC[INSERT_SUBSET; EMPTY_SUBSET] THEN
-    MATCH_MP_TAC(MESON[REAL_LE_TOTAL]
+    MATCH_MP_TAC(SMT[REAL_LE_TOTAL]
      `(!m n p:real. P m n p ==> P n p m /\ P n m p) /\
       (!m n p. m <= n /\ n <= p ==> P m n p)
       ==> !m n p. P m n p`) THEN
-    CONJ_TAC THENL [MESON_TAC[]; ALL_TAC] THEN
+    CONJ_TAC THENL [SMT_TAC[]; ALL_TAC] THEN
     REWRITE_TAC[FORALL_DROP; DROP_EQ; LIFT_DROP] THEN
     REWRITE_TAC[REAL_LT_LE; DROP_EQ] THEN MESON_TAC[]) in
   GEN_TAC THEN DISCH_TAC THEN MATCH_MP_TAC lemma THEN
@@ -15302,7 +15138,7 @@ let PROPER_MAP_ESCAPES_FROM_IMAGE = prove
     ANTS_TAC THENL [ASM SET_TAC[]; DISCH_THEN SUBST1_TAC] THEN
     REWRITE_TAC[] THEN RULE_ASSUM_TAC(REWRITE_RULE[o_DEF]) THEN
     MAP_EVERY EXISTS_TAC [`b:real^N`; `r:num->num`] THEN
-    ASM_REWRITE_TAC[o_DEF] THEN ASM SET_TAC[]]);;
+    ASM_REWRITE_TAC[o_DEF] THEN ASM_SMT_TAC[]]);;
 
 let FRONTIER_PROPER_MAP_IMAGE_SUBSET_GEN = prove
  (`!f:real^M->real^N s t.
@@ -15328,7 +15164,7 @@ let FRONTIER_PROPER_MAP_IMAGE_SUBSET_GEN = prove
     MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `x:num->real^M` THEN
     STRIP_TAC THEN MAP_EVERY EXISTS_TAC [`I:num->num`; `a:real^M`] THEN
     ASM_REWRITE_TAC[I_O_ID; I_THM] THEN
-    ASM_MESON_TAC[CONTINUOUS_ON_CLOSURE_SEQUENTIALLY]]);;
+    ASM_SMT_TAC[CONTINUOUS_ON_CLOSURE_SEQUENTIALLY]]);;
 
 let FRONTIER_PROPER_MAP_IMAGE_SUBSET = prove
  (`!f:real^M->real^N s t.
@@ -15426,10 +15262,7 @@ let CONTINUOUS_ON_CASES = prove
         closed s /\ closed t /\ f continuous_on s /\ g continuous_on t /\
         (!x. x IN s /\ ~P x \/ x IN t /\ P x ==> f x = g x)
         ==> (\x. if P x then f x else g x) continuous_on (s UNION t)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_ON_UNION THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN MATCH_MP_TAC CONTINUOUS_ON_EQ THENL
-   [EXISTS_TAC `f:real^M->real^N`; EXISTS_TAC `g:real^M->real^N`] THEN
-  ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]);;
+  SMT_TAC[CONTINUOUS_ON_EQ; CONTINUOUS_ON_UNION]);;
 
 let CONTINUOUS_ON_UNION_LOCAL = prove
  (`!f:real^M->real^N s.
@@ -15447,10 +15280,7 @@ let CONTINUOUS_ON_CASES_LOCAL = prove
         f continuous_on s /\ g continuous_on t /\
         (!x. x IN s /\ ~P x \/ x IN t /\ P x ==> f x = g x)
         ==> (\x. if P x then f x else g x) continuous_on (s UNION t)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_ON_UNION_LOCAL THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN MATCH_MP_TAC CONTINUOUS_ON_EQ THENL
-   [EXISTS_TAC `f:real^M->real^N`; EXISTS_TAC `g:real^M->real^N`] THEN
-  ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]);;
+  SMT_TAC[CONTINUOUS_ON_EQ; CONTINUOUS_ON_UNION_LOCAL]);;
 
 let CONTINUOUS_ON_CASES_LE = prove
  (`!f g:real^M->real^N h s a.
@@ -15467,7 +15297,7 @@ let CONTINUOUS_ON_CASES_LE = prove
   MATCH_MP_TAC CONTINUOUS_ON_CASES_LOCAL THEN ASM_REWRITE_TAC[] THEN
   REWRITE_TAC[IN_ELIM_THM; GSYM CONJ_ASSOC; REAL_LE_ANTISYM] THEN
   REWRITE_TAC[CONJ_ASSOC] THEN CONJ_TAC THENL
-   [ALL_TAC; ASM_MESON_TAC[]] THEN
+   [ALL_TAC; ASM_SMT_TAC[]] THEN
   CONJ_TAC THENL
    [SUBGOAL_THEN
      `{t | t IN s /\ (h:real^M->real) t <= a} =
@@ -16070,7 +15900,7 @@ let HOMEOMORPHIC_REFL = prove
 let HOMEOMORPHISM_SYM = prove
  (`!f:real^M->real^N g s t.
         homeomorphism (s,t) (f,g) <=> homeomorphism (t,s) (g,f)`,
-  REWRITE_TAC[homeomorphism] THEN MESON_TAC[]);;
+  SMT_TAC[homeomorphism]);;
 
 let HOMEOMORPHIC_SYM = prove
  (`!s t. s homeomorphic t <=> t homeomorphic s`,
@@ -16097,9 +15927,9 @@ let HOMEOMORPHISM_EQ = prove
         (!y. y IN t ==> g' y = g y)
         ==> homeomorphism (s,t) (f',g')`,
   REWRITE_TAC[HOMEOMORPHISM] THEN REPEAT STRIP_TAC THENL
-   [ASM_MESON_TAC[CONTINUOUS_ON_EQ];
+   [ASM_SMT_TAC[CONTINUOUS_ON_EQ];
     ASM SET_TAC[];
-    ASM_MESON_TAC[CONTINUOUS_ON_EQ];
+    ASM_SMT_TAC[CONTINUOUS_ON_EQ];
     ASM SET_TAC[]; ASM SET_TAC[]; ASM SET_TAC[]]);;
 
 let LINEAR_IMP_HOMEOMORPHISM = prove
@@ -16140,9 +15970,7 @@ let HOMEOMORPHIC_IMP_CARD_EQ = prove
 let HOMEOMORPHIC_FINITENESS = prove
  (`!s:real^M->bool t:real^N->bool.
         s homeomorphic t ==> (FINITE s <=> FINITE t)`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP HOMEOMORPHIC_IMP_CARD_EQ) THEN
-  DISCH_THEN(ACCEPT_TAC o MATCH_MP CARD_FINITE_CONG));;
+  SMT_TAC[CARD_FINITE_CONG; HOMEOMORPHIC_IMP_CARD_EQ]);;
 
 let HOMEOMORPHISM_FINITENESS = prove
  (`!f:real^M->real^N g s t k.
@@ -16169,9 +15997,7 @@ let HOMEOMORPHISM_INFINITENESS = prove
 let HOMEOMORPHIC_COUNTABILITY = prove
  (`!s:real^M->bool t:real^N->bool.
         s homeomorphic t ==> (COUNTABLE s <=> COUNTABLE t)`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP HOMEOMORPHIC_IMP_CARD_EQ) THEN
-  DISCH_THEN(ACCEPT_TAC o MATCH_MP CARD_COUNTABLE_CONG));;
+  SMT_TAC[CARD_COUNTABLE_CONG; HOMEOMORPHIC_IMP_CARD_EQ]);;
 
 let HOMEOMORPHISM_COUNTABILITY = prove
  (`!f:real^M->real^N g s t k.
@@ -16197,7 +16023,7 @@ let HOMEOMORPHIC_MINIMAL = prove
                   (!y. y IN t ==> g(y) IN s /\ (f(g(y)) = y)) /\
                   f continuous_on s /\ g continuous_on t`,
   REWRITE_TAC[homeomorphic; homeomorphism; EXTENSION; IN_IMAGE] THEN
-  REPEAT GEN_TAC THEN REPEAT(AP_TERM_TAC THEN ABS_TAC) THEN MESON_TAC[]);;
+  REPEAT GEN_TAC THEN REPEAT(AP_TERM_TAC THEN ABS_TAC) THEN SMT_TAC[]);;
 
 let HOMEOMORPHIC_INJECTIVE_LINEAR_IMAGE_SELF = prove
  (`!f:real^M->real^N s.
@@ -16401,20 +16227,12 @@ let HOMEOMORPHIC_FINITE_STRONG = prove
  (`!s:real^M->bool t:real^N->bool.
         FINITE s \/ FINITE t
         ==> (s homeomorphic t <=> FINITE s /\ FINITE t /\ CARD s = CARD t)`,
-  REPEAT GEN_TAC THEN DISCH_TAC THEN EQ_TAC THEN
-  SIMP_TAC[HOMEOMORPHIC_FINITE] THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP CARD_FINITE_CONG o MATCH_MP
-    HOMEOMORPHIC_IMP_CARD_EQ) THEN
-  FIRST_X_ASSUM DISJ_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-  ASM_MESON_TAC[HOMEOMORPHIC_FINITE]);;
+  SMT_TAC[CARD_FINITE_CONG; HOMEOMORPHIC_FINITE; HOMEOMORPHIC_IMP_CARD_EQ]);;
 
 let HOMEOMORPHIC_HAS_SIZE = prove
  (`!s:real^M->bool t:real^N->bool n.
         s homeomorphic t ==> (s HAS_SIZE n <=> t HAS_SIZE n)`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP HOMEOMORPHIC_FINITENESS) THEN
-  ASM_CASES_TAC `FINITE(t:real^N->bool)` THEN ASM_SIMP_TAC[HAS_SIZE] THEN
-  DISCH_TAC THEN ASM_MESON_TAC[HOMEOMORPHIC_FINITE]);;
+  SMT_TAC[HAS_SIZE; HOMEOMORPHIC_FINITE; HOMEOMORPHIC_FINITENESS]);;
 
 let HOMEOMORPHISM_HAS_SIZE_EQ = prove
  (`!f:real^M->real^N g s t k n.
@@ -16469,12 +16287,12 @@ let LIFT_TO_QUOTIENT_SPACE_UNIQUE = prove
   MP_TAC(ISPECL [`f:real^M->real^N`; `s:real^M->bool`; `t:real^N->bool`]
         CONTINUOUS_ON_OPEN_GEN) THEN
   ASM_SIMP_TAC[SUBSET_REFL] THEN DISCH_THEN SUBST1_TAC THEN ANTS_TAC THENL
-   [ASM_MESON_TAC[OPEN_IN_IMP_SUBSET];
+   [ASM_SMT_TAC[OPEN_IN_IMP_SUBSET];
     DISCH_THEN(X_CHOOSE_THEN `h:real^P->real^N` STRIP_ASSUME_TAC)] THEN
   MP_TAC(ISPECL [`g:real^M->real^P`; `s:real^M->bool`; `u:real^P->bool`]
         CONTINUOUS_ON_OPEN_GEN) THEN
   ASM_SIMP_TAC[SUBSET_REFL] THEN DISCH_THEN SUBST1_TAC THEN ANTS_TAC THENL
-   [ASM_MESON_TAC[OPEN_IN_IMP_SUBSET];
+   [ASM_SMT_TAC[OPEN_IN_IMP_SUBSET];
     DISCH_THEN(X_CHOOSE_THEN `k:real^N->real^P` STRIP_ASSUME_TAC)] THEN
   REWRITE_TAC[homeomorphic; homeomorphism] THEN
   MAP_EVERY EXISTS_TAC
@@ -16518,7 +16336,7 @@ let HOMOEOMORPHISM_PASTE = prove
    (FIRST_X_ASSUM DISJ_CASES_TAC THENL
      [MATCH_MP_TAC CONTINUOUS_ON_CASES_LOCAL_OPEN;
       MATCH_MP_TAC CONTINUOUS_ON_CASES_LOCAL] THEN
-    ASM_REWRITE_TAC[] THEN ASM SET_TAC[]));;
+    ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[]));;
 
 (* ------------------------------------------------------------------------- *)
 (* Domain of a continuous function is homeomorphic to its graph.             *)
@@ -16561,9 +16379,7 @@ let HOMEOMORPHISM_GRAPH = prove
 let HOMEOMORPHIC_GRAPH = prove
  (`!f:real^M->real^N s.
         f continuous_on s ==> {pastecart x (f x) | x IN s} homeomorphic s`,
-  ONCE_REWRITE_TAC[HOMEOMORPHIC_SYM] THEN
-  REWRITE_TAC[GSYM HOMEOMORPHISM_GRAPH_EXPLICIT; homeomorphic] THEN
-  MESON_TAC[]);;
+  SMT_TAC[HOMEOMORPHIC_SYM; HOMEOMORPHISM_GRAPH_EXPLICIT; homeomorphic]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Inverse function property for open/closed maps.                           *)
@@ -16610,7 +16426,7 @@ let CONTINUOUS_INVERSE_INJECTIVE_PROPER_MAP = prove
   REPEAT GEN_TAC THEN
   REPEAT(DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
   ASM_SIMP_TAC[PROPER_MAP; SUBSET_REFL] THEN STRIP_TAC THEN
-  MATCH_MP_TAC CONTINUOUS_ON_INVERSE_CLOSED_MAP THEN ASM_MESON_TAC[]);;
+  MATCH_MP_TAC CONTINUOUS_ON_INVERSE_CLOSED_MAP THEN ASM_SMT_TAC[]);;
 
 let HOMEOMORPHISM_INJECTIVE_OPEN_MAP = prove
  (`!f:real^M->real^N s t.
@@ -16671,10 +16487,7 @@ let HOMEOMORPHISM_INJECTIVE_OPEN_MAP_EQ = prove
         ==> ((?g. homeomorphism (s,t) (f,g)) <=>
              !u. open_in (subtopology euclidean s) u
                  ==> open_in (subtopology euclidean t) (IMAGE f u))`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN REPEAT STRIP_TAC THENL
-   [MATCH_MP_TAC HOMEOMORPHISM_IMP_OPEN_MAP THEN ASM_MESON_TAC[];
-    MATCH_MP_TAC HOMEOMORPHISM_INJECTIVE_OPEN_MAP THEN
-    ASM_REWRITE_TAC[]]);;
+  SMT_TAC[HOMEOMORPHISM_IMP_OPEN_MAP; HOMEOMORPHISM_INJECTIVE_OPEN_MAP]);;
 
 let HOMEOMORPHISM_INJECTIVE_CLOSED_MAP_EQ = prove
  (`!f:real^M->real^N s t.
@@ -16683,10 +16496,7 @@ let HOMEOMORPHISM_INJECTIVE_CLOSED_MAP_EQ = prove
         ==> ((?g. homeomorphism (s,t) (f,g)) <=>
              !u. closed_in (subtopology euclidean s) u
                  ==> closed_in (subtopology euclidean t) (IMAGE f u))`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN REPEAT STRIP_TAC THENL
-   [MATCH_MP_TAC HOMEOMORPHISM_IMP_CLOSED_MAP THEN ASM_MESON_TAC[];
-    MATCH_MP_TAC HOMEOMORPHISM_INJECTIVE_CLOSED_MAP THEN
-    ASM_REWRITE_TAC[]]);;
+  SMT_TAC[HOMEOMORPHISM_IMP_CLOSED_MAP; HOMEOMORPHISM_INJECTIVE_CLOSED_MAP]);;
 
 let INJECTIVE_MAP_OPEN_IFF_CLOSED = prove
  (`!f:real^M->real^N s t.
@@ -16729,10 +16539,7 @@ let HOMEOMORPHISM_OPENNESS = prove
         homeomorphism (s,t) (f,g) /\ k SUBSET s
         ==> (open_in (subtopology euclidean t) (IMAGE f k) <=>
              open_in (subtopology euclidean s) k)`,
-  REWRITE_TAC[homeomorphism] THEN REPEAT STRIP_TAC THEN EXPAND_TAC "t" THEN
-  MATCH_MP_TAC HOMEOMORPHISM_OPEN_IN_EQ THEN MAP_EVERY EXISTS_TAC
-   [`g:real^N->real^M`; `s:real^M->bool`; `t:real^N->bool`] THEN
-  ASM_REWRITE_TAC[homeomorphism] THEN ASM SET_TAC[]);;
+  SMT_TAC[HOMEOMORPHISM_OPEN_IN_EQ; homeomorphism]);;
 
 let HOMEOMORPHISM_CLOSED_IN_EQ = prove
  (`!f:real^M->real^N g s t u v.
@@ -16756,10 +16563,7 @@ let HOMEOMORPHISM_CLOSEDNESS = prove
         homeomorphism (s,t) (f,g) /\ k SUBSET s
         ==> (closed_in (subtopology euclidean t) (IMAGE f k) <=>
              closed_in (subtopology euclidean s) k)`,
-  REWRITE_TAC[homeomorphism] THEN REPEAT STRIP_TAC THEN EXPAND_TAC "t" THEN
-  MATCH_MP_TAC HOMEOMORPHISM_CLOSED_IN_EQ THEN MAP_EVERY EXISTS_TAC
-   [`g:real^N->real^M`; `s:real^M->bool`; `t:real^N->bool`] THEN
-  ASM_REWRITE_TAC[homeomorphism] THEN ASM SET_TAC[]);;
+  SMT_TAC[HOMEOMORPHISM_CLOSED_IN_EQ; homeomorphism]);;
 
 let HOMEOMORPHISM_DERIVED_SET_OF = prove
  (`!f:real^M->real^N g s t u.
@@ -17025,13 +16829,8 @@ let CONTINUOUS_IMP_CLOSED_MAP_EXPLICIT = prove
         f continuous_on s /\ IMAGE f s = t /\ compact s
         ==> !u. closed_in (subtopology euclidean s) u
                 ==> closed_in (subtopology euclidean t) (IMAGE f u)`,
-  SIMP_TAC[CLOSED_IN_CLOSED_EQ; COMPACT_IMP_CLOSED] THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CLOSED_SUBSET THEN
-  EXPAND_TAC "t" THEN ASM_SIMP_TAC[IMAGE_SUBSET] THEN
-  MATCH_MP_TAC COMPACT_IMP_CLOSED THEN
-  MATCH_MP_TAC COMPACT_CONTINUOUS_IMAGE THEN ASM_REWRITE_TAC[] THEN
-  ASM_MESON_TAC[COMPACT_EQ_BOUNDED_CLOSED; CLOSED_IN_CLOSED_TRANS;
-                BOUNDED_SUBSET; CONTINUOUS_ON_SUBSET]);;
+  SMT_TAC[BOUNDED_SUBSET; CLOSED_IN_CLOSED_EQ; COMPACT_CONTINUOUS_IMAGE;
+          COMPACT_EQ_BOUNDED_CLOSED; CONTINUOUS_ON_SUBSET; IMAGE_SUBSET]);;
 
 let CONTINUOUS_IMP_QUOTIENT_MAP_EXPLICIT = prove
  (`!f:real^M->real^N s t.
@@ -17040,11 +16839,7 @@ let CONTINUOUS_IMP_QUOTIENT_MAP_EXPLICIT = prove
                 ==> (open_in (subtopology euclidean s)
                              {x | x IN s /\ f x IN u} <=>
                      open_in (subtopology euclidean t) u)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_X_ASSUM(SUBST_ALL_TAC o SYM) THEN
-  MATCH_MP_TAC CLOSED_MAP_IMP_QUOTIENT_MAP THEN
-  ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC CONTINUOUS_IMP_CLOSED_MAP_EXPLICIT THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[CLOSED_MAP_IMP_QUOTIENT_MAP; CONTINUOUS_IMP_CLOSED_MAP_EXPLICIT]);;
 
 let CONTINUOUS_ON_INVERSE = prove
  (`!f:real^M->real^N g s.
@@ -17063,7 +16858,7 @@ let CONTINUOUS_ON_INVERSE = prove
     ASM_MESON_TAC[COMPACT_EQ_BOUNDED_CLOSED; CLOSED_IN_CLOSED_TRANS;
                   BOUNDED_SUBSET; CONTINUOUS_ON_SUBSET];
     REWRITE_TAC[EXTENSION; IN_INTER; IN_ELIM_THM; IN_IMAGE] THEN
-    ASM_MESON_TAC[CLOSED_IN_SUBSET; TOPSPACE_EUCLIDEAN_SUBTOPOLOGY; SUBSET]]);;
+    ASM_SMT_TAC[CLOSED_IN_SUBSET; TOPSPACE_EUCLIDEAN_SUBTOPOLOGY; SUBSET]]);;
 
 let HOMEOMORPHISM_COMPACT = prove
  (`!s f t. compact s /\ f continuous_on s /\ (IMAGE f s = t) /\
@@ -17073,13 +16868,13 @@ let HOMEOMORPHISM_COMPACT = prove
   REPEAT(DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
   MATCH_MP_TAC MONO_EXISTS THEN ASM_SIMP_TAC[EXTENSION; homeomorphism] THEN
   FIRST_X_ASSUM(SUBST_ALL_TAC o SYM) THEN
-  ASM_MESON_TAC[CONTINUOUS_ON_INVERSE; IN_IMAGE]);;
+  ASM_SMT_TAC[CONTINUOUS_ON_INVERSE; IN_IMAGE]);;
 
 let HOMEOMORPHIC_COMPACT = prove
  (`!s f t. compact s /\ f continuous_on s /\ (IMAGE f s = t) /\
            (!x y. x IN s /\ y IN s /\ (f x = f y) ==> (x = y))
            ==> s homeomorphic t`,
-  REWRITE_TAC[homeomorphic] THEN MESON_TAC[HOMEOMORPHISM_COMPACT]);;
+  REWRITE_TAC[homeomorphic] THEN SMT_TAC[HOMEOMORPHISM_COMPACT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Lemmas about composition of homeomorphisms.                               *)
@@ -17109,7 +16904,7 @@ let HOMEOMORPHISM_FROM_COMPOSITION_SURJECTIVE = prove
     ASM_SIMP_TAC[o_THM; IMAGE_o] THEN
     CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
     MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN
-    ASM_MESON_TAC[CONTINUOUS_ON_SUBSET]]);;
+    ASM_SMT_TAC[CONTINUOUS_ON_SUBSET]]);;
 
 let HOMEOMORPHISM_FROM_COMPOSITION_INJECTIVE = prove
  (`!f:real^M->real^N g:real^N->real^P s t u.
@@ -17136,7 +16931,7 @@ let HOMEOMORPHISM_FROM_COMPOSITION_INJECTIVE = prove
     ASM_SIMP_TAC[o_THM; IMAGE_o] THEN
     REPEAT(CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC]) THEN
     MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN
-    ASM_MESON_TAC[CONTINUOUS_ON_SUBSET]]);;
+    ASM_SMT_TAC[CONTINUOUS_ON_SUBSET]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Preservation of topological properties.                                   *)
@@ -17304,10 +17099,7 @@ let HOMEOMORPHIC_ONE_POINT_COMPACTIFICATIONS = prove
         compact s /\ compact t /\ a IN s /\ b IN t /\
         (s DELETE a) homeomorphic (t DELETE b)
         ==> s homeomorphic t`,
-  REWRITE_TAC[homeomorphic] THEN REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ_ALT]
-    (REWRITE_RULE[CONJ_ASSOC] HOMEOMORPHISM_ONE_POINT_COMPACTIFICATIONS))) THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[HOMEOMORPHISM_ONE_POINT_COMPACTIFICATIONS; homeomorphic]);;
 
 let BOUNDED_IMAGE_IN_COMPACTIFICATION = prove
  (`!f:real^M->real^N g u s t c.
@@ -17666,11 +17458,7 @@ let FINITE_CBALL = prove
 
 let FINITE_BALL = prove
  (`!a:real^N r. FINITE(ball(a,r)) <=> r <= &0`,
-  REPEAT STRIP_TAC THEN ASM_CASES_TAC `r <= &0` THEN
-  ASM_SIMP_TAC[BALL_EMPTY; REAL_LT_IMP_LE; FINITE_EMPTY] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]
-        FINITE_IMP_NOT_OPEN)) THEN
-  REWRITE_TAC[OPEN_BALL; BALL_EQ_EMPTY] THEN ASM_REAL_ARITH_TAC);;
+  SMT_TAC[BALL_EQ_EMPTY; FINITE_EMPTY; FINITE_IMP_NOT_OPEN; OPEN_BALL]);;
 
 let CARD_EQ_CONNECTED = prove
  (`!s a b:real^N.
@@ -17693,10 +17481,7 @@ let CARD_EQ_CONNECTED = prove
 let UNCOUNTABLE_CONNECTED = prove
  (`!s a b:real^N.
         connected s /\ a IN s /\ b IN s /\ ~(a = b) ==> ~COUNTABLE s`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MATCH_MP_TAC CARD_EQ_REAL_IMP_UNCOUNTABLE THEN
-  MATCH_MP_TAC CARD_EQ_CONNECTED THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[CARD_EQ_CONNECTED; CARD_EQ_REAL_IMP_UNCOUNTABLE]);;
 
 let CARD_LT_IMP_DISCONNECTED = prove
  (`!s x:real^N. s <_c (:real) /\ x IN s ==> connected_component s x = {x}`,
@@ -17874,7 +17659,7 @@ let CONTINUOUS_DISCONNECTED_RANGE_CONSTANT = prove
         f continuous_on s /\ IMAGE f s SUBSET t /\
         (!y. y IN t ==> connected_component t y = {y})
         ==> ?a. !x. x IN s ==> f x = a`,
-  MESON_TAC[CONTINUOUS_DISCONNECTED_RANGE_CONSTANT_EQ]);;
+  SMT_TAC[CONTINUOUS_DISCONNECTED_RANGE_CONSTANT_EQ]);;
 
 let CONTINUOUS_DISCRETE_RANGE_CONSTANT = prove
  (`!f:real^M->real^N s.
@@ -17884,9 +17669,7 @@ let CONTINUOUS_DISCRETE_RANGE_CONSTANT = prove
              ==> ?e. &0 < e /\
                      !y. y IN s /\ ~(f y = f x) ==> e <= norm(f y - f x))
         ==> ?a. !x. x IN s ==> f x = a`,
-  ONCE_REWRITE_TAC[SWAP_FORALL_THM] THEN
-  REWRITE_TAC[RIGHT_FORALL_IMP_THM; IMP_CONJ] THEN
-  REWRITE_TAC[IMP_IMP; GSYM CONTINUOUS_DISCRETE_RANGE_CONSTANT_EQ]);;
+  SMT_TAC[CONTINUOUS_DISCRETE_RANGE_CONSTANT_EQ]);;
 
 let CONTINUOUS_FINITE_RANGE_CONSTANT = prove
  (`!f:real^M->real^N s.
@@ -18049,7 +17832,7 @@ let COMPLETE_ISOMETRIC_IMAGE = prove
   REWRITE_TAC[GSYM o_DEF] THEN
   DISCH_THEN(CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC) THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `x:num->real^M`) THEN
-  ASM_MESON_TAC[CAUCHY_ISOMETRIC; LINEAR_CONTINUOUS_AT;
+  ASM_SMT_TAC[CAUCHY_ISOMETRIC; LINEAR_CONTINUOUS_AT;
                 CONTINUOUS_AT_SEQUENTIALLY]);;
 
 let INJECTIVE_IMP_ISOMETRIC = prove
@@ -18060,7 +17843,7 @@ let INJECTIVE_IMP_ISOMETRIC = prove
   REPEAT STRIP_TAC THEN
   ASM_CASES_TAC `s SUBSET {vec 0 :real^M}` THENL
    [EXISTS_TAC `&1` THEN REWRITE_TAC[REAL_LT_01; REAL_MUL_LID; real_ge] THEN
-    ASM_MESON_TAC[SUBSET; IN_SING; NORM_0; LINEAR_0; REAL_LE_REFL];
+    ASM_SMT_TAC[SUBSET; IN_SING; NORM_0; LINEAR_0; REAL_LE_REFL];
     ALL_TAC] THEN
   FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE RAND_CONV [SUBSET]) THEN
   REWRITE_TAC[NOT_FORALL_THM; NOT_IMP; IN_SING] THEN
@@ -18091,7 +17874,7 @@ let INJECTIVE_IMP_ISOMETRIC = prove
   REWRITE_TAC[IN_ELIM_THM; dist; VECTOR_SUB_LZERO; NORM_NEG] THEN
   STRIP_TAC THEN REWRITE_TAC[CLOSED_LIMPT; LIMPT_APPROACHABLE] THEN
   EXISTS_TAC `norm((f:real^M->real^N) b) / norm(b)` THEN CONJ_TAC THENL
-   [ASM_MESON_TAC[REAL_LT_DIV; NORM_POS_LT; NORM_EQ_0]; ALL_TAC] THEN
+   [ASM_SMT_TAC[REAL_LT_DIV; NORM_POS_LT; NORM_EQ_0]; ALL_TAC] THEN
   X_GEN_TAC `x:real^M` THEN DISCH_TAC THEN
   ASM_CASES_TAC `x:real^M = vec 0` THENL
    [FIRST_ASSUM(fun th -> ASM_REWRITE_TAC[MATCH_MP LINEAR_0 th]) THEN
@@ -18100,7 +17883,7 @@ let INJECTIVE_IMP_ISOMETRIC = prove
   FIRST_X_ASSUM(MP_TAC o SPEC `(norm(a:real^M) / norm(x)) % x:real^M`) THEN
   ANTS_TAC THENL
    [ASM_SIMP_TAC[NORM_MUL; REAL_ABS_DIV; REAL_ABS_NORM] THEN
-    ASM_SIMP_TAC[REAL_DIV_RMUL; NORM_EQ_0] THEN ASM_MESON_TAC[subspace];
+    ASM_SIMP_TAC[REAL_DIV_RMUL; NORM_EQ_0] THEN ASM_SMT_TAC[subspace];
     ALL_TAC] THEN
   FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP LINEAR_CMUL th]) THEN
   ASM_REWRITE_TAC[NORM_MUL; REAL_ABS_DIV; REAL_ABS_NORM; real_ge] THEN
@@ -18256,7 +18039,7 @@ let LINEAR_INTERIOR_IMAGE_SUBSET = prove
  (`!f:real^M->real^N s.
         linear f /\ (!x y. f x = f y ==> x = y)
        ==> interior(IMAGE f s) SUBSET IMAGE f (interior s)`,
-  MESON_TAC[INTERIOR_IMAGE_SUBSET; LINEAR_CONTINUOUS_AT]);;
+  SMT_TAC[INTERIOR_IMAGE_SUBSET; LINEAR_CONTINUOUS_AT]);;
 
 let LINEAR_IMAGE_SUBSET_INTERIOR = prove
  (`!f:real^M->real^N s.
@@ -18739,7 +18522,7 @@ let BASIS_COORDINATES_LIPSCHITZ = prove
     DISCH_THEN(MP_TAC o SPEC `\v:real^N. (x:real^N)$(c v)` o CONJUNCT2) THEN
     ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
     REWRITE_TAC[CART_EQ; FORALL_IN_IMAGE; VEC_COMPONENT] THEN
-    ASM_MESON_TAC[IN_NUMSEG];
+    ASM_SMT_TAC[IN_NUMSEG];
     ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_THEN `B:real` STRIP_ASSUME_TAC) THEN
   EXISTS_TAC `inv(B:real)` THEN ASM_REWRITE_TAC[REAL_LT_INV_EQ] THEN
@@ -18861,7 +18644,7 @@ let COMPLEMENTARY_SUM_HOMEOMORPHIC_PCROSS = prove
   REWRITE_TAC[FORALL_PASTECART; PASTECART_IN_PCROSS] THEN
   REWRITE_TAC[FSTCART_PASTECART; SNDCART_PASTECART; PASTECART_INJ] THEN
   CONJ_TAC THENL
-   [ASM_MESON_TAC[INDEPENDENT_SUBSPACES; SUBSPACE_SPAN]; ALL_TAC] THEN
+   [ASM_SMT_TAC[INDEPENDENT_SUBSPACES; SUBSPACE_SPAN]; ALL_TAC] THEN
   W(MP_TAC o PART_MATCH (lhand o rand o rand) PROPER_MAP o snd) THEN
   ANTS_TAC THENL
    [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FORALL_IN_PCROSS] THEN
@@ -19420,9 +19203,7 @@ let DET_COFACTOR = prove
 
 let INVERTIBLE_COFACTOR = prove
  (`!A:real^N^N. invertible(cofactor A) <=> dimindex(:N) = 1 \/ invertible A`,
-  SIMP_TAC[DET_COFACTOR; INVERTIBLE_DET_NZ; REAL_POW_EQ_0; DE_MORGAN_THM;
-           DIMINDEX_GE_1; ARITH_RULE `1 <= n ==> (n - 1 = 0 <=> n = 1)`;
-           DISJ_ACI]);;
+  SMT_TAC[DET_COFACTOR; DIMINDEX_GE_1; INVERTIBLE_DET_NZ; REAL_POW_EQ_0]);;
 
 let COFACTOR_COFACTOR = prove
  (`!A:real^N^N.
@@ -19484,9 +19265,7 @@ let COFACTOR_COFACTOR = prove
 let RANK_COFACTOR_EQ_FULL = prove
  (`!A:real^N^N. rank(cofactor A) = dimindex(:N) <=>
                 dimindex(:N) = 1 \/ rank A = dimindex(:N)`,
-  REWRITE_TAC[RANK_EQ_FULL_DET; DET_COFACTOR; REAL_POW_EQ_0] THEN
-  SIMP_TAC[DIMINDEX_GE_1; ARITH_RULE `1 <= n ==> (n - 1 = 0 <=> n = 1)`] THEN
-  CONV_TAC TAUT);;
+  SMT_TAC[DET_COFACTOR; DIMINDEX_GE_1; RANK_EQ_FULL_DET; REAL_POW_EQ_0]);;
 
 let COFACTOR_EQ_0 = prove
  (`!A:real^N^N. cofactor A = mat 0 <=> rank(A) < dimindex(:N) - 1`,
@@ -19717,7 +19496,7 @@ let SAME_EIGENVECTORS_MATRIX_INV = prove
    [REWRITE_TAC[symmetric_matrix] THEN REPEAT STRIP_TAC;
     MESON_TAC[REAL_INV_INV; MATRIX_INV_INV; SYMMETRIC_MATRIX_INV]] THEN
   REPEAT GEN_TAC THEN ASM_CASES_TAC `c = &0` THENL
-   [ASM_MESON_TAC[VECTOR_MUL_LZERO; REAL_INV_0; MATRIX_VECTOR_MUL_INV_EQ_0];
+   [ASM_SMT_TAC[VECTOR_MUL_LZERO; REAL_INV_0; MATRIX_VECTOR_MUL_INV_EQ_0];
     ASM_REWRITE_TAC[]] THEN
   FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE (LAND_CONV o LAND_CONV)
    [GSYM MATRIX_INV_MUL_INNER]) THEN
@@ -19964,7 +19743,7 @@ let DET_OPEN_MAP = prove
        REWRITE_TAC[IN_NUMSEG; REAL_ENTIRE] THEN STRIP_TAC THEN DISJ2_TAC THEN
        REWRITE_TAC[REAL_SUB_0] THEN REWRITE_TAC[cofactor] THEN
        ASM_SIMP_TAC[LAMBDA_BETA] THEN AP_TERM_TAC THEN
-       ASM_SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN ASM_MESON_TAC[];
+       ASM_SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN ASM_SMT_TAC[];
        ALL_TAC]) THEN
     REWRITE_TAC[GSYM SUM_NEG; GSYM REAL_MUL_RNEG] THEN
     MATCH_MP_TAC SUM_POS_LT THEN REWRITE_TAC[FINITE_NUMSEG] THEN
@@ -20045,7 +19824,7 @@ let SELF_ADJOINT_HAS_EIGENVECTOR_IN_SUBSPACE = prove
     REWRITE_TAC[DOT_LSUB; DOT_LMUL] THEN
     REWRITE_TAC[DOT_RSUB; DOT_RMUL] THEN
     SUBGOAL_THEN `f y dot (v:real^N) = f v dot y` SUBST1_TAC THENL
-     [ASM_MESON_TAC[ADJOINT_CLAUSES; DOT_SYM]; ALL_TAC] THEN
+     [ASM_SMT_TAC[ADJOINT_CLAUSES; DOT_SYM]; ALL_TAC] THEN
     ASM_REWRITE_TAC[GSYM NORM_POW_2] THEN REWRITE_TAC[NORM_POW_2] THEN
     MATCH_MP_TAC(REAL_ARITH
         `&4 * (z - y) = x ==> &0 <= x ==> y <= z`) THEN
@@ -20123,7 +19902,7 @@ let SELF_ADJOINT_HAS_EIGENVECTOR_BASIS_OF_SUBSPACE = prove
       DISCH_THEN(X_CHOOSE_THEN `b:real^N->bool` STRIP_ASSUME_TAC) THEN
       EXISTS_TAC `(v:real^N) INSERT b` THEN
       ASM_REWRITE_TAC[FORALL_IN_INSERT] THEN
-      CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
       ASM_REWRITE_TAC[PAIRWISE_INSERT] THEN
       RULE_ASSUM_TAC(REWRITE_RULE[HAS_SIZE; SUBSET; IN_ELIM_THM]) THEN
       CONJ_TAC THENL
@@ -20335,10 +20114,7 @@ let TRACE_MATRIX_INV_RMUL = prove
 
 let IDEMPOTENT_MATRIX_TRACE_EQ_RANK = prove
  (`!A:real^N^N. A ** A = A ==> trace A = &(rank A)`,
-  REPEAT STRIP_TAC THEN
-  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [GSYM MATRIX_INV_MUL_INNER] THEN
-  ONCE_REWRITE_TAC[TRACE_MUL_CYCLIC] THEN
-  ASM_REWRITE_TAC[TRACE_MATRIX_INV_LMUL]);;
+  SMT_TAC[MATRIX_INV_MUL_INNER; TRACE_MATRIX_INV_LMUL; TRACE_MUL_CYCLIC]);;
 
 let POSITIVE_SEMIDEFINITE_EIGENVALUES = prove
  (`!A:real^N^N. positive_semidefinite A <=>
@@ -20442,7 +20218,7 @@ let POSITIVE_SEMIDEFINITE_COVARIANCE_EQ,
     FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [diagonal_matrix]) THEN
     DISCH_TAC THEN X_GEN_TAC `i:num` THEN DISCH_TAC THEN X_GEN_TAC `j:num` THEN
     DISCH_TAC THEN ASM_CASES_TAC `i:num = j` THEN ASM_REWRITE_TAC[] THEN
-    AP_TERM_TAC THEN ASM_MESON_TAC[];
+    AP_TERM_TAC THEN ASM_SMT_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!i j. 1 <= i /\ i <= dimindex(:N) /\
@@ -20883,7 +20659,7 @@ let POSITIVE_SEMIDEFINITE_COVARIANCE_UNIQUE = prove
        `&0 <= c /\ &0 <= d ==> c + d = &0 ==> c = &0 /\ d = &0`) THEN
       CONJ_TAC THEN
       MATCH_MP_TAC DIAGONAL_POSITIVE_SEMIDEFINITE THEN
-      ASM_MESON_TAC[POSITIVE_SEMIDEFINITE_SIMILAR_EQ;
+      ASM_SMT_TAC[POSITIVE_SEMIDEFINITE_SIMILAR_EQ;
                     ORTHOGONAL_MATRIX_IMP_INVERTIBLE];
       DISCH_TAC THEN ASM_REWRITE_TAC[TRANSP_TRANSP; MATRIX_TRANSP_MUL] THEN
       ASM_REWRITE_TAC[MESON[MATRIX_MUL_ASSOC]
@@ -20901,7 +20677,7 @@ let POSITIVE_SEMIDEFINITE_SQRT_UNIQUE = prove
                 ?!S. positive_semidefinite S /\ A = S ** S`,
   GEN_TAC THEN
   GEN_REWRITE_TAC LAND_CONV [POSITIVE_SEMIDEFINITE_COVARIANCE_UNIQUE] THEN
-  REWRITE_TAC[positive_semidefinite; symmetric_matrix] THEN MESON_TAC[]);;
+  REWRITE_TAC[positive_semidefinite; symmetric_matrix] THEN SMT_TAC[]);;
 
 let POSITIVE_SEMIDEFINITE_MUL_EQ = prove
  (`!A:real^N^N B:real^N^N.
@@ -20910,7 +20686,7 @@ let POSITIVE_SEMIDEFINITE_MUL_EQ = prove
   REPEAT STRIP_TAC THEN
   TRANS_TAC EQ_TRANS `transp(A ** (B:real^N^N)) = A ** B` THEN CONJ_TAC THENL
    [ALL_TAC;
-    ASM_MESON_TAC[MATRIX_TRANSP_MUL; symmetric_matrix;
+    ASM_SMT_TAC[MATRIX_TRANSP_MUL; symmetric_matrix;
                   positive_semidefinite]] THEN
   EQ_TAC THENL
    [MESON_TAC[positive_semidefinite; symmetric_matrix]; DISCH_TAC] THEN
@@ -20939,7 +20715,7 @@ let POSITIVE_DEFINITE_MUL_EQ = prove
   REPEAT STRIP_TAC THEN
   TRANS_TAC EQ_TRANS `transp(A ** (B:real^N^N)) = A ** B` THEN CONJ_TAC THENL
    [ALL_TAC;
-    ASM_MESON_TAC[MATRIX_TRANSP_MUL; symmetric_matrix;
+    ASM_SMT_TAC[MATRIX_TRANSP_MUL; symmetric_matrix;
                   positive_definite]] THEN
   EQ_TAC THENL [MESON_TAC[positive_definite; symmetric_matrix]; DISCH_TAC] THEN
   ASM_REWRITE_TAC[POSITIVE_DEFINITE_EIGENVALUES; symmetric_matrix] THEN
@@ -21474,7 +21250,7 @@ let POSITIVE_SEMIDEFINITE_HADAMARD_PRODUCT,
   CONJ_TAC THENL
    [SIMP_TAC[CART_EQ; TRANSP_COMPONENT; LAMBDA_BETA] THEN
     REPEAT STRIP_TAC THEN BINOP_TAC THEN
-    ASM_MESON_TAC[TRANSP_COMPONENT];
+    ASM_SMT_TAC[TRANSP_COMPONENT];
     ALL_TAC] THEN
   X_GEN_TAC `x:real^N` THEN REPEAT DISCH_TAC THEN
   ABBREV_TAC
@@ -21483,7 +21259,7 @@ let POSITIVE_SEMIDEFINITE_HADAMARD_PRODUCT,
    `(?A':real^N^N. transp A' = A' /\  A' ** A' = A) /\
     (?B':real^N^N. transp B' = B' /\  B' ** B' = B)`
   STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[POSITIVE_SEMIDEFINITE_SQRT_EQ; positive_semidefinite;
+   [ASM_SMT_TAC[POSITIVE_SEMIDEFINITE_SQRT_EQ; positive_semidefinite;
                   symmetric_matrix; POSITIVE_DEFINITE_POSITIVE_SEMIDEFINITE];
     ALL_TAC])
   THENL [MATCH_MP_TAC REAL_LE_TRANS; MATCH_MP_TAC REAL_LTE_TRANS] THEN
@@ -21514,7 +21290,7 @@ let POSITIVE_SEMIDEFINITE_HADAMARD_PRODUCT,
     REWRITE_TAC[] THEN
     SUBGOAL_THEN `(B:real^N^N)$j$i = B$i$j`
      (fun th -> REWRITE_TAC[th; REAL_MUL_AC]) THEN
-    ASM_MESON_TAC[TRANSP_COMPONENT]]) THEN
+    ASM_SMT_TAC[TRANSP_COMPONENT]]) THEN
   SUBGOAL_THEN `invertible(A':real^N^N) /\ invertible(B':real^N^N)`
   STRIP_ASSUME_TAC THENL
    [ASM_MESON_TAC[INVERTIBLE_MATRIX_MUL; POSITIVE_DEFINITE_IMP_INVERTIBLE];
@@ -21566,7 +21342,7 @@ let RIGHT_POLAR_DECOMPOSITION = prove
           ==> &0 <= (D:real^N^N)$i$j`
   ASSUME_TAC THENL
    [REPEAT GEN_TAC THEN ASM_CASES_TAC `i:num = j` THEN
-    ASM_MESON_TAC[DOT_POS_LE; diagonal_matrix; REAL_LE_REFL];
+    ASM_SMT_TAC[DOT_POS_LE; diagonal_matrix; REAL_LE_REFL];
     ALL_TAC] THEN
   ABBREV_TAC
     `b = { inv(sqrt((D:real^N^N)$i$i)) %
@@ -21583,7 +21359,7 @@ let RIGHT_POLAR_DECOMPOSITION = prove
      [REWRITE_TAC[ORTHOGONAL_MUL] THEN REPEAT DISJ2_TAC THEN
       ASM_SIMP_TAC[orthogonal] THEN
       FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[diagonal_matrix]) THEN
-      ASM_MESON_TAC[];
+      ASM_SMT_TAC[];
       REWRITE_TAC[NORM_EQ_SQUARE; DOT_LMUL; DOT_RMUL; REAL_POS] THEN
       ASM_SIMP_TAC[] THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
       MATCH_MP_TAC(REAL_FIELD
@@ -21624,7 +21400,7 @@ let RIGHT_POLAR_DECOMPOSITION = prove
        `orthogonal x y /\ ~(x = vec 0) ==> ~(x:real^N = y)`) THEN
       CONJ_TAC THENL
        [REWRITE_TAC[ORTHOGONAL_MUL] THEN ASM_SIMP_TAC[orthogonal] THEN
-        ASM_MESON_TAC[diagonal_matrix];
+        ASM_SMT_TAC[diagonal_matrix];
         DISCH_TAC THEN
         UNDISCH_TAC `!x:real^N. x IN b ==> norm x = &1` THEN
         EXPAND_TAC "b" THEN REWRITE_TAC[FORALL_IN_GSPEC] THEN
@@ -21653,7 +21429,7 @@ let RIGHT_POLAR_DECOMPOSITION = prove
     EXPAND_TAC "U" THEN SIMP_TAC[LAMBDA_BETA; row; LAMBDA_ETA] THEN
     CONJ_TAC THEN X_GEN_TAC `i:num` THENL
      [STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THENL
-       [ASM SET_TAC[]; REWRITE_TAC[NORM_MUL; REAL_ABS_INV]] THEN
+       [ASM_SMT_TAC[]; REWRITE_TAC[NORM_MUL; REAL_ABS_INV]] THEN
       MATCH_MP_TAC(REAL_FIELD
        `~(x = &0) /\ y = x ==> inv x * y = &1`) THEN
       ASM_REWRITE_TAC[REAL_ABS_ZERO; SQRT_EQ_0] THEN
@@ -21665,20 +21441,20 @@ let RIGHT_POLAR_DECOMPOSITION = prove
        [`(D:real^N^N)$i$i = &0`; `(D:real^N^N)$j$j = &0`] THEN
       ASM_SIMP_TAC[IN_UNION] THEN
       REPEAT(CONJ_TAC THENL
-        [EXPAND_TAC "b" THEN REWRITE_TAC[IN_NUMSEG] THEN ASM SET_TAC[];
+        [EXPAND_TAC "b" THEN REWRITE_TAC[IN_NUMSEG] THEN ASM_SMT_TAC[];
          ALL_TAC])
       THENL
        [FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (SET_RULE
          `DISJOINT b c ==> x IN b /\ y IN c ==> ~(x = y)`)) THEN
-        EXPAND_TAC "b" THEN REWRITE_TAC[IN_NUMSEG] THEN ASM SET_TAC[];
+        EXPAND_TAC "b" THEN REWRITE_TAC[IN_NUMSEG] THEN ASM_SMT_TAC[];
         FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (SET_RULE
          `DISJOINT b c ==> x IN b /\ y IN c ==> ~(y = x)`)) THEN
-        EXPAND_TAC "b" THEN REWRITE_TAC[IN_NUMSEG] THEN ASM SET_TAC[];
+        EXPAND_TAC "b" THEN REWRITE_TAC[IN_NUMSEG] THEN ASM_SMT_TAC[];
         MATCH_MP_TAC(MESON[ORTHOGONAL_REFL]
          `orthogonal x y /\ ~(x = vec 0) ==> ~(x = y)`) THEN
         CONJ_TAC THENL
          [REWRITE_TAC[ORTHOGONAL_MUL] THEN REPEAT DISJ2_TAC THEN
-          ASM_SIMP_TAC[orthogonal] THEN ASM_MESON_TAC[diagonal_matrix];
+          ASM_SIMP_TAC[orthogonal] THEN ASM_SMT_TAC[diagonal_matrix];
           ASM_SIMP_TAC[VECTOR_MUL_EQ_0; REAL_INV_EQ_0; SQRT_EQ_0] THEN
           ASM_SIMP_TAC[GSYM DOT_EQ_0]]]];
     MATCH_MP_TAC POSITIVE_SEMIDEFINITE_SIMILAR THEN
@@ -21786,7 +21562,7 @@ let NORMAL_RIGHT_POLAR_DECOMPOSITION = prove
     ANTS_TAC THENL
      [ALL_TAC;
       DISCH_THEN(fun th -> GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [th]) THEN
-      ASM_MESON_TAC[MATRIX_MUL_ASSOC; MATRIX_MUL_RID]] THEN
+      ASM_SMT_TAC[MATRIX_MUL_ASSOC; MATRIX_MUL_RID]] THEN
     REPEAT CONJ_TAC THENL
      [FIRST_ASSUM ACCEPT_TAC;
       ASM_MESON_TAC[positive_semidefinite; symmetric_matrix];
@@ -21933,12 +21709,12 @@ let COVARIANCE_UNIQUE_UP_TO_ORTHOGONAL = prove
     DISCH_THEN(MP_TAC o SPECL [`P:real^N^N`; `Q:real^N^N`] o CONJUNCT2) THEN
     ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
     EXISTS_TAC `(V:real^N^N) ** transp(U:real^N^N)` THEN
-    ASM_MESON_TAC[orthogonal_matrix; ORTHOGONAL_MATRIX_MUL;
+    ASM_SMT_TAC[orthogonal_matrix; ORTHOGONAL_MATRIX_MUL;
                   ORTHOGONAL_MATRIX_TRANSP; MATRIX_MUL_ASSOC; MATRIX_MUL_RID];
     REWRITE_TAC[orthogonal_matrix] THEN
     DISCH_THEN(STRIP_ASSUME_TAC o GSYM) THEN
     ASM_REWRITE_TAC[MATRIX_TRANSP_MUL] THEN
-    ASM_MESON_TAC[MATRIX_MUL_ASSOC; MATRIX_MUL_RID]]);;
+    ASM_SMT_TAC[MATRIX_MUL_ASSOC; MATRIX_MUL_RID]]);;
 
 let COVARIANCE_UNIQUE_UP_TO_ORTHOGONAL_ALT = prove
  (`!A B:real^N^N.
@@ -21967,7 +21743,7 @@ let NORMAL_MATRIX_SIMILAR_TRANSP_ALT = prove
   GEN_TAC THEN
   MP_TAC(ISPEC `transp A:real^N^N` NORMAL_MATRIX_SIMILAR_TRANSP) THEN
   REWRITE_TAC[normal_matrix; TRANSP_TRANSP] THEN
-  MESON_TAC[ORTHOGONAL_MATRIX_TRANSP; MATRIX_TRANSP_MUL; TRANSP_TRANSP]);;
+  SMT_TAC[ORTHOGONAL_MATRIX_TRANSP; MATRIX_TRANSP_MUL; TRANSP_TRANSP]);;
 
 let MATRIX_DIAGONALIZABLE = prove
  (`!A:real^N^N.
@@ -22020,9 +21796,7 @@ let SUMS_LIM = prove
  (`!f:num->real^N s.
       (f sums lim sequentially (\n. vsum (s INTER (0..n)) f)) s
       <=> summable s f`,
-  GEN_TAC THEN GEN_TAC THEN EQ_TAC THENL [MESON_TAC[summable];
-  REWRITE_TAC[summable; sums] THEN STRIP_TAC THEN REWRITE_TAC[lim] THEN
-  ASM_MESON_TAC[]]);;
+  SMT_TAC[lim; summable; sums]);;
 
 let SERIES_FROM = prove
  (`!f l k. (f sums l) (from k) = ((\n. vsum(k..n) f) --> l) sequentially`,
@@ -22169,7 +21943,7 @@ let SERIES_VSUM = prove
              vsum s f = l ==> (f sums l) k`,
   REPEAT STRIP_TAC THEN EXPAND_TAC "l" THEN
   SUBGOAL_THEN `s INTER k = s:num->bool` ASSUME_TAC THENL
-   [ASM SET_TAC []; ASM_MESON_TAC [SERIES_FINITE_SUPPORT]]);;
+   [ASM SET_TAC []; ASM_SMT_TAC [SERIES_FINITE_SUPPORT]]);;
 
 let SUMS_REINDEX = prove
  (`!k a l:real^N n.
@@ -22260,7 +22034,7 @@ let SERIES_PASTECART = prove
 
 let SUMMABLE_LINEAR = prove
  (`!f h s. summable s f /\ linear h ==> summable s (\n. h(f n))`,
-  REWRITE_TAC[summable] THEN MESON_TAC[SERIES_LINEAR]);;
+  SMT_TAC[SERIES_LINEAR; summable]);;
 
 let SUMMABLE_0 = prove
  (`!s. summable s (\n. vec 0)`,
@@ -22496,7 +22270,7 @@ let INFSUM_EQ = prove
  (`!f g k. summable k f /\ summable k g /\ (!x. x IN k ==> f x = g x)
            ==> infsum k f = infsum k g`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[infsum] THEN
-  AP_TERM_TAC THEN ABS_TAC THEN ASM_MESON_TAC[SUMS_EQ; SUMS_INFSUM]);;
+  AP_TERM_TAC THEN ABS_TAC THEN ASM_SMT_TAC[SUMS_EQ; SUMS_INFSUM]);;
 
 let INFSUM_RESTRICT = prove
  (`!k a:num->real^N.
@@ -22545,9 +22319,7 @@ let PARTIAL_SUMS_DROP_LE_INFSUM = prove
         (!i. i IN s ==> &0 <= drop(f i)) /\
         summable s f
         ==> drop(vsum (s INTER (0..n)) f) <= drop(infsum s f)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[drop] THEN
-  MATCH_MP_TAC PARTIAL_SUMS_COMPONENT_LE_INFSUM THEN
-  ASM_REWRITE_TAC[DIMINDEX_1; LE_REFL; GSYM drop]);;
+  SMT_TAC[DIMINDEX_1; PARTIAL_SUMS_COMPONENT_LE_INFSUM; drop]);;
 
 let INFSUM_EVEN = prove
  (`!f:num->real^N n.
@@ -23197,11 +22969,7 @@ let SERIES_REARRANGE_EQ = prove
  (`!x:num->real^N s p l.
         summable s (\n. lift(norm(x n))) /\ p permutes s
         ==> (((x o p) sums l) s <=> (x sums l) s)`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`x:num->real^N`; `s:num->bool`; `p:num->num`; `l:real^N`]
-        SERIES_INJECTIVE_IMAGE) THEN
-  ASM_SIMP_TAC[PERMUTES_IMAGE] THEN
-  ASM_MESON_TAC[PERMUTES_INJECTIVE]);;
+  SMT_TAC[PERMUTES_IMAGE; PERMUTES_INJECTIVE; SERIES_INJECTIVE_IMAGE]);;
 
 let SERIES_REARRANGE = prove
  (`!x:num->real^N s p l.
@@ -23244,7 +23012,7 @@ let TOEPLITZ_BILINEAR_SERIES_NULL = prove
       MATCH_MP_TAC ALWAYS_EVENTUALLY THEN X_GEN_TAC `i:num` THEN
       REWRITE_TAC[] THEN MATCH_MP_TAC VSUM_EQ_SUPERSET THEN
       REWRITE_TAC[FINITE_NUMSEG; SUBSET_NUMSEG; IN_NUMSEG; LE_0; LE_REFL] THEN
-      SIMP_TAC[GSYM NOT_LE; IMP_CONJ] THEN ASM_MESON_TAC[BILINEAR_RZERO]];
+      SIMP_TAC[GSYM NOT_LE; IMP_CONJ] THEN ASM_SMT_TAC[BILINEAR_RZERO]];
     REPEAT STRIP_TAC] THEN
   REWRITE_TAC[LIM_SEQUENTIALLY] THEN X_GEN_TAC `e:real` THEN DISCH_TAC THEN
   FIRST_ASSUM(X_CHOOSE_THEN `B:real` STRIP_ASSUME_TAC o
@@ -23762,7 +23530,7 @@ let BANACH_FIX = prove
     `(z 0 = @x:real^N. x IN s) /\ (!n. z(SUC n) = f(z n))`) THEN
   SUBGOAL_THEN `!n. (z:num->real^N) n IN s` ASSUME_TAC THENL
    [INDUCT_TAC THEN ASM_REWRITE_TAC[] THEN
-    ASM_MESON_TAC[MEMBER_NOT_EMPTY; SUBSET; IN_IMAGE];
+    ASM_SMT_TAC[MEMBER_NOT_EMPTY; SUBSET; IN_IMAGE];
     ALL_TAC] THEN
   UNDISCH_THEN `z 0 = @x:real^N. x IN s` (K ALL_TAC) THEN
   SUBGOAL_THEN `?x:real^N. x IN s /\ (z --> x) sequentially` MP_TAC THENL
@@ -23929,7 +23697,7 @@ let EDELSTEIN_FIX = prove
    [MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN DISCH_TAC THEN
     ABBREV_TAC `e = dist(a,b) - dist((g:real^N->real^N) a,g b)` THEN
     SUBGOAL_THEN `&0 < e` ASSUME_TAC THENL
-     [ASM_MESON_TAC[REAL_SUB_LT]; ALL_TAC] THEN
+     [ASM_SMT_TAC[REAL_SUB_LT]; ALL_TAC] THEN
     SUBGOAL_THEN
      `?n. dist((f:num->real^N->real^N) n x,a) < e / &2 /\
           dist(f n y,b) < e / &2`
@@ -23963,7 +23731,7 @@ let EDELSTEIN_FIX = prove
   REWRITE_TAC[TRIVIAL_LIMIT_SEQUENTIALLY] THEN CONJ_TAC THENL
    [ASM_REWRITE_TAC[] THEN
     SUBGOAL_THEN `(g:real^N->real^N) continuous_on s` MP_TAC THENL
-     [REWRITE_TAC[continuous_on] THEN ASM_MESON_TAC[REAL_LET_TRANS];
+     [REWRITE_TAC[continuous_on] THEN ASM_SMT_TAC[REAL_LET_TRANS];
       ALL_TAC] THEN
     REWRITE_TAC[CONTINUOUS_ON_SEQUENTIALLY; o_DEF] THEN
     DISCH_THEN MATCH_MP_TAC THEN ASM_SIMP_TAC[];
@@ -23998,7 +23766,7 @@ let BANACH_FIX_ITER = prove
      (fun t -> ASSUME_TAC t THEN MP_TAC(SPEC `(f:real^N->real^N) x` t))) THEN
     ANTS_TAC THENL
      [CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      ASM_MESON_TAC[ITER_ALT; ITER];
+      ASM_SMT_TAC[ITER_ALT; ITER];
       STRIP_TAC THEN ASM_REWRITE_TAC[]] THEN
     X_GEN_TAC `y:real^N` THEN STRIP_TAC THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
@@ -24024,7 +23792,7 @@ let EDELSTEIN_FIX_ITER = prove
      (fun t -> ASSUME_TAC t THEN MP_TAC(SPEC `(f:real^N->real^N) x` t))) THEN
     ANTS_TAC THENL
      [CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      ASM_MESON_TAC[ITER_ALT; ITER];
+      ASM_SMT_TAC[ITER_ALT; ITER];
       STRIP_TAC THEN ASM_REWRITE_TAC[]] THEN
     X_GEN_TAC `y:real^N` THEN STRIP_TAC THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
@@ -24112,11 +23880,7 @@ let CLOSEST_POINT_LE = prove
 
 let CLOSEST_POINT_SELF = prove
  (`!s x:real^N. x IN s ==> closest_point s x = x`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[closest_point] THEN
-  MATCH_MP_TAC SELECT_UNIQUE THEN REWRITE_TAC[] THEN GEN_TAC THEN EQ_TAC THENL
-   [STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `x:real^N`) THEN
-    ASM_SIMP_TAC[DIST_LE_0; DIST_REFL];
-    STRIP_TAC THEN ASM_REWRITE_TAC[DIST_REFL; DIST_POS_LE]]);;
+  SMT_TAC[DIST_LE_0; closest_point]);;
 
 let CLOSEST_POINT_REFL = prove
  (`!s x:real^N. closed s /\ ~(s = {}) ==> (closest_point s x = x <=> x IN s)`,
@@ -24160,11 +23924,7 @@ let SEGMENT_TO_CLOSEST_POINT = prove
  (`!s a:real^N.
         closed s /\ ~(s = {})
         ==> segment(a,closest_point s a) INTER s = {}`,
-  REPEAT STRIP_TAC THEN
-  REWRITE_TAC[SET_RULE `s INTER t = {} <=> !x. x IN s ==> ~(x IN t)`] THEN
-  GEN_TAC THEN DISCH_THEN(MP_TAC o MATCH_MP DIST_IN_OPEN_SEGMENT) THEN
-  MATCH_MP_TAC(TAUT `(r ==> ~p) ==> p /\ q ==> ~r`) THEN
-  ASM_MESON_TAC[CLOSEST_POINT_EXISTS; REAL_NOT_LT; DIST_SYM]);;
+  SMT_TAC[CLOSEST_POINT_EXISTS; DIST_IN_OPEN_SEGMENT; DIST_SYM]);;
 
 let SEGMENT_TO_POINT_EXISTS = prove
  (`!s a:real^N.
@@ -24339,7 +24099,7 @@ let REAL_LE_SETDIST_EQ = prove
   REPEAT GEN_TAC THEN MAP_EVERY ASM_CASES_TAC
    [`s:real^N->bool = {}`; `t:real^N->bool = {}`] THEN
   ASM_REWRITE_TAC[SETDIST_EMPTY; NOT_IN_EMPTY] THEN
-  ASM_MESON_TAC[REAL_LE_SETDIST; SETDIST_LE_DIST; REAL_LE_TRANS]);;
+  ASM_SMT_TAC[REAL_LE_SETDIST; SETDIST_LE_DIST; REAL_LE_TRANS]);;
 
 let REAL_SETDIST_LT_EXISTS = prove
  (`!s t:real^N->bool b.
@@ -24721,10 +24481,7 @@ let SETDIST_SING_FRONTIER = prove
 let SETDIST_CLOSEST_POINT = prove
  (`!a:real^N s.
       closed s /\ ~(s = {}) ==> setdist({a},s) = dist(a,closest_point s a)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC SETDIST_UNIQUE THEN
-  REWRITE_TAC[RIGHT_EXISTS_AND_THM; IN_SING; UNWIND_THM2] THEN
-  EXISTS_TAC `closest_point s (a:real^N)` THEN
-  ASM_MESON_TAC[CLOSEST_POINT_EXISTS; DIST_SYM]);;
+  SMT_TAC[CLOSEST_POINT_EXISTS; SETDIST_UNIQUE]);;
 
 let SETDIST_EQ_0_SING = prove
  (`(!s x:real^N. setdist({x},s) = &0 <=> s = {} \/ x IN closure s) /\
@@ -24993,7 +24750,7 @@ let UNIFORMLY_CONTINUOUS_ON_SETDIST_EQ = prove
         REWRITE_TAC[EXTENSION; IN_UNION; IN_UNIV; NOT_FORALL_THM] THEN
         MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `p:num` THEN
         REWRITE_TAC[IN_NUMSEG; DE_MORGAN_THM; IN_ELIM_THM; LE_0] THEN
-        REWRITE_TAC[REAL_NOT_LE; NOT_LE] THEN ASM_MESON_TAC[LET_TRANS;
+        REWRITE_TAC[REAL_NOT_LE; NOT_LE] THEN ASM_SMT_TAC[LET_TRANS;
          NORM_ARITH `norm x <= B /\ B + e < norm y ==> e <= dist(x:real^N,y)`];
         REMOVE_THEN "*" (K ALL_TAC) ] THEN
       FIRST_X_ASSUM(MP_TAC o SPECL
@@ -25020,7 +24777,7 @@ let UNIFORMLY_CONTINUOUS_ON_SETDIST_EQ = prove
         REWRITE_TAC[IMAGE_EQ_EMPTY; CONJ_ASSOC; UNIV_NOT_EMPTY] THEN
         REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE] THEN
         REWRITE_TAC[FORALL_IN_GSPEC; IN_UNIV] THEN
-        ASM_METIS_TAC[LT_CASES; DIST_SYM]]]);;
+        ASM_SMT_TAC[LT_CASES; DIST_SYM]]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Use set distance for an easy proof of separation properties etc.          *)
@@ -25071,9 +24828,7 @@ let CLOSED_IN_SEPARATED_UNION = prove
 let COMPACT_IN_SEPARATED_UNION = prove
  (`!s t:real^N->bool.
         compact(s UNION t) /\ &0 < setdist(s,t) ==> compact s /\ compact t`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o MATCH_MP CLOSED_IN_SEPARATED_UNION) THEN
-  ASM_MESON_TAC[CLOSED_IN_COMPACT]);;
+  SMT_TAC[CLOSED_IN_COMPACT; CLOSED_IN_SEPARATED_UNION]);;
 
 let CONNECTED_IMP_NONSEPARATED_UNION = prove
  (`!s t:real^N->bool. connected(s UNION t) ==> setdist(s,t) = &0`,
@@ -25147,9 +24902,7 @@ let SEPARATION_NORMAL_LOCAL = prove
         ==> ?s' t'. open_in (subtopology euclidean u) s' /\
                     open_in (subtopology euclidean u) t' /\
                     s SUBSET s' /\ t SUBSET t' /\ s' INTER t' = {}`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM DISJOINT] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP SEPARATION_NORMAL_LOCAL_CLOSURES) THEN
-  MESON_TAC[]);;
+  SMT_TAC[DISJOINT; SEPARATION_NORMAL_LOCAL_CLOSURES]);;
 
 let SEPARATION_NORMAL_CLOSURES = prove
  (`!s t:real^N->bool.
@@ -25199,9 +24952,7 @@ let SEPARATION_T1 = prove
  (`!x:real^N y.
         ~(x = y) <=> ?u v. open u /\ open v /\ x IN u /\ ~(y IN u) /\
                            ~(x IN v) /\ y IN v`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [ASM_SIMP_TAC[SEPARATION_T2; EXTENSION; NOT_IN_EMPTY; IN_INTER];
-    ALL_TAC] THEN MESON_TAC[]);;
+  SMT_TAC[SEPARATION_T2]);;
 
 let SEPARATION_T0 = prove
  (`!x:real^N y. ~(x = y) <=> ?u. open u /\ ~(x IN u <=> y IN u)`,
@@ -25314,16 +25065,7 @@ let hausdist = new_definition
 
 let HAUSDIST_POS_LE = prove
  (`!s t:real^N->bool. &0 <= hausdist(s,t)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[hausdist; LET_DEF; LET_END_DEF] THEN
-  REWRITE_TAC[FORALL_IN_GSPEC; FORALL_IN_UNION] THEN
-  COND_CASES_TAC THEN REWRITE_TAC[REAL_LE_REFL] THEN
-  MATCH_MP_TAC REAL_LE_SUP THEN
-  ASM_REWRITE_TAC[FORALL_IN_GSPEC; FORALL_IN_UNION; SETDIST_POS_LE] THEN
-  ONCE_REWRITE_TAC[SWAP_EXISTS_THM] THEN
-  ASM_REWRITE_TAC[RIGHT_EXISTS_AND_THM] THEN
-  MATCH_MP_TAC(SET_RULE
-   `~(s = {}) /\ (!x. x IN s ==> P x) ==> ?y. y IN s /\ P y`) THEN
-  ASM_REWRITE_TAC[FORALL_IN_GSPEC; FORALL_IN_UNION; SETDIST_POS_LE]);;
+  SMT_TAC[REAL_LE_SUP; SETDIST_POS_LE; hausdist]);;
 
 let HAUSDIST_POS_LT = prove
  (`!s t:real^N->bool. &0 < hausdist(s,t) <=> ~(hausdist(s,t) = &0)`,
@@ -25595,9 +25337,7 @@ let HAUSDIST_SETDIST_TRIANGLE = prove
  (`!s t u:real^N->bool.
         ~(t = {}) /\ bounded s /\ bounded t
         ==> setdist(s,u) <= hausdist(s,t) + setdist(t,u)`,
-  ONCE_REWRITE_TAC[SETDIST_SYM; HAUSDIST_SYM] THEN
-  ONCE_REWRITE_TAC[REAL_ADD_SYM] THEN
-  SIMP_TAC[SETDIST_HAUSDIST_TRIANGLE]);;
+  SMT_TAC[HAUSDIST_SYM; SETDIST_HAUSDIST_TRIANGLE; SETDIST_SYM]);;
 
 let REAL_LT_HAUSDIST_POINT_EXISTS = prove
  (`!s t x:real^N d.
@@ -26346,7 +26086,7 @@ let COMPLETE_HAUSDIST_UNIV = prove
        `\n. if k <= n then (y:num->real^N)(n - k) else z(k - n)` THEN
       ASM_REWRITE_TAC[LE_REFL; SUB_REFL] THEN
       CONJ_TAC THEN X_GEN_TAC `n:num` THENL
-       [ASM_MESON_TAC[ARITH_RULE
+       [ASM_SMT_TAC[ARITH_RULE
          `(k:num <= n ==> k + (n - k) = n) /\
           (~(k <= n) ==> k - (k - n) = n)`];
         ALL_TAC] THEN
@@ -26365,7 +26105,7 @@ let COMPLETE_HAUSDIST_UNIV = prove
          ASM_MESON_TAC[ARITH_RULE `k:num <= n ==> k + n - k = n`];
          ASM_SIMP_TAC[ARITH_RULE `~(k <= n) ==> k - n = SUC(k - SUC n)`] THEN
          ONCE_REWRITE_TAC[DIST_SYM] THEN
-         ASM_MESON_TAC[ARITH_RULE `~(k <= n) ==> k - SUC(k - SUC n) = n`]];
+         ASM_SMT_TAC[ARITH_RULE `~(k <= n) ==> k - SUC(k - SUC n) = n`]];
       ALL_TAC] THEN
     SUBGOAL_THEN `cauchy(x:num->real^N)` MP_TAC THENL
      [MATCH_MP_TAC ABSOLUTELY_SUMMABLE_IMP_CAUCHY THEN
@@ -26704,7 +26444,7 @@ let COMPACT_HAUSDIST = prove
     REWRITE_TAC[GSYM ADD1; ADD_CLAUSES] THEN
     GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [HAUSDIST_SYM] THEN
     MATCH_MP_TAC HAUSDIST_TRIANGLE THEN
-    ASM_MESON_TAC[BOUNDED_SUBSET; COMPACT_IMP_BOUNDED];
+    ASM_SMT_TAC[BOUNDED_SUBSET; COMPACT_IMP_BOUNDED];
     ALL_TAC] THEN
   TRANS_TAC REAL_LET_TRANS `sum (m..n-1) (\i. inv(&2 pow i))` THEN
   CONJ_TAC THENL
@@ -26734,23 +26474,14 @@ let ISOMETRY_IMP_OPEN_MAP = prove
         (!x y. x IN s /\ y IN s ==> dist(f x,f y) = dist(x,y)) /\
         open_in (subtopology euclidean s) u
         ==> open_in (subtopology euclidean t) (IMAGE f u)`,
-  REWRITE_TAC[open_in; FORALL_IN_IMAGE] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-  CONJ_TAC THENL [ASM SET_TAC[]; X_GEN_TAC `x:real^M` THEN DISCH_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `x:real^M`) THEN ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `e:real` THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[IMP_CONJ] THEN
-  EXPAND_TAC "t" THEN REWRITE_TAC[FORALL_IN_IMAGE] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN
-  ASM_SIMP_TAC[IN_IMAGE] THEN ASM_MESON_TAC[]);;
+  SMT_TAC[IN_IMAGE; open_in]);;
 
 let ISOMETRY_IMP_EMBEDDING = prove
  (`!f:real^M->real^N s t.
         IMAGE f s = t /\ (!x y. x IN s /\ y IN s ==> dist(f x,f y) = dist(x,y))
         ==> ?g. homeomorphism (s,t) (f,g)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC HOMEOMORPHISM_INJECTIVE_OPEN_MAP THEN
-  ASM_SIMP_TAC[ISOMETRY_ON_IMP_CONTINUOUS_ON] THEN
-  CONJ_TAC THENL [ASM_MESON_TAC[DIST_EQ_0]; REPEAT STRIP_TAC] THEN
-  MATCH_MP_TAC ISOMETRY_IMP_OPEN_MAP THEN ASM_MESON_TAC[]);;
+  SMT_TAC[DIST_EQ_0; HOMEOMORPHISM_INJECTIVE_OPEN_MAP; ISOMETRY_IMP_OPEN_MAP;
+          ISOMETRY_ON_IMP_CONTINUOUS_ON]);;
 
 let ISOMETRY_IMP_HOMEOMORPHISM_COMPACT = prove
  (`!f s:real^N->bool.
@@ -26759,7 +26490,7 @@ let ISOMETRY_IMP_HOMEOMORPHISM_COMPACT = prove
         ==> ?g. homeomorphism (s,s) (f,g)`,
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `IMAGE (f:real^N->real^N) s = s`
-   (fun th -> ASM_MESON_TAC[th; ISOMETRY_IMP_EMBEDDING]) THEN
+   (fun th -> ASM_SMT_TAC[th; ISOMETRY_IMP_EMBEDDING]) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP ISOMETRY_ON_IMP_CONTINUOUS_ON) THEN
   ASM_REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ] THEN REWRITE_TAC[SUBSET] THEN
   X_GEN_TAC `x:real^N` THEN DISCH_TAC THEN
@@ -26789,7 +26520,7 @@ let ISOMETRY_IMP_HOMEOMORPHISM_COMPACT = prove
      [MATCH_MP_TAC SETDIST_LE_DIST THEN ASM SET_TAC[]; ALL_TAC] THEN
     MATCH_MP_TAC REAL_EQ_IMP_LE THEN
     SPEC_TAC(`(r:num->num) N`,`m:num`) THEN
-    INDUCT_TAC THEN ASM_MESON_TAC[ADD_CLAUSES];
+    INDUCT_TAC THEN ASM_SMT_TAC[ADD_CLAUSES];
     REWRITE_TAC[SETDIST_EQ_0_SING; IMAGE_EQ_EMPTY] THEN
     ASM_MESON_TAC[COMPACT_IMP_CLOSED; NOT_IN_EMPTY;
                   COMPACT_CONTINUOUS_IMAGE; CLOSURE_CLOSED]]);;
@@ -26831,7 +26562,7 @@ let URYSOHN_LOCAL_STRONG = prove
       DISCH_THEN(MP_TAC o SPEC `u:real^N->bool`) THEN
       ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_THEN `v:real^N->bool`
        (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC)) THEN
-      ASM_MESON_TAC[CLOSURE_CLOSED; INTER_SUBSET; SUBSET_CLOSURE; SUBSET;
+      ASM_SMT_TAC[CLOSURE_CLOSED; INTER_SUBSET; SUBSET_CLOSURE; SUBSET;
                     IN_INTER; CLOSURE_SUBSET];
       ALL_TAC] THEN
     SUBGOAL_THEN `!x:real^N. x IN u ==> &0 < setdist({x},s) + setdist({x},t)`
@@ -26868,7 +26599,7 @@ let URYSOHN_LOCAL_STRONG = prove
                  REAL_MUL_LZERO; REAL_MUL_LID] THEN
     REWRITE_TAC[REAL_ARITH `x:real = x + y <=> y = &0`] THEN
     ASM_REWRITE_TAC[]) in
-  MATCH_MP_TAC(MESON[]
+  MATCH_MP_TAC(SMT[]
    `(!s t. P s t <=> P t s) /\
     (!s t. ~(s = {}) /\ ~(t = {}) ==> P s t) /\
     P {} {} /\ (!t. ~(t = {}) ==> P {} t)
@@ -27632,14 +27363,11 @@ let DISCRETE_IMP_COUNTABLE = prove
     REWRITE_TAC[COUNTABLE; ge_c] THEN DISCH_THEN MATCH_MP_TAC THEN
     SIMP_TAC[REWRITE_RULE[COUNTABLE; ge_c] COUNTABLE_RATIONAL_COORDINATES] THEN
     REWRITE_TAC[le_c] THEN EXISTS_TAC `q:real^N->real^N` THEN
-    ASM_SIMP_TAC[IN_ELIM_THM] THEN ASM_MESON_TAC[REAL_LT_ANTISYM]]);;
+    ASM_SIMP_TAC[IN_ELIM_THM] THEN ASM_SMT_TAC[REAL_LT_ANTISYM]]);;
 
 let UNCOUNTABLE_CONTAINS_LIMIT_POINT = prove
  (`!s. ~(COUNTABLE s) ==> ?x. x IN s /\ x limit_point_of s`,
-  GEN_TAC THEN DISCH_THEN(MP_TAC o MATCH_MP
-   (ONCE_REWRITE_RULE[GSYM CONTRAPOS_THM] DISCRETE_IMP_COUNTABLE)) THEN
-  REWRITE_TAC[LIMPT_APPROACHABLE; GSYM REAL_NOT_LT; dist] THEN
-  MESON_TAC[]);;
+  SMT_TAC[DISCRETE_IMP_COUNTABLE; LIMPT_APPROACHABLE; dist]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Theorems about left and right limits on R^1                               *)
@@ -27716,9 +27444,7 @@ let TWO_SIDED_LIMIT_AT = prove
         (f --> l) (at a) <=>
         (f --> l) (at a within {x | drop x <= drop a}) /\
         (f --> l) (at a within {x | drop a <= drop x})`,
-  REPEAT GEN_TAC THEN
-  SUBST1_TAC(SYM(ISPEC `a:real^1` WITHIN_UNIV)) THEN
-  REWRITE_TAC[WITHIN_WITHIN; GSYM TWO_SIDED_LIMIT_WITHIN]);;
+  SMT_TAC[TWO_SIDED_LIMIT_WITHIN; WITHIN_UNIV; WITHIN_WITHIN]);;
 
 let NON_TRIVIAL_LIMIT_LEFT = prove
  (`!a. ~trivial_limit (at a within {x | drop x <= drop a})`,
@@ -27889,7 +27615,7 @@ let COUNTABLE_NONCONTINUOUS_RIGHT_LIMITS = prove
     MATCH_MP_TAC EQ_IMP THEN MATCH_MP_TAC COUNTABLE_IMAGE_INJ_EQ THEN
     REWRITE_TAC[EQ_INTERVAL; INTERVAL_EQ_EMPTY_1; IN_DIFF; IMP_CONJ] THEN
     REWRITE_TAC[FORALL_LIFT] THEN MATCH_MP_TAC REAL_WLOG_LT THEN
-    REWRITE_TAC[] THEN CONJ_TAC THENL [MESON_TAC[]; ALL_TAC] THEN
+    REWRITE_TAC[] THEN CONJ_TAC THENL [SMT_TAC[]; ALL_TAC] THEN
     REWRITE_TAC[FORALL_DROP; LIFT_DROP] THEN
     MAP_EVERY X_GEN_TAC [`a:real^1`; `b:real^1`] THEN REPEAT DISCH_TAC THEN
     UNDISCH_TAC `~((a:real^1) IN C)` THEN EXPAND_TAC "C" THEN
@@ -27945,7 +27671,7 @@ let COUNTABLE_NONCONTINUOUS_ONE_SIDED_LIMITS = prove
   MP_TAC(ISPECL [`f:real^1->real^N`; `s:real^1->bool`]
      COUNTABLE_NONCONTINUOUS_LEFT_LIMITS) THEN
   REWRITE_TAC[GSYM COUNTABLE_UNION; IMP_IMP] THEN
-  MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN SET_TAC[]);;
+  MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN SMT_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A closed local homeomorphism is proper: it actually has finite preimages. *)
@@ -27987,7 +27713,7 @@ let CLOSED_LOCAL_HOMEOMORPHISM_IMP_PROPER_GEN = prove
     ANTS_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
     DISCH_THEN(X_CHOOSE_THEN `r:real` STRIP_ASSUME_TAC) THEN
     EXISTS_TAC `r / &2` THEN ASM_REWRITE_TAC[REAL_HALF] THEN
-    CONJ_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
+    CONJ_TAC THENL [ALL_TAC; ASM_SMT_TAC[]] THEN
     FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ]
             CONTINUOUS_ON_SUBSET)) THEN
     REWRITE_TAC[SUBSET; IN_INTER; IN_BALL] THEN REPEAT STRIP_TAC THEN
@@ -28052,7 +27778,7 @@ let CLOSED_LOCAL_HOMEOMORPHISM_IMP_PROPER_GEN = prove
       REWRITE_TAC[ONCE_REWRITE_RULE[DIST_SYM] IN_BALL] THEN SET_TAC[]]];
     ALL_TAC] THEN
   SUBGOAL_THEN `!n. (x:num->real^M) n IN s` ASSUME_TAC THENL
-   [ASM_MESON_TAC[OPEN_IN_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
+   [ASM_SMT_TAC[OPEN_IN_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
   SUBGOAL_THEN
    `(((f:real^M->real^N) o (x:num->real^M)) --> b) sequentially`
   ASSUME_TAC THENL
@@ -28107,7 +27833,7 @@ let CLOSED_LOCAL_HOMEOMORPHISM_IMP_PROPER_GEN = prove
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP (SET_RULE
        `{z} PSUBSET s ==> z IN s`))
     THENL
-     [ASM_MESON_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN];
+     [ASM_SMT_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_WITHIN];
       GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV) [GSYM o_DEF] THEN
       ASM_REWRITE_TAC[];
       MATCH_MP_TAC LIM_EVENTUALLY_IN_OPEN_IN THEN
@@ -28135,7 +27861,7 @@ let CLOSED_LOCAL_HOMEOMORPHISM_IMP_PROPER_GEN = prove
       SUBGOAL_THEN `~(r(M + N + 1) = N)` MP_TAC THENL
        [MATCH_MP_TAC(ARITH_RULE
          `M + N + 1 <= r(M + N + 1) ==> ~(r(M + N + 1) = N)`) THEN
-        ASM_MESON_TAC[MONOTONE_BIGGER];
+        ASM_SMT_TAC[MONOTONE_BIGGER];
         ALL_TAC] THEN
       SPEC_TAC(`r(M + N + 1):num`,`N':num`) THEN GEN_TAC THEN
       DISCH_TAC THEN EXPAND_TAC "u" THEN
@@ -28277,7 +28003,7 @@ let BROUWER_REDUCTION_THEOREM_GEN = prove
       COND_CASES_TAC THENL
        [DISCH_THEN(ASSUME_TAC o SYM) THEN
         FIRST_X_ASSUM(MP_TAC o SELECT_RULE) THEN ASM_REWRITE_TAC[] THEN
-        ASM SET_TAC[];
+        ASM_SMT_TAC[];
         FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [NOT_EXISTS_THM]) THEN
         DISCH_THEN(MP_TAC o SPEC `t:real^N->bool`) THEN ASM_REWRITE_TAC[] THEN
         ASM SET_TAC[]]]]);;
@@ -28395,7 +28121,7 @@ let ARZELA_ASCOLI = prove
     ASM_SIMP_TAC[EVENTUALLY_SEQUENTIALLY; o_THM; TRIVIAL_LIMIT_SEQUENTIALLY;
                  RIGHT_IMP_FORALL_THM; IMP_IMP] THEN
     EXISTS_TAC `0` THEN REWRITE_TAC[continuous_on; dist] THEN
-    ASM_MESON_TAC[NORM_SUB];
+    ASM_SMT_TAC[NORM_SUB];
     ALL_TAC] THEN
   MP_TAC(ISPECL
    [`IMAGE (f:num->real^M->real^N) (:num)`;
@@ -28456,7 +28182,7 @@ let ARZELA_ASCOLI = prove
   ASM_SIMP_TAC[] THEN REMOVE_THEN "*" (MP_TAC o SPEC `y:real^M`) THEN
   ANTS_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
   DISCH_THEN(MP_TAC o SPECL [`m:num`; `n:num`]) THEN
-  ASM_REWRITE_TAC[dist; GE] THEN ASM_MESON_TAC[SUBSET; LE_TRANS]);;
+  ASM_REWRITE_TAC[dist; GE] THEN ASM_SMT_TAC[SUBSET; LE_TRANS]);;
 
 let ARZELA_ASCOLI_LIPSCHITZ = prove
  (`!f:num->real^M->real^N s t b.
@@ -28691,7 +28417,7 @@ let LOCALLY_OPEN_BASIS = prove
     ASM_SIMP_TAC[SIMPLE_IMAGE; COUNTABLE_IMAGE; NUM_COUNTABLE;
                  FORALL_IN_IMAGE];
     REWRITE_TAC[FORALL_IN_UNIONS; IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
-    REWRITE_TAC[FORALL_IN_GSPEC; IN_UNIV] THEN ASM SET_TAC[];
+    REWRITE_TAC[FORALL_IN_GSPEC; IN_UNIV] THEN ASM_SMT_TAC[];
     X_GEN_TAC `v:real^N->bool` THEN DISCH_TAC THEN
     EXISTS_TAC
      `{t:real^N->bool | t IN UNIONS {c n | n IN (:num)} /\ t SUBSET v}` THEN
@@ -29062,7 +28788,7 @@ let LOCALLY_OPEN_MAP_IMAGE = prove
   STRIP_TAC THEN MAP_EVERY EXISTS_TAC
    [`IMAGE (f:real^M->real^N) u`; `IMAGE (f:real^M->real^N) v`] THEN
   ASM_SIMP_TAC[] THEN CONJ_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM SET_TAC[]);;
+  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC[]);;
 
 let LOCALLY_FINE_COVERING_COMPACT = prove
  (`!P s:real^N->bool e.
@@ -29246,7 +28972,7 @@ let LOCALLY_COMPACT_INTER_CBALL = prove
     ASM_SIMP_TAC[COMPACT_EQ_BOUNDED_CLOSED; BOUNDED_INTER; BOUNDED_CBALL] THEN
     ONCE_REWRITE_TAC[INTER_COMM] THEN
     SIMP_TAC[OPEN_IN_OPEN_INTER; OPEN_BALL] THEN
-    MESON_TAC[SUBSET; IN_INTER; BALL_SUBSET_CBALL]]);;
+    SMT_TAC[SUBSET; IN_INTER; BALL_SUBSET_CBALL]]);;
 
 let LOCALLY_COMPACT_INTER_CBALLS = prove
  (`!s:real^N->bool.
@@ -29430,9 +29156,7 @@ let LOCALLY_COMPACT_CLOSED_IN = prove
 
 let LOCALLY_COMPACT_DELETE = prove
  (`!s a:real^N. locally compact s ==> locally compact (s DELETE a)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC LOCALLY_COMPACT_OPEN_IN THEN
-  EXISTS_TAC `s:real^N->bool` THEN
-  ASM_SIMP_TAC[OPEN_IN_DELETE; OPEN_IN_REFL]);;
+  SMT_TAC[LOCALLY_COMPACT_OPEN_IN; OPEN_IN_DELETE; OPEN_IN_REFL]);;
 
 let SIGMA_COMPACT = prove
  (`!s:real^N->bool.
@@ -29524,7 +29248,7 @@ let LOCALLY_COMPACT_CLOSED_UNION = prove
     EXISTS_TAC `min d e:real` THEN ASM_REWRITE_TAC[REAL_LT_MIN] THEN
     SIMP_TAC[SET_RULE `u INTER (s UNION t) = u INTER s UNION u INTER t`] THEN
     MATCH_MP_TAC CLOSED_UNION THEN REWRITE_TAC[CBALL_MIN_INTER] THEN
-    ASM_MESON_TAC[CLOSED_CBALL; CLOSED_INTER; INTER_ACI];
+    ASM_SMT_TAC[CLOSED_CBALL; CLOSED_INTER; INTER_ACI];
     REMOVE_THEN "lcs" (MP_TAC o SPEC `x:real^N`) THEN ASM_REWRITE_TAC[] THEN
     DISCH_THEN(X_CHOOSE_THEN `e:real` STRIP_ASSUME_TAC) THEN
     REMOVE_THEN "ct" (STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [closed_in]);
@@ -29600,7 +29324,7 @@ let LOCALLY_COMPACT_PCROSS_EQ = prove
   ASM_SIMP_TAC[LOCALLY_COMPACT_PCROSS; CLOSED_IMP_LOCALLY_COMPACT;
                CLOSED_UNIV; CLOSED_SING; INTER_PCROSS; INTER_UNIV;
                SET_RULE `a IN s ==> s INTER {a} = {a}`] THEN
-  ASM_MESON_TAC[HOMEOMORPHIC_PCROSS_SING; HOMEOMORPHIC_LOCAL_COMPACTNESS]);;
+  ASM_SMT_TAC[HOMEOMORPHIC_PCROSS_SING; HOMEOMORPHIC_LOCAL_COMPACTNESS]);;
 
 let OPEN_IN_LOCALLY_COMPACT = prove
  (`!s t:real^N->bool.
@@ -29671,14 +29395,14 @@ let LOCALLY_COMPACT_PROPER_IMAGE_EQ = prove
           SIMP_TAC[CLOSURE_SUBSET; IMAGE_SUBSET] THEN
           MATCH_MP_TAC COMPACT_IMP_CLOSED THEN
           MATCH_MP_TAC COMPACT_CONTINUOUS_IMAGE THEN ASM_REWRITE_TAC[] THEN
-          ASM_MESON_TAC[CONTINUOUS_ON_SUBSET]];
+          ASM_SMT_TAC[CONTINUOUS_ON_SUBSET]];
         CONJ_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
         REWRITE_TAC[COMPACT_EQ_BOUNDED_CLOSED; CLOSED_CLOSURE] THEN
         FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ_ALT]
           BOUNDED_SUBSET)) THEN
         MATCH_MP_TAC COMPACT_IMP_BOUNDED THEN
         MATCH_MP_TAC COMPACT_CONTINUOUS_IMAGE THEN ASM_REWRITE_TAC[] THEN
-        ASM_MESON_TAC[CONTINUOUS_ON_SUBSET]]];
+        ASM_SMT_TAC[CONTINUOUS_ON_SUBSET]]];
     REWRITE_TAC[LOCALLY_COMPACT_ALT] THEN
     X_GEN_TAC `x:real^M` THEN DISCH_TAC THEN
     FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [LOCALLY_COMPACT_ALT]) THEN
@@ -29697,10 +29421,10 @@ let LOCALLY_COMPACT_PROPER_IMAGE_EQ = prove
       {x | x IN s /\ (f:real^M->real^N) x IN closure v}`
     ASSUME_TAC THENL
      [MATCH_MP_TAC CLOSURE_MINIMAL THEN ASM_SIMP_TAC[COMPACT_IMP_CLOSED] THEN
-      MP_TAC(ISPEC `v:real^N->bool` CLOSURE_SUBSET) THEN ASM SET_TAC[];
-      CONJ_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
+      MP_TAC(ISPEC `v:real^N->bool` CLOSURE_SUBSET) THEN ASM_SMT_TAC[];
+      CONJ_TAC THENL [ALL_TAC; ASM_SMT_TAC[]] THEN
       REWRITE_TAC[COMPACT_EQ_BOUNDED_CLOSED; CLOSED_CLOSURE] THEN
-      ASM_MESON_TAC[COMPACT_IMP_BOUNDED; BOUNDED_SUBSET]]]);;
+      ASM_SMT_TAC[COMPACT_IMP_BOUNDED; BOUNDED_SUBSET]]]);;
 
 let LOCALLY_COMPACT_PROPER_IMAGE = prove
  (`!f:real^M->real^N s.
@@ -29709,7 +29433,7 @@ let LOCALLY_COMPACT_PROPER_IMAGE = prove
              ==> compact {x | x IN s /\ f x IN k}) /\
         locally compact s
         ==> locally compact (IMAGE f s)`,
-  MESON_TAC[LOCALLY_COMPACT_PROPER_IMAGE_EQ]);;
+  SMT_TAC[LOCALLY_COMPACT_PROPER_IMAGE_EQ]);;
 
 let LOCALLY_COMPACT_PROPER_CONTINUOUS_PREIMAGE = prove
  (`!f:real^M->real^N s t c.
@@ -29727,12 +29451,12 @@ let LOCALLY_COMPACT_PROPER_CONTINUOUS_PREIMAGE = prove
   STRIP_TAC THEN MAP_EVERY EXISTS_TAC
    [`{x | x IN s /\ (f:real^M->real^N) x IN u}`;
     `{x | x IN s /\ (f:real^M->real^N) x IN k}`] THEN
-  REPLICATE_TAC 3 (CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC]) THEN
+  REPLICATE_TAC 3 (CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC]) THEN
   CONJ_TAC THENL
    [SUBGOAL_THEN
      `{x | x IN s /\ (f:real^M->real^N) x IN u} =
       {x | x IN {x | x IN s /\ f x IN c} /\ f x IN u}`
-    SUBST1_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+    SUBST1_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
     MATCH_MP_TAC CONTINUOUS_OPEN_IN_PREIMAGE_GEN THEN
     EXISTS_TAC `c:real^N->bool` THEN ASM_REWRITE_TAC[] THEN
     CONJ_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
@@ -29783,16 +29507,16 @@ let MUMFORD_LEMMA = prove
         `b:real^N->bool`]) THEN
       ASM_REWRITE_TAC[TAUT `~(p /\ q) <=> p ==> ~q`] THEN ANTS_TAC THENL
        [MATCH_MP_TAC OPEN_IN_INTER THEN ASM_REWRITE_TAC[] THEN
-        MATCH_MP_TAC CONTINUOUS_OPEN_IN_PREIMAGE_GEN THEN ASM SET_TAC[];
+        MATCH_MP_TAC CONTINUOUS_OPEN_IN_PREIMAGE_GEN THEN ASM_SMT_TAC[];
         ASM SET_TAC[]];
       X_GEN_TAC `k:real^N->bool` THEN STRIP_TAC THEN
       SUBGOAL_THEN
        `{x | x IN closure u INTER {x | x IN s /\ f x IN b} /\ f x IN k} =
         v INTER {x | x IN closure u /\ (f:real^M->real^N) x IN k}`
-      SUBST1_TAC THENL [ASM SET_TAC[]; MATCH_MP_TAC COMPACT_INTER_CLOSED] THEN
+      SUBST1_TAC THENL [ASM_SMT_TAC[]; MATCH_MP_TAC COMPACT_INTER_CLOSED] THEN
       ASM_REWRITE_TAC[] THEN MATCH_MP_TAC CONTINUOUS_CLOSED_PREIMAGE THEN
       ASM_SIMP_TAC[COMPACT_IMP_CLOSED; CLOSED_CLOSURE] THEN
-      ASM_MESON_TAC[CONTINUOUS_ON_SUBSET; SUBSET_TRANS]];
+      ASM_SMT_TAC[CONTINUOUS_ON_SUBSET; SUBSET_TRANS]];
     DISCH_THEN(MP_TAC o GEN `n:num` o SPEC
      `t INTER ball(y:real^N,inv(&n + &1))`) THEN
     SIMP_TAC[OPEN_IN_OPEN_INTER; OPEN_BALL; IN_INTER; CENTRE_IN_BALL] THEN
@@ -29812,7 +29536,7 @@ let MUMFORD_LEMMA = prove
       EXISTS_TAC `(f:real^M->real^N) o x o (r:num->num)` THEN
       ASM_REWRITE_TAC[TRIVIAL_LIMIT_SEQUENTIALLY] THEN CONJ_TAC THENL
        [SUBGOAL_THEN `(f:real^M->real^N) continuous_on closure u` MP_TAC THENL
-         [ASM_MESON_TAC[CONTINUOUS_ON_SUBSET; SUBSET_TRANS]; ALL_TAC] THEN
+         [ASM_SMT_TAC[CONTINUOUS_ON_SUBSET; SUBSET_TRANS]; ALL_TAC] THEN
         REWRITE_TAC[CONTINUOUS_ON_SEQUENTIALLY] THEN
         DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[o_THM];
         REWRITE_TAC[o_ASSOC] THEN MATCH_MP_TAC LIM_SUBSEQUENCE THEN
@@ -29829,11 +29553,11 @@ let MUMFORD_LEMMA = prove
       FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [open_in]) THEN
       DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o SPEC `l:real^M`)) THEN
       REWRITE_TAC[NOT_IMP; NOT_EXISTS_THM] THEN
-      CONJ_TAC THENL [ASM SET_TAC[]; X_GEN_TAC `e:real` THEN STRIP_TAC] THEN
+      CONJ_TAC THENL [ASM_SMT_TAC[]; X_GEN_TAC `e:real` THEN STRIP_TAC] THEN
       FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [LIM_SEQUENTIALLY]) THEN
       DISCH_THEN(MP_TAC o SPEC `e:real`) THEN ASM_REWRITE_TAC[] THEN
       DISCH_THEN(X_CHOOSE_THEN `n:num` (MP_TAC o SPEC `n:num`)) THEN
-      ASM_REWRITE_TAC[LE_REFL; o_THM] THEN ASM SET_TAC[]]]);;
+      ASM_REWRITE_TAC[LE_REFL; o_THM] THEN ASM_SMT_TAC[]]]);;
 
 let LOCALLY_EQ_COMPACTLY = prove
  (`!P s:real^N->bool.
@@ -29842,12 +29566,7 @@ let LOCALLY_EQ_COMPACTLY = prove
              ==> P(UNIONS f)) /\
         locally compact s
         ==> (locally P s <=> !c. compact c /\ c SUBSET s ==> P c)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [REPEAT STRIP_TAC THEN MATCH_MP_TAC LOCALLY_TO_COMPACTLY THEN
-    EXISTS_TAC `s:real^N->bool` THEN ASM_REWRITE_TAC[];
-    REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [LOCALLY_AND_SUBSET]) THEN
-    MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] LOCALLY_MONO) THEN ASM_MESON_TAC[]]);;
+  SMT_TAC[LOCALLY_AND_SUBSET; LOCALLY_MONO; LOCALLY_TO_COMPACTLY]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Locally compact sets are closed in an open set and are homeomorphic       *)
@@ -30183,30 +29902,22 @@ let FSIGMA_INTERS = prove
 let OPEN_IN_FSIGMA = prove
  (`!s t:real^N->bool.
         open_in (subtopology euclidean t) s /\ fsigma t ==> fsigma s`,
-  REWRITE_TAC[OPEN_IN_OPEN] THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FSIGMA_INTER THEN
-  ASM_SIMP_TAC[OPEN_IMP_FSIGMA]);;
+  SMT_TAC[FSIGMA_INTER; OPEN_IMP_FSIGMA; OPEN_IN_OPEN]);;
 
 let CLOSED_IN_FSIGMA = prove
  (`!s t:real^N->bool.
         closed_in (subtopology euclidean t) s /\ fsigma t ==> fsigma s`,
-  REWRITE_TAC[CLOSED_IN_CLOSED] THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FSIGMA_INTER THEN
-  ASM_SIMP_TAC[CLOSED_IMP_FSIGMA]);;
+  SMT_TAC[CLOSED_IMP_FSIGMA; CLOSED_IN_CLOSED; FSIGMA_INTER]);;
 
 let OPEN_IN_GDELTA = prove
  (`!s t:real^N->bool.
         open_in (subtopology euclidean t) s /\ gdelta t ==> gdelta s`,
-  REWRITE_TAC[OPEN_IN_OPEN] THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC GDELTA_INTER THEN
-  ASM_SIMP_TAC[OPEN_IMP_GDELTA]);;
+  SMT_TAC[GDELTA_INTER; OPEN_IMP_GDELTA; OPEN_IN_OPEN]);;
 
 let CLOSED_IN_GDELTA = prove
  (`!s t:real^N->bool.
         closed_in (subtopology euclidean t) s /\ gdelta t ==> gdelta s`,
-  REWRITE_TAC[CLOSED_IN_CLOSED] THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC GDELTA_INTER THEN
-  ASM_SIMP_TAC[CLOSED_IMP_GDELTA]);;
+  SMT_TAC[CLOSED_IMP_GDELTA; CLOSED_IN_CLOSED; GDELTA_INTER]);;
 
 let GDELTA_LOCALLY_COMPACT = prove
  (`!s:real^N->bool. locally compact s ==> gdelta s`,
@@ -30280,7 +29991,7 @@ let CONTINUOUS_FSIGMA_PREIMAGE = prove
         ==> closed_in (subtopology euclidean s)
                       {x | x IN s /\ (f:real^M->real^N) x IN t}`
   MP_TAC THENL
-   [ASM_MESON_TAC[CONTINUOUS_CLOSED_IN_PREIMAGE];
+   [ASM_SMT_TAC[CONTINUOUS_CLOSED_IN_PREIMAGE];
     REWRITE_TAC[CLOSED_IN_CLOSED]] THEN
   GEN_REWRITE_TAC (LAND_CONV o BINDER_CONV) [RIGHT_IMP_EXISTS_THM] THEN
   ASM_REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM] THEN
@@ -30309,7 +30020,7 @@ let CONTINUOUS_GDELTA_PREIMAGE = prove
         ==> open_in (subtopology euclidean s)
                     {x | x IN s /\ (f:real^M->real^N) x IN t}`
   MP_TAC THENL
-   [ASM_MESON_TAC[CONTINUOUS_OPEN_IN_PREIMAGE];
+   [ASM_SMT_TAC[CONTINUOUS_OPEN_IN_PREIMAGE];
     REWRITE_TAC[OPEN_IN_OPEN]] THEN
   GEN_REWRITE_TAC (LAND_CONV o BINDER_CONV) [RIGHT_IMP_EXISTS_THM] THEN
   REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM] THEN
@@ -30593,7 +30304,7 @@ let LAVRENTIEV_HOMEOMORPHISM = prove
   CONJ_TAC THENL
    [CONJ_TAC THEN
     FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ]
-        CONTINUOUS_ON_SUBSET)) THEN ASM SET_TAC[];
+        CONTINUOUS_ON_SUBSET)) THEN ASM_SMT_TAC[];
     CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC]] THEN
   CONJ_TAC THEN ONCE_REWRITE_TAC[GSYM VECTOR_SUB_EQ] THEN
   REWRITE_TAC[GSYM IN_SING] THEN
@@ -30662,7 +30373,7 @@ let LAVRENTIEV_HOMEOMORPHISM_SELF = prove
       MATCH_MP_TAC(SET_RULE
        `!a. a IN s /\ f a SUBSET t ==> INTERS {f x | x IN s} SUBSET t`) THEN
       EXISTS_TAC `SUC 0` THEN ASM_REWRITE_TAC[] THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[homeomorphism]) THEN ASM SET_TAC[];
+      RULE_ASSUM_TAC(REWRITE_RULE[homeomorphism]) THEN ASM_SMT_TAC[];
       MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
        [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
         REWRITE_TAC[INTERS_GSPEC; IN_ELIM_THM; IN_UNIV] THEN
@@ -30743,7 +30454,7 @@ let EFFECTIVELY_COUNTABLE_CLOPEN_IN_CHAIN_UNIONS = prove
     ASSUME_TAC THENL
      [REWRITE_TAC[fld; IN_ELIM_THM] THEN ASM SET_TAC[]; ALL_TAC] THEN
     ASM_REWRITE_TAC[toset; poset] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC[IN; SUBSET_REFL; SUBSET_TRANS; SUBSET_ANTISYM];
+     [ASM_SMT_TAC[IN; SUBSET_REFL; SUBSET_TRANS; SUBSET_ANTISYM];
       DISCH_THEN(X_CHOOSE_THEN `w:((real^N->bool)->(real^N->bool)->bool)`
           STRIP_ASSUME_TAC)] THEN
     FIRST_ASSUM(MP_TAC o MATCH_MP FLD_SUBSET) THEN ASM_REWRITE_TAC[] THEN
@@ -30764,30 +30475,29 @@ let EFFECTIVELY_COUNTABLE_CLOPEN_IN_CHAIN_UNIONS = prove
       MATCH_MP_TAC(SET_RULE
        `(s SUBSET t \/ t SUBSET s) /\ ~(s PSUBSET t) /\ ~(t PSUBSET s)
         ==> s = t`) THEN
-      ASM_MESON_TAC[SUBSET]] THEN
+      ASM_SMT_TAC[SUBSET]] THEN
     X_GEN_TAC `c:real^N->bool` THEN DISCH_TAC THEN
     FIRST_ASSUM(MP_TAC o SPEC `\c':real^N->bool. c' IN f' /\ c PSUBSET c'` o
       last o CONJUNCTS o GEN_REWRITE_RULE I [woset]) THEN
     ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-     [CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+     [CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
       SUBGOAL_THEN `?c':real^N->bool. c' IN f /\ ~(c' SUBSET c)`
-      STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+      STRIP_ASSUME_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
       SUBGOAL_THEN `c PSUBSET (c':real^N->bool)` ASSUME_TAC THENL
        [ASM SET_TAC[]; ALL_TAC] THEN
       SUBGOAL_THEN `?c'':real^N->bool. c'' IN f' /\ c' SUBSET c''` MP_TAC THENL
-       [ASM SET_TAC[]; REWRITE_TAC[GSYM MEMBER_NOT_EMPTY]] THEN
+       [ASM_SMT_TAC[]; REWRITE_TAC[GSYM MEMBER_NOT_EMPTY]] THEN
       MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC[];
       DISCH_THEN(X_CHOOSE_THEN `c':real^N->bool` STRIP_ASSUME_TAC)] THEN
     SUBGOAL_THEN `?p:real^N. p IN c' /\ ~(p IN c)` STRIP_ASSUME_TAC THENL
      [ASM SET_TAC[]; ALL_TAC] THEN
     SUBGOAL_THEN `open_in (subtopology euclidean v) (v DIFF c:real^N->bool)`
     (ANTE_RES_THEN MP_TAC) THENL
-     [MATCH_MP_TAC OPEN_IN_DIFF THEN REWRITE_TAC[OPEN_IN_REFL] THEN ASM
-      SET_TAC[];
+     [MATCH_MP_TAC OPEN_IN_DIFF THEN REWRITE_TAC[OPEN_IN_REFL] THEN ASM_SMT_TAC[];
       DISCH_THEN(X_CHOOSE_THEN `bb:(real^N->bool)->bool`
         STRIP_ASSUME_TAC)] THEN
     SUBGOAL_THEN `(p:real^N) IN v DIFF c` MP_TAC THENL
-     [ASM_MESON_TAC[SUBSET; IN_DIFF; CLOSED_IN_IMP_SUBSET];
+     [ASM_SMT_TAC[SUBSET; IN_DIFF; CLOSED_IN_IMP_SUBSET];
       ASM_REWRITE_TAC[IN_UNIONS]] THEN
     MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `t:real^N->bool` THEN
     STRIP_TAC THEN REPEAT(CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC]) THEN
@@ -30829,7 +30539,7 @@ let COUNTABLE_ASCENDING_CLOPEN_IN_CHAIN = prove
     MP_TAC(ISPEC `f':(real^N->bool)->bool` COUNTABLE_ASCENDING_CHAIN) THEN
     ASM_REWRITE_TAC[] THEN
     ANTS_TAC THENL [ASM_MESON_TAC[UNIONS_0; SUBSET]; ALL_TAC] THEN
-    MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC[]]);;
+    MATCH_MP_TAC MONO_EXISTS THEN ASM_SMT_TAC[]]);;
 
 let EFFECTIVELY_COUNTABLE_CLOPEN_IN_CHAIN_INTERS = prove
  (`!f v:real^N->bool.
@@ -30867,7 +30577,7 @@ let EFFECTIVELY_COUNTABLE_CLOPEN_IN_CHAIN_INTERS = prove
     ASM_REWRITE_TAC[DIFF_INTERS; SIMPLE_IMAGE] THEN
     CONJ_TAC THEN MATCH_MP_TAC INTERS_SUBSET THEN
     (CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC]) THEN
-    ASM_MESON_TAC[OPEN_IN_IMP_SUBSET; CLOSED_IN_IMP_SUBSET; SUBSET]]]);;
+    ASM_SMT_TAC[OPEN_IN_IMP_SUBSET; CLOSED_IN_IMP_SUBSET; SUBSET]]]);;
 
 let COUNTABLE_DESCENDING_CLOPEN_IN_CHAIN = prove
  (`!f v:real^N->bool.
@@ -30892,7 +30602,7 @@ let COUNTABLE_DESCENDING_CLOPEN_IN_CHAIN = prove
     ANTS_TAC THENL
      [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
       ASM_MESON_TAC[INTERS_0];
-      MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC[]]]);;
+      MATCH_MP_TAC MONO_EXISTS THEN ASM_SMT_TAC[]]]);;
 
 let EFFECTIVELY_COUNTABLE_CLOPEN_CHAIN_UNIONS = prove
  (`!f:(real^N->bool)->bool.
@@ -30994,7 +30704,7 @@ let CANTOR_BAIRE_STATIONARY_PRINCIPLE = prove
       ASM_SIMP_TAC[LINSEG_INSEG; ETA_AX] THEN REWRITE_TAC[FUN_EQ_THM] THEN
       DISCH_THEN(MP_TAC o SPECL [`a:A`; `a:A`]) THEN
       REWRITE_TAC[linseg; properly] THEN UNDISCH_TAC `woset(w:A->A->bool)` THEN
-      REWRITE_TAC[woset] THEN ASM SET_TAC[];
+      REWRITE_TAC[woset] THEN ASM_SMT_TAC[];
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `a:A` THEN STRIP_TAC THEN
       MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
        [ASM SET_TAC[]; DISCH_TAC] THEN
@@ -31004,7 +30714,7 @@ let CANTOR_BAIRE_STATIONARY_PRINCIPLE = prove
        `s = INTERS f ==> !x. x IN f ==> s SUBSET x`)) THEN
       REWRITE_TAC[FORALL_IN_IMAGE] THEN
       DISCH_THEN(MP_TAC o SPEC `b:A`) THEN REWRITE_TAC[fld; IN_ELIM_THM] THEN
-      ANTS_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+      ANTS_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
       MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] SUBSET_TRANS) THEN
       REWRITE_TAC[SUBSET_INTERS; FORALL_IN_IMAGE] THEN
       X_GEN_TAC `c:A` THEN DISCH_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
@@ -31014,7 +30724,7 @@ let CANTOR_BAIRE_STATIONARY_PRINCIPLE = prove
       REWRITE_TAC[IN; properly; NOT_EXISTS_THM] THEN
       DISCH_THEN(MP_TAC o SPEC `c:A`) THEN
       UNDISCH_TAC `woset(w:A->A->bool)` THEN
-      REWRITE_TAC[woset; IN] THEN ASM_MESON_TAC[IN; SUBSET]]]);;
+      REWRITE_TAC[woset; IN] THEN ASM_SMT_TAC[IN; SUBSET]]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Very basics about Borel sets.                                             *)
@@ -31136,9 +30846,7 @@ let BOREL_INDUCT_CLOSED_UNIONS_INTERS = prove
        (!u. COUNTABLE u /\ (!s. s IN u ==> P s) ==> P (UNIONS u)) /\
        (!u. COUNTABLE u /\ (!s. s IN u ==> P s) ==> P (INTERS u))
        ==> !a:real^N->bool. borel a ==> P a`,
-  GEN_TAC THEN STRIP_TAC THEN
-  MATCH_MP_TAC BOREL_INDUCT_COMPACT_UNIONS_INTERS THEN
-  ASM_MESON_TAC[COMPACT_IMP_CLOSED]);;
+  SMT_TAC[BOREL_INDUCT_COMPACT_UNIONS_INTERS; COMPACT_IMP_CLOSED]);;
 
 let OPEN_IMP_BOREL = prove
  (`!s:real^N->bool. open s ==> borel s`,
@@ -31190,9 +30898,7 @@ let BOREL_DIFF = prove
 
 let CLOSED_IMP_BOREL = prove
  (`!s:real^N->bool. closed s ==> borel s`,
-  GEN_TAC THEN REWRITE_TAC[closed] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP OPEN_IMP_BOREL) THEN
-  REWRITE_TAC[BOREL_COMPLEMENT]);;
+  SMT_TAC[BOREL_COMPLEMENT; OPEN_IMP_BOREL; closed]);;
 
 let COMPACT_IMP_BOREL = prove
  (`!s:real^N->bool. compact s ==> borel s`,
@@ -31219,16 +30925,12 @@ let LOCALLY_COMPACT_IMP_BOREL = prove
 let OPEN_IN_BOREL = prove
  (`!s t:real^N->bool.
         open_in (subtopology euclidean t) s /\ borel t ==> borel s`,
-  REWRITE_TAC[OPEN_IN_OPEN] THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC BOREL_INTER THEN
-  ASM_SIMP_TAC[OPEN_IMP_BOREL]);;
+  SMT_TAC[BOREL_INTER; OPEN_IMP_BOREL; OPEN_IN_OPEN]);;
 
 let CLOSED_IN_BOREL = prove
  (`!s t:real^N->bool.
         closed_in (subtopology euclidean t) s /\ borel t ==> borel s`,
-  REWRITE_TAC[CLOSED_IN_CLOSED] THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC BOREL_INTER THEN
-  ASM_SIMP_TAC[CLOSED_IMP_BOREL]);;
+  SMT_TAC[BOREL_INTER; CLOSED_IMP_BOREL; CLOSED_IN_CLOSED]);;
 
 let CONTINUOUS_BOREL_PREIMAGE = prove
  (`!f:real^M->real^N s t.
@@ -31285,9 +30987,7 @@ let BOREL_LINEAR_IMAGE = prove
  (`!f:real^N->real^N s.
         linear f /\ (!x y. f x = f y ==> x = y)
         ==> (borel(IMAGE f s) <=> borel s)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC HOMEOMORPHIC_BORELNESS THEN
-  MATCH_MP_TAC HOMEOMORPHIC_INJECTIVE_LINEAR_IMAGE_SELF THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[HOMEOMORPHIC_BORELNESS; HOMEOMORPHIC_INJECTIVE_LINEAR_IMAGE_SELF]);;
 
 add_linear_invariants [BOREL_LINEAR_IMAGE];;
 
@@ -31454,7 +31154,7 @@ let BAIRE_CONTINUOUS_COMPOSE_UNIV = prove
   GEN_TAC THEN GEN_TAC THEN
   REWRITE_TAC[RIGHT_FORALL_IMP_THM; IMP_CONJ] THEN DISCH_TAC THEN
   INDUCT_TAC THEN REWRITE_TAC[baire] THENL
-   [ASM_MESON_TAC[CONTINUOUS_ON_COMPOSE; CONTINUOUS_ON_SUBSET; SUBSET_UNIV];
+   [ASM_SMT_TAC[CONTINUOUS_ON_COMPOSE; CONTINUOUS_ON_SUBSET; SUBSET_UNIV];
     X_GEN_TAC `g:real^M->real^N` THEN DISCH_THEN(X_CHOOSE_THEN
       `h:num->real^M->real^N` STRIP_ASSUME_TAC) THEN
     EXISTS_TAC `\n. (f:real^N->real^P) o ((h:num->real^M->real^N) n)` THEN
@@ -31681,7 +31381,7 @@ let BAIRE_UNIFORM_LIMIT = prove
       SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN
       X_GEN_TAC `i:num` THEN STRIP_TAC THEN MATCH_MP_TAC(REAL_ARITH
        `abs x <= n ==> x = min (max (--n) x) n`) THEN
-      ASM_MESON_TAC[COMPONENT_LE_NORM; REAL_LE_TRANS]];
+      ASM_SMT_TAC[COMPONENT_LE_NORM; REAL_LE_TRANS]];
     REWRITE_TAC[SKOLEM_THM; FORALL_AND_THM; LEFT_IMP_EXISTS_THM]] THEN
   X_GEN_TAC `d:num->num->real^M->real^N` THEN STRIP_TAC THEN
   SUBGOAL_THEN
@@ -31929,7 +31629,7 @@ let FSIGMA_BAIRE1_PREIMAGE_OPEN = prove
   DISCH_THEN(X_CHOOSE_THEN `c:(real^M->bool)->bool`
    (STRIP_ASSUME_TAC o GSYM)) THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FSIGMA_UNIONS THEN
-  ASM_MESON_TAC[CLOSED_IN_FSIGMA]);;
+  ASM_SMT_TAC[CLOSED_IN_FSIGMA]);;
 
 let GDELTA_BAIRE1_PREIMAGE_CLOSED = prove
  (`!f:real^M->real^N s c.
@@ -32222,7 +31922,7 @@ let BAIRE_INDICATOR_INJECTIVE_LINEAR_IMAGE = prove
     MATCH_MP_TAC BAIRE_INDICATOR_CONTINUOUS_PREIMAGE_UNIV THEN
     ASM_SIMP_TAC[LINEAR_CONTINUOUS_ON];
     SUBGOAL_THEN `?g:real^N->real^M. linear g /\ g o f = I` MP_TAC THENL
-     [ASM_MESON_TAC[LINEAR_INJECTIVE_LEFT_INVERSE]; ALL_TAC] THEN
+     [ASM_SMT_TAC[LINEAR_INJECTIVE_LEFT_INVERSE]; ALL_TAC] THEN
     REWRITE_TAC[FUN_EQ_THM; o_THM; I_THM; LEFT_IMP_EXISTS_THM] THEN
     X_GEN_TAC `g:real^N->real^M` THEN STRIP_TAC THEN
     SUBGOAL_THEN
@@ -32462,7 +32162,7 @@ let BAIRE_INDICATOR_SUC,BAIRE_INDICATOR_DELTA,FGSIGMA_BAIRE_PREIMAGE_OPEN_ALT,
       X_GEN_TAC `m:num` THEN DISCH_TAC THEN COND_CASES_TAC THEN
       REWRITE_TAC[] THENL
        [SUBGOAL_THEN `(t:num->real^N->bool) N SUBSET t m` MP_TAC THENL
-         [ALL_TAC; ASM SET_TAC[]];
+         [ALL_TAC; ASM_SMT_TAC[]];
         SUBGOAL_THEN `(u:num->real^N->bool) N SUBSET u m` MP_TAC THENL
          [ALL_TAC; ASM SET_TAC[]]] THEN
       UNDISCH_TAC `N:num <= m` THEN
@@ -32676,10 +32376,7 @@ let GDELTA_SEPARATION = prove
  (`!s t:real^N->bool.
         gdelta s /\ gdelta t /\ DISJOINT s t
         ==> ?u. fsigma u /\ gdelta u /\ s SUBSET u /\ DISJOINT u t`,
-  REPEAT GEN_TAC THEN
-  REWRITE_TAC[IMP_IMP; GDELTA_BAIRE] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP GDELTA_SEPARATION_GEN) THEN
-  REWRITE_TAC[GSYM GDELTA_BAIRE; BAIRE1_INDICATOR; CONJ_ASSOC]);;
+  SMT_TAC[BAIRE1_INDICATOR; GDELTA_BAIRE; GDELTA_SEPARATION_GEN]);;
 
 (* ------------------------------------------------------------------------- *)
 (* More on Baire functions including the full preimage characterization.     *)
@@ -32994,7 +32691,7 @@ let BAIRE_EQ_FSIGMA_PREIMAGE_OPEN_GEN = prove
   SUBGOAL_THEN `baire k s (g:real^M->real^N)` MP_TAC THENL
    [ALL_TAC;
     SUBGOAL_THEN `?n. k = SUC n` (CHOOSE_THEN SUBST1_TAC) THENL
-     [ASM_MESON_TAC[LE_1; num_CASES]; REWRITE_TAC[baire]] THEN
+     [ASM_SMT_TAC[LE_1; num_CASES]; REWRITE_TAC[baire]] THEN
     DISCH_THEN(X_CHOOSE_THEN `q:num->real^M->real^N` STRIP_ASSUME_TAC) THEN
     EXISTS_TAC `\n. (h':real^N->real^N) o
                     (\y. (min (&1 - inv(&n + &1)) (norm y)) / norm y % y) o
@@ -33164,7 +32861,7 @@ let BAIRE_EQ_FSIGMA_PREIMAGE_OPEN_GEN = prove
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `m:num` THEN
       REWRITE_TAC[IN_NUMSEG; LE_0] THEN STRIP_TAC THEN
       SUBGOAL_THEN `x IN {x | x IN s /\ (f:real^M->real^N) x IN u(m:num)}`
-      MP_TAC THENL [ASM SET_TAC[]; ASM_REWRITE_TAC[IN_INTER]]];
+      MP_TAC THENL [ASM_SMT_TAC[]; ASM_REWRITE_TAC[IN_INTER]]];
     X_GEN_TAC `x:real^M` THEN DISCH_TAC THEN
     SUBGOAL_THEN `(x:real^M) IN UNIONS {w n | n IN (:num)}` MP_TAC THENL
      [ASM_REWRITE_TAC[] THEN
@@ -33174,7 +32871,7 @@ let BAIRE_EQ_FSIGMA_PREIMAGE_OPEN_GEN = prove
       MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `n:num` THEN
       REWRITE_TAC[IN_NUMSEG; LE_0] THEN STRIP_TAC THEN
       SUBGOAL_THEN `x IN {x | x IN s /\ (f:real^M->real^N) x IN u(n:num)}`
-      MP_TAC THENL [ASM SET_TAC[]; ASM_REWRITE_TAC[IN_INTER]];
+      MP_TAC THENL [ASM_SMT_TAC[]; ASM_REWRITE_TAC[IN_INTER]];
       REWRITE_TAC[UNIONS_GSPEC; IN_ELIM_THM; IN_UNIV]] THEN
     DISCH_THEN(X_CHOOSE_THEN `n:num` STRIP_ASSUME_TAC) THEN
     SUBGOAL_THEN
@@ -33332,7 +33029,7 @@ let COUNTABLE_NEITHER_SIDED_LIMITS_IMP_BAIRE1_GEN = prove
            COUNTABLE_NONCONTINUOUS_ONE_SIDED_LIMITS) THEN
   POP_ASSUM MP_TAC THEN REWRITE_TAC[IMP_IMP; GSYM COUNTABLE_UNION] THEN
   MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ_ALT] COUNTABLE_SUBSET) THEN
-  SET_TAC[]);;
+  SMT_TAC[]);;
 
 let COUNTABLE_NEITHER_SIDED_LIMITS_IMP_BAIRE1 = prove
  (`!f:real^1->real^N s.
@@ -33527,7 +33224,7 @@ let BAIRE_EXTENSION = prove
       REWRITE_TAC[REAL_MUL_LID; GSYM REAL_NOT_LE] THEN ASM SET_TAC[];
       X_GEN_TAC `x:real^N` THEN DISCH_TAC THEN
       REWRITE_TAC[NORM_MUL; indicator] THEN
-      COND_CASES_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
+      COND_CASES_TAC THENL [ALL_TAC; ASM_SMT_TAC[]] THEN
       ASM_SIMP_TAC[DROP_VEC; VECTOR_MUL_LID]]) in
   let version2 = prove
    (`!f:real^N->real^1 s k.
@@ -33877,7 +33574,7 @@ let BAIRE_COMPOSE = prove
         ==> baire (m + n) s (g o f)`,
   REPEAT STRIP_TAC THEN ASM_CASES_TAC `m + n = 0` THENL
    [ASM_REWRITE_TAC[baire] THEN MATCH_MP_TAC CONTINUOUS_ON_COMPOSE THEN
-    ASM_MESON_TAC[baire; ADD_EQ_0];
+    ASM_SMT_TAC[baire; ADD_EQ_0];
     ASM_SIMP_TAC[BAIRE_EQ_FSIGMA_PREIMAGE_OPEN_GEN; LE_1]] THEN
   X_GEN_TAC `u:real^P->bool` THEN DISCH_TAC THEN
   SUBGOAL_THEN
@@ -33965,7 +33662,7 @@ let HOMEOMORPHIC_COUNTABLE_UNION_OF_BAIRE_INDICATOR = prove
     DISCH_TAC THEN
     X_GEN_TAC `ss:(real^M->bool)->bool` THEN STRIP_TAC THEN
     SUBGOAL_THEN `t = IMAGE (f:real^M->real^N) (UNIONS ss)` SUBST1_TAC THENL
-     [RULE_ASSUM_TAC(REWRITE_RULE[homeomorphism]) THEN ASM SET_TAC[];
+     [RULE_ASSUM_TAC(REWRITE_RULE[homeomorphism]) THEN ASM_SMT_TAC[];
       REWRITE_TAC[IMAGE_UNIONS]] THEN
     MATCH_MP_TAC COUNTABLE_UNION_OF_UNIONS THEN
     ASM_SIMP_TAC[COUNTABLE_IMAGE; FORALL_IN_IMAGE] THEN
@@ -34466,7 +34163,7 @@ let BOREL_MEASURABLE_CONTINUOUS_COMPOSE = prove
   REWRITE_TAC[RIGHT_FORALL_IMP_THM; IMP_CONJ] THEN
   GEN_TAC THEN DISCH_TAC THEN
   MATCH_MP_TAC borel_measurable_INDUCT THEN CONJ_TAC THENL
-   [ASM_MESON_TAC[CONTINUOUS_ON_COMPOSE; SUBSET_UNIV; CONTINUOUS_ON_SUBSET;
+   [ASM_SMT_TAC[CONTINUOUS_ON_COMPOSE; SUBSET_UNIV; CONTINUOUS_ON_SUBSET;
                   CONTINUOUS_IMP_BOREL_MEASURABLE_ON];
     MAP_EVERY X_GEN_TAC
      [`g:num->real^M->real^N`; `h:real^M->real^N`; `s:real^M->bool`] THEN
@@ -34967,7 +34664,7 @@ let BOREL_MEASURABLE_EXTENSION = prove
          [ALL_TAC; MESON_TAC[RATIONAL_CLOSED; REAL_LT_01; LE_REFL]] THEN
         DISCH_TAC THEN X_GEN_TAC `e:real` THEN DISCH_TAC THEN
         MP_TAC(ISPECL [`&0`; `e:real`] RATIONAL_BETWEEN) THEN
-        ASM_MESON_TAC[REAL_LT_TRANS];
+        ASM_SMT_TAC[REAL_LT_TRANS];
         MATCH_MP_TAC BOREL_INTERS THEN
         SIMP_TAC[SIMPLE_IMAGE; COUNTABLE_IMAGE; COUNTABLE_RATIONAL;
                  COUNTABLE_RESTRICT; FORALL_IN_IMAGE] THEN
@@ -35068,7 +34765,7 @@ let BOREL_MEASURABLE_EXTENSION = prove
   SUBST1_TAC THENL
    [REWRITE_TAC[EXTENSION; IN_UNION; IN_ELIM_THM] THEN
     X_GEN_TAC `x:real^M` THEN
-    REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN ASM SET_TAC[];
+    REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN ASM_SMT_TAC[];
     MATCH_MP_TAC BOREL_UNION THEN
     ASM_SIMP_TAC[BOREL_BOREL_MEASURABLE_PREIMAGE] THEN
     COND_CASES_TAC THEN ASM_REWRITE_TAC[BOREL_EMPTY; BOREL_COMPLEMENT]]);;
@@ -35180,11 +34877,7 @@ let ANALYTIC_EMPTY = prove
 let ANALYTIC_UNIONS = prove
  (`!u:(real^N->bool)->bool.
         COUNTABLE u /\ (!s. s IN u ==> analytic s) ==> analytic(UNIONS u)`,
-  REPEAT STRIP_TAC THEN
-  ASM_CASES_TAC `u:(real^N->bool)->bool = {}` THEN
-  ASM_REWRITE_TAC[UNIONS_0; ANALYTIC_EMPTY] THEN
-  REWRITE_TAC[analytic] THEN MATCH_MP_TAC SUSLIN_UNIONS THEN
-  ASM_REWRITE_TAC[GSYM analytic]);;
+  SMT_TAC[ANALYTIC_EMPTY; SUSLIN_UNIONS; UNIONS_0; analytic]);;
 
 let ANALYTIC_UNION = prove
  (`!s t:real^N->bool. analytic s /\ analytic t ==> analytic(s UNION t)`,
@@ -35192,12 +34885,7 @@ let ANALYTIC_UNION = prove
 
 let LOCALLY_COMPACT_IMP_ANALYTIC = prove
  (`!s:real^N->bool. locally compact s ==> analytic s`,
-  REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o MATCH_MP SIGMA_COMPACT) THEN
-  DISCH_THEN(X_CHOOSE_THEN `f:(real^N->bool)->bool` STRIP_ASSUME_TAC) THEN
-  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC ANALYTIC_UNIONS THEN
-  ASM_SIMP_TAC[COMPACT_IMP_ANALYTIC]);;
+  SMT_TAC[ANALYTIC_UNIONS; COMPACT_IMP_ANALYTIC; SIGMA_COMPACT]);;
 
 let OPEN_IMP_ANALYTIC = prove
  (`!s:real^N->bool. open s ==> analytic s`,
@@ -35214,11 +34902,7 @@ let ANALYTIC_UNIV = prove
 let ANALYTIC_INTERS = prove
  (`!u:(real^N->bool)->bool.
         COUNTABLE u /\ (!s. s IN u ==> analytic s) ==> analytic(INTERS u)`,
-  REPEAT STRIP_TAC THEN
-  ASM_CASES_TAC `u:(real^N->bool)->bool = {}` THEN
-  ASM_REWRITE_TAC[INTERS_0; ANALYTIC_UNIV] THEN
-  REWRITE_TAC[analytic] THEN MATCH_MP_TAC SUSLIN_INTERS THEN
-  ASM_REWRITE_TAC[GSYM analytic]);;
+  SMT_TAC[ANALYTIC_UNIV; INTERS_0; SUSLIN_INTERS; analytic]);;
 
 let ANALYTIC_INTER = prove
  (`!s t:real^N->bool. analytic s /\ analytic t ==> analytic(s INTER t)`,
@@ -35227,16 +34911,12 @@ let ANALYTIC_INTER = prove
 let OPEN_IN_ANALYTIC = prove
  (`!s t:real^N->bool.
         open_in (subtopology euclidean t) s /\ analytic t ==> analytic s`,
-  REPEAT GEN_TAC THEN
-  SIMP_TAC[IMP_CONJ; OPEN_IN_OPEN; LEFT_IMP_EXISTS_THM] THEN
-  SIMP_TAC[ANALYTIC_INTER; OPEN_IMP_ANALYTIC]);;
+  SMT_TAC[ANALYTIC_INTER; OPEN_IMP_ANALYTIC; OPEN_IN_OPEN]);;
 
 let CLOSED_IN_ANALYTIC = prove
  (`!s t:real^N->bool.
         closed_in (subtopology euclidean t) s /\ analytic t ==> analytic s`,
-  REPEAT GEN_TAC THEN
-  SIMP_TAC[IMP_CONJ; CLOSED_IN_CLOSED; LEFT_IMP_EXISTS_THM] THEN
-  SIMP_TAC[ANALYTIC_INTER; CLOSED_IMP_ANALYTIC]);;
+  SMT_TAC[ANALYTIC_INTER; CLOSED_IMP_ANALYTIC; CLOSED_IN_CLOSED]);;
 
 let BOREL_IMP_ANALYTIC = prove
  (`!s:real^N->bool. borel s ==> analytic s`,
@@ -35608,7 +35288,7 @@ let FSIGMA_PREIMAGE_CARD_GE = prove
   DISCH_THEN(X_CHOOSE_THEN `t:real^M->bool` STRIP_ASSUME_TAC) THEN
   MP_TAC(ISPEC `t:real^M->bool` FINITE_EQ_BOUNDED_DISCRETE) THEN
   ASM_CASES_TAC `FINITE(t:real^M->bool)` THENL
-   [ASM_REWRITE_TAC[]; ASM_MESON_TAC[HAS_SIZE]] THEN
+   [ASM_REWRITE_TAC[]; ASM_SMT_TAC[HAS_SIZE]] THEN
   DISCH_THEN(X_CHOOSE_THEN `r:real` STRIP_ASSUME_TAC o CONJUNCT2) THEN
   MP_TAC(ISPECL [`&0`; `r / &4`] RATIONAL_BETWEEN) THEN
   ANTS_TAC THENL [ASM_REAL_ARITH_TAC; REWRITE_TAC[LEFT_IMP_EXISTS_THM]] THEN
@@ -35764,7 +35444,7 @@ let BAIRE_ALT = prove
       ASM_SIMP_TAC[OPEN_IN_OPEN_INTER; OPEN_BALL; SUBSET; IN_INTER; IN_BALL;
                    IN_DIFF] THEN
       MP_TAC(ISPECL [`x:real^N`; `e:real`] CENTRE_IN_BALL) THEN
-      ASM_MESON_TAC[DIST_SYM; EXTENSION; IN_INTER; NOT_IN_EMPTY]]]);;
+      ASM_SMT_TAC[DIST_SYM; EXTENSION; IN_INTER; NOT_IN_EMPTY]]]);;
 
 let NOWHERE_DENSE_COUNTABLE_UNIONS_CLOSED_IN = prove
  (`!u g:(real^N->bool)->bool.
@@ -35906,10 +35586,7 @@ let DENSE_GDELTA_IMP_LARGE = prove
 
 let NOT_GDELTA_DENSE_COUNTABLE = prove
  (`!s. COUNTABLE s /\ closure s = (:real^N) ==> ~(gdelta s)`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPEC `s:real^N->bool` DENSE_GDELTA_IMP_LARGE) THEN
-  ASM_REWRITE_TAC[SUBSET_UNIV] THEN
-  ASM_MESON_TAC[CARD_EQ_REAL_IMP_UNCOUNTABLE]);;
+  SMT_TAC[CARD_EQ_REAL_IMP_UNCOUNTABLE; DENSE_GDELTA_IMP_LARGE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Finding borel subsets where a function is injective (mainly looking       *)
@@ -36196,7 +35873,7 @@ let BOREL_DOMAIN_OF_INJECTIVITY_CONTINUOUS_GEN = prove
     GEN_REWRITE_TAC BINDER_CONV [SWAP_FORALL_THM] THEN
     REWRITE_TAC[IMP_IMP] THEN MATCH_MP_TAC WLOG_LT THEN
     CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-    CONJ_TAC THENL [MESON_TAC[]; ALL_TAC] THEN
+    CONJ_TAC THENL [SMT_TAC[]; ALL_TAC] THEN
     REWRITE_TAC[UNIONS_IMAGE] THEN ASM SET_TAC[]]);;
 
 let BOREL_DOMAIN_OF_INJECTIVITY_CONTINUOUS = prove
@@ -36244,7 +35921,7 @@ let PARACOMPACT = prove
   ASM_SIMP_TAC[OPEN_IN_OPEN_EQ; OPEN_UNIONS; locally_finite_in] THEN
   DISCH_THEN(MP_TAC o SPEC `c:(real^N->bool)->bool`) THEN
   ASM_REWRITE_TAC[TOPSPACE_EUCLIDEAN_SUBTOPOLOGY] THEN ANTS_TAC THENL
-   [ASM SET_TAC[]; MATCH_MP_TAC MONO_EXISTS THEN ASM SET_TAC[]]);;
+   [ASM SET_TAC[]; MATCH_MP_TAC MONO_EXISTS THEN ASM_SMT_TAC[]]);;
 
 let SUBORDINATE_PARTITION_OF_UNITY = prove
  (`!c s:real^N->bool.
@@ -36290,25 +35967,25 @@ let SUBORDINATE_PARTITION_OF_UNITY = prove
    X_GEN_TAC `u:real^N->bool` THEN DISCH_TAC THEN CONJ_TAC THENL
    [MATCH_MP_TAC CONTINUOUS_ON_SUBSET THEN
     EXISTS_TAC `UNIONS c:real^N->bool` THEN
-    ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
-    ASM_MESON_TAC[SUBSET]];
+    ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
+    ASM_SMT_TAC[SUBSET]];
    (* Support condition *)
    REPEAT GEN_TAC THEN STRIP_TAC THEN
    RULE_ASSUM_TAC(REWRITE_RULE[SUBSET; IN_ELIM_THM]) THEN
-   ASM_MESON_TAC[];
+   ASM_SMT_TAC[];
    (* Sum equals 1 *)
-   RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN ASM_MESON_TAC[];
+   RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN ASM_SMT_TAC[];
    (* Local finiteness of supports *)
    X_GEN_TAC `x:real^N` THEN DISCH_TAC THEN
    SUBGOAL_THEN `(x:real^N) IN UNIONS c` ASSUME_TAC THENL
-   [ASM SET_TAC[]; ALL_TAC] THEN
+   [ASM_SMT_TAC[]; ALL_TAC] THEN
    FIRST_X_ASSUM(K ALL_TAC o SPEC `x:real^N`) THEN
    FIRST_X_ASSUM(MP_TAC o SPEC `x:real^N`) THEN
    ASM_REWRITE_TAC[] THEN
    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `N:real^N->bool` THEN
    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
    SUBGOAL_THEN `(N:real^N->bool) SUBSET UNIONS c` ASSUME_TAC THENL
-   [ASM_MESON_TAC[OPEN_IN_IMP_SUBSET;
+   [ASM_SMT_TAC[OPEN_IN_IMP_SUBSET;
                    TOPSPACE_EUCLIDEAN_SUBTOPOLOGY];
     ALL_TAC] THEN
    CONJ_TAC THENL

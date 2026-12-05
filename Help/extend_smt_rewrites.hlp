@@ -1,0 +1,34 @@
+\DOC extend_smt_rewrites
+
+\TYPE {extend_smt_rewrites : thm list -> unit}
+
+\SYNOPSIS
+Add rewrite rules to the simplification that {SMT} applies to every formula.
+
+\DESCRIBE
+Before it uses a formula (the goal, a theorem given to it, or an instance of a
+quantified formula), {SMT} simplifies it in a routine way: beta-reduction,
+expansion of {let} and of unique existence, removal of the truth values {T}
+and {F}, membership of sets given by abstraction, and evaluation of
+operations on numerals. The theorems given to {extend_smt_rewrites} are added
+to this as rewrite rules, used from left to right wherever they apply. It is
+the way to get rid of a construct that should never be seen by the rest of
+the procedure because it can always be expanded.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+The treatment of sets given by abstraction is set up by
+{
+  # extend_smt_rewrites [IN_ELIM_THM];;
+}
+
+\COMMENTS
+The rules are applied repeatedly until none applies, so they must not loop.
+For facts to be used only where they help, see {extend_smt_lemmas}.
+
+\SEEALSO
+extend_smt_convs, extend_smt_lemmas, extend_smt_values, SMT.
+
+\ENDDOC

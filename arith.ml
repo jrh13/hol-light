@@ -648,7 +648,7 @@ let WLOG_LE_3 = prove
  (`!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z`,
-  MESON_TAC[LE_CASES]);;
+  SMT_TAC[LE_CASES]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Existence of least and greatest elements of (finite) set.                 *)
@@ -881,9 +881,7 @@ let ADD_SUBR = prove
 
 let SUB_ADD = prove
  (`!m n. n <= m ==> ((m - n) + n = m)`,
-  REWRITE_TAC[LE_EXISTS] THEN REPEAT STRIP_TAC THEN
-  ASM_REWRITE_TAC[ONCE_REWRITE_RULE[ADD_SYM] ADD_SUB] THEN
-  MATCH_ACCEPT_TAC ADD_SYM);;
+  SMT_TAC[ADD_SUB; ADD_SYM; LE_EXISTS]);;
 
 let SUB_ADD_LCANCEL = prove
  (`!m n p. (m + n) - (m + p) = n - p`,
@@ -913,11 +911,7 @@ let SUC_SUB1 = prove
 
 let EVEN_SUB = prove
  (`!m n. EVEN(m - n) <=> m <= n \/ (EVEN(m) <=> EVEN(n))`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `m <= n:num` THENL
-   [ASM_MESON_TAC[SUB_EQ_0; EVEN]; ALL_TAC] THEN
-  DISJ_CASES_TAC(SPECL [`m:num`; `n:num`] LE_CASES) THEN ASM_SIMP_TAC[] THEN
-  FIRST_ASSUM(MP_TAC o AP_TERM `EVEN` o MATCH_MP SUB_ADD) THEN
-  ASM_MESON_TAC[EVEN_ADD]);;
+  SMT_TAC[EVEN_ADD; LE_CASES; SUB_ADD; SUB_EQ_0]);;
 
 let ODD_SUB = prove
  (`!m n. ODD(m - n) <=> n < m /\ ~(ODD m <=> ODD n)`,
@@ -1106,13 +1100,11 @@ let MOD_ZERO = prove
 let DIVISION_SIMP = prove
  (`(!m n. m DIV n * n + m MOD n = m) /\
    (!m n. n * m DIV n + m MOD n = m)`,
-  REPEAT STRIP_TAC THEN ASM_CASES_TAC `n = 0` THEN
-  ASM_SIMP_TAC[DIV_ZERO; MOD_ZERO; MULT_CLAUSES; ADD_CLAUSES] THEN
-  ASM_MESON_TAC[DIVISION; MULT_SYM]);;
+  SMT_TAC[ADD_CLAUSES; DIVISION; MOD_ZERO; MULT_CLAUSES; MULT_SYM]);;
 
 let EQ_DIVMOD = prove
  (`!p m n. m DIV p = n DIV p /\ m MOD p = n MOD p <=> m = n`,
-  MESON_TAC[DIVISION_SIMP]);;
+  SMT_TAC[DIVISION_SIMP]);;
 
 let MOD_LT_EQ = prove
  (`!m n. m MOD n < n <=> ~(n = 0)`,
@@ -1516,7 +1508,7 @@ let MOD_ADD_EQ_EQ = prove
 let DIV_ADD_EQ_EQ = prove
  (`!n x y. (x + y) DIV n = x DIV n + y DIV n <=>
            n = 0 \/ x MOD n + y MOD n < n`,
-  METIS_TAC[DIV_ZERO; ADD_CLAUSES; DIV_ADD_MOD; MOD_ADD_EQ_EQ]);;
+  SMT_TAC[DIV_ZERO; ADD_CLAUSES; DIV_ADD_MOD; MOD_ADD_EQ_EQ]);;
 
 let DIV_ADD_EQ = prove
  (`!n x y. x MOD n + y MOD n < n ==> (x + y) DIV n = x DIV n + y DIV n`,
@@ -1600,7 +1592,7 @@ let DIV_MOD = prove
    [MP_TAC(SPECL [`m DIV n`; `p:num`] DIVISION) THEN ASM_REWRITE_TAC[];
     MP_TAC(SPECL [`m:num`; `n * p:num`] DIVISION) THEN
     ASM_SIMP_TAC[LE_RDIV_EQ; MULT_EQ_0; DIV_DIV; LEFT_ADD_DISTRIB]] THEN
-  REWRITE_TAC[MULT_AC] THEN MESON_TAC[ADD_SYM; MULT_SYM; LE_ADD_RCANCEL]);;
+  REWRITE_TAC[MULT_AC] THEN SMT_TAC[ADD_SYM; MULT_SYM; LE_ADD_RCANCEL]);;
 
 let MOD_MULT_MOD = prove
  (`!m n p. m MOD (n * p) = n * (m DIV n) MOD p + m MOD n`,
@@ -1608,7 +1600,7 @@ let MOD_MULT_MOD = prove
   ASM_REWRITE_TAC[MULT_CLAUSES; MOD_ZERO; ADD_CLAUSES] THEN
   ASM_CASES_TAC `p = 0` THENL
    [ASM_REWRITE_TAC[MULT_CLAUSES; MOD_ZERO] THEN
-    ASM_METIS_TAC[DIVISION; MULT_SYM];
+    ASM_SMT_TAC[DIVISION; MULT_SYM];
     ALL_TAC] THEN
   MATCH_MP_TAC(MESON[EQ_ADD_LCANCEL] `(?a. a + x = a + y) ==> x = y`) THEN
   EXISTS_TAC `m DIV n DIV p * n * p` THEN
@@ -1684,10 +1676,7 @@ let PRE_ELIM_THM' = prove
 
 let SUB_ELIM_THM = prove
  (`P(a - b) <=> !d. a = b + d \/ a < b /\ d = 0 ==> P d`,
-  DISJ_CASES_TAC(SPECL [`a:num`; `b:num`] LTE_CASES) THENL
-   [ASM_MESON_TAC[NOT_LT; SUB_EQ_0; LT_IMP_LE; LE_ADD]; ALL_TAC] THEN
-  FIRST_ASSUM(X_CHOOSE_THEN `e:num` SUBST1_TAC o REWRITE_RULE[LE_EXISTS]) THEN
-  SIMP_TAC[ADD_SUB2; GSYM NOT_LE; LE_ADD; EQ_ADD_LCANCEL] THEN MESON_TAC[]);;
+  SMT_TAC[ADD_SUB2; LE_EXISTS; LT_IMP_LE; NOT_LT; SUB_EQ_0]);;
 
 let SUB_ELIM_THM' = prove
  (`P(a - b) <=> ?d. (a = b + d \/ a < b /\ d = 0) /\ P d`,
@@ -1696,9 +1685,7 @@ let SUB_ELIM_THM' = prove
 let DIVMOD_ELIM_THM = prove
  (`P (m DIV n) (m MOD n) <=>
         !q r. n = 0 /\ q = 0 /\ r = m \/ m = q * n + r /\ r < n ==> P q r`,
-  ASM_CASES_TAC `n = 0` THEN ASM_REWRITE_TAC[] THENL
-   [ASM_MESON_TAC[DIVISION_0; LT];
-    FIRST_ASSUM(MP_TAC o MATCH_MP DIVISION) THEN MESON_TAC[DIVMOD_UNIQ]]);;
+  SMT_TAC[DIVISION_0; DIVMOD_UNIQ]);;
 
 let DIVMOD_ELIM_THM' = prove
  (`P (m DIV n) (m MOD n) <=>
@@ -1711,7 +1698,7 @@ let DIVMOD_ELIM_THM' = prove
 (* ------------------------------------------------------------------------- *)
 
 let MOD_DOWN_CONV =
-  let MOD_SUC_MOD = METIS[ADD1; MOD_ADD_MOD; MOD_MOD_REFL]
+  let MOD_SUC_MOD = SMT[ADD1; MOD_ADD_MOD; MOD_MOD_REFL]
    `(SUC(m MOD n)) MOD n = SUC m MOD n` in
   let addmul_conv = GEN_REWRITE_CONV I
     [GSYM MOD_SUC_MOD; GSYM MOD_ADD_MOD; GSYM MOD_MULT_MOD2; GSYM MOD_EXP_MOD]
@@ -1825,9 +1812,7 @@ let TRANSITIVE_STEPWISE_LT_EQ = prove
 let TRANSITIVE_STEPWISE_LT = prove
  (`!R. (!x y z. R x y /\ R y z ==> R x z) /\ (!n. R n (SUC n))
        ==> !m n. m < n ==> R m n`,
-  REPEAT GEN_TAC THEN MATCH_MP_TAC(TAUT
-   `(a ==> (c <=> b)) ==> a /\ b ==> c`) THEN
-  MATCH_ACCEPT_TAC TRANSITIVE_STEPWISE_LT_EQ);;
+  SMT_TAC[TRANSITIVE_STEPWISE_LT_EQ]);;
 
 let TRANSITIVE_STEPWISE_LE_EQ = prove
  (`!R. (!x. R x x) /\ (!x y z. R x y /\ R y z ==> R x z)
@@ -1843,9 +1828,7 @@ let TRANSITIVE_STEPWISE_LE = prove
  (`!R. (!x. R x x) /\ (!x y z. R x y /\ R y z ==> R x z) /\
        (!n. R n (SUC n))
        ==> !m n. m <= n ==> R m n`,
-  REPEAT GEN_TAC THEN MATCH_MP_TAC(TAUT
-   `(a /\ a' ==> (c <=> b)) ==> a /\ a' /\ b ==> c`) THEN
-  MATCH_ACCEPT_TAC TRANSITIVE_STEPWISE_LE_EQ);;
+  SMT_TAC[TRANSITIVE_STEPWISE_LE_EQ]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A couple of forms of Dependent Choice.                                    *)
@@ -1861,13 +1844,13 @@ let DEPENDENT_CHOICE_FIXED = prove
   MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN STRIP_TAC THEN
   ASM_REWRITE_TAC[] THEN GEN_REWRITE_TAC LAND_CONV
    [MESON[num_CASES] `(!n. P n) <=> P 0 /\ !n. P(SUC n)`] THEN
-  ASM_REWRITE_TAC[AND_FORALL_THM] THEN INDUCT_TAC THEN ASM_MESON_TAC[]);;
+  ASM_REWRITE_TAC[AND_FORALL_THM] THEN INDUCT_TAC THEN ASM_SMT_TAC[]);;
 
 let DEPENDENT_CHOICE = prove
  (`!P R:num->A->A->bool.
         (?a. P 0 a) /\ (!n x. P n x ==> ?y. P (SUC n) y /\ R n x y)
         ==> ?f. (!n. P n (f n)) /\ (!n. R n (f n) (f(SUC n)))`,
-  MESON_TAC[DEPENDENT_CHOICE_FIXED]);;
+  SMT_TAC[DEPENDENT_CHOICE_FIXED]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Conversion that elimimates every occurrence of `NUMERAL`, `BIT0`,         *)

@@ -1,0 +1,21 @@
+\DOC ASM_SAT_TAC
+
+\TYPE {ASM_SAT_TAC : tactic}
+
+\SYNOPSIS
+Proves a goal that follows propositionally from the assumptions using a SAT
+solver.
+
+\DESCRIBE
+The tactic {ASM_SAT_TAC} proves a goal {A ?- p} when the implication from the
+assumptions {A} to {p} is an instance of a propositional tautology, by
+applying {SAT_RULE} to it.
+
+\FAILURE
+Fails if the goal does not follow propositionally from its assumptions, or if
+the limit on the search was reached (see {SAT_RULE}).
+
+\SEEALSO
+ASM_SMT_TAC, SAT_RULE, SAT_TAC.
+
+\ENDDOC

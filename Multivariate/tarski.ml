@@ -83,7 +83,7 @@ let TARSKI_AXIOM_5_EUCLIDEAN = prove
     ALL_TAC] THEN
   ASM_REWRITE_TAC[NORM_ARITH `dist(a + x:real^N,a + y) = dist(x,y)`;
     BETWEEN_TRANSLATION; VECTOR_ARITH `a + x:real^N = a + y <=> x = y`] THEN
-  ASM_MESON_TAC[BETWEEN_TRANSLATION; orthogonal_transformation;
+  ASM_SMT_TAC[BETWEEN_TRANSLATION; orthogonal_transformation;
                 NORM_ARITH `dist(a + x:real^N,a + y) = dist(x,y)`;
                 ORTHOGONAL_TRANSFORMATION_ISOMETRY; BETWEEN_LINEAR_IMAGE_EQ;
                 DIST_EQ_0; ORTHOGONAL_TRANSFORMATION_INJECTIVE]);;

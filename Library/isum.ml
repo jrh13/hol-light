@@ -193,7 +193,7 @@ let ADMISSIBLE_ISUM = prove
                        (\(k,x). s x) (\f (k,x). h f x k)
    ==> admissible(<<) p s (\f x. isum(a(x)..b(x)) (h f x))`,
   REWRITE_TAC[admissible; FORALL_PAIR_THM] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC ISUM_EQ_NUMSEG THEN ASM_MESON_TAC[]);;
+  MATCH_MP_TAC ISUM_EQ_NUMSEG THEN ASM_SMT_TAC[]);;
 
 let INT_SUB_POW_L1 = prove
  (`!x n. 1 <= n ==> &1 - x pow n = (&1 - x) * isum (0..n - 1) (\i. x pow i)`,
@@ -222,11 +222,7 @@ let ISUM_RELATED = prove
         (!m n m' n'. R m n /\ R m' n' ==> R (m + m') (n + n')) /\
         FINITE s /\ (!x. x IN s ==> R (f x) (g x))
         ==> R (isum s f) (isum s g)`,
-  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
-  GEN_TAC THEN REPEAT DISCH_TAC THEN
-  MP_TAC(ISPEC `R:int->int->bool`
-    (MATCH_MP ITERATE_RELATED MONOIDAL_INT_ADD)) THEN
-  ASM_REWRITE_TAC[GSYM isum; NEUTRAL_INT_ADD] THEN ASM_MESON_TAC[]);;
+  SMT_TAC[ITERATE_RELATED; MONOIDAL_INT_ADD; NEUTRAL_INT_ADD; isum]);;
 
 let ISUM_CLOSED_NONEMPTY = prove
  (`!P f:A->int s.

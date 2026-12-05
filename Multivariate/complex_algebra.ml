@@ -750,7 +750,7 @@ let COMPLEX_RING,complex_ideal_cofactors =
    (`!x y:complex. ~(x = y) <=> ?z. (x - y) * z = Cx(&1)`,
     REPEAT GEN_TAC THEN
     GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [GSYM COMPLEX_SUB_0] THEN
-    MESON_TAC[COMPLEX_MUL_RINV; COMPLEX_MUL_LZERO;
+    SMT_TAC[COMPLEX_MUL_RINV; COMPLEX_MUL_LZERO;
               SIMPLE_COMPLEX_ARITH `~(Cx(&1) = Cx(&0))`])
   and COMPLEX_IIII = prove
    (`ii * ii + Cx(&1) = Cx(&0)`,
@@ -948,12 +948,8 @@ let COMPLEX_DIV_POW = prove
  (`!x:complex n k:num.
       ~(x= Cx(&0)) /\ k <= n /\ ~(k = 0)
       ==> x pow (n - k) = x pow n / x pow k`,
-  REPEAT STRIP_TAC THEN SUBGOAL_THEN `x:complex pow (n - k) * x pow k =
-  x pow n / x pow k * x pow k` (fun th-> ASM_MESON_TAC
-  [th;COMPLEX_POW_EQ_0;COMPLEX_EQ_MUL_RCANCEL])
-  THEN ASM_SIMP_TAC[GSYM COMPLEX_POW_ADD;SUB_ADD] THEN
-  MP_TAC (MESON [COMPLEX_POW_EQ_0;ASSUME `~(k = 0)`; ASSUME `~(x = Cx(&0))`]
-  `~(x pow k = Cx(&0))`) THEN ASM_SIMP_TAC[COMPLEX_DIV_RMUL]);;
+  SMT_TAC[COMPLEX_DIV_RMUL; COMPLEX_EQ_MUL_RCANCEL; COMPLEX_POW_ADD;
+          COMPLEX_POW_EQ_0]);;
 
 let COMPLEX_DIV_POW2 = prove
  (`!z m n. ~(z = Cx(&0))
@@ -1019,23 +1015,16 @@ let COMPLEX_NORM_DIV = prove
 
 let COMPLEX_NORM_TRIANGLE_SUB = prove
  (`!w z. norm(w) <= norm(w + z) + norm(z)`,
-  MESON_TAC[NORM_TRIANGLE; NORM_NEG; COMPLEX_ADD_ASSOC;
+  SMT_TAC[NORM_TRIANGLE; NORM_NEG; COMPLEX_ADD_ASSOC;
             COMPLEX_ADD_RINV; COMPLEX_ADD_RID]);;
 
 let COMPLEX_NORM_ABS_NORM = prove
  (`!w z. abs(norm w - norm z) <= norm(w - z)`,
-  REPEAT GEN_TAC THEN
-  MATCH_MP_TAC(REAL_ARITH
-   `a - b <= x /\ b - a <= x ==> abs(a - b) <= x:real`) THEN
-  MESON_TAC[COMPLEX_NEG_SUB; NORM_NEG; REAL_LE_SUB_RADD; complex_sub;
-            COMPLEX_NORM_TRIANGLE_SUB]);;
+  SMT_TAC[COMPLEX_NEG_SUB; COMPLEX_NORM_TRIANGLE_SUB; NORM_NEG; complex_sub]);;
 
 let COMPLEX_POW_EQ_1 = prove
  (`!z n. z pow n = Cx(&1) ==> norm(z) = &1 \/ n = 0`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o AP_TERM `norm:complex->real`) THEN
-  SIMP_TAC[COMPLEX_NORM_POW; COMPLEX_NORM_CX; REAL_POW_EQ_1; REAL_ABS_NUM] THEN
-  SIMP_TAC[REAL_ABS_NORM] THEN CONV_TAC TAUT);;
+  SMT_TAC[COMPLEX_NORM_CX; COMPLEX_NORM_POW; REAL_ABS_NORM; REAL_POW_EQ_1]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Complex conjugate.                                                        *)
@@ -1171,9 +1160,7 @@ let COMPLEX_INV_CNJ = prove
 
 let COMPLEX_DIV_CNJ = prove
  (`!a b. a / b = (a * cnj b) / Cx(norm b) pow 2`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[complex_div; GSYM COMPLEX_MUL_ASSOC] THEN
-  AP_TERM_TAC THEN GEN_REWRITE_TAC LAND_CONV [COMPLEX_INV_CNJ] THEN
-  REWRITE_TAC[complex_div]);;
+  SMT_TAC[COMPLEX_INV_CNJ; COMPLEX_MUL_ASSOC; complex_div]);;
 
 let RE_COMPLEX_DIV_EQ_0 = prove
  (`!a b. Re(a / b) = &0 <=> Re(a * cnj b) = &0`,
@@ -1670,9 +1657,7 @@ let REAL_NORM_POS = prove
 let COMPLEX_NORM_VSUM_SUM_RE = prove
  (`!f s. FINITE s /\ (!x. x IN s ==> real(f x) /\ &0 <= Re(f x))
          ==> norm(vsum s f) = sum s (\x. Re(f x))`,
-  SIMP_TAC[GSYM RE_VSUM] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC REAL_NORM_POS THEN
-  ASM_SIMP_TAC[REAL_VSUM; RE_VSUM; SUM_POS_LE]);;
+  SMT_TAC[REAL_NORM_POS; REAL_VSUM; RE_VSUM; SUM_POS_LE]);;
 
 let COMPLEX_NORM_VSUM_BOUND = prove
  (`!s f:A->complex g:A->complex.
@@ -1703,7 +1688,7 @@ let COMPLEX_NORM_VSUM_BOUND_SUBSET = prove
   THENL
    [CONJ_TAC THEN MATCH_MP_TAC COMPLEX_NORM_VSUM_SUM_RE;
     MATCH_MP_TAC SUM_SUBSET THEN REWRITE_TAC[IN_DIFF]] THEN
-  ASM_MESON_TAC[REAL_LE_TRANS; NORM_POS_LE; FINITE_SUBSET; SUBSET]);;
+  ASM_SMT_TAC[REAL_LE_TRANS; NORM_POS_LE; FINITE_SUBSET; SUBSET]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Geometric progression.                                                    *)
@@ -2023,9 +2008,7 @@ let CPRODUCT_IMAGE = prove
 
 let CPRODUCT_OFFSET = prove
  (`!f m p. cproduct(m+p..n+p) f = cproduct(m..n) (\i. f(i + p))`,
-  SIMP_TAC[NUMSEG_OFFSET_IMAGE; CPRODUCT_IMAGE;
-           EQ_ADD_RCANCEL; FINITE_NUMSEG] THEN
-  REWRITE_TAC[o_DEF]);;
+  SMT_TAC[CPRODUCT_IMAGE; NUMSEG_OFFSET_IMAGE; o_DEF]);;
 
 let CPRODUCT_CONST = prove
  (`!c s. FINITE s ==> cproduct s (\x. c) = c pow (CARD s)`,

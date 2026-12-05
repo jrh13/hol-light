@@ -50,9 +50,7 @@ let INTEGER_REAL_OF_INT = prove
 
 let int_eq = prove
  (`!x y. (x = y) <=> (real_of_int x = real_of_int y)`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
-  POP_ASSUM(MP_TAC o AP_TERM `int_of_real`) THEN
-  REWRITE_TAC[int_abstr]);;
+  SMT_TAC[int_abstr]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Set up interface map.                                                     *)
@@ -153,9 +151,7 @@ let int_sgn = new_definition
 
 let int_sgn_th = prove
  (`!x. real_of_int(int_sgn x) = real_sgn(real_of_int x)`,
-  GEN_TAC THEN REWRITE_TAC[int_sgn; real_sgn; GSYM int_rep] THEN
-  REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
-  MESON_TAC[is_int]);;
+  SMT_TAC[int_rep; int_sgn; is_int; real_sgn]);;
 
 let int_max = new_definition
   `int_max x y = int_of_real(max (real_of_int x) (real_of_int y))`;;
@@ -613,7 +609,7 @@ let INT_WLOG_LE_3 = prove
  (`!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z:int. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z`,
-  MESON_TAC[INT_LE_TOTAL]);;
+  SMT_TAC[INT_LE_TOTAL]);;
 
 (* ------------------------------------------------------------------------- *)
 (* More useful "image" theorems.                                             *)
@@ -1647,13 +1643,7 @@ let INT_REM_EQ_SELF = prove
 let INT_REM_UNIQUE = prove
  (`!m n p. m rem n = p <=>
            (n = &0 /\ m = p \/ &0 <= p /\ p < abs n) /\ (m == p) (mod n)`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `n:int = &0` THENL
-   [ASM_REWRITE_TAC[INT_REM_0; INT_ABS_0; INT_LET_ANTISYM] THEN
-    CONV_TAC INTEGER_RULE;
-    EQ_TAC THENL
-     [DISCH_THEN(SUBST1_TAC o SYM) THEN ASM_SIMP_TAC[INT_DIVISION] THEN
-      REWRITE_TAC[GSYM INT_REM_EQ; INT_REM_REM];
-      ASM_SIMP_TAC[GSYM INT_REM_EQ; INT_REM_EQ_SELF]]]);;
+  SMT_TAC[INT_REM_EQ; INT_REM_EQ_SELF; INT_REM_REM]);;
 
 let INT_DIV_REM = prove
  (`!m n p. &0 <= n ==> (m div n) rem p = (m rem (n * p)) div n`,
@@ -2195,7 +2185,7 @@ let ARITH_RULE =
       let th3 = GENL avs (rev_itlist (C MP) pths th2) in
       EQ_MP (SYM th1) th3
     with Failure msg ->
-      failwith ("ARITH_RULE `" ^ (string_of_term tm) ^ "`: " ^ msg);;
+      failwith ("ARITH_RULE " ^ string_of_small_term tm ^ ": " ^ msg);;
 
 let ARITH_TAC = CONV_TAC(EQT_INTRO o ARITH_RULE);;
 
@@ -2253,7 +2243,7 @@ let INT_ARITH =
         EQ_TAC THEN STRIP_TAC THENL
          [MAP_EVERY EXISTS_TAC [`m div n`; `m rem n`] THEN
           ASM_SIMP_TAC[INT_DIVISION; INT_LE_DIV];
-          ASM_METIS_TAC[INT_DIVMOD_UNIQ]]] in
+          ASM_SMT_TAC[INT_DIVMOD_UNIQ]]] in
     let DIVREM_ELIM_THM = prove
      (`P (m div n) (m rem n) <=>
        ?q r. (n = &0 /\ q = &0 /\ r = m \/
@@ -2332,7 +2322,7 @@ let INT_ARITH =
       let th2 = REAL_ARITH(mk_neg(rand(concl th1))) in
       EQ_MP th0 (EQ_MP (AP_TERM not_tm (SYM th1)) th2)
     with Failure m ->
-      failwith ("INT_ARITH `" ^ (string_of_term tm) ^ "`: " ^ m);;
+      failwith ("INT_ARITH " ^ string_of_small_term tm ^ ": " ^ m);;
 
 let INT_ARITH_TAC = CONV_TAC(EQT_INTRO o INT_ARITH);;
 
@@ -2341,6 +2331,47 @@ let ASM_INT_ARITH_TAC =
    ["int_add"; "int_sub"; "int_mul"; "int_neg"; "int_abs"; "int_max";
     "int_min"; "int_pow"; "int_of_num"]
    INT_ARITH_TAC;;
+
+(* ------------------------------------------------------------------------- *)
+(* The integers in the SMT rule. Integer constants are values, on which      *)
+(* these operations are evaluated. Linear arithmetic is done by the solver   *)
+(* set up in "calc_rat.ml", by way of the embedding in the reals. And div,   *)
+(* rem and num_of_int are not interpreted by it, but constrained by lemmas   *)
+(* that the rule instantiates by matching.                                   *)
+(* ------------------------------------------------------------------------- *)
+
+extend_smt_values is_intconst int_red_conv_list;;
+
+extend_smt_arith "int"
+ (["int_lt"; "int_le"; "int_gt"; "int_ge"],
+  ["int_add"; "int_sub"],["int_mul"],["int_pow"],
+  ["int_neg"; "int_of_num"; "real_of_int"])
+ (GEN_REWRITE_CONV I [prove
+   (`(x < y <=> real_of_int x + &1 <= real_of_int y) /\
+     (x <= y <=> real_of_int x <= real_of_int y) /\
+     (x > y <=> real_of_int y + &1 <= real_of_int x) /\
+     (x >= y <=> real_of_int y <= real_of_int x) /\
+     (x = y <=> real_of_int x = real_of_int y) /\
+     (~(x < y) <=> real_of_int y <= real_of_int x) /\
+     (~(x <= y) <=> real_of_int y + &1 <= real_of_int x) /\
+     (~(x > y) <=> real_of_int x <= real_of_int y) /\
+     (~(x >= y) <=> real_of_int x + &1 <= real_of_int y)`,
+    REWRITE_TAC[GSYM int_of_num_th; GSYM int_add_th] THEN
+    REWRITE_TAC[GSYM int_le; GSYM int_eq] THEN INT_ARITH_TAC)],
+  [int_of_num_th; int_neg_th; int_add_th; int_sub_th; int_mul_th;
+   int_pow_th])
+ (INT_ARITH `x:int = y \/ x < y \/ y < x`,`&0:int`,
+  Some(INT_ARITH `x:int <= k \/ k < x`,mk_intconst))
+ ["int_abs",(INT_ARITH `x:int <= abs x /\ --x <= abs x`,
+             INT_ARITH `abs x:int = x \/ abs x = --x`,1);
+  "int_max",(INT_ARITH `x:int <= max x y /\ y <= max x y`,
+             INT_ARITH `max x y:int = x \/ max x y = y`,1);
+  "int_min",(INT_ARITH `x:int >= min x y /\ y >= min x y`,
+             INT_ARITH `min x y:int = x \/ min x y = y`,2)];;
+
+smt_commutative := ["int_add"; "int_mul"] @ (!smt_commutative);;
+
+extend_smt_lemmas [INT_DIVISION; INT_OF_NUM_OF_INT];;
 
 (* ------------------------------------------------------------------------- *)
 (* A few miscellaneous natural number lemmas.                                *)
@@ -2442,9 +2473,7 @@ let DIVIDES_LE = prove
 
 let DIVIDES_LE_STRONG = prove
  (`!m n. m divides n ==> 1 <= m /\ m <= n \/ n = 0`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `m = 0` THEN
-  ASM_SIMP_TAC[DIVIDES_LE; LE_1; LE_0] THEN
-  REWRITE_TAC[divides] THEN MESON_TAC[MULT_CLAUSES]);;
+  SMT_TAC[DIVIDES_LE; divides]);;
 
 let DIVIDES_LE_IMP = prove
  (`!m n. m divides n /\ (n = 0 ==> m = 0) ==> m <= n`,
@@ -2459,10 +2488,7 @@ let PROPERLY_DIVIDES_LE_IMP = prove
 
 let DIVIDES_ANTISYM = prove
  (`!m n. m divides n /\ n divides m <=> m = n`,
-  REPEAT GEN_TAC THEN EQ_TAC THENL
-   [ALL_TAC; REWRITE_TAC[divides] THEN MESON_TAC[MULT_CLAUSES]] THEN
-  DISCH_THEN(CONJUNCTS_THEN(MP_TAC o MATCH_MP DIVIDES_LE_STRONG)) THEN
-  ARITH_TAC);;
+  SMT_TAC[DIVIDES_LE_STRONG; divides]);;
 
 let DIVIDES_ONE = prove
  (`!n. n divides 1 <=> n = 1`,

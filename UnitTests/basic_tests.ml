@@ -354,6 +354,40 @@ let _ =
   assert (concl(REAL_ARITH tm) = tm);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that the linear arithmetic procedures split into cases only where a  *)
+(* refutation uses the assumption of a case (each of these disequations, and *)
+(* each of these atoms with abs and max, used to double the time or more),   *)
+(* and that abs, max and min are still eliminated where that is needed:      *)
+(* nested, in several atoms, under a quantifier and over the integers.       *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  let cases ty mk =
+    let vars s = map (fun i -> mk_var(s^string_of_int i,ty)) (1--30) in
+    list_mk_conj(map2 mk (vars "a") (vars "b")) in
+  assert (ok ARITH_RULE
+   (mk_imp(cases `:num` (fun a b -> mk_neg(mk_eq(a,b))),
+           `x < y /\ y < z ==> x + 1 < z`)));
+  assert (ok INT_ARITH
+   (mk_imp(cases `:int` (fun a b -> mk_neg(mk_eq(a,b))),
+           `x:int < y /\ y < z ==> x + &1 < z`)));
+  assert (ok REAL_ARITH
+   (mk_imp(cases `:real` (fun a b ->
+             subst [a,`a:real`; b,`b:real`] `abs(a - b) >= max a b`),
+           `x:real < y /\ y < z ==> x < z`)));
+  assert (ok REAL_ARITH
+   `abs(x - y) < e /\ abs(y - z) < e ==> abs(x - z) < &2 * e`);
+  assert (ok REAL_ARITH
+   `abs(max x y - max z w) <= max (abs(x - z)) (abs(y - w))`);
+  assert (ok REAL_ARITH
+   `&0 <= abs x /\ (abs x = &0 <=> x = &0) /\ min x y <= max x y`);
+  assert (ok REAL_ARITH `(?x. y < x /\ x < &0) ==> y < &0`);
+  assert (ok INT_ARITH
+   `abs(x - y) <= &1 /\ abs(y - z) <= &1 ==> abs(x - z:int) <= &2`);
+  assert (not(can REAL_ARITH `abs x < &1 ==> x < &0`));;
+
+(* ------------------------------------------------------------------------- *)
 (* Test ARITH_RULE and INTEGER_RULE on goals with variables named like the   *)
 (* ones they make, and existential variables named like free variables.      *)
 (* ------------------------------------------------------------------------- *)
@@ -363,6 +397,82 @@ let _ =
   and tm2 = subst [mk_var("_v1",`:int`),`a:int`]
                   `!x:int. a divides x ==> a divides (x * y)` in
   assert (concl(ARITH_RULE tm1) = tm1 && concl(INTEGER_RULE tm2) = tm2);;
+
+(* ------------------------------------------------------------------------- *)
+(* Test the ring procedures: equations alone (rational coefficients, a free  *)
+(* variable of another type and a quantifier inside), a field, disequations  *)
+(* that are needed and one that is not, the semiring of natural numbers,     *)
+(* and cofactors that must come out as integers.                             *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  assert (ok REAL_RING
+   `!x y z:real. x / &2 + y = &3 /\ x - y / &3 = z ==> &7 * x = &6 * z + &6`);
+  assert (ok REAL_RING
+   `&3 * x + &5 * y = &1 /\ &7 * x - &2 * y = &4 ==> &41 * x = &22`);
+  assert (ok REAL_RING
+   `(f:A->real) a * x = y /\ f a = &2 ==> !z. z * y = &2 * x * z`);
+  assert (ok REAL_FIELD
+   `~(x = y) ==> (x pow 2 - y pow 2) / (x - y) = x + y`);
+  assert (ok INT_RING `!x y z:int. x * y = x * z /\ ~(x = &0) ==> y = z`);
+  assert (ok INT_RING
+   `!x y:int. x pow 2 = y /\ x * y = &8 ==> x pow 6 = &64 /\ y pow 3 = &64`);
+  assert (ok INT_RING
+   `!x y:int. x + y = &1 /\ x - y = &1 /\ ~(x = &2) ==> y pow 2 = x - &1`);
+  assert (ok NUM_RING `!x y:num. ~(x * y = 1 + x /\ y = 1)`);
+  assert (ok NUM_RING `!m n:num. m * n = 0 /\ ~(m = 0) ==> n EXP 3 = 0`);
+  assert (ok NUMBER_RULE `(p == 2) (mod p) <=> p divides 2 EXP 1`);
+  assert (ok INTEGER_RULE
+   `!a b n:int. coprime(a,n) /\ (a * b == a) (mod n) ==> (b == &1) (mod n)`);;
+
+(* ------------------------------------------------------------------------- *)
+(* Test the conversions for rational constants: on integer constants, where  *)
+(* the conversions for those do the work, on other constants, and on terms   *)
+(* that are not constants, where they must still fail.                       *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let check conv tm res = assert (rand(concl(conv tm)) = res) in
+  check REAL_RAT_ADD_CONV `-- &7 + &3` `-- &4`;
+  check REAL_RAT_ADD_CONV `&1 / &2 + &1 / &2` `&1`;
+  check REAL_RAT_ADD_CONV `&3 + -- &1 / &2` `&5 / &2`;
+  check REAL_RAT_SUB_CONV `&2 - &5` `-- &3`;
+  check REAL_RAT_SUB_CONV `#1.5 - &1` `&1 / &2`;
+  check REAL_RAT_MUL_CONV `-- &6 * &7` `-- &42`;
+  check REAL_RAT_MUL_CONV `&0 * -- &7` `&0`;
+  check REAL_RAT_MUL_CONV `&2 / &3 * &3` `&2`;
+  check REAL_RAT_LE_CONV `-- &2 <= -- &3` `F`;
+  check REAL_RAT_LT_CONV `-- &0 < &1 / &2` `T`;
+  check REAL_RAT_EQ_CONV `&4 / &2 = &2` `T`;
+  check REAL_RAT_EQ_CONV `&3 = -- &3` `F`;
+  check REAL_RAT_GE_CONV `&3 >= &3` `T`;
+  check REAL_RAT_GT_CONV `&2 > &5 / &2` `F`;
+  check REAL_RAT_REDUCE_CONV `&2 * (&3 + &4) - &1 / &2 <= &27 / &2` `T`;
+  assert (not(can REAL_RAT_MUL_CONV `&0 * &n`));
+  assert (not(can REAL_RAT_LE_CONV `-- &m <= &n`));;
+
+(* ------------------------------------------------------------------------- *)
+(* Test that a failure message of the arithmetic rules shows the term when   *)
+(* it is small, and not when it is big.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let starts s rule tm =
+    try ignore(rule tm); false
+    with Failure m ->
+      String.length m >= String.length s &&
+      String.sub m 0 (String.length s) = s in
+  let big =
+    list_mk_conj(map (fun i -> mk_eq(mk_var("x"^string_of_int i,`:num`),`0`))
+                     (1--40)) in
+  assert (string_of_small_term `x + 1` = "`x + 1`");
+  assert (string_of_small_term big = "`...`");
+  assert (starts "ARITH_RULE `1 = 0`: " ARITH_RULE `1 = 0`);
+  assert (starts "ARITH_RULE `...`: " ARITH_RULE (mk_imp(big,`1 = 0`)));
+  assert (starts "INT_ARITH `x < y`: " INT_ARITH `x:int < y`);
+  assert (starts "REAL_ARITH `x < y`: " REAL_ARITH `x:real < y`);
+  assert (starts "TAUT `p ==> q`: " TAUT `p ==> q`);;
 
 (* ------------------------------------------------------------------------- *)
 (* Test that X_CHOOSE_TAC rejects a variable that is free in the hypotheses  *)
@@ -396,7 +506,7 @@ let _ =
 (* ------------------------------------------------------------------------- *)
 
 let _ =
-  let vs = map (fun i -> mk_var("x"^string_of_int i,`:num`)) (1--10) in
+  let vs = map (fun i -> mk_var("x"^string_of_int i,`:num`)) (1--30) in
   let fty = itlist (fun _ ty -> mk_fun_ty `:num` ty) vs `:num` in
   let f = mk_var("f",fty) and g = mk_var("g",fty) in
   let facts = map (fun v -> ASSUME(mk_eq(v,`0`))) vs in
@@ -407,6 +517,26 @@ let _ =
   assert (rhs(concl th) = eqn (list_mk_comb(f,vs)) (list_mk_comb(g,vs)));
   let th' = SIMP_CONV [ADD_CLAUSES; ASSUME `i = 5`] `nsum(0..n) (\i. i + 0)` in
   assert (aconv (rhs(concl th')) `nsum(0..n) (\i. i)`);;
+
+(* ------------------------------------------------------------------------- *)
+(* Test that rewriting keeps facts about free variables off bound variables  *)
+(* of the same names under many such binders (each used to double the time), *)
+(* with each kind of depth conversion, and that a fact that does apply under *)
+(* a binder of a variable free in it has the bound variable renamed.         *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let vs = map (fun i -> mk_var("x"^string_of_int i,`:num`)) (1--30) in
+  let ps = map (fun v -> mk_comb(`P:num->bool`,v)) vs in
+  let tm = list_mk_forall(vs,mk_conj(list_mk_conj ps,`Q(0 + 0):bool`)) in
+  let ths = ADD_CLAUSES::map ASSUME ps in
+  let res = list_mk_forall(vs,mk_conj(list_mk_conj ps,`Q 0:bool`)) in
+  List.iter (fun conv ->
+    assert (rhs(concl(GEN_REWRITE_CONV conv ths tm)) = res))
+   [ONCE_DEPTH_CONV; DEPTH_CONV; REDEPTH_CONV; TOP_DEPTH_CONV; TOP_SWEEP_CONV];
+  let th = REWRITE_CONV [ASSUME `(f:num->num) a = g(x:num)`; ASSUME `P(x:num):bool`]
+                        `!x:num. P x /\ R (f(a:num):num) x` in
+  assert (rhs(concl th) = `!x':num. P x' /\ R ((g:num->num) x) x'`);;
 
 (* ------------------------------------------------------------------------- *)
 (* Test ASM_ARITH_TAC and ASM_REAL_ARITH_TAC with many irrelevant            *)

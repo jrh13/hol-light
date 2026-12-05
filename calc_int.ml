@@ -85,7 +85,7 @@ let REAL_EQ_ADD_RCANCEL = prove
 
 let REAL_MUL_RZERO = prove
  (`!x. x * &0 = &0`,
-  MESON_TAC[REAL_EQ_ADD_RCANCEL; REAL_ADD_LDISTRIB; REAL_ADD_LID]);;
+  SMT_TAC[REAL_EQ_ADD_RCANCEL; REAL_ADD_LDISTRIB; REAL_ADD_LID]);;
 
 let REAL_MUL_LZERO = prove
  (`!x. &0 * x = &0`,
@@ -98,7 +98,7 @@ let REAL_NEG_NEG = prove
 
 let REAL_MUL_RNEG = prove
  (`!x y. x * (--y) = -- (x * y)`,
-  MESON_TAC[REAL_EQ_ADD_RCANCEL; REAL_ADD_LDISTRIB; REAL_ADD_LINV;
+  SMT_TAC[REAL_EQ_ADD_RCANCEL; REAL_ADD_LDISTRIB; REAL_ADD_LINV;
             REAL_MUL_RZERO]);;
 
 let REAL_MUL_LNEG = prove

@@ -123,29 +123,32 @@ let enter =
 (* ------------------------------------------------------------------------- *)
 
 let lookup =
-  let label_for_lookup (tm:term) : term_label * term list =
-    let op,args = strip_comb tm in
-    if is_const op then Cnet(fst(dest_const op),length args),args
-    else if is_abs op then Lnet(length args),(body op)::args
-    else Lcnet(fst(dest_var op),length args),args in
+  let rec head (tm:term) n =
+    match tm with
+      Comb(l,_) -> head l (n + 1)
+    | _ -> tm,n in
+  let rec operands (tm:term) n acc =
+    match tm with
+      Comb(l,r) when n > 0 -> operands l (n - 1) (r::acc)
+    | _ -> acc in
+  (* The operator and the number of operands give the edge to follow, and  *)
+  (* the list of operands is made only if there is such an edge.           *)
   let rec follow (tms:term list) (net:'a net) : 'a list =
     let Netnode r = net in
     match tms with
       [] -> r.tips
     | (tm::rtms) ->
-        let label,ntms = label_for_lookup tm in
+        let op,n = head tm 0 in
         let collection =
-          match (label:term_label) with
-            Cnet k ->
-              (try follow (ntms@rtms) (Si_map.find k r.cnets)
-               with Not_found -> [])
-          | Lcnet k ->
-              (try follow (ntms@rtms) (Si_map.find k r.lcnets)
-               with Not_found -> [])
-          | Lnet k ->
-              (try follow (ntms@rtms) (I_map.find k r.lnets)
-               with Not_found -> [])
-          | Vnet -> [] in
+          match (match op with
+                   Const(s,_) -> Si_map.find_opt (s,n) r.cnets
+                 | Var(s,_) -> Si_map.find_opt (s,n) r.lcnets
+                 | _ -> I_map.find_opt n r.lnets) with
+            None -> []
+          | Some child ->
+              let ntms = operands tm n rtms in
+              follow (match op with Abs(_,bod) -> bod::ntms | _ -> ntms)
+                     child in
         match r.vnet with
           None -> collection
         | Some vchild -> collection @ follow rtms vchild in

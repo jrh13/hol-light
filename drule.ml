@@ -460,11 +460,12 @@ let PART_MATCH,GEN_PART_MATCH =
     let sth = SPEC_ALL th in
     let bod = concl sth in
     let pbod = partfn bod in
-    let lconsts = intersect (frees (concl th)) (freesl(hyp th)) in
+    let lconsts = if hyp th = [] then []
+                  else intersect (frees (concl th)) (freesl(hyp th)) in
     fun tm ->
       let bvms = match_bvs tm pbod [] in
       let abod = deep_alpha bvms bod in
-      let ath = EQ_MP (ALPHA bod abod) sth in
+      let ath = if bvms = [] then sth else EQ_MP (ALPHA bod abod) sth in
       let insts = term_match lconsts (partfn abod) tm in
       let fth = INSTANTIATE insts ath in
       if hyp fth <> hyp ath then failwith "PART_MATCH: instantiated hyps" else
@@ -476,12 +477,13 @@ let PART_MATCH,GEN_PART_MATCH =
     let sth = SPEC_ALL th in
     let bod = concl sth in
     let pbod = partfn bod in
-    let lconsts = intersect (frees (concl th)) (freesl(hyp th)) in
+    let lconsts = if hyp th = [] then []
+                  else intersect (frees (concl th)) (freesl(hyp th)) in
     let fvs = subtract (subtract (frees bod) (frees pbod)) lconsts in
     fun tm ->
       let bvms = match_bvs tm pbod [] in
       let abod = deep_alpha bvms bod in
-      let ath = EQ_MP (ALPHA bod abod) sth in
+      let ath = if bvms = [] then sth else EQ_MP (ALPHA bod abod) sth in
       let insts = term_match lconsts (partfn abod) tm in
       let eth = INSTANTIATE insts (GENL fvs ath) in
       let fth = itlist (fun v th -> snd(SPEC_VAR th)) fvs eth in

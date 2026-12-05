@@ -55,9 +55,7 @@ let COMPONENT_LE_NORM_ALT = prove
 let RE_IM_NORM = prove
   (`!x. Re x <= norm x /\ Im x <= norm x /\ abs(Re x) <= norm x
   /\ abs(Im x) <= norm x`,
-  REWRITE_TAC[RE_DEF;IM_DEF] THEN GEN_TAC THEN REPEAT CONJ_TAC
-  THEN ((MATCH_MP_TAC COMPONENT_LE_NORM_ALT
-  THEN REWRITE_TAC[DIMINDEX_2] THEN ARITH_TAC) ORELSE SIMP_TAC [COMPONENT_LE_NORM]));;
+  SMT_TAC[COMPONENT_LE_NORM; IM_DEF; RE_DEF]);;
 
 let [RE_NORM;IM_NORM;ABS_RE_NORM;ABS_IM_NORM] = GCONJUNCTS RE_IM_NORM;;
 
@@ -180,9 +178,7 @@ let CSQRT_MUL_LCX_LT = prove
 
 let CSQRT_MUL_LCX = prove
   (`!x y. &0 <= x ==> csqrt(Cx x * y) = Cx(sqrt x) * csqrt y`,
-  REWRITE_TAC[REAL_LE_LT] THEN REPEAT STRIP_TAC
-  THEN ASM_SIMP_TAC[CSQRT_MUL_LCX_LT] THEN EXPAND_TAC "x"
-  THEN REWRITE_TAC[COMPLEX_MUL_LZERO;SQRT_0;CSQRT_0]);;
+  SMT_TAC[COMPLEX_MUL_LZERO; CSQRT_0; CSQRT_MUL_LCX_LT; SQRT_0]);;
 
 let REAL_ADD_POW_2 = prove
   (`!x y:real. (x+y) pow 2 = x pow 2 + y pow 2 + &2 * x * y`,
@@ -258,7 +254,7 @@ let REAL_MUL = prove
 let REAL_OF_COMPLEX_MUL = prove(
   `!x y. real x /\ real y
     ==> real_of_complex (x*y) = real_of_complex x * real_of_complex y`,
-  MESON_TAC[REAL_MUL;REAL_OF_COMPLEX;CX_MUL;REAL_OF_COMPLEX_CX]);;
+  SMT_TAC[REAL_MUL;REAL_OF_COMPLEX;CX_MUL;REAL_OF_COMPLEX_CX]);;
 
 let REAL_OF_COMPLEX_0 = prove(
   `!x. real x ==> (real_of_complex x = &0 <=> x = Cx(&0))`,
@@ -769,7 +765,7 @@ let CLINEAR_VMUL_COMPONENT = prove
 
 let CLINEAR_0 = prove
  (`!f:complex^M->complex^N. clinear f ==> (f cvector_zero = cvector_zero)`,
-  MESON_TAC[CVECTOR_MUL_LZERO;clinear]);;
+  SMT_TAC[CVECTOR_MUL_LZERO;clinear]);;
 
 let CLINEAR_CMUL = prove
  (`!f:complex^M->complex^N c x. clinear f ==> (f (c % x) = c % f x)`,
@@ -1469,10 +1465,7 @@ let CNORM2_EQ_0 = prove
 
 let CDOT_EQ_0 = prove
   (`!x:complex^N. x cdot x = Cx(&0) <=> x = cvector_zero`,
-  SIMP_TAC[TAUT `(p<=>q) <=> ((p==>q) /\ (q==>p))`;CDOT_LZERO]
-  THEN GEN_TAC THEN DISCH_THEN (MP_TAC o MATCH_MP (MESON[REAL_OF_COMPLEX_CX]
-    `x = Cx y ==> real_of_complex x = y`))
-  THEN REWRITE_TAC[GSYM cnorm2;CNORM2_EQ_0]);;
+  SMT_TAC[CDOT_LZERO; CNORM2_EQ_0; cnorm2]);;
 
 let CNORM2_POS = prove
   (`!x:complex^N. &0 <= cnorm2 x`, REWRITE_TAC[CNORM2_MODULUS;DOT_POS_LE]);;
@@ -1643,10 +1636,7 @@ let NON_NULL_COLLINEARS = prove
 let COLLINEAR_LNONNULL = prove(
   `!x y:complex^N.
     collinear_cvectors x y /\ ~(x=cvector_zero) ==> ?a. y = a % x`,
-  REPEAT STRIP_TAC THEN ASM_CASES_TAC `y=cvector_zero:complex^N` THENL [
-    ASM_REWRITE_TAC[] THEN EXISTS_TAC `Cx(&0)`
-    THEN ASM_MESON_TAC[CVECTOR_MUL_LZERO];
-    ASM_MESON_TAC[NON_NULL_COLLINEARS] ]);;
+  SMT_TAC[CVECTOR_MUL_LZERO; NON_NULL_COLLINEARS]);;
 
 let COLLINEAR_RNONNULL = prove(
   `!x y:complex^N.
@@ -1775,7 +1765,7 @@ let CORTHOGONAL_LRMUL_CLAUSES = prove
     (corthogonal x y ==> corthogonal (a%x) (b%y))
     /\ (corthogonal x y \/ a = Cx(&0) \/ b = Cx(&0)
       <=> corthogonal (a%x) (b%y))`,
-  MESON_TAC[CORTHOGONAL_MUL_CLAUSES]);;
+  SMT_TAC[CORTHOGONAL_MUL_CLAUSES]);;
 
 let [CORTHOGONAL_LRMUL;CORTHOGONAL_LRMUL_EQ] =
   GCONJUNCTS CORTHOGONAL_LRMUL_CLAUSES;;
@@ -1927,16 +1917,7 @@ let CNORM_TRIANGLE = prove
 
 let REAL_ABS_SUB_CNORM = prove
   (`!x y:complex^N. abs (norm x - norm y) <= norm (x-y)`,
-  let lemma =
-    REWRITE_RULE[CVECTOR_SUB_ADD2;REAL_ARITH `x<=y+z <=> x-y<=z:real`]
-      (SPECL [`x:complex^N`;`y-x:complex^N`] CNORM_TRIANGLE)
-  in
-  REPEAT GEN_TAC
-  THEN MATCH_MP_TAC (MATCH_MP (MESON[]
-    `(!x y. P x y <=> Q x y) ==> Q x y ==> P x y`) REAL_ABS_BOUNDS)
-  THEN ONCE_REWRITE_TAC[REAL_ARITH `--x <= y <=>  --y <= x`]
-  THEN REWRITE_TAC[REAL_NEG_SUB]
-  THEN REWRITE_TAC[lemma;ONCE_REWRITE_RULE[CNORM_SUB] lemma]);;
+  SMT_TAC[CNORM_SUB; CNORM_TRIANGLE; CVECTOR_SUB_ADD2]);;
 
 (* ========================================================================= *)
 (* VSUM                                                                      *)

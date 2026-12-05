@@ -283,9 +283,7 @@ let LSPACE_MONO = prove
 let LSPACE_INCLUSION = prove
  (`!s p q. measurable s /\ &0 < p /\ p <= q
            ==> (lspace s q :(real^M->real^N)->bool) SUBSET (lspace s p)`,
-  REWRITE_TAC[SUBSET] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC LSPACE_MONO THEN EXISTS_TAC `q:real` THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[LSPACE_MONO]);;
 
 let LSPACE_SUBSET = prove
  (`!(f:real^M->real^N) s t p.
@@ -660,10 +658,7 @@ let CXDROP_LINEAR = prove
 let CX_DROP_INTEGRAL = prove
  (`!s (gg:real^N->real^1). gg integrable_on s
      ==> integral s (\x. Cx(drop(gg x))) = Cx(drop(integral s gg))`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`gg:real^N->real^1`; `s:real^N->bool`; `\y:real^1. Cx(drop y)`]
-    INTEGRAL_LINEAR) THEN
-  ASM_REWRITE_TAC[CXDROP_LINEAR; o_DEF]);;
+  SMT_TAC[CXDROP_LINEAR; INTEGRAL_LINEAR; o_DEF]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Self inner product:  (f|f) = Cx(INT |f|^2)  (real, nonneg).               *)
@@ -1150,7 +1145,7 @@ let LSPACE_SUMMABLE_UNIV = prove
           REWRITE_TAC[RPOW_POW]]]];
     DISCH_TAC] THEN
   SUBGOAL_THEN `!x:real^M. x IN s DIFF k ==> &0 <= drop(h x)` ASSUME_TAC THENL
-   [ASM_MESON_TAC[REAL_LE_TRANS; NORM_POS_LE]; ALL_TAC] THEN
+   [ASM_SMT_TAC[REAL_LE_TRANS; NORM_POS_LE]; ALL_TAC] THEN
   SUBGOAL_THEN `!x:real^M. x IN s DIFF k ==> &0 <= drop(hp x)` ASSUME_TAC THENL
    [REPEAT STRIP_TAC THEN
     MATCH_MP_TAC(ISPEC `sequentially` LIM_DROP_LBOUND) THEN

@@ -207,6 +207,17 @@ let IN_DELETE = prove
  (`!s. !x:A. !y. x IN (s DELETE y) <=> x IN s /\ ~(x = y)`,
   REWRITE_TAC[IN_ELIM_THM; DELETE]);;
 
+(* ------------------------------------------------------------------------- *)
+(* Sets for the SMT rule: membership of a set given by an abstraction is     *)
+(* simplified away, and the facts above are lemmas for it to instantiate.    *)
+(* ------------------------------------------------------------------------- *)
+
+extend_smt_rewrites [IN_ELIM_THM];;
+
+extend_smt_lemmas
+ [EXTENSION; SUBSET; NOT_IN_EMPTY; IN_UNIV; IN_INSERT; IN_DELETE; IN_UNION;
+  IN_INTER; IN_DIFF];;
+
 let IN_SING = prove
  (`!x y. x IN {y:A} <=> (x = y)`,
   REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY]);;
@@ -258,7 +269,7 @@ let FORALL_IN_GSPEC = prove
    (!P Q (f:A->B->C->D->E).
         (!z. z IN {f v w x y | P v w x y} ==> Q z) <=>
         (!v w x y. P v w x y ==> Q(f v w x y)))`,
-  REWRITE_TAC[GSPEC; IN_ELIM_THM] THEN MESON_TAC[]);;
+  REWRITE_TAC[GSPEC; IN_ELIM_THM] THEN SMT_TAC[]);;
 
 let EXISTS_IN_GSPEC = prove
  (`(!P Q (f:A->B). (?z. z IN {f x | P x} /\ Q z) <=> (?x. P x /\ Q(f x))) /\
@@ -271,7 +282,7 @@ let EXISTS_IN_GSPEC = prove
    (!P Q (f:A->B->C->D->E).
         (?z. z IN {f v w x y | P v w x y} /\ Q z) <=>
         (?v w x y. P v w x y /\ Q(f v w x y)))`,
-  REWRITE_TAC[GSPEC; IN_ELIM_THM] THEN MESON_TAC[]);;
+  REWRITE_TAC[GSPEC; IN_ELIM_THM] THEN SMT_TAC[]);;
 
 let UNIONS_IMAGE = prove
  (`!(f:A->B->bool) s. UNIONS (IMAGE f s) = {y | ?x. x IN s /\ y IN f x}`,
@@ -314,7 +325,10 @@ let CHOICE_DEF = prove
   REWRITE_TAC[CHOICE; EXTENSION; NOT_IN_EMPTY; NOT_FORALL_THM; EXISTS_THM]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Tactic to automate some routine set theory by reduction to FOL.           *)
+(* Tactic to automate some routine set theory by reduction to FOL. The       *)
+(* formula that results is given first to SMT, allowed only 300 instances of *)
+(* quantified formulas, which settles nearly all such goals at once; the     *)
+(* rest are left to MESON.                                                   *)
 (* ------------------------------------------------------------------------- *)
 
 let SET_TAC =
@@ -325,12 +339,13 @@ let SET_TAC =
     REWRITE_CONV[NOT_IN_EMPTY; IN_UNIV; IN_UNION; IN_INTER; IN_DIFF; IN_INSERT;
                  IN_DELETE; IN_REST; IN_INTERS; IN_UNIONS; IN_IMAGE;
                  IN_ELIM_THM; IN] in
+  let SMT_QUICK_TAC (asl,w) = ACCEPT_TAC (GEN_SMT 300 [] w) (asl,w) in
   fun ths ->
     MAP_EVERY MP_TAC ths THEN POP_ASSUM_LIST(K ALL_TAC) THEN
     REPEAT(COND_CASES_TAC THEN POP_ASSUM MP_TAC) THEN
     CONV_TAC PRESET_CONV THEN MAP_EVERY MP_TAC
      (filter (fun th -> CONV_RULE PRESET_CONV th = TRUTH) ths) THEN
-    REWRITE_TAC[IN] THEN MESON_TAC[];;
+    REWRITE_TAC[IN] THEN (SMT_QUICK_TAC ORELSE MESON_TAC[]);;
 
 let SET_RULE tm = prove(tm,SET_TAC[]);;
 
@@ -1080,12 +1095,12 @@ let IN_GSPEC = prove
 
 let IN_ELIM_PAIR_THM = prove
  (`!(P:A->B->bool) a b. (a,b) IN {(x,y) | P x y} <=> P a b`,
-  REWRITE_TAC[IN_ELIM_THM] THEN MESON_TAC[PAIR_EQ]);;
+  SMT_TAC[]);;
 
 let IN_ELIM_TRIPLE_THM = prove
  (`(!(P:A->B->C->bool) a b c. (a,b,c) IN {(x,y,z) | P x y z} <=> P a b c) /\
    (!(P:A->B->C->bool) a b c. ((a,b),c) IN {((x,y),z) | P x y z} <=> P a b c)`,
-  REWRITE_TAC[IN_ELIM_THM; PAIR_EQ] THEN MESON_TAC[]);;
+  SMT_TAC[]);;
 
 let IN_ELIM_QUAD_THM = prove
  (`(!(P:A->B->C->D->bool) a b c d.
@@ -1094,7 +1109,7 @@ let IN_ELIM_QUAD_THM = prove
         ((a,b),(c,d)) IN {(w,x),(y,z) | P w x y z} <=> P a b c d) /\
    (!(P:A->B->C->D->bool) a b c d.
         (((a,b),c),d) IN {(((w,x),y),z) | P w x y z} <=> P a b c d)`,
-  REWRITE_TAC[IN_ELIM_THM; PAIR_EQ] THEN MESON_TAC[]);;
+  SMT_TAC[]);;
 
 let SET_PAIR_THM = prove
  (`!(P:A#B->bool). {p | P p} = {(a,b) | P(a,b)}`,
@@ -1230,7 +1245,7 @@ let IMAGE_INTERS_SATURATED_GEN = prove
   STRIP_TAC THEN ASM_CASES_TAC `g DELETE (s:A->bool) = {}` THEN
   ASM_REWRITE_TAC[IMAGE_CLAUSES; INTERS_0; INTERS_1] THEN
   REWRITE_TAC[IMAGE_CLAUSES; INTERS_INSERT] THEN
-  MATCH_MP_TAC(SET_RULE
+  MATCH_MP_TAC(SMT[]
    `IMAGE f (s INTER t) = IMAGE f s INTER IMAGE f t /\
     IMAGE f t = u ==> IMAGE f (s INTER t) = IMAGE f s INTER u`) THEN
   CONJ_TAC THENL
@@ -1308,7 +1323,7 @@ let INJECTIVE_ON_COMMUTING_SQUARE = prove
              (!x y. x IN t /\ y IN t /\ g x = g y ==> x = y))`,
   REPEAT STRIP_TAC THEN EXPAND_TAC "t" THEN
   REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE] THEN
-  ASM_MESON_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let BIJECTIVE_ON_LEFT_RIGHT_INVERSE = prove
  (`!(f:A->B) s t.
@@ -1325,7 +1340,7 @@ let BIJECTIVE_ON_LEFT_RIGHT_INVERSE = prove
 
 let SURJECTIVE_RIGHT_INVERSE = prove
  (`!f:A->B. (!y. ?x. f(x) = y) <=> (?g. !y. f(g(y)) = y)`,
-  MESON_TAC[SURJECTIVE_ON_RIGHT_INVERSE; IN_UNIV]);;
+  SMT_TAC[]);;
 
 let INJECTIVE_LEFT_INVERSE = prove
  (`!f:A->B. (!x y. f x = f y ==> x = y) <=> (?g. !x. g(f(x)) = x)`,
@@ -1618,7 +1633,7 @@ let EXISTS_SUBSET_IMAGE_INJ = prove
     (?t. t SUBSET s /\
          (!x y. x IN t /\ y IN t ==> (f x = f y <=> x = y)) /\
          P (IMAGE f t))`,
-  REWRITE_TAC[SUBSET_IMAGE_INJ] THEN MESON_TAC[]);;
+  REWRITE_TAC[SUBSET_IMAGE_INJ] THEN SMT_TAC[]);;
 
 let FORALL_SUBSET_IMAGE_INJ = prove
  (`!P (f:A->B) s.
@@ -1638,7 +1653,7 @@ let EXISTS_FINITE_SUBSET_IMAGE_INJ = prove
          P (IMAGE f t))`,
   ONCE_REWRITE_TAC[TAUT `p /\ q /\ r <=> q /\ p /\ r`] THEN
   REPEAT GEN_TAC THEN REWRITE_TAC[EXISTS_SUBSET_IMAGE_INJ] THEN
-  AP_TERM_TAC THEN ABS_TAC THEN MESON_TAC[FINITE_IMAGE_INJ_EQ]);;
+  AP_TERM_TAC THEN ABS_TAC THEN SMT_TAC[FINITE_IMAGE_INJ_EQ]);;
 
 let FORALL_FINITE_SUBSET_IMAGE_INJ = prove
  (`!P (f:A->B) s.
@@ -1695,7 +1710,7 @@ let FINITE_IMAGE_EQ_INJ = prove
   MP_TAC(ISPECL [`f:A->B`; `IMAGE (f:A->B) s`; `s:A->bool`]
         SUBSET_IMAGE_INJ) THEN
   REWRITE_TAC[SUBSET_REFL] THEN MATCH_MP_TAC MONO_EXISTS THEN
-  ASM_METIS_TAC[FINITE_IMAGE_INJ_EQ]);;
+  ASM_SMT_TAC[FINITE_IMAGE_INJ_EQ]);;
 
 let FINITE_DIFF = prove
  (`!s t:A->bool. FINITE s ==> FINITE(s DIFF t)`,
@@ -1714,7 +1729,7 @@ let FINITE_TRANSITIVITY_CHAIN = prove
         ==> s = {}`,
   GEN_TAC THEN ONCE_REWRITE_TAC[IMP_CONJ] THEN
   MATCH_MP_TAC FINITE_INDUCT_STRONG THEN REWRITE_TAC[NOT_IN_EMPTY] THEN
-  SET_TAC[]);;
+  SMT_TAC[]);;
 
 let UNIONS_MAXIMAL_SETS = prove
  (`!f. FINITE f
@@ -1804,7 +1819,7 @@ let FINITE_SUBSET_UNIONS_CHAIN = prove
         FINITE s /\ s SUBSET UNIONS f /\ ~(f = {}) /\
         (!t u. t IN f /\ u IN f ==> t SUBSET u \/ u SUBSET t)
         ==> ?t. t IN f /\ s SUBSET t`,
-  MESON_TAC[FINITE_SUBSET_UNIONS_CHAIN_EQ]);;
+  SMT_TAC[FINITE_SUBSET_UNIONS_CHAIN_EQ]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Recursion over finite sets; based on Ching-Tsun's code (archive 713).     *)
@@ -1867,7 +1882,7 @@ let FINREC_UNIQUE_LEMMA = prove
     IMP_RES_THEN ASSUME_TAC FINREC_SUC_LEMMA THEN REPEAT GEN_TAC THEN
     DISCH_THEN(fun th -> MP_TAC(CONJUNCT1 th) THEN MP_TAC th) THEN
     DISCH_THEN(CONJUNCTS_THEN (ANTE_RES_THEN ASSUME_TAC)) THEN
-    REWRITE_TAC[FINREC] THEN STRIP_TAC THEN ASM_MESON_TAC[]]);;
+    REWRITE_TAC[FINREC] THEN STRIP_TAC THEN ASM_SMT_TAC[]]);;
 
 let FINREC_EXISTS_LEMMA = prove
  (`!(f:A->B->B) b s. FINITE s ==> ?a n. FINREC f b s a n`,
@@ -1884,11 +1899,7 @@ let FINREC_FUN_LEMMA = prove
        (!s. P s ==> ?a n. R s a n) /\
        (!n1 n2 s a1 a2. R s a1 n1 /\ R s a2 n2 ==> (a1 = a2) /\ (n1 = n2))
        ==> ?f. !s a. P s ==> ((?n. R s a n) <=> (f s = a))`,
-  REPEAT STRIP_TAC THEN EXISTS_TAC `\s:A. @a:B. ?n:C. R s a n` THEN
-  REPEAT STRIP_TAC THEN BETA_TAC THEN EQ_TAC THENL
-   [STRIP_TAC THEN MATCH_MP_TAC SELECT_UNIQUE THEN ASM_MESON_TAC[];
-    DISCH_THEN(SUBST1_TAC o SYM) THEN CONV_TAC SELECT_CONV THEN
-    ASM_MESON_TAC[]]);;
+  SMT_TAC[]);;
 
 let FINREC_FUN = prove
  (`!(f:A->B->B) b.
@@ -2072,21 +2083,15 @@ let CARD_SING = prove
 
 let CARD_LE_2 = prove
  (`!a (b:A). CARD{a,b} <= 2`,
-  SIMP_TAC[CARD_CLAUSES; FINITE_INSERT; FINITE_EMPTY;
-           IN_INSERT; NOT_IN_EMPTY] THEN
-  REPEAT(GEN_TAC ORELSE COND_CASES_TAC) THEN ARITH_TAC);;
+  SMT_TAC[CARD_CLAUSES; FINITE_EMPTY; FINITE_INSERT]);;
 
 let CARD_LE_3 = prove
  (`!a b (c:A). CARD{a,b,c} <= 3`,
-  SIMP_TAC[CARD_CLAUSES; FINITE_INSERT; FINITE_EMPTY;
-           IN_INSERT; NOT_IN_EMPTY] THEN
-  REPEAT(GEN_TAC ORELSE COND_CASES_TAC) THEN ARITH_TAC);;
+  SMT_TAC[CARD_CLAUSES; FINITE_EMPTY; FINITE_INSERT]);;
 
 let CARD_LE_4 = prove
  (`!a b c (d:A). CARD{a,b,c,d} <= 4`,
-  SIMP_TAC[CARD_CLAUSES; FINITE_INSERT; FINITE_EMPTY;
-           IN_INSERT; NOT_IN_EMPTY] THEN
-  REPEAT(GEN_TAC ORELSE COND_CASES_TAC) THEN ARITH_TAC);;
+  SMT_TAC[CARD_CLAUSES; FINITE_EMPTY; FINITE_INSERT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A stronger still form of induction where we get to choose the element.    *)
@@ -2192,7 +2197,7 @@ let HAS_SIZE_UNIONS = prove
   REWRITE_TAC[SET_RULE
    `DISJOINT a (UNIONS s) <=> !x. x IN s ==> DISJOINT a x`] THEN
   ASM_SIMP_TAC[IN_ELIM_THM; LEFT_IMP_EXISTS_THM] THEN
-  ASM_MESON_TAC[IN_INSERT]);;
+  ASM_SMT_TAC[IN_INSERT]);;
 
 let FINITE_HAS_SIZE = prove
  (`!s:A->bool. FINITE s <=> s HAS_SIZE CARD s`,
@@ -2413,7 +2418,7 @@ let HAS_SIZE_IMAGE_INJ = prove
  (`!(f:A->B) s n.
         (!x y. x IN s /\ y IN s /\ (f(x) = f(y)) ==> (x = y)) /\ s HAS_SIZE n
         ==> (IMAGE f s) HAS_SIZE n`,
-  SIMP_TAC[HAS_SIZE; FINITE_IMAGE] THEN MESON_TAC[CARD_IMAGE_INJ]);;
+  SIMP_TAC[HAS_SIZE; FINITE_IMAGE] THEN SMT_TAC[CARD_IMAGE_INJ]);;
 
 let CARD_IMAGE_LE = prove
  (`!(f:A->B) s. FINITE s ==> CARD(IMAGE f s) <= CARD s`,
@@ -2446,14 +2451,7 @@ let HAS_SIZE_IMAGE_INJ_EQ = prove
  (`!(f:A->B) s n.
         (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y)
         ==> ((IMAGE f s) HAS_SIZE n <=> s HAS_SIZE n)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[HAS_SIZE] THEN
-  MATCH_MP_TAC(TAUT
-   `(a' <=> a) /\ (a ==> (b' <=> b)) ==> (a' /\ b' <=> a /\ b)`) THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC FINITE_IMAGE_INJ_EQ;
-    DISCH_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
-    MATCH_MP_TAC CARD_IMAGE_INJ] THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[CARD_IMAGE_INJ; FINITE_IMAGE_INJ_EQ; HAS_SIZE]);;
 
 let CARD_IMAGE_EQ_INJ = prove
  (`!f:A->B s.
@@ -2461,7 +2459,7 @@ let CARD_IMAGE_EQ_INJ = prove
         ==> (CARD(IMAGE f s) = CARD s <=>
              !x y. x IN s /\ y IN s /\ f x = f y ==> x = y)`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [DISCH_TAC; ASM_MESON_TAC[CARD_IMAGE_INJ]] THEN
+   [DISCH_TAC; ASM_SMT_TAC[CARD_IMAGE_INJ]] THEN
   MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN STRIP_TAC THEN
   ASM_CASES_TAC `x:A = y` THEN ASM_REWRITE_TAC[] THEN
   UNDISCH_TAC `CARD(IMAGE (f:A->B) s) = CARD s` THEN
@@ -2486,7 +2484,7 @@ let EXISTS_SMALL_SUBSET_IMAGE_INJ = prove
   MATCH_MP_TAC(TAUT
    `(p ==> (q <=> s)) /\ (p /\ s ==> (r <=> t))
     ==> ((p /\ q) /\ r <=> (p /\ s) /\ t)`) THEN
-  MESON_TAC[CARD_IMAGE_INJ; FINITE_IMAGE_INJ_EQ]);;
+  SMT_TAC[CARD_IMAGE_INJ; FINITE_IMAGE_INJ_EQ]);;
 
 let FORALL_SMALL_SUBSET_IMAGE_INJ = prove
  (`!P (f:A->B) s n.
@@ -2565,10 +2563,7 @@ let CHOOSE_SUBSET_STRONG = prove
 let CHOOSE_SUBSET_EQ = prove
  (`!n s:A->bool.
      (FINITE s ==> n <= CARD s) <=> (?t. t SUBSET s /\ t HAS_SIZE n)`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN REWRITE_TAC[CHOOSE_SUBSET_STRONG] THEN
-  DISCH_THEN(X_CHOOSE_THEN `t:A->bool` STRIP_ASSUME_TAC) THEN DISCH_TAC THEN
-  TRANS_TAC LE_TRANS `CARD(t:A->bool)` THEN
-  ASM_MESON_TAC[CARD_SUBSET; HAS_SIZE; LE_REFL]);;
+  SMT_TAC[CARD_SUBSET; CHOOSE_SUBSET_STRONG; HAS_SIZE]);;
 
 let CHOOSE_SUBSET = prove
  (`!s:A->bool. FINITE s ==> !n. n <= CARD s ==> ?t. t SUBSET s /\ t HAS_SIZE n`,
@@ -2646,7 +2641,7 @@ let INVOLUTION_EVEN_NOFIXPOINTS = prove
   ASM_REWRITE_TAC[ARITH_RULE `n <= 2 <=> n = 0 \/ n = 1 \/ n = 2`] THEN
   ASM_CASES_TAC `n = 2` THEN ASM_REWRITE_TAC[ARITH] THEN
   DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-   [ASM_ARITH_TAC; ASM SET_TAC[]]);;
+   [ASM_ARITH_TAC; ASM_SMT_TAC[]]);;
 
 let INVOLUTION_EVEN_FIXPOINTS = prove
  (`!f (s:A->bool).
@@ -2692,7 +2687,7 @@ let HAS_SIZE_PRODUCT_DEPENDENT = prove
   ASM_SIMP_TAC[HAS_SIZE_IMAGE_INJ; PAIR_EQ] THEN
   REWRITE_TAC[DISJOINT; IN_IMAGE; IN_ELIM_THM; IN_INTER; EXTENSION;
               NOT_IN_EMPTY; EXISTS_PAIR_THM; PAIR_EQ] THEN
-  REPEAT STRIP_TAC THEN ASM_MESON_TAC[PAIR_EQ]);;
+  REPEAT STRIP_TAC THEN ASM_SMT_TAC[PAIR_EQ]);;
 
 let FINITE_PRODUCT_DEPENDENT = prove
  (`!f:A->B->C s t.
@@ -2848,7 +2843,7 @@ let CROSS_EQ = prove
  (`!s s':A->bool t t':B->bool.
         s CROSS t = s' CROSS t' <=>
         (s = {} \/ t = {}) /\ (s' = {} \/ t' = {}) \/ s = s' /\ t = t'`,
-  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SUBSET_CROSS] THEN SET_TAC[]);;
+  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SUBSET_CROSS] THEN SMT_TAC[]);;
 
 let IMAGE_FST_CROSS = prove
  (`!s:A->bool t:B->bool.
@@ -2971,9 +2966,7 @@ let EXTENSIONAL_EQ = prove
  (`!s f g:A->B.
      f IN EXTENSIONAL s /\ g IN EXTENSIONAL s /\ (!x. x IN s ==> f x = g x)
      ==> f = g`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN GEN_TAC THEN
-  ASM_CASES_TAC `x:A IN s` THENL
-  [ASM_SIMP_TAC[]; ASM_MESON_TAC[IN_EXTENSIONAL_UNDEFINED]]);;
+  SMT_TAC[FUN_EQ_THM; IN_EXTENSIONAL_UNDEFINED]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Restriction of a function to an EXTENSIONAL one on a subset.              *)
@@ -3133,7 +3126,7 @@ let CARTESIAN_PRODUCT_EQ_MEMBERS_EQ = prove
         x IN cartesian_product k s /\
         y IN cartesian_product k s
         ==> (x = y <=> !i. i IN k ==> x i = y i)`,
-  MESON_TAC[CARTESIAN_PRODUCT_EQ_MEMBERS]);;
+  SMT_TAC[CARTESIAN_PRODUCT_EQ_MEMBERS]);;
 
 let SUBSET_CARTESIAN_PRODUCT = prove
  (`!k s t:K->A->bool.
@@ -3214,7 +3207,7 @@ let IMAGE_PROJECTION_CARTESIAN_PRODUCT = prove
   REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
   EXISTS_TAC
    `\j. if j = i then x else if j IN k then (z:K->A) j else ARB` THEN
-  ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[IN_SING]);;
+  ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[IN_SING]);;
 
 let FORALL_CARTESIAN_PRODUCT_ELEMENTS = prove
  (`!P k s:K->A->bool.
@@ -3371,10 +3364,10 @@ let HAS_SIZE_FUNSPACE = prove
     X_GEN_TAC `f:A->B` THEN REWRITE_TAC[IN_INSERT] THEN EQ_TAC THENL
      [STRIP_TAC THEN MAP_EVERY EXISTS_TAC
        [`(f:A->B) a`; `\x. if x IN s then (f:A->B) x else d`] THEN
-      REWRITE_TAC[FUN_EQ_THM] THEN ASM_MESON_TAC[];
+      REWRITE_TAC[FUN_EQ_THM] THEN ASM_SMT_TAC[];
       DISCH_THEN(X_CHOOSE_THEN `b:B` (X_CHOOSE_THEN `g:A->B`
         STRIP_ASSUME_TAC)) THEN
-      ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]];
+      ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[]];
     ALL_TAC] THEN
   MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN ASM_SIMP_TAC[EXP; HAS_SIZE_PRODUCT] THEN
   REWRITE_TAC[FORALL_PAIR_THM; IN_ELIM_THM; PAIR_EQ; CONJ_ASSOC] THEN
@@ -3384,7 +3377,7 @@ let HAS_SIZE_FUNSPACE = prove
   STRIP_TAC THEN CONJ_TAC THENL
    [FIRST_X_ASSUM(MP_TAC o SPEC `a:A`) THEN REWRITE_TAC[];
     X_GEN_TAC `x:A` THEN FIRST_X_ASSUM(MP_TAC o SPEC `x:A`) THEN
-    ASM_MESON_TAC[]]);;
+    ASM_SMT_TAC[]]);;
 
 let CARD_FUNSPACE = prove
  (`!s t. FINITE s /\ FINITE t
@@ -3407,7 +3400,7 @@ let HAS_SIZE_FUNSPACE_UNIV = prove
 
 let CARD_FUNSPACE_UNIV = prove
  (`FINITE(:A) /\ FINITE(:B) ==> CARD(:A->B) = CARD(:B) EXP CARD(:A)`,
-  MESON_TAC[HAS_SIZE_FUNSPACE_UNIV; HAS_SIZE]);;
+  SMT_TAC[HAS_SIZE; HAS_SIZE_FUNSPACE_UNIV]);;
 
 let FINITE_FUNSPACE_UNIV = prove
  (`FINITE(:A) /\ FINITE(:B) ==> FINITE(:A->B)`,
@@ -3626,7 +3619,7 @@ let num_FINITE = prove
   GEN_TAC THEN EQ_TAC THENL
    [SPEC_TAC(`s:num->bool`,`s:num->bool`) THEN
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
-    REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY] THEN MESON_TAC[LE_CASES; LE_TRANS];
+    REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY] THEN SMT_TAC[LE_CASES; LE_TRANS];
     DISCH_THEN(X_CHOOSE_TAC `n:num`) THEN MATCH_MP_TAC FINITE_SUBSET THEN
     EXISTS_TAC `{m:num | m <= n}` THEN REWRITE_TAC[FINITE_NUMSEG_LE] THEN
     ASM_SIMP_TAC[SUBSET; IN_ELIM_THM]]);;
@@ -3748,7 +3741,7 @@ let HAS_SIZE_INDEX = prove
   ASM_REWRITE_TAC[IN_DELETE] THEN
   CONV_TAC(ONCE_DEPTH_CONV COND_ELIM_CONV) THEN
   ASM_CASES_TAC `a:A = x` THEN ASM_SIMP_TAC[] THEN
-  ASM_MESON_TAC[LT_REFL; IN_DELETE]);;
+  ASM_SMT_TAC[LT_REFL; IN_DELETE]);;
 
 let INFINITE_ENUMERATE = prove
  (`!s:num->bool.
@@ -3851,7 +3844,7 @@ let WEAK_CHAIN_STRICT_SUBCHAIN = prove
      `{i | i < SUC m /\ ~((c:num->A->bool) i = c(SUC i))} =
       {i | i < m /\ ~(c i = c(SUC i))}`
     SUBST1_TAC THENL
-     [REWRITE_TAC[EXTENSION; IN_ELIM_THM; LT] THEN ASM_MESON_TAC[];
+     [REWRITE_TAC[EXTENSION; IN_ELIM_THM; LT] THEN ASM_SMT_TAC[];
       ASM_REWRITE_TAC[]] THEN
     EXISTS_TAC `d:num->A->bool` THEN ASM_REWRITE_TAC[] THEN
     UNDISCH_TAC
@@ -4549,7 +4542,7 @@ let HAS_SIZE_SET_OF_LIST = prove
   ASM_SIMP_TAC[CARD_CLAUSES; LENGTH; set_of_list; PAIRWISE; ALL;
                FINITE_SET_OF_LIST; GSYM ALL_MEM; IN_SET_OF_LIST] THEN
   COND_CASES_TAC THEN ASM_REWRITE_TAC[SUC_INJ] THEN
-  ASM_MESON_TAC[CARD_SET_OF_LIST_LE; ARITH_RULE `~(SUC n <= n)`]);;
+  ASM_SMT_TAC[CARD_SET_OF_LIST_LE; ARITH_RULE `~(SUC n <= n)`]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Classic result on function of finite set into itself.                     *)
@@ -4572,8 +4565,8 @@ let SURJECTIVE_IFF_INJECTIVE_GEN = prove
       ASM_SIMP_TAC[CARD_DELETE; ARITH_RULE `x - 1 < x <=> ~(x = 0)`] THEN
       ASM_MESON_TAC[CARD_EQ_0; MEMBER_NOT_EMPTY]];
     SUBGOAL_THEN `IMAGE (f:A->B) s = t` MP_TAC THENL
-     [ALL_TAC; ASM_MESON_TAC[EXTENSION; IN_IMAGE]] THEN
-    ASM_MESON_TAC[CARD_SUBSET_EQ; CARD_IMAGE_INJ]]);;
+     [ALL_TAC; ASM_SMT_TAC[EXTENSION; IN_IMAGE]] THEN
+    ASM_SMT_TAC[CARD_SUBSET_EQ; CARD_IMAGE_INJ]]);;
 
 let SURJECTIVE_IFF_INJECTIVE = prove
  (`!s f:A->A.
@@ -4590,7 +4583,7 @@ let IMAGE_IMP_INJECTIVE_GEN = prove
   MP_TAC(ISPECL [`s:A->bool`; `t:B->bool`; `f:A->B`]
                 SURJECTIVE_IFF_INJECTIVE_GEN) THEN
   ASM_SIMP_TAC[SUBSET_REFL; FINITE_IMAGE] THEN
-  ASM_MESON_TAC[EXTENSION; IN_IMAGE]);;
+  ASM_SMT_TAC[EXTENSION; IN_IMAGE]);;
 
 let IMAGE_IMP_INJECTIVE = prove
  (`!s f:A->A.
@@ -4638,7 +4631,7 @@ let CARD_LE_INJ = prove
   DISCH_THEN(X_CHOOSE_THEN `f:A->B` STRIP_ASSUME_TAC) THEN
   EXISTS_TAC `\z:A. if z = x then (y:B) else f(z)` THEN
   REWRITE_TAC[IN_INSERT; SUBSET; IN_IMAGE] THEN
-  ASM_MESON_TAC[SUBSET; IN_IMAGE]);;
+  ASM_SMT_TAC[SUBSET; IN_IMAGE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Occasionally handy rewrites.                                              *)
@@ -4739,11 +4732,7 @@ let CARD_EQ_BIJECTION = prove
    ==> ?f:A->B. (!x. x IN s ==> f(x) IN t) /\
                 (!y. y IN t ==> ?x. x IN s /\ f x = y) /\
                 !x y. x IN s /\ y IN s /\ (f x = f y) ==> (x = y)`,
-  MP_TAC CARD_LE_INJ THEN REPEAT(MATCH_MP_TAC MONO_FORALL THEN GEN_TAC) THEN
-  DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
-  ASM_REWRITE_TAC[LE_REFL] THEN MATCH_MP_TAC MONO_EXISTS THEN
-  ASM_SIMP_TAC[SURJECTIVE_IFF_INJECTIVE_GEN] THEN
-  MESON_TAC[SUBSET; IN_IMAGE]);;
+  SMT_TAC[CARD_LE_INJ; IN_IMAGE; LE_REFL; SURJECTIVE_IFF_INJECTIVE_GEN]);;
 
 let CARD_EQ_BIJECTIONS = prove
  (`!s t. FINITE s /\ FINITE t /\ CARD s = CARD t
@@ -4767,7 +4756,7 @@ let CARD_EQ_BIJECTIONS_SPECIAL = prove
   MAP_EVERY X_GEN_TAC [`f:A->B`; `g:B->A`] THEN STRIP_TAC THEN
   EXISTS_TAC `\x. if x = a then b else (f:A->B) x` THEN
   EXISTS_TAC `\y. if y = b then a else (g:B->A) y` THEN
-  ASM_MESON_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let FINITE_FIBRES_BIJECTIONS = prove
  (`!(s:K->bool) (t:L->bool) (p:K->C) (q:L->C).
@@ -4789,7 +4778,7 @@ let FINITE_FIBRES_BIJECTIONS = prove
     DISCH_THEN(X_CHOOSE_THEN `f:C->K->L` (X_CHOOSE_TAC `g:C->L->K`)) THEN
     EXISTS_TAC `\x. (f:C->K->L) ((p:K->C) x) x` THEN
     EXISTS_TAC `\y. (g:C->L->K) ((q:L->C) y) y` THEN
-    REWRITE_TAC[] THEN ASM_MESON_TAC[]]);;
+    REWRITE_TAC[] THEN ASM_SMT_TAC[]]);;
 
 let BIJECTIONS_HAS_SIZE = prove
  (`!s t f:A->B g.
@@ -4836,7 +4825,7 @@ let WF_FINITE = prove
   SUBGOAL_THEN `!m n. m < n ==> (s:num->A) n << s m` ASSUME_TAC THENL
    [MATCH_MP_TAC TRANSITIVE_STEPWISE_LT THEN ASM_MESON_TAC[]; ALL_TAC] THEN
   MP_TAC(ISPEC `s:num->A` INFINITE_IMAGE_INJ) THEN ANTS_TAC THENL
-   [ASM_MESON_TAC[LT_CASES]; ALL_TAC] THEN
+   [ASM_SMT_TAC[LT_CASES]; ALL_TAC] THEN
   DISCH_THEN(MP_TAC o SPEC `(:num)`) THEN
   REWRITE_TAC[num_INFINITE] THEN REWRITE_TAC[INFINITE] THEN
   MATCH_MP_TAC FINITE_SUBSET THEN
@@ -4915,13 +4904,11 @@ let SUP_FINITE_LEMMA = prove
   MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
   REWRITE_TAC[NOT_INSERT_EMPTY; IN_INSERT] THEN
   REWRITE_TAC[GSYM MEMBER_NOT_EMPTY] THEN
-  MESON_TAC[REAL_LE_TOTAL; REAL_LE_TRANS]);;
+  SMT_TAC[REAL_LE_TOTAL; REAL_LE_TRANS]);;
 
 let SUP_FINITE = prove
  (`!s. FINITE s /\ ~(s = {}) ==> (sup s) IN s /\ !x. x IN s ==> x <= sup s`,
-  GEN_TAC THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP SUP_FINITE_LEMMA) THEN
-  ASM_MESON_TAC[REAL_LE_ANTISYM; REAL_LE_TOTAL; SUP]);;
+  SMT_TAC[REAL_LE_ANTISYM; SUP; SUP_FINITE_LEMMA]);;
 
 let REAL_LE_SUP_FINITE = prove
  (`!s a. FINITE s /\ ~(s = {}) ==> (a <= sup s <=> ?x. x IN s /\ a <= x)`,
@@ -4959,11 +4946,7 @@ let REAL_SUP_LE_SUBSET = prove
 let REAL_SUP_BOUNDS = prove
  (`!s a b. ~(s = {}) /\ (!x. x IN s ==> a <= x /\ x <= b)
            ==> a <= sup s /\ sup s <= b`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(SPEC `s:real->bool` SUP) THEN ANTS_TAC THENL
-   [ASM_MESON_TAC[]; ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [GSYM MEMBER_NOT_EMPTY]) THEN
-  ASM_MESON_TAC[REAL_LE_TRANS]);;
+  SMT_TAC[SUP]);;
 
 let REAL_ABS_SUP_LE = prove
  (`!s a. ~(s = {}) /\ (!x. x IN s ==> abs(x) <= a) ==> abs(sup s) <= a`,
@@ -5005,12 +4988,12 @@ let SUP_INSERT_INSERT = prove
 
 let REAL_LE_SUP = prove
  (`!s a b y. y IN s /\ a <= y /\ (!x. x IN s ==> x <= b) ==> a <= sup s`,
-  MESON_TAC[SUP; MEMBER_NOT_EMPTY; REAL_LE_TRANS]);;
+  SMT_TAC[SUP]);;
 
 let REAL_SUP_LE_EQ = prove
  (`!s y. ~(s = {}) /\ (?b. !x. x IN s ==> x <= b)
          ==> (sup s <= y <=> !x. x IN s ==> x <= y)`,
-  MESON_TAC[SUP; REAL_LE_TRANS]);;
+  SMT_TAC[SUP]);;
 
 let SUP_UNIQUE = prove
  (`!s b. (!c. (!x. x IN s ==> x <= c) <=> b <= c) ==> sup s = b`,
@@ -5023,7 +5006,7 @@ let SUP_UNION = prove
          ==> sup(s UNION t) = max (sup s) (sup t)`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC SUP_UNIQUE THEN
   REWRITE_TAC[FORALL_IN_UNION; REAL_MAX_LE] THEN
-  ASM_MESON_TAC[SUP; REAL_LE_TRANS]);;
+  ASM_SMT_TAC[SUP; REAL_LE_TRANS]);;
 
 let ELEMENT_LE_SUP = prove
  (`!s a. (?b. !x. x IN s ==> x <= b) /\ a IN s ==> a <= sup s`,
@@ -5075,13 +5058,11 @@ let INF_FINITE_LEMMA = prove
   MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
   REWRITE_TAC[NOT_INSERT_EMPTY; IN_INSERT] THEN
   REWRITE_TAC[GSYM MEMBER_NOT_EMPTY] THEN
-  MESON_TAC[REAL_LE_TOTAL; REAL_LE_TRANS]);;
+  SMT_TAC[REAL_LE_TOTAL; REAL_LE_TRANS]);;
 
 let INF_FINITE = prove
  (`!s. FINITE s /\ ~(s = {}) ==> (inf s) IN s /\ !x. x IN s ==> inf s <= x`,
-  GEN_TAC THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP INF_FINITE_LEMMA) THEN
-  ASM_MESON_TAC[REAL_LE_ANTISYM; REAL_LE_TOTAL; INF]);;
+  SMT_TAC[INF; INF_FINITE_LEMMA; REAL_LE_ANTISYM]);;
 
 let REAL_LE_INF_FINITE = prove
 (`!s a. FINITE s /\ ~(s = {}) ==> (a <= inf s <=> !x. x IN s ==> a <= x)`,
@@ -5119,11 +5100,7 @@ let REAL_LE_INF_SUBSET = prove
 let REAL_INF_BOUNDS = prove
  (`!s a b. ~(s = {}) /\ (!x. x IN s ==> a <= x /\ x <= b)
            ==> a <= inf s /\ inf s <= b`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(SPEC `s:real->bool` INF) THEN ANTS_TAC THENL
-   [ASM_MESON_TAC[]; ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [GSYM MEMBER_NOT_EMPTY]) THEN
-  ASM_MESON_TAC[REAL_LE_TRANS]);;
+  SMT_TAC[INF]);;
 
 let REAL_ABS_INF_LE = prove
  (`!s a. ~(s = {}) /\ (!x. x IN s ==> abs(x) <= a) ==> abs(inf s) <= a`,
@@ -5138,9 +5115,7 @@ let REAL_INF_ASCLOSE = prove
 let INF_UNIQUE_FINITE = prove
  (`!s. FINITE s /\ ~(s = {})
        ==> (inf s = a <=> a IN s /\ !y. y IN s ==> a <= y)`,
-   ASM_SIMP_TAC[GSYM REAL_LE_ANTISYM; REAL_LE_INF_FINITE; REAL_INF_LE_FINITE;
-               NOT_INSERT_EMPTY; FINITE_INSERT; FINITE_EMPTY] THEN
-   MESON_TAC[REAL_LE_REFL; REAL_LE_TRANS; REAL_LE_ANTISYM]);;
+   SMT_TAC[REAL_INF_LE_FINITE; REAL_LE_INF_FINITE]);;
 
 let INF_INSERT_FINITE = prove
  (`!x s. FINITE s ==> inf(x INSERT s) = if s = {} then x else min x (inf s)`,
@@ -5176,12 +5151,12 @@ let REAL_SUP_EQ_INF = prove
 
 let REAL_INF_LE = prove
  (`!s a b y. y IN s /\ y <= b /\ (!x. x IN s ==> a <= x) ==> inf s <= b`,
-  MESON_TAC[INF; MEMBER_NOT_EMPTY; REAL_LE_TRANS]);;
+  SMT_TAC[INF]);;
 
 let REAL_LE_INF_EQ = prove
  (`!s y. ~(s = {}) /\ (?b. !x. x IN s ==> b <= x)
          ==> (y <= inf s <=> !x. x IN s ==> y <= x)`,
-  MESON_TAC[INF; REAL_LE_TRANS]);;
+  SMT_TAC[INF]);;
 
 let INF_UNIQUE = prove
  (`!s b. (!c. (!x. x IN s ==> c <= x) <=> c <= b) ==> inf s = b`,
@@ -5194,7 +5169,7 @@ let INF_UNION = prove
          ==> inf(s UNION t) = min (inf s) (inf t)`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC INF_UNIQUE THEN
   REWRITE_TAC[FORALL_IN_UNION; REAL_LE_MIN] THEN
-  ASM_MESON_TAC[INF; REAL_LE_TRANS]);;
+  ASM_SMT_TAC[INF; REAL_LE_TRANS]);;
 
 let INF_LE_ELEMENT = prove
  (`!s a. (?b. !x. x IN s ==> b <= x) /\ a IN s ==> inf s <= a`,
@@ -5291,11 +5266,11 @@ let SUP_EXISTS = prove
 
 let HAS_INF_APPROACH = prove
  (`!s l c. s has_inf l /\ l < c ==> ?x. x IN s /\ x < c`,
-  REWRITE_TAC[HAS_INF_INF] THEN MESON_TAC[INF_APPROACH]);;
+  REWRITE_TAC[HAS_INF_INF] THEN SMT_TAC[INF_APPROACH]);;
 
 let HAS_SUP_APPROACH = prove
  (`!s l c. s has_sup l /\ c < l ==> ?x. x IN s /\ c < x`,
-  REWRITE_TAC[HAS_SUP_SUP] THEN MESON_TAC[SUP_APPROACH]);;
+  SMT_TAC[HAS_SUP_SUP; SUP_APPROACH]);;
 
 let HAS_INF = prove
  (`!s l. s has_inf l <=>
@@ -5343,35 +5318,13 @@ let HAS_INF_LE = prove
  (`!s t l m. s has_inf l /\ t has_inf m /\
              (!y. y IN t ==> ?x. x IN s /\ x <= y)
              ==> l <= m`,
-  INTRO_TAC "!s t l m; l m le" THEN
-  HYP_TAC "l: s l1 l2" (REWRITE_RULE[HAS_INF]) THEN
-  HYP_TAC "m: t m1 m2" (REWRITE_RULE[HAS_INF]) THEN
-  REFUTE_THEN (LABEL_TAC "lt" o REWRITE_RULE[REAL_NOT_LE]) THEN
-  CLAIM_TAC "@c. c1 c2" `?c:real. m < c /\ c < l` THENL
-  [EXISTS_TAC `(l + m) / &2` THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
-  HYP_TAC "m2: +" (SPEC `c:real`) THEN ASM_REWRITE_TAC[NOT_EXISTS_THM] THEN
-  INTRO_TAC "!x; x xc" THEN
-  CLAIM_TAC "@y. y yx" `?y:real. y IN s /\ y <= x` THENL
-  [HYP MESON_TAC "le x" []; ALL_TAC] THEN
-  HYP_TAC "l1: +" (SPEC `y:real`) THEN ASM_REWRITE_TAC[] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[HAS_INF; REAL_NOT_LE]);;
 
 let HAS_SUP_LE = prove
  (`!s t l m. s has_sup l /\ t has_sup m /\
              (!y. y IN t ==> ?x. x IN s /\ y <= x)
              ==> m <= l`,
-  INTRO_TAC "!s t l m; l m le" THEN
-  HYP_TAC "l: s l1 l2" (REWRITE_RULE[HAS_SUP]) THEN
-  HYP_TAC "m: t m1 m2" (REWRITE_RULE[HAS_SUP]) THEN
-  REFUTE_THEN (LABEL_TAC "lt" o REWRITE_RULE[REAL_NOT_LE]) THEN
-  CLAIM_TAC "@c. c1 c2" `?c:real. l < c /\ c < m` THENL
-  [EXISTS_TAC `(l + m) / &2` THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
-  HYP_TAC "m2: +" (SPEC `c:real`) THEN ASM_REWRITE_TAC[NOT_EXISTS_THM] THEN
-  INTRO_TAC "!x; x xc" THEN
-  CLAIM_TAC "@y. y yx" `?y:real. y IN s /\ x <= y` THENL
-  [HYP MESON_TAC "le x" []; ALL_TAC] THEN
-  HYP_TAC "l1: +" (SPEC `y:real`) THEN ASM_REWRITE_TAC[] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[HAS_SUP; REAL_NOT_LE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Inductive and coinductive definition of sets, by reducing them to        *)

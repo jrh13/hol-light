@@ -2084,3 +2084,61 @@ let FORALL_UNWIND_CONV =
         CONV_RULE (RAND_CONV FORALL_UNWIND_CONV) (TRANS th3 th4)
     with Failure _ -> REFL tm in
   FORALL_UNWIND_CONV;;
+
+(* ------------------------------------------------------------------------- *)
+(* A theory solver for the SMT rule, for the constructors of recursive types *)
+(* (and pairs): if two terms built by                                        *)
+(* constructors are in the same congruence class, then either the            *)
+(* constructors differ, which is a contradiction, or their arguments must    *)
+(* be equal too. This uses the stored distinctness and injectivity theorems. *)
+(* ------------------------------------------------------------------------- *)
+
+let SMT_CONSTRUCTORS =
+  let conv tm =
+    try REWRITES_CONV (!basic_rectype_net) tm
+    with Failure _ -> GEN_REWRITE_CONV I [PAIR_EQ] tm in
+  (* The constructors, read off from the recursion theorems of the types *)
+  let known = ref(0,[]) in
+  let constructors() =
+    let tys = filter (fun (s,_) -> s <> "bool") (!inductive_type_store) in
+    if fst(!known) = length tys then snd(!known) else
+    let cs = itlist (fun (_,(_,_,rth)) ->
+      let cls = conjuncts(snd(strip_exists(snd(strip_forall(concl rth))))) in
+      itlist (fun cl acc ->
+        match repeat rator (rand(lhand(snd(strip_forall cl)))) with
+          Const(c,_) -> insert c acc
+        | _ -> acc) cls) tys [","] in
+    known := (length tys,cs); cs in
+  fun (rep:term->term) lits ->
+    let cs = constructors() in
+    let rec terms tm acc =
+      match tm with
+        Comb(_,_) ->
+          let h,args = strip_comb tm in
+          let acc' = itlist terms args acc in
+          (match h with
+             Const(c,_) when mem c cs -> insert tm acc'
+           | _ -> acc')
+      | Const(c,_) when mem c cs -> insert tm acc
+      | _ -> acc in
+    let classes = itlist (fun tm acc ->
+      let r = rep tm in
+      try let l = assoc r acc in
+          (r,tm::l)::filter (fun (r',_) -> r' <> r) acc
+      with Failure _ -> (r,[tm])::acc) (itlist terms lits []) [] in
+    let rec pairs l acc =
+      match l with
+        [] -> acc
+      | u::rest ->
+          pairs rest (itlist (fun v acc ->
+            try let eq = mk_eq(u,v) in
+                let th = EQ_MP (conv eq) (ASSUME eq) in
+                if is_eq(concl th) || is_conj(concl th) then
+                  filter (fun th -> let l,r = dest_eq(concl th) in
+                                    rep l <> rep r) (CONJUNCTS th) @ acc
+                else th::acc
+            with Failure _ -> acc) rest acc) in
+    let ths = itlist (fun (_,l) acc -> pairs l acc) classes [] in
+    try [find (fun th -> not (is_eq(concl th))) ths] with Failure _ -> ths;;
+
+smt_theories := (!smt_theories) @ ["constructors",SMT_CONSTRUCTORS];;

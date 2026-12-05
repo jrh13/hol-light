@@ -138,11 +138,7 @@ let IN_SEGMENT_CX_GEN = prove
  (`!a b x.
         x IN segment[Cx a,Cx b] <=>
         Im(x) = &0 /\ (a <= Re x /\ Re x <= b \/ b <= Re x /\ Re x <= a)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM real] THEN
-  ASM_CASES_TAC `real x` THENL
-   [FIRST_X_ASSUM(SUBST1_TAC o SYM o REWRITE_RULE[REAL]) THEN
-    REWRITE_TAC[IN_SEGMENT_CX; REAL_CX; RE_CX] THEN REAL_ARITH_TAC;
-    ASM_MESON_TAC[REAL_SEGMENT; REAL_CX]]);;
+  SMT_TAC[IN_SEGMENT_CX; REAL; REAL_SEGMENT; RE_CX; real]);;
 
 let RE_POS_SEGMENT = prove
  (`!a b x. x IN segment[a,b] /\ &0 < Re a /\ &0 < Re b ==> &0 < Re x`,
@@ -181,7 +177,7 @@ let COMPLEX_POLYFUN_EXTREMAL = prove
     ASM_SIMP_TAC[GSYM NUMSEG_RREC; LE_1] THEN
     SIMP_TAC[IN_INSERT; VSUM_CLAUSES; FINITE_NUMSEG; IN_NUMSEG] THEN
     ASM_REWRITE_TAC[COMPLEX_MUL_LZERO; COMPLEX_ADD_LID; COND_ID] THEN
-    ASM_MESON_TAC[];
+    ASM_SMT_TAC[];
     DISJ2_TAC THEN MP_TAC(ISPECL
       [`c:num->complex`; `n - 1`; `norm(c(n:num):complex) / &2`]
       COMPLEX_POLYFUN_EXTREMAL_LEMMA) THEN ASM_SIMP_TAC[SUB_ADD; LE_1] THEN

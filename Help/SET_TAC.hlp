@@ -8,13 +8,15 @@ Attempt to prove goal using basic set-theoretic reasoning.
 \DESCRIBE
 When applied to a goal and a list of lemmas to use, the tactic {SET_TAC} puts
 the lemmas into the goal as antecedents, expands various set-theoretic
-definitions explicitly and then attempts to solve the result using {MESON}. It
-does not by default use the assumption list of the goal, but this can be done
-using {ASM SET_TAC} in place of plain {SET_TAC}.
+definitions explicitly and then attempts to solve the result: first by a quick
+attempt with {SMT}, allowed only 300 instances of quantified formulas (that is,
+with {GEN_SMT 300}), and if that fails using {MESON}. It does not by default
+use the assumption list of the goal, but this can be done using {ASM SET_TAC}
+in place of plain {SET_TAC}.
 
 \FAILURE
-Fails if the simple translation does not suffice, or the resulting goal is too
-deep for {MESON}.
+Fails if the simple translation does not suffice: the resulting goal is not
+proved by the quick attempt with {SMT} and is too deep for {MESON}.
 
 \EXAMPLE
 Given the following goal:
@@ -28,7 +30,13 @@ Given the following goal:
   val it : goalstack = No subgoals
 }
 
+\COMMENTS
+Almost all goals within the scope of {SET_TAC} are settled by the attempt with
+{SMT}, usually much faster than {MESON} would settle them. Since {SMT} also
+deals with linear arithmetic, some goals that mix it with the set operations
+are proved as well, for example {{{x | x < 3}} SUBSET {{x:num | x < 5}}}.
+
 \SEEALSO
-ASM, MESON, MESON_TAC, SET_RULE.
+ASM, GEN_SMT, MESON, MESON_TAC, SET_RULE, SMT.
 
 \ENDDOC

@@ -1,0 +1,19 @@
+\DOC sat_max_conflicts
+
+\TYPE {sat_max_conflicts : int ref}
+
+\SYNOPSIS
+Limit on the length of the search made by {SAT_RULE} and {SMT}.
+
+\DESCRIBE
+The reference {sat_max_conflicts} holds the number of conflicts (assignments
+found to be impossible) after which the search made by the SAT solver behind
+{SAT_RULE} and {SMT} is given up. The default is 200000.
+
+\FAILURE
+Not applicable.
+
+\SEEALSO
+SAT_RULE, SMT, smt_depth.
+
+\ENDDOC

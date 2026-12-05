@@ -137,7 +137,7 @@ let INT_DIVIDES_ANTISYM = prove
 
 let INT_DIVIDES_ANTISYM_ABS = prove
  (`!x y. x divides y /\ y divides x <=> abs(x) = abs(y)`,
-  REWRITE_TAC[INT_DIVIDES_ANTISYM] THEN INT_ARITH_TAC);;
+  SMT_TAC[INT_DIVIDES_ANTISYM]);;
 
 let INT_DIVIDES_ANTISYM_POS = prove
  (`!x y. &0 <= x /\ &0 <= y ==> (x divides y /\ y divides x <=> x = y)`,
@@ -178,10 +178,7 @@ let INT_GCD = INTEGER_RULE
 let INT_GCD_UNIQUE = prove
  (`!a b d. gcd(a,b) = d <=> &0 <= d /\ d divides a /\ d divides b /\
                             !e. e divides a /\ e divides b ==> e divides d`,
-  REPEAT GEN_TAC THEN EQ_TAC THENL
-   [MESON_TAC[INT_GCD; INT_GCD_POS]; ALL_TAC] THEN
-  ASM_SIMP_TAC[INT_GCD_POS; GSYM INT_DIVIDES_ANTISYM_POS; INT_DIVIDES_GCD] THEN
-  REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN INTEGER_TAC);;
+  SMT_TAC[INT_DIVIDES_ANTISYM_POS; INT_GCD; INT_GCD_POS]);;
 
 let INT_GCD_UNIQUE_ABS = prove
  (`!a b d. gcd(a,b) = abs(d) <=>
@@ -827,7 +824,7 @@ let INT_CONG_IMP_EQ = prove
 let INT_CONG_DIV = prove
  (`!m n a b.
         ~(m = &0) /\ (a == m * b) (mod (m * n)) ==> (a div m == b) (mod n)`,
-  METIS_TAC[INT_CONG_DIV2; INT_DIV_MUL; INT_LT_LE]);;
+  SMT_TAC[INT_CONG_DIV2; INT_DIV_MUL]);;
 
 let INT_CONG_DIV_COPRIME = prove
  (`!m n a b:int.
@@ -906,7 +903,7 @@ let INT_PRIME_ABS = prove
 
 let INT_PRIME_GE_2 = prove
  (`!p. int_prime p ==> &2 <= abs(p)`,
-  REWRITE_TAC[int_prime] THEN INT_ARITH_TAC);;
+  SMT_TAC[int_prime]);;
 
 let INT_PRIME_0 = prove
  (`~(int_prime(&0))`,
@@ -918,11 +915,7 @@ let INT_PRIME_1 = prove
 
 let INT_PRIME_2 = prove
  (`int_prime(&2)`,
-  REWRITE_TAC[int_prime] THEN CONV_TAC INT_REDUCE_CONV THEN
-  X_GEN_TAC `x:int` THEN
-  ASM_CASES_TAC `x = &0` THEN ASM_REWRITE_TAC[INT_DIVIDES_ZERO] THEN
-  CONV_TAC INT_REDUCE_CONV THEN
-  DISCH_THEN(MP_TAC o MATCH_MP INT_DIVIDES_LE) THEN ASM_INT_ARITH_TAC);;
+  SMT_TAC[INT_DIVIDES_LE; INT_DIVIDES_ZERO; int_prime]);;
 
 let INT_PRIME_FACTOR = prove
  (`!x. ~(abs x = &1) ==> ?p. int_prime p /\ p divides x`,
@@ -1050,13 +1043,7 @@ let INT_COPRIME_PRIME_EQ = prove
 
 let INT_PRIME_COPRIME = prove
  (`!x p. int_prime(p) ==> p divides x \/ coprime(p,x)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[INT_COPRIME] THEN
-  MATCH_MP_TAC(TAUT `(~b ==> a) ==> a \/ b`) THEN
-  REWRITE_TAC[NOT_FORALL_THM; NOT_IMP; INT_DIVIDES_ONE_ABS] THEN
-  DISCH_THEN(X_CHOOSE_THEN `d:int` STRIP_ASSUME_TAC) THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [int_prime]) THEN
-  DISCH_THEN(MP_TAC o SPEC `d:int` o CONJUNCT2) THEN ASM_REWRITE_TAC[] THEN
-  ASM_MESON_TAC[INT_DIVIDES_TRANS; INT_DIVIDES_LABS; INT_DIVIDES_RABS]);;
+  SMT_TAC[INT_COPRIME; INT_DIVIDES_LABS; INT_DIVIDES_ONE_ABS; int_prime]);;
 
 let INT_PRIME_COPRIME_EQ = prove
  (`!p n. int_prime p ==> (coprime(p,n) <=> ~(p divides n))`,
@@ -1095,9 +1082,7 @@ let INT_PRIME_DIVPROD_EQ = prove
 
 let INT_PRIME_DIVPOW = prove
  (`!n p x. int_prime(p) /\ p divides (x pow n) ==> p divides x`,
-  REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-  ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
-  ASM_SIMP_TAC[GSYM INT_PRIME_COPRIME_EQ; INT_COPRIME_POW]);;
+  SMT_TAC[INT_COPRIME_POW; INT_PRIME_COPRIME_EQ]);;
 
 let INT_PRIME_DIVPOW_N = prove
  (`!n p x. int_prime p /\ p divides (x pow n) ==> (p pow n) divides (x pow n)`,
@@ -1119,9 +1104,7 @@ let INT_DISTINCT_PRIME_COPRIME = prove
 
 let INT_PRIME_COPRIME_LT = prove
  (`!x p. int_prime p /\ &0 < abs x /\ abs x < abs p ==> coprime(x,p)`,
-  ONCE_REWRITE_TAC[INT_COPRIME_SYM] THEN SIMP_TAC[INT_PRIME_COPRIME_EQ] THEN
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP INT_DIVIDES_LE) THEN ASM_INT_ARITH_TAC);;
+  SMT_TAC[INT_COPRIME_SYM; INT_DIVIDES_LE; INT_PRIME_COPRIME_EQ]);;
 
 let INT_DIVIDES_PRIME_PRIME = prove
  (`!p q. int_prime p /\ int_prime q  ==> (p divides q <=> abs p = abs q)`,
@@ -1219,7 +1202,7 @@ let INT_COPRIME_POW_ODD = prove
   ASM_REWRITE_TAC[INT_ABS] THEN
   REWRITE_TAC[RIGHT_EXISTS_AND_THM; LEFT_EXISTS_AND_THM] THEN
   MATCH_MP_TAC MONO_AND THEN REWRITE_TAC[INT_ABS] THEN
-  ASM_MESON_TAC[INT_POW_NEG; INT_NEG_NEG; NOT_ODD]);;
+  ASM_SMT_TAC[INT_POW_NEG; INT_NEG_NEG; NOT_ODD]);;
 
 let INT_DIVIDES_PRIME_POW_LE = prove
  (`!p q m n. int_prime p /\ int_prime q

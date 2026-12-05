@@ -1,0 +1,33 @@
+\DOC extend_smt_values
+
+\TYPE {extend_smt_values : (term -> bool) -> (term * conv) list -> unit}
+
+\SYNOPSIS
+Declare the constants of a type, and how to evaluate functions of them, to
+{SMT}.
+
+\DESCRIBE
+The first argument is a function recognizing the terms that denote particular
+values of some type, such as numerals. The second is a list of conversions,
+each with a pattern (as for {extend_smt_convs}), that evaluate functions
+applied to such values. These are added to the routine simplification that
+{SMT} applies to every formula, where a conversion is tried on a subterm that
+matches its pattern only when all the arguments are values. The values
+declared are also the terms that {SMT} avoids when it chooses a term from a
+class of equal ones to put for a quantified variable, since an instance made
+with a numeral could be simplified away together with what it says about the
+other terms.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+The natural number numerals are declared by
+{
+  # extend_smt_values is_numeral num_red_conv_list;;
+}
+
+\SEEALSO
+extend_smt_convs, extend_smt_lemmas, extend_smt_rewrites, SMT.
+
+\ENDDOC

@@ -231,9 +231,7 @@ let MSUM_NORM = prove
 let MSUM_NORM_LE = prove
  (`!s f:A->real^M^N g. FINITE s /\ (!x. x IN s ==> norm(f x) <= g(x))
                        ==> norm(msum s f) <= sum s g`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-  EXISTS_TAC `sum s (\x:A. norm(f x:real^M^N))` THEN
-  ASM_SIMP_TAC[MSUM_NORM; SUM_LE]);;
+  SMT_TAC[MSUM_NORM; REAL_LE_TRANS; SUM_LE]);;
 
 let MSUM_NORM_TRIANGLE = prove
  (`!s f:A->real^M^N b. FINITE s /\ sum s (\a. norm(f a)) <= b
@@ -341,7 +339,7 @@ let MSUM_IMAGE_NONZERO = prove
     SUBST1_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
   COND_CASES_TAC THEN ASM_REWRITE_TAC[o_THM] THEN
   REWRITE_TAC[MATRIX_ARITH `a = x + a <=> x = mat 0:real^M^N`] THEN
-  ASM_MESON_TAC[IN_IMAGE]);;
+  ASM_SMT_TAC[IN_IMAGE]);;
 
 let MSUM_UNION_NONZERO = prove
  (`!f:A->real^M^N s t.
@@ -405,7 +403,7 @@ let MSUM_EQ_GENERAL = prove
         ==> msum s f = msum t g`,
    SIMP_TAC[msum; CART_EQ; LAMBDA_BETA] THEN
    REPEAT STRIP_TAC THEN MATCH_MP_TAC SUM_EQ_GENERAL THEN
-   EXISTS_TAC `h:A->B` THEN ASM_MESON_TAC[]);;
+   EXISTS_TAC `h:A->B` THEN ASM_SMT_TAC[]);;
 
 let MSUM_EQ_GENERAL_INVERSES = prove
  (`!s t (f:A->real^M^N) (g:B->real^M^N) h k.
