@@ -388,6 +388,30 @@ let _ =
   assert (not(can REAL_ARITH `abs x < &1 ==> x < &0`));;
 
 (* ------------------------------------------------------------------------- *)
+(* Test the linear arithmetic procedures on goals where an existential       *)
+(* quantifier under a universal one is Skolemized after the atoms have been  *)
+(* normalized, and the refutation of a case uses those atoms: the Skolem     *)
+(* term has another place in the order of a polynomial than the variable     *)
+(* had. (The last goal failed before the refutations were made into one      *)
+(* linear combination as well.)                                              *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  assert (ok REAL_ARITH
+   `(!i:real. ?d. i = d + &1 /\ i <= &0 /\ &0 <= d \/ x < y)
+    ==> x:real < y`);
+  assert (ok INT_ARITH
+   `(!i:int. ?d. i = d + &1 /\ i <= &0 /\ &0 <= d \/ x < y)
+    ==> x:int < y`);
+  assert (ok ARITH_RULE
+   `(!i. 1 <= i ==> &0 < (f:num->real) (i - 1))
+    ==> 1 <= i ==> ~(i = j) ==> 1 <= i /\ ~(i = j)`);
+  assert (ok ARITH_RULE
+   `z + z < x - 1 ==> (!j. ?i. ~ ~(y >= z - j))
+    ==> z + z < x - 1 \/ z + 2 >= z - 2`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test ARITH_RULE and INTEGER_RULE on goals with variables named like the   *)
 (* ones they make, and existential variables named like free variables.      *)
 (* ------------------------------------------------------------------------- *)

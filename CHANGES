@@ -8,6 +8,55 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Sat  5th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
+
+Fixed a fault in the linear arithmetic procedures that came in with the
+entry of 4th December for realarith.ml alone (the refutation found by
+REAL_LINEAR_PROVER as a single linear combination). On some goals with a
+quantified assumption REAL_ARITH, and so INT_ARITH, ARITH_RULE and their
+tactics, failed with the message "dest_binop", for example
+
+  # ARITH_RULE
+     `(!i. 1 <= i ==> &0 < (f:num->real) (i - 1))
+      ==> 1 <= i ==> ~(i = j) ==> 1 <= i /\ ~(i = j)`;;
+
+That goal is from local/ZLZTHIC.hl in Flyspeck, where all the assumptions
+of a goal are given to ARITH_TAC, and it stopped Flyspeck from loading.
+
+GEN_REAL_ARITH puts the atoms of the negated goal into normal form before
+SKOLEM_CONV puts a term for each variable that is existentially quantified
+under universal ones. Such a term can have another place in the order of
+the monomials than the variable had: here the subtraction gives an
+assumption !i. ?d. ... i = d + 1 ..., where d comes before i, but the term
+d i that is put for it comes after i. So a polynomial can be left out of
+order, and when such polynomials are added like terms can fail to meet,
+depending on the order in which the hypotheses are added, whereas the
+translation of a refutation takes them to be in normal form. The steps in
+which a refutation used to be built up happened to add the hypotheses in
+an order that worked more often than the single sum does, though not
+always: before that entry ARITH_RULE failed in the same way on
+
+  z + z < x - 1 ==> (!j. ?i. ~ ~(y >= z - j))
+  ==> z + z < x - 1 \/ z + 2 >= z - 2
+
+Now, if universally quantified variables are left after prenexing (without
+them no such term has been put in), the atoms are normalized again, so the
+hypotheses of a refutation are always in normal form.
+
+The procedures prove what they proved before that entry, and more. On 4200
+random goals with assumptions of the form !i. ?j. c1 \/ c2, where c1 and
+c2 are conjunctions of atoms that are often contradictory in themselves
+(1400 goals each over the reals, the integers and the naturals), they
+failed on 320 with the fault, and before that entry on 45, not finishing
+another 312 in 5 seconds each; now all are proved, all but two of them in
+5 seconds. On 6900 random goals of another kind, with cutoff subtraction
+and function applications under the quantifiers, they prove all that were
+proved before that entry and 104 more. The 13137 calls of the entries
+below take the same time with and without this change, 17.4 seconds: the
+atoms are only normalized again where universally quantified variables are
+left. With this change all of Flyspeck loads again. This was done by
+Claude Fable 5.2.
+
 Fri  4th Dec 2026       simp.ml, UnitTests/basic_tests.ml
 
 Made the simplifier abandon a pass over the body of an abstraction as soon

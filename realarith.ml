@@ -385,7 +385,14 @@ let GEN_REAL_ARITH =
       if tm0 = false_tm then fst(EQ_IMP_RULE th0) else
       let evs,bod = strip_exists tm0 in
       let avs,ibod = strip_forall bod in
-      let th1 = itlist MK_FORALL avs (ABS1_CONV ibod) in
+      (* The atoms were normalized before SKOLEM_CONV put a term f x for a *)
+      (* variable y under a universal quantifier over x, which may leave a *)
+      (* polynomial out of order. So if universal variables are left, the  *)
+      (* atoms are normalized again: the translation of a refutation adds  *)
+      (* them up on the understanding that they are in normal form.        *)
+      let th1 = itlist MK_FORALL avs
+        ((if avs = [] then ABS1_CONV else NNF_NORM_CONV THENC ABS1_CONV)
+         ibod) in
       let th2 = overall [] [] [SPECL avs (ASSUME(rand(concl th1)))] in
       let th3 =
         itlist SIMPLE_CHOOSE evs (PROVE_HYP (EQ_MP th1 (ASSUME bod)) th2) in
