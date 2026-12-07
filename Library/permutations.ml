@@ -42,9 +42,7 @@ let INVERSE_I = prove
 let INVERSE_UNIQUE_ALT = prove
  (`!(f:A->A) g. (!x. f(g x) = x) /\ (!x. g(f x) = x)
                 ==> inverse f = g`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM; inverse] THEN
-  X_GEN_TAC `y:A` THEN MATCH_MP_TAC SELECT_UNIQUE THEN
-  X_GEN_TAC `x:A` THEN EQ_TAC THEN ASM_MESON_TAC[]);;
+  SMT_TAC[FUN_EQ_THM; inverse]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Transpositions.                                                           *)
@@ -181,7 +179,7 @@ let PERMUTES_EMPTY = prove
 
 let PERMUTES_SING = prove
  (`!p a.  p permutes {a} <=> p = I`,
-  REWRITE_TAC[FUN_EQ_THM; I_THM; permutes; IN_SING] THEN MESON_TAC[]);;
+  REWRITE_TAC[FUN_EQ_THM; I_THM; permutes; IN_SING] THEN SMT_TAC[]);;
 
 let PERMUTES_UNIV = prove
  (`!p. p permutes UNIV <=> !y:A. ?!x. p x = y`,
@@ -193,7 +191,7 @@ let PERMUTES_INVERSE_EQ = prove
 
 let PERMUTES_SWAP = prove
  (`!a b s. a IN s /\ b IN s ==> swap(a,b) permutes s`,
-  REWRITE_TAC[permutes; swap] THEN MESON_TAC[]);;
+  REWRITE_TAC[permutes; swap] THEN SMT_TAC[]);;
 
 let PERMUTES_SUPERSET = prove
  (`!p s t. p permutes s /\ (!x. x IN (s DIFF t) ==> p(x) = x)
@@ -233,7 +231,7 @@ let PERMUTES_ALT = prove
   MATCH_MP_TAC(MESON[]
    `!s. (!y. ~(y IN s) ==> P y) /\ (!y. y IN s ==> P y) ==> !y. P y`) THEN
   EXISTS_TAC `IMAGE (p:A->A) s` THEN REWRITE_TAC[FORALL_IN_IMAGE] THEN
-  ASM SET_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 let PERMUTES = prove
  (`!(s:A->bool) (f:A->A).
@@ -248,7 +246,7 @@ let PERMUTES_RESTRICT_SET = prove
  (`!Q p s:A->bool.
         p permutes s /\ (!x. x IN s ==> (Q(p x) <=> Q x))
         ==> (\i. if Q i then p i else i) permutes {x | x IN s /\ Q x}`,
-  REWRITE_TAC[PERMUTES_ALT] THEN SET_TAC[]);;
+  REWRITE_TAC[PERMUTES_ALT] THEN SMT_TAC[]);;
 
 let PERMUTES_RESTRICT = prove
  (`!Q p s:A->bool.
@@ -350,7 +348,7 @@ let PERMUTES_DOUBLETON = prove
   ASM_CASES_TAC `(p:A->A) a = a` THENL [DISJ1_TAC; DISJ2_TAC] THEN
   X_GEN_TAC `x:A` THEN
   ASM_CASES_TAC `x:A = a` THEN ASM_REWRITE_TAC[] THEN
-  ASM_CASES_TAC `x:A = b` THEN ASM_SIMP_TAC[] THEN ASM_MESON_TAC[]);;
+  ASM_CASES_TAC `x:A = b` THEN ASM_SIMP_TAC[] THEN ASM_SMT_TAC[]);;
 
 let PERMUTES_COMPOSE = prove
  (`!p q s. p permutes s /\ q permutes s ==> (q o p) permutes s`,
@@ -415,7 +413,7 @@ let HAS_SIZE_PERMUTATIONS = prove
   STRIP_TAC THEN SUBGOAL_THEN `c:A = b` SUBST_ALL_TAC THENL
    [FIRST_X_ASSUM(MP_TAC o C AP_THM `a:A`) THEN REWRITE_TAC[o_THM; swap] THEN
     SUBGOAL_THEN `(q:A->A) a = a /\ (r:A->A) a = a` (fun t -> SIMP_TAC[t]) THEN
-    ASM_MESON_TAC[permutes];
+    ASM_SMT_TAC[permutes];
     FIRST_X_ASSUM(MP_TAC o AP_TERM `(\q:A->A. swap(a:A,b) o q)`) THEN
     ASM_SIMP_TAC[SWAP_IDEMPOTENT; o_ASSOC; I_O_ID]]);;
 
@@ -445,7 +443,7 @@ let PERMUTES_FINITE_INJECTIVE = prove
    (REWRITE_RULE[IMP_CONJ] SURJECTIVE_IFF_INJECTIVE)) THEN
   ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IMP_IMP; GSYM CONJ_ASSOC] THEN
   STRIP_TAC THEN X_GEN_TAC `y:A` THEN
-  ASM_CASES_TAC `(y:A) IN s` THEN ASM_MESON_TAC[]);;
+  ASM_CASES_TAC `(y:A) IN s` THEN ASM_SMT_TAC[]);;
 
 let PERMUTES_FINITE_SURJECTIVE = prove
  (`!s:A->bool p.
@@ -460,7 +458,7 @@ let PERMUTES_FINITE_SURJECTIVE = prove
    (REWRITE_RULE[IMP_CONJ] SURJECTIVE_IFF_INJECTIVE)) THEN
   ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IMP_IMP; GSYM CONJ_ASSOC] THEN
   STRIP_TAC THEN X_GEN_TAC `y:A` THEN
-  ASM_CASES_TAC `(y:A) IN s` THEN ASM_MESON_TAC[]);;
+  ASM_CASES_TAC `(y:A) IN s` THEN ASM_SMT_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Restriction of permutations to subsets                                    *)
@@ -570,11 +568,7 @@ let RESTRICT_SWAP = prove
  (`!(s:A->bool) a b.
     a IN s /\ b IN s
     ==> (\x. if x IN s then swap(a,b) x else x) = swap(a,b)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN
-  X_GEN_TAC `x:A` THEN
-  ASM_CASES_TAC `(x:A) IN s` THEN ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[swap] THEN
-  REPEAT COND_CASES_TAC THEN ASM_MESON_TAC[]);;
+  SMT_TAC[swap]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Permutations of index set for iterated operations.                        *)
@@ -585,7 +579,7 @@ let ITERATE_PERMUTE = prove
         ==> !f p s. p permutes s ==> iterate op s f = iterate op s (f o p)`,
   REPEAT STRIP_TAC THEN
   FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP ITERATE_BIJECTION) THEN
-  ASM_MESON_TAC[permutes]);;
+  ASM_SMT_TAC[permutes]);;
 
 let NSUM_PERMUTE = prove
  (`!f p s. p permutes s ==> nsum s f = nsum s (f o p)`,
@@ -621,18 +615,12 @@ let SWAP_COMMON = prove
 let SWAP_COMMON' = prove
  (`!a b c:A. ~(a = b) /\ ~(a = c)
              ==> swap(a,c) o swap(b,c) = swap(b,c) o swap(a,b)`,
-  REPEAT STRIP_TAC THEN
-  GEN_REWRITE_TAC (LAND_CONV o LAND_CONV) [SWAP_SYM] THEN
-  ASM_SIMP_TAC[GSYM SWAP_COMMON] THEN REWRITE_TAC[SWAP_SYM]);;
+  SMT_TAC[SWAP_COMMON; SWAP_SYM]);;
 
 let SWAP_INDEPENDENT = prove
  (`!a b c d:A. ~(a = c) /\ ~(a = d) /\ ~(b = c) /\ ~(b = d)
                ==> swap(a,b) o swap(c,d) = swap(c,d) o swap(a,b)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[FUN_EQ_THM; swap; o_THM; I_THM] THEN
-  DISCH_TAC THEN X_GEN_TAC `x:A` THEN
-  MAP_EVERY ASM_CASES_TAC [`x:A = a`; `x:A = b`; `x:A = c`] THEN
-  REPEAT(FIRST_X_ASSUM SUBST_ALL_TAC) THEN ASM_REWRITE_TAC[] THEN
-  ASM_MESON_TAC[]);;
+  SMT_TAC[FUN_EQ_THM; o_THM; swap]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Three-cycles: pure permutation combinatorics                              *)
@@ -648,14 +636,14 @@ let PERMUTES_THREE_CYCLE = prove
                ~(a = b) /\ ~(b = c) /\ ~(a = c)
                ==> three_cycle a b c permutes s`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[permutes; three_cycle] THEN
-  ASM_MESON_TAC[]);;
+  ASM_SMT_TAC[]);;
 
 (* Composition of a three-cycle with its reverse gives identity *)
 let THREE_CYCLE_COMPOSE_REVERSE = prove
  (`!a b c:A. ~(a = b) /\ ~(b = c) /\ ~(a = c)
     ==> three_cycle a b c o three_cycle a c b = I /\
         three_cycle a c b o three_cycle a b c = I`,
-  REWRITE_TAC[FUN_EQ_THM; o_THM; I_THM; three_cycle] THEN MESON_TAC[]);;
+  REWRITE_TAC[FUN_EQ_THM; o_THM; I_THM; three_cycle] THEN SMT_TAC[]);;
 
 let THREE_CYCLE_INVERSE = prove
  (`!a b c:A. ~(a = b) /\ ~(b = c) /\ ~(a = c)
@@ -703,14 +691,7 @@ let THREE_CYCLE_COMMUTATOR = prove
          (inverse(three_cycle c e b)) o
          (three_cycle d a c) o
          (three_cycle c e b)`,
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `inverse(three_cycle d a (c:A)) = three_cycle d c a`
-    SUBST1_TAC THENL
-   [MATCH_MP_TAC THREE_CYCLE_INVERSE THEN ASM_MESON_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `inverse(three_cycle c e (b:A)) = three_cycle c b e`
-    SUBST1_TAC THENL
-   [MATCH_MP_TAC THREE_CYCLE_INVERSE THEN ASM_MESON_TAC[]; ALL_TAC] THEN
-  MATCH_MP_TAC THREE_CYCLE_AS_COMMUTATOR THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[THREE_CYCLE_AS_COMMUTATOR; THREE_CYCLE_INVERSE]);;
 
 (* A 3-cycle is nontrivial (not the identity) *)
 let THREE_CYCLE_NOT_I = prove
@@ -806,16 +787,7 @@ let SWAP_GENERAL = prove
         ==> swap(a,b) o swap(c,d) = I \/
             ?x y z. ~(x = a) /\ ~(y = a) /\ ~(z = a) /\ ~(x = y) /\
                     swap(a,b) o swap(c,d) = swap(x,y) o swap(a,z)`,
-  MATCH_MP_TAC SYMMETRY_LEMMA THEN CONJ_TAC THENL
-   [REWRITE_TAC[SWAP_SYM] THEN SIMP_TAC[]; ALL_TAC] THEN
-  REPEAT STRIP_TAC THEN REPEAT(FIRST_X_ASSUM SUBST_ALL_TAC) THENL
-   [MESON_TAC[SWAP_IDEMPOTENT];
-    DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [`b:A`; `d:A`; `b:A`] THEN
-    ASM_MESON_TAC[SWAP_COMMON];
-    DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [`c:A`; `d:A`; `c:A`] THEN
-    ASM_MESON_TAC[SWAP_COMMON'];
-    DISJ2_TAC THEN MAP_EVERY EXISTS_TAC [`c:A`; `d:A`; `b:A`] THEN
-    ASM_MESON_TAC[SWAP_INDEPENDENT]]);;
+  SMT_TAC[SWAP_COMMON'; SWAP_IDEMPOTENT; SWAP_INDEPENDENT; SWAP_SYM]);;
 
 let FIXING_SWAPSEQ_DECREASE = prove
  (`!n p a b:A.
@@ -847,7 +819,7 @@ let FIXING_SWAPSEQ_DECREASE = prove
     FIRST_X_ASSUM(MP_TAC o check(is_eq o concl)) THEN
     REWRITE_TAC[GSYM o_ASSOC] THEN
     ABBREV_TAC `r:A->A = swap(a:A,z) o q` THEN
-    ASM_REWRITE_TAC[FUN_EQ_THM; o_THM; swap] THEN ASM_MESON_TAC[];
+    ASM_REWRITE_TAC[FUN_EQ_THM; o_THM; swap] THEN ASM_SMT_TAC[];
     SPEC_TAC(`n:num`,`n:num`) THEN INDUCT_TAC THEN
     REWRITE_TAC[NOT_SUC; SUC_SUB1; GSYM o_ASSOC] THEN
     ASM_MESON_TAC[swapseq_RULES]]);;
@@ -916,9 +888,7 @@ let EVENPERM_COMPOSE = prove
 
 let EVENPERM_INVERSE = prove
  (`!p. permutation p ==> evenperm(inverse p) = evenperm p`,
-  REWRITE_TAC[permutation] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC EVENPERM_UNIQUE THEN
-  ASM_MESON_TAC[SWAPSEQ_INVERSE; EVENPERM_UNIQUE]);;
+  SMT_TAC[EVENPERM_UNIQUE; SWAPSEQ_INVERSE; permutation]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A more abstract characterization of permutations.                         *)
@@ -970,7 +940,7 @@ let PERMUTATION_LEMMA = prove
     ASM_MESON_TAC[];
     REWRITE_TAC[swap; o_THM] THEN
     ASM_CASES_TAC `(p:A->A) a = a` THEN ASM_REWRITE_TAC[] THEN
-    ASM_MESON_TAC[]]);;
+    ASM_SMT_TAC[]]);;
 
 let PERMUTATION = prove
  (`!p. permutation p <=> (!y. ?!x. p(x) = y) /\ FINITE {x:A | ~(p(x) = x)}`,
@@ -982,7 +952,7 @@ let PERMUTATION = prove
 
 let PERMUTATION_INVERSE_WORKS = prove
  (`!p. permutation p ==> inverse p o p = I /\ p o inverse p = I`,
-  MESON_TAC[PERMUTATION_BIJECTIVE; SURJECTIVE_INVERSE_o;
+  SMT_TAC[PERMUTATION_BIJECTIVE; SURJECTIVE_INVERSE_o;
             INJECTIVE_INVERSE_o]);;
 
 let PERMUTATION_INVERSE_COMPOSE = prove
@@ -1029,9 +999,7 @@ let PERMUTATION_RESTRICT = prove
  (`!Q (p:A->A).
         permutation p /\ (!x. Q(p x) <=> Q x)
         ==> permutation (\i. if Q i then p i else i)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[IMP_CONJ_ALT] THEN DISCH_TAC THEN
-  REWRITE_TAC[PERMUTATION_PERMUTES] THEN MATCH_MP_TAC MONO_EXISTS THEN
-  ASM_MESON_TAC[PERMUTES_RESTRICT]);;
+  SMT_TAC[PERMUTATION_PERMUTES; PERMUTES_RESTRICT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Hence a sort of induction principle composing by swaps.                   *)
@@ -1113,9 +1081,7 @@ let REAL_ABS_SIGN_PERMUTATION = prove
 
 let REAL_SGN_SIGN = prove
  (`!p:A->A. real_sgn(sign p) = sign p`,
-  GEN_TAC THEN REWRITE_TAC[sign] THEN
-  COND_CASES_TAC THEN ASM_REWRITE_TAC[REAL_SGN_EQ] THEN
-  CONV_TAC REAL_RAT_REDUCE_CONV);;
+  SMT_TAC[REAL_SGN_EQ; sign]);;
 
 let EVENPERM_TRANSFER = prove
  (`!(f:A->B) s p q.
@@ -1164,10 +1130,10 @@ let EVENPERM_TRANSFER = prove
   RULE_ASSUM_TAC(REWRITE_RULE[PERMUTES_ALT]) THEN
   X_GEN_TAC `y:B` THEN REWRITE_TAC[IN_IMAGE] THEN
   ASM_CASES_TAC `?x. y = (f:A->B) x /\ x IN s` THEN
-  ASM_REWRITE_TAC[] THENL [ALL_TAC; ASM_MESON_TAC[]] THEN
+  ASM_REWRITE_TAC[] THENL [ALL_TAC; ASM_SMT_TAC[]] THEN
   FIRST_X_ASSUM(X_CHOOSE_THEN `x:A`
    (CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC)) THEN
-  ASM_SIMP_TAC[] THEN ASM_MESON_TAC[]);;
+  ASM_SIMP_TAC[] THEN ASM_SMT_TAC[]);;
 
 let SIGN_TRANSFER = prove
  (`!(f:A->B) s p q.
@@ -1177,9 +1143,7 @@ let SIGN_TRANSFER = prove
         (!x. x IN s ==> q(f x) = f(p x)) /\
         (!y. ~(y IN IMAGE f s) ==> q y = y)
         ==> sign q = sign p`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[sign] THEN
-  DISCH_THEN(SUBST1_TAC o MATCH_MP EVENPERM_TRANSFER) THEN
-  REWRITE_TAC[]);;
+  SMT_TAC[EVENPERM_TRANSFER; sign]);;
 
 let SIGN_CARTESIAN_PRODUCT = prove
  (`!(p:A->A) (q:B->B) s t.
@@ -1223,7 +1187,7 @@ let SIGN_CARTESIAN_PRODUCT = prove
     MATCH_MP_TAC SIGN_TRANSFER THEN
     EXISTS_TAC `\x:A. x,(b:B)` THEN EXISTS_TAC `s:A->bool` THEN
     ASM_SIMP_TAC[PAIR_EQ; IN_IMAGE; FORALL_PAIR_THM] THEN
-    ASM_MESON_TAC[]) in
+    ASM_SMT_TAC[]) in
   let lemma2 = prove
    (`!p (s:A->bool) (t:B->bool).
           FINITE s /\ p permutes t /\ FINITE t
@@ -1303,7 +1267,7 @@ let IMAGE_COMPOSE_PERMUTATIONS_R = prove
 
 let PERMUTES_IN_NUMSEG = prove
  (`!p n i. p permutes 1..n /\ i IN 1..n ==> 1 <= p(i) /\ p(i) <= n`,
-  REWRITE_TAC[permutes; IN_NUMSEG] THEN MESON_TAC[]);;
+  REWRITE_TAC[permutes; IN_NUMSEG] THEN SMT_TAC[]);;
 
 let SUM_PERMUTATIONS_INVERSE = prove
  (`!f m n. sum {p | p permutes m..n} f =
@@ -1427,7 +1391,7 @@ let SIGN_INVOLUTION = prove
    [ASM_MESON_TAC[PERMUTATION_PERMUTES; PERMUTES_INVOLUTION]; ALL_TAC] THEN
   DISCH_THEN(MP_TAC o SPEC `p o swap(a:A,p a)`) THEN
   ASM_SIMP_TAC[SIGN_COMPOSE; PERMUTATION_SWAP; SIGN_SWAP] THEN
-  REWRITE_TAC[o_THM; swap] THEN ANTS_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  REWRITE_TAC[o_THM; swap] THEN ANTS_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
   MATCH_MP_TAC(REAL_RING `-- &1 * a:real = b ==> s * -- &1 = a ==> s = b`) THEN
   SUBGOAL_THEN
    `{x | ~(p (if x = a then p a else if x = p a then a else x) = x)} =
@@ -1473,15 +1437,11 @@ let PERMUTES_CYCLIC_N = prove
 
 let PERMUTATION_CYCLIC = prove
  (`!n. permutation (\i. if i < n then (i + 1) MOD n else i)`,
-  GEN_TAC THEN REWRITE_TAC[PERMUTATION_PERMUTES] THEN
-  EXISTS_TAC `{i:num | i < n}` THEN
-  ASM_REWRITE_TAC[PERMUTES_CYCLIC; FINITE_NUMSEG_LT]);;
+  SMT_TAC[FINITE_NUMSEG_LT; PERMUTATION_PERMUTES; PERMUTES_CYCLIC]);;
 
 let PERMUTATION_CYCLIC_N = prove
  (`!n k. permutation (\i. if i < n then (i + k) MOD n else i)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[PERMUTATION_PERMUTES] THEN
-  EXISTS_TAC `{i:num | i < n}` THEN
-  ASM_REWRITE_TAC[PERMUTES_CYCLIC_N; FINITE_NUMSEG_LT]);;
+  SMT_TAC[FINITE_NUMSEG_LT; PERMUTATION_PERMUTES; PERMUTES_CYCLIC_N]);;
 
 let EVENPERM_CYCLIC = prove
  (`!n. evenperm(\i. if i < n then (i + 1) MOD n else i) <=> n = 0 \/ ODD n`,
@@ -1589,7 +1549,7 @@ let SUM_OVER_PERMUTATIONS_INSERT = prove
   REPEAT STRIP_TAC THEN REWRITE_TAC[PAIR_EQ] THEN
   MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
    [FIRST_X_ASSUM(MP_TAC o C AP_THM `a:A`) THEN
-    REWRITE_TAC[o_THM; swap] THEN ASM_MESON_TAC[permutes];
+    REWRITE_TAC[o_THM; swap] THEN ASM_SMT_TAC[permutes];
     DISCH_THEN SUBST_ALL_TAC THEN
     FIRST_X_ASSUM(MP_TAC o AP_TERM `(\p:A->A. swap(a:A,c) o p)`) THEN
     REWRITE_TAC[o_ASSOC; SWAP_IDEMPOTENT; I_O_ID]]);;

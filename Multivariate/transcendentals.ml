@@ -83,9 +83,7 @@ let CEXP_CONVERGES = prove
 
 let CEXP_CONVERGES_UNIQUE = prove
  (`!w z. ((\n. z pow n / Cx(&(FACT n))) sums w) (from 0) <=> w = cexp(z)`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN SIMP_TAC[CEXP_CONVERGES] THEN
-  DISCH_THEN(MP_TAC o C CONJ (SPEC `z:complex` CEXP_CONVERGES)) THEN
-  REWRITE_TAC[SERIES_UNIQUE]);;
+  SMT_TAC[CEXP_CONVERGES; SERIES_UNIQUE]);;
 
 let CEXP_CONVERGES_UNIFORMLY = prove
  (`!R e. &0 < R /\ &0 < e
@@ -570,10 +568,7 @@ let REAL_EXP_MONO_IMP = prove
 
 let REAL_EXP_MONO_LT = prove
  (`!x y. exp(x) < exp(y) <=> x < y`,
-  REPEAT GEN_TAC THEN MATCH_MP_TAC(REAL_ARITH
-   `(x < y ==> f < g) /\ (x = y ==> f = g) /\ (y < x ==> g < f)
-    ==> (f < g <=> x < y)`) THEN
-  SIMP_TAC[REAL_EXP_MONO_IMP]);;
+  SMT_TAC[REAL_EXP_MONO_IMP]);;
 
 let REAL_EXP_MONO_LE = prove
  (`!x y. exp(x) <= exp(y) <=> x <= y`,
@@ -598,18 +593,11 @@ let REAL_EXP_SUM = prove
 
 let REAL_EXP_BOUND_LEMMA = prove
  (`!x. &0 <= x /\ x <= inv(&2) ==> exp(x) <= &1 + &2 * x`,
-  REPEAT STRIP_TAC THEN MP_TAC(SPEC `Cx x` CEXP_BOUND_LEMMA) THEN
-  REWRITE_TAC[GSYM CX_EXP; COMPLEX_NORM_CX; RE_CX] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[CEXP_BOUND_LEMMA; COMPLEX_NORM_CX; CX_EXP]);;
 
 let REAL_EXP_LE_INV_1_SUB = prove
  (`!x. x < &1 ==> exp x <= inv(&1 - x)`,
-  REPEAT STRIP_TAC THEN
-  GEN_REWRITE_TAC LAND_CONV [GSYM REAL_INV_INV] THEN
-  MATCH_MP_TAC REAL_LE_INV2 THEN CONJ_TAC THENL
-   [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
-  REWRITE_TAC[GSYM REAL_EXP_NEG] THEN
-  MP_TAC(SPEC `--x:real` REAL_EXP_LE_X) THEN REAL_ARITH_TAC);;
+  SMT_TAC[REAL_EXP_LE_X; REAL_EXP_NEG; REAL_LE_INV2]);;
 
 let REAL_INV_1_SUB_LE_EXP = prove
  (`!x. &0 <= x /\ x <= inv(&2) ==> inv(&1 - x) <= exp(x + &2 * x pow 2)`,
@@ -1062,9 +1050,7 @@ let LOG_LE = prove
 
 let LOG_LT_X = prove
  (`!x. &0 < x ==> log(x) < x`,
-  REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC[GSYM REAL_EXP_MONO_LT] THEN
-  ASM_SIMP_TAC[EXP_LOG] THEN MP_TAC(SPEC `x:real` REAL_EXP_LE_X) THEN
-  POP_ASSUM MP_TAC THEN REAL_ARITH_TAC);;
+  SMT_TAC[EXP_LOG; REAL_EXP_LE_X]);;
 
 let LOG_POS = prove
  (`!x. &1 <= x ==> &0 <= log(x)`,
@@ -1156,9 +1142,7 @@ let COS_HASZERO = prove
 
 let SIN_HASZERO = prove
  (`?x. &0 < x /\ sin(x) = &0`,
-  X_CHOOSE_THEN `x:real` STRIP_ASSUME_TAC COS_HASZERO THEN
-  EXISTS_TAC `&2 * x` THEN ASM_SIMP_TAC[SIN_DOUBLE] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[COS_HASZERO; SIN_DOUBLE]);;
 
 let SIN_HASZERO_MINIMAL = prove
  (`?p. &0 < p /\ sin p = &0 /\ !x. &0 < x /\ x < p ==> ~(sin x = &0)`,
@@ -1232,7 +1216,7 @@ let SIN_POS_PI = prove
   X_CHOOSE_THEN `e:real` STRIP_ASSUME_TAC SIN_NEARZERO THEN
   MP_TAC(ISPECL [`csin`; `e:real`; `x:real`; `&0`] IVT_DECREASING_RE) THEN
   ASM_SIMP_TAC[NOT_IMP; CONTINUOUS_AT_CSIN; GSYM CX_SIN; RE_CX; SIN_0] THEN
-  ASM_MESON_TAC[REAL_LE_TOTAL; REAL_LET_ANTISYM; PI_WORKS; REAL_LET_TRANS;
+  ASM_SMT_TAC[REAL_LE_TOTAL; REAL_LET_ANTISYM; PI_WORKS; REAL_LET_TRANS;
                 REAL_LTE_TRANS]);;
 
 let COS_PI2 = prove
@@ -1308,9 +1292,7 @@ let SIN_POS_PI2 = prove
 
 let COS_POS_PI = prove
  (`!x. --(pi / &2) < x /\ x < pi / &2 ==> &0 < cos(x)`,
-  GEN_TAC THEN MP_TAC(SPEC `abs x` COS_POS_PI2) THEN REWRITE_TAC[COS_ABS] THEN
-  ASM_CASES_TAC `x = &0` THEN ASM_REWRITE_TAC[COS_0] THEN
-  POP_ASSUM MP_TAC THEN REAL_ARITH_TAC);;
+  SMT_TAC[COS_0; COS_ABS; COS_POS_PI2]);;
 
 let COS_POS_PI_LE = prove
  (`!x. --(pi / &2) <= x /\ x <= pi / &2 ==> &0 <= cos(x)`,
@@ -1465,9 +1447,7 @@ let SIN_POS_PI_REV = prove
 
 let SIN_PI3 = prove
  (`sin(pi / &3) = sqrt(&3) / &2`,
-  REWRITE_TAC[SIN_DOUBLE; COS_PI6; SIN_PI6;
-              REAL_ARITH `x / &3 = &2 * x / &6`] THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[COS_PI6; SIN_DOUBLE; SIN_PI6]);;
 
 let COS_PI3 = prove
  (`cos(pi / &3) = &1 / &2`,
@@ -1596,10 +1576,7 @@ let SINCOS_PRINCIPAL_VALUE = prove
 
 let CEXP_COMPLEX = prove
  (`!r t. cexp(complex(r,t)) = Cx(exp r) * complex(cos t,sin t)`,
-  REPEAT GEN_TAC THEN
-  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [COMPLEX_EXPAND] THEN
-  REWRITE_TAC[RE; IM; CEXP_ADD; CEXP_EULER; CX_EXP] THEN
-  REWRITE_TAC[COMPLEX_TRAD; CX_SIN; CX_COS]);;
+  SMT_TAC[CEXP_ADD; CEXP_EULER; COMPLEX_TRAD; CX_COS; CX_EXP; CX_SIN]);;
 
 let NORM_COSSIN = prove
  (`!t. norm(complex(cos t,sin t)) = &1`,
@@ -1712,11 +1689,7 @@ let SIN_COS_EQ = prove
 
 let SIN_COS_INJ = prove
  (`!x y. sin x = sin y /\ cos x = cos y /\ abs(x - y) < &2 * pi ==> x = y`,
-  REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC[GSYM CX_INJ] THEN
-  MATCH_MP_TAC(COMPLEX_RING `ii * x = ii * y ==> x = y`) THEN
-  MATCH_MP_TAC COMPLEX_EQ_CEXP THEN
-  ASM_REWRITE_TAC[CEXP_EULER; GSYM CX_SIN; GSYM CX_COS] THEN
-  ASM_REWRITE_TAC[IM_MUL_II; RE_CX]);;
+  SMT_TAC[CEXP_EULER; COMPLEX_EQ_CEXP; CX_COS; CX_SIN; IM_MUL_II; RE_CX]);;
 
 let CEXP_II_NE_1 = prove
  (`!x. &0 < x /\ x < &2 * pi ==> ~(cexp(ii * Cx x) = Cx(&1))`,
@@ -2148,10 +2121,7 @@ let ARG = prove
 
 let COMPLEX_NORM_EQ_1_CEXP = prove
  (`!z. norm z = &1 <=> (?t. z = cexp(ii * Cx t))`,
-  GEN_TAC THEN EQ_TAC THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC [NORM_CEXP; RE_MUL_II; IM_CX; REAL_NEG_0; REAL_EXP_0] THEN
-  MP_TAC (SPEC `z:complex` ARG) THEN ASM_REWRITE_TAC [COMPLEX_MUL_LID] THEN
-  MESON_TAC[]);;
+  SMT_TAC[ARG; COMPLEX_MUL_LID; IM_CX; NORM_CEXP; REAL_EXP_0; RE_MUL_II]);;
 
 let ARG_UNIQUE = prove
  (`!a r z. &0 < r /\ Cx r * cexp(ii * Cx a) = z /\ &0 <= a /\ a < &2 * pi
@@ -2250,11 +2220,7 @@ let ARG_NUM = prove
 
 let ARG_EQ_PI = prove
  (`!z. Arg z = pi <=> real z /\ Re z < &0`,
-  SIMP_TAC[ARG; PI_POS; REAL_ARITH
-    `&0 < pi /\ &0 <= z
-     ==> (z = pi <=> z <= pi /\ ~(z = &0) /\ ~(&0 < z /\ z < pi))`] THEN
-  REWRITE_TAC[ARG_EQ_0; ARG; ARG_LT_PI; ARG_LE_PI; real] THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[ARG; ARG_EQ_0; ARG_LE_PI; ARG_LT_PI; real]);;
 
 let ARG_EQ_0_PI = prove
  (`!z. Arg z = &0 \/ Arg z = pi <=> real z`,
@@ -2384,10 +2350,7 @@ let ARG_REAL = prove
 
 let ARG_CEXP = prove
  (`!z. &0 <= Im z /\ Im z < &2 * pi ==> Arg(cexp(z)) = Im z`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC ARG_UNIQUE THEN
-  EXISTS_TAC `exp(Re z)` THEN
-  ASM_REWRITE_TAC[CX_EXP; GSYM CEXP_ADD; REAL_EXP_POS_LT] THEN
-  REWRITE_TAC[GSYM COMPLEX_EXPAND]);;
+  SMT_TAC[ARG_UNIQUE; CEXP_ADD; COMPLEX_EXPAND; CX_EXP; REAL_EXP_POS_LT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Properties of 2-D rotations, and their interpretation using cexp.         *)
@@ -3067,7 +3030,7 @@ let HOMOTOPIC_LINEAR_MAPS_EQ = prove
     GEN_REWRITE_TAC I [GSYM CONTRAPOS_THM] THEN
     REWRITE_TAC[FUN_EQ_THM; o_THM] THEN DISCH_TAC THEN
     DISCH_THEN(MP_TAC o SPEC `x:real^N`) THEN ASM_REWRITE_TAC[I_THM] THEN
-    ASM_MESON_TAC[LINEAR_0]]);;
+    ASM_SMT_TAC[LINEAR_0]]);;
 
 let HOMOTOPIC_ORTHOGONAL_TRANSFORMATIONS_EQ = prove
  (`!f g:real^N->real^N.
@@ -3330,10 +3293,7 @@ let TAN_PI4 = prove
 
 let TAN_POS_PI2 = prove
  (`!x. &0 < x /\ x < pi / &2 ==> &0 < tan x`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[tan] THEN
-  MATCH_MP_TAC REAL_LT_DIV THEN CONJ_TAC THENL
-   [MATCH_MP_TAC SIN_POS_PI; MATCH_MP_TAC COS_POS_PI] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[COS_POS_PI; REAL_LT_DIV; SIN_POS_PI; tan]);;
 
 let TAN_POS_PI2_LE = prove
  (`!x. &0 <= x /\ x < pi / &2 ==> &0 <= tan x`,
@@ -3563,7 +3523,7 @@ let clog = new_definition
 
 let EXISTS_COMPLEX' = prove
  (`!P. (?z. P (Re z) (Im z)) <=> ?x y. P x y`,
-  MESON_TAC[RE; IM; COMPLEX]);;
+  SMT_TAC[IM; RE]);;
 
 let CLOG_WORKS = prove
  (`!z. ~(z = Cx(&0))
@@ -3603,7 +3563,7 @@ let CLOG_CEXP = prove
 
 let CLOG_EQ = prove
  (`!w z. ~(w = Cx(&0)) /\ ~(z = Cx(&0)) ==> (clog w = clog z <=> w = z)`,
-  MESON_TAC[CEXP_CLOG]);;
+  SMT_TAC[CEXP_CLOG]);;
 
 let CLOG_UNIQUE = prove
  (`!w z. --pi < Im(z) /\ Im(z) <= pi /\ cexp(z) = w ==> clog w = z`,
@@ -3611,10 +3571,7 @@ let CLOG_UNIQUE = prove
 
 let RE_CLOG = prove
  (`!z. ~(z = Cx(&0)) ==> Re(clog z) = log(norm z)`,
-  REPEAT STRIP_TAC THEN FIRST_X_ASSUM
-   (MP_TAC o AP_TERM `norm:complex->real` o MATCH_MP CEXP_CLOG) THEN
-  REWRITE_TAC[NORM_CEXP] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  REWRITE_TAC[LOG_EXP]);;
+  SMT_TAC[CEXP_CLOG; LOG_EXP; NORM_CEXP]);;
 
 let EXISTS_COMPLEX_ROOT = prove
  (`!a n. ~(n = 0) ==> ?z. z pow n = a`,
@@ -3696,12 +3653,7 @@ let HOLOMORPHIC_ON_CLOG = prove
 
 let CX_LOG = prove
  (`!z. &0 < z ==> Cx(log z) = clog(Cx z)`,
-  REPEAT STRIP_TAC THEN FIRST_ASSUM(fun th ->
-   GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV)
-     [SYM(MATCH_MP EXP_LOG th)]) THEN
-  REWRITE_TAC[CX_EXP] THEN CONV_TAC SYM_CONV THEN
-  MATCH_MP_TAC CLOG_CEXP THEN REWRITE_TAC[IM_CX] THEN
-  MP_TAC PI_POS THEN REAL_ARITH_TAC);;
+  SMT_TAC[CLOG_CEXP; CX_EXP; EXP_LOG; IM_CX; PI_POS]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Quadrant-type results for clog.                                           *)
@@ -3799,19 +3751,11 @@ let IM_CLOG_POS_LT_IMP = prove
 
 let IM_CLOG_EQ_0 = prove
  (`!z. ~(z = Cx(&0)) ==> (Im(clog z) = &0 <=> &0 < Re(z) /\ Im(z) = &0)`,
-  REPEAT STRIP_TAC THEN
-  GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV)
-   [REAL_ARITH `z = &0 <=> &0 <= z /\ ~(&0 < z)`] THEN
-  ASM_SIMP_TAC[GSYM RE_CLOG_POS_LT; GSYM IM_CLOG_POS_LE;
-               GSYM IM_CLOG_POS_LT] THEN
-  MP_TAC PI_POS THEN REAL_ARITH_TAC);;
+  SMT_TAC[IM_CLOG_POS_LE; IM_CLOG_POS_LT; PI_POS; RE_CLOG_POS_LT]);;
 
 let IM_CLOG_EQ_PI = prove
  (`!z. ~(z = Cx(&0)) ==> (Im(clog z) = pi <=> Re(z) < &0 /\ Im(z) = &0)`,
-  SIMP_TAC[PI_POS; RE_CLOG_POS_LE; IM_CLOG_POS_LE; IM_CLOG_POS_LT; CLOG_WORKS;
-           REAL_ARITH `&0 < pi ==> (x = pi <=> (&0 <= x /\ x <= pi) /\
-                            ~(abs x <= pi / &2) /\ ~(&0 < x /\ x < pi))`] THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[CLOG_WORKS; IM_CLOG_POS_LE; IM_CLOG_POS_LT; RE_CLOG_POS_LE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Various properties.                                                       *)
@@ -3999,22 +3943,15 @@ let CPOW_1 = prove
 
 let CPOW_ADD = prove
  (`!w z1 z2. w cpow (z1 + z2) = w cpow z1 * w cpow z2`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[cpow] THEN
-  ASM_CASES_TAC `w = Cx(&0)` THEN ASM_REWRITE_TAC[COMPLEX_MUL_RZERO] THEN
-  REWRITE_TAC[COMPLEX_ADD_RDISTRIB; CEXP_ADD]);;
+  SMT_TAC[CEXP_ADD; COMPLEX_ADD_RDISTRIB; COMPLEX_MUL_RZERO; cpow]);;
 
 let CPOW_SUC = prove
  (`!w z. w cpow (z + Cx(&1)) = w * w cpow z`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[CPOW_ADD; CPOW_N] THEN
-  COND_CASES_TAC THEN
-  ASM_REWRITE_TAC[COMPLEX_MUL_LZERO; COMPLEX_MUL_RZERO] THEN
-  REWRITE_TAC[COMPLEX_POW_1; COMPLEX_MUL_SYM]);;
+  SMT_TAC[COMPLEX_MUL_SYM; COMPLEX_POW_1; CPOW_ADD; CPOW_N]);;
 
 let CPOW_NEG = prove
  (`!w z. w cpow (--z) = inv(w cpow z)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[cpow] THEN ASM_CASES_TAC `w = Cx(&0)` THEN
-  ASM_REWRITE_TAC[COMPLEX_MUL_RZERO; COMPLEX_INV_0] THEN
-  REWRITE_TAC[COMPLEX_MUL_LNEG; CEXP_NEG]);;
+  SMT_TAC[CEXP_NEG; COMPLEX_INV_0; COMPLEX_MUL_LNEG; cpow]);;
 
 let CPOW_SUB = prove
  (`!w z1 z2. w cpow (z1 - z2) = w cpow z1 / w cpow z2`,
@@ -4032,20 +3969,12 @@ let CPOW_EQ_0 = prove
 
 let NORM_CPOW_REAL = prove
  (`!w z. real w /\ &0 < Re w ==> norm(w cpow z) = exp(Re z * log(Re w))`,
-  REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o GEN_REWRITE_RULE I [REAL]) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[RE_CX]) THEN
-  ASM_SIMP_TAC[cpow; CX_INJ; REAL_LT_IMP_NZ] THEN
-  ASM_SIMP_TAC[NORM_CEXP; GSYM CX_LOG; RE_MUL_CX; RE_CX]);;
+  SMT_TAC[CX_LOG; NORM_CEXP; REAL; RE_CX; RE_MUL_CX; cpow]);;
 
 let CPOW_REAL_REAL = prove
  (`!w z. real w /\ real z /\ &0 < Re w
          ==> w cpow z = Cx(exp(Re z * log(Re w)))`,
-  REPEAT STRIP_TAC THEN
-  REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o GEN_REWRITE_RULE I [REAL])) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[RE_CX]) THEN
-  ASM_SIMP_TAC[cpow; CX_INJ; REAL_LT_IMP_NZ] THEN
-  ASM_SIMP_TAC[NORM_CEXP; GSYM CX_LOG; RE_MUL_CX; RE_CX; CX_EXP; CX_MUL]);;
+  SMT_TAC[CX_EXP; CX_LOG; CX_MUL; REAL; RE_CX; cpow]);;
 
 let NORM_CPOW_REAL_MONO = prove
  (`!w z1 z2. real w /\ &1 < Re w
@@ -4175,25 +4104,16 @@ let CLOG_MUL_SIMPLE = prove
          --pi < Im(clog(w)) + Im(clog(z)) /\
          Im(clog(w)) + Im(clog(z)) <= pi
          ==> clog(w * z) = clog(w) + clog(z)`,
-  SIMP_TAC[CLOG_MUL; IM_ADD] THEN REAL_ARITH_TAC);;
+  SMT_TAC[CLOG_MUL; IM_ADD]);;
 
 let CLOG_MUL_CX = prove
  (`(!x z. &0 < x /\ ~(z = Cx(&0)) ==> clog(Cx x * z) = Cx(log x) + clog z) /\
    (!x z. &0 < x /\ ~(z = Cx(&0)) ==> clog(z * Cx x) = clog z + Cx(log x))`,
-  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[CX_LOG] THEN
-  MATCH_MP_TAC CLOG_MUL_SIMPLE THEN
-  ASM_SIMP_TAC[CX_INJ; REAL_LT_IMP_NZ; GSYM CX_LOG] THEN
-  ASM_SIMP_TAC[IM_CX; REAL_ADD_LID; REAL_ADD_RID; CLOG_WORKS]);;
+  SMT_TAC[CLOG_MUL_SIMPLE; CLOG_WORKS; CX_INJ; CX_LOG; IM_CX]);;
 
 let CLOG_MUL_POS = prove
  (`!w z. &0 < Re w /\ &0 < Re z ==> clog(w * z) = clog w + clog z`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CLOG_MUL_SIMPLE THEN
-  MATCH_MP_TAC(TAUT `(p /\ q) /\ (p /\ q ==> r) ==> p /\ q /\ r`) THEN
-  CONJ_TAC THENL [ASM_MESON_TAC[RE_CX; REAL_LT_REFL]; STRIP_TAC] THEN
-  MATCH_MP_TAC(REAL_ARITH
-    `abs(x) < pi / &2 /\ abs(y) < pi / &2
-     ==> --pi < x + y /\ x + y <= pi`) THEN
-  ASM_SIMP_TAC[RE_CLOG_POS_LT]);;
+  SMT_TAC[CLOG_MUL_SIMPLE; RE_CLOG_POS_LT; RE_CX]);;
 
 let CLOG_DIV_POS = prove
  (`!w z. &0 < Re w /\ &0 < Re z ==> clog(w / z) = clog w - clog z`,
@@ -4504,12 +4424,7 @@ let ATN_BOUNDS = prove
 
 let TAN_ATN = prove
  (`!x. --(pi / &2) < x /\ x < pi / &2 ==> atn(tan(x)) = x`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[tan_def; atn] THEN
-  MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC `Re(catn(ctan(Cx x)))` THEN
-  CONJ_TAC THENL [REWRITE_TAC[GSYM CX_TAN; RE_CX]; ALL_TAC] THEN
-  GEN_REWRITE_TAC RAND_CONV [GSYM RE_CX] THEN AP_TERM_TAC THEN
-  MATCH_MP_TAC CATN_CTAN THEN REWRITE_TAC[RE_CX] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[CATN_CTAN; CX_TAN; RE_CX; atn]);;
 
 let ATN_0 = prove
  (`atn(&0) = &0`,
@@ -4523,9 +4438,7 @@ let ATN_1 = prove
 
 let ATN_NEG = prove
  (`!x. atn(--x) = --(atn x)`,
-  GEN_TAC THEN MP_TAC(SPEC `atn(x)` TAN_NEG) THEN REWRITE_TAC[ATN_TAN] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC TAN_ATN THEN
-  MP_TAC(SPEC `x:real` ATN_BOUNDS) THEN REAL_ARITH_TAC);;
+  SMT_TAC[ATN_BOUNDS; ATN_TAN; TAN_ATN; TAN_NEG]);;
 
 let ATN_MONO_LT = prove
  (`!x y. x < y ==> atn(x) < atn(y)`,
@@ -4564,27 +4477,11 @@ let ATN_LT_PI4_NEG = prove
 
 let ATN_LT_PI4 = prove
  (`!x. abs(x) < &1 ==> abs(atn x) < pi / &4`,
-  GEN_TAC THEN
-  MATCH_MP_TAC(REAL_ARITH
-   `(&0 < x ==> &0 < y) /\
-    (x < &0 ==> y < &0) /\
-    ((x = &0) ==> (y = &0)) /\
-    (x < a ==> y < b) /\
-    (--a < x ==> --b < y)
-    ==> abs(x) < a ==> abs(y) < b`) THEN
-  SIMP_TAC[ATN_LT_PI4_POS; ATN_LT_PI4_NEG; ATN_0] THEN CONJ_TAC THEN
-  GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV) [GSYM ATN_0] THEN
-  SIMP_TAC[ATN_MONO_LT]);;
+  SMT_TAC[ATN_LT_PI4_NEG; ATN_LT_PI4_POS]);;
 
 let ATN_LE_PI4 = prove
  (`!x. abs(x) <= &1 ==> abs(atn x) <= pi / &4`,
-  REWRITE_TAC[REAL_LE_LT] THEN REPEAT STRIP_TAC THEN
-  ASM_SIMP_TAC[ATN_LT_PI4] THEN DISJ2_TAC THEN
-  FIRST_ASSUM(DISJ_CASES_THEN SUBST1_TAC o MATCH_MP
-    (REAL_ARITH `(abs(x) = a) ==> (x = a) \/ (x = --a)`)) THEN
-  ASM_REWRITE_TAC[ATN_1; ATN_NEG] THEN
-  REWRITE_TAC[REAL_ABS_DIV; REAL_ABS_NUM; REAL_ABS_NEG] THEN
-  SIMP_TAC[real_abs; REAL_LT_IMP_LE; PI_POS]);;
+  SMT_TAC[ATN_1; ATN_LT_PI4; ATN_NEG; PI_POS]);;
 
 let COS_ATN_NZ = prove
  (`!x. ~(cos(atn(x)) = &0)`,
@@ -4612,25 +4509,11 @@ let ATN_ABS = prove
 let ATN_ADD = prove
  (`!x y. abs(atn x + atn y) < pi / &2
          ==> atn(x) + atn(y) = atn((x + y) / (&1 - x * y))`,
-  REPEAT STRIP_TAC THEN
-  TRANS_TAC EQ_TRANS `atn((tan(atn x) + tan(atn y)) /
-                          (&1 - tan(atn x) * tan(atn y)))` THEN
-  CONJ_TAC THENL [ALL_TAC; REWRITE_TAC[ATN_TAN]] THEN
-  W(MP_TAC o PART_MATCH (rand o rand) TAN_ADD o rand o rand o snd) THEN
-  ANTS_TAC THENL
-   [REWRITE_TAC[COS_ATN_NZ] THEN MATCH_MP_TAC REAL_LT_IMP_NZ THEN
-    MATCH_MP_TAC COS_POS_PI THEN ASM_REAL_ARITH_TAC;
-    DISCH_THEN(SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC TAN_ATN THEN ASM_REAL_ARITH_TAC]);;
+  SMT_TAC[ATN_TAN; COS_ATN_NZ; TAN_ADD; TAN_ATN]);;
 
 let ATN_INV = prove
  (`!x. &0 < x ==> atn(inv x) = pi / &2 - atn x`,
-  REPEAT STRIP_TAC THEN TRANS_TAC EQ_TRANS `atn(inv(tan(atn x)))` THEN
-  CONJ_TAC THENL [REWRITE_TAC[ATN_TAN]; REWRITE_TAC[GSYM TAN_COT]] THEN
-  MATCH_MP_TAC TAN_ATN THEN REWRITE_TAC[ATN_BOUNDS; REAL_ARITH
-   `--(p / &2) < p / &2 - x /\ p / &2 - x < p / &2 <=> &0 < x /\ x < p`] THEN
-  ASM_REWRITE_TAC[ATN_POS_LT] THEN MP_TAC(SPEC `x:real` ATN_BOUNDS) THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[ATN_BOUNDS; ATN_POS_LT; ATN_TAN; TAN_ATN; TAN_COT]);;
 
 let ATN_ADD_SMALL = prove
  (`!x y. abs(x * y) < &1
@@ -4697,11 +4580,7 @@ let ATN_LE_X = prove
 
 let TAN_ABS_GE_X = prove
  (`!x. abs(x) < pi / &2 ==> abs(x) <= abs(tan x)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-  EXISTS_TAC `abs(atn(tan x))` THEN REWRITE_TAC[ATN_ABS_LE_X] THEN
-  MATCH_MP_TAC REAL_EQ_IMP_LE THEN AP_TERM_TAC THEN
-  CONV_TAC SYM_CONV THEN MATCH_MP_TAC TAN_ATN THEN
-  POP_ASSUM MP_TAC THEN REAL_ARITH_TAC);;
+  SMT_TAC[ATN_ABS_LE_X; TAN_ATN]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Probably not very useful, but for compatibility with old analysis theory. *)
@@ -5009,9 +4888,7 @@ let CACS_UNIQUE = prove
 
 let CACS_0 = prove
  (`cacs(Cx(&0)) = Cx(pi / &2)`,
-  MATCH_MP_TAC CACS_UNIQUE THEN
-  REWRITE_TAC[RE_CX; IM_CX; GSYM CX_COS; COS_PI2] THEN
-  MP_TAC PI_POS THEN REAL_ARITH_TAC);;
+  SMT_TAC[CACS_UNIQUE; COS_PI2; CX_COS; PI_POS; RE_CX]);;
 
 let CACS_1 = prove
  (`cacs(Cx(&1)) = Cx(&0)`,
@@ -5320,18 +5197,12 @@ let CACS_CASN_SQRT_POS = prove
 let CSIN_CACS = prove
  (`!z. &0 < Re z \/ Re(z) = &0 /\ &0 <= Im z
        ==> csin(cacs z) = csqrt(Cx(&1) - z pow 2)`,
-  GEN_TAC THEN DISCH_TAC THEN
-  GEN_REWRITE_TAC RAND_CONV [GSYM CSIN_CASN] THEN
-  AP_TERM_TAC THEN MATCH_MP_TAC CACS_CASN_SQRT_POS THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[CACS_CASN_SQRT_POS; CSIN_CASN]);;
 
 let CCOS_CASN = prove
  (`!z. &0 < Re z \/ Re(z) = &0 /\ &0 <= Im z
        ==> ccos(casn z) = csqrt(Cx(&1) - z pow 2)`,
-  GEN_TAC THEN DISCH_TAC THEN
-  GEN_REWRITE_TAC RAND_CONV [GSYM CCOS_CACS] THEN
-  AP_TERM_TAC THEN MATCH_MP_TAC CASN_CACS_SQRT_POS THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[CASN_CACS_SQRT_POS; CCOS_CACS]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Real arcsin.                                                              *)
@@ -5366,16 +5237,11 @@ let SIN_ASN = prove
 
 let ASN_SIN = prove
  (`!x. --(pi / &2) <= x /\ x <= pi / &2 ==> asn(sin(x)) = x`,
-  ONCE_REWRITE_TAC[GSYM CX_INJ] THEN SIMP_TAC[CX_ASN; SIN_BOUND; CX_SIN] THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CASN_CSIN THEN
-  REWRITE_TAC[IM_CX; RE_CX] THEN REPEAT(POP_ASSUM MP_TAC) THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[CASN_CSIN; CX_ASN; CX_SIN; IM_CX; RE_CX; SIN_BOUND]);;
 
 let ASN_BOUNDS_LT = prove
  (`!y. --(&1) < y /\ y < &1 ==> --(pi / &2) < asn(y) /\ asn(y) < pi / &2`,
-  GEN_TAC THEN REWRITE_TAC[asn] THEN
-  MP_TAC(SPEC `Cx y` CASN_BOUNDS) THEN
-  REWRITE_TAC[RE_CX] THEN REAL_ARITH_TAC);;
+  SMT_TAC[CASN_BOUNDS; RE_CX; asn]);;
 
 let ASN_0 = prove
  (`asn(&0) = &0`,
@@ -5391,27 +5257,15 @@ let ASN_NEG_1 = prove
 
 let ASN_BOUNDS = prove
  (`!y. --(&1) <= y /\ y <= &1 ==> --(pi / &2) <= asn(y) /\ asn(y) <= pi / &2`,
-  REWRITE_TAC[REAL_LE_LT] THEN REPEAT STRIP_TAC THEN
-  MAP_EVERY MP_TAC [ASN_1; ASN_NEG_1; SPEC `y:real` ASN_BOUNDS_LT] THEN
-  ASM_REWRITE_TAC[] THEN REPEAT(POP_ASSUM MP_TAC) THEN
-  MP_TAC PI_POS THEN REAL_ARITH_TAC);;
+  SMT_TAC[ASN_1; ASN_BOUNDS_LT; ASN_NEG_1; PI_POS]);;
 
 let ASN_BOUNDS_PI2 = prove
  (`!x. &0 <= x /\ x <= &1 ==> &0 <= asn x /\ asn x <= pi / &2`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`&0`; `asn x`] SIN_MONO_LE_EQ) THEN
-  ASM_SIMP_TAC[SIN_0; SIN_ASN; REAL_ARITH `&0 <= x ==> --(&1) <= x`] THEN
-  MP_TAC(SPEC `x:real` ASN_BOUNDS) THEN MP_TAC PI_POS THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[ASN_BOUNDS; SIN_0; SIN_ASN; SIN_MONO_LE_EQ]);;
 
 let ASN_NEG = prove
  (`!x. -- &1 <= x /\ x <= &1 ==> asn(--x) = --asn(x)`,
-  GEN_TAC THEN DISCH_TAC THEN
-  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV o RAND_CONV)
-     [GSYM(MATCH_MP SIN_ASN th)]) THEN
-  REWRITE_TAC[GSYM SIN_NEG] THEN MATCH_MP_TAC ASN_SIN THEN
-  REWRITE_TAC[REAL_ARITH `--a <= --x /\ --x <= a <=> --a <= x /\ x <= a`] THEN
-  ASM_SIMP_TAC[ASN_BOUNDS]);;
+  SMT_TAC[ASN_BOUNDS; ASN_SIN; SIN_ASN; SIN_NEG]);;
 
 let COS_ASN_NZ = prove
  (`!x. --(&1) < x /\ x < &1 ==> ~(cos(asn(x)) = &0)`,
@@ -5424,12 +5278,7 @@ let COS_ASN_NZ = prove
 
 let ASN_MONO_LT_EQ = prove
  (`!x y. abs(x) <= &1 /\ abs(y) <= &1 ==> (asn(x) < asn(y) <=> x < y)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC EQ_TRANS THEN
-  EXISTS_TAC `sin(asn(x)) < sin(asn(y))` THEN CONJ_TAC THENL
-   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC SIN_MONO_LT_EQ THEN
-    ONCE_REWRITE_TAC[CONJ_ASSOC] THEN CONJ_TAC THEN MATCH_MP_TAC ASN_BOUNDS;
-    BINOP_TAC THEN MATCH_MP_TAC SIN_ASN] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[ASN_BOUNDS; SIN_ASN; SIN_MONO_LT_EQ]);;
 
 let ASN_MONO_LE_EQ = prove
  (`!x y. abs(x) <= &1 /\ abs(y) <= &1 ==> (asn(x) <= asn(y) <=> x <= y)`,
@@ -5448,9 +5297,7 @@ let ASN_MONO_LE = prove
 
 let COS_ASN = prove
  (`!x. --(&1) <= x /\ x <= &1 ==> cos(asn x) = sqrt(&1 - x pow 2)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC(GSYM SQRT_UNIQUE) THEN
-  ASM_SIMP_TAC[ASN_BOUNDS; COS_POS_PI_LE; REAL_EQ_SUB_RADD] THEN
-  ASM_MESON_TAC[SIN_ASN; SIN_CIRCLE; REAL_ADD_SYM]);;
+  SMT_TAC[ASN_BOUNDS; COS_POS_PI_LE; SIN_ASN; SIN_CIRCLE; SQRT_UNIQUE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Real arccosine.                                                           *)
@@ -5485,15 +5332,11 @@ let COS_ACS = prove
 
 let ACS_COS = prove
  (`!x. &0 <= x /\ x <= pi ==> acs(cos(x)) = x`,
-  ONCE_REWRITE_TAC[GSYM CX_INJ] THEN SIMP_TAC[CX_ACS; COS_BOUND; CX_COS] THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CACS_CCOS THEN
-  REWRITE_TAC[IM_CX; RE_CX] THEN ASM_REAL_ARITH_TAC);;
+  SMT_TAC[CACS_CCOS; COS_BOUND; CX_ACS; CX_COS; IM_CX; RE_CX]);;
 
 let ACS_BOUNDS_LT = prove
  (`!y. --(&1) < y /\ y < &1 ==> &0 < acs(y) /\ acs(y) < pi`,
-  GEN_TAC THEN REWRITE_TAC[acs] THEN
-  MP_TAC(SPEC `Cx y` CACS_BOUNDS) THEN
-  REWRITE_TAC[RE_CX] THEN REAL_ARITH_TAC);;
+  SMT_TAC[CACS_BOUNDS; RE_CX; acs]);;
 
 let ACS_0 = prove
  (`acs(&0) = pi / &2`,
@@ -5509,10 +5352,7 @@ let ACS_NEG_1 = prove
 
 let ACS_BOUNDS = prove
  (`!y. --(&1) <= y /\ y <= &1 ==> &0 <= acs(y) /\ acs(y) <= pi`,
-  REWRITE_TAC[REAL_LE_LT] THEN REPEAT STRIP_TAC THEN
-  MAP_EVERY MP_TAC [ACS_1; ACS_NEG_1; SPEC `y:real` ACS_BOUNDS_LT] THEN
-  ASM_REWRITE_TAC[] THEN REPEAT(POP_ASSUM MP_TAC) THEN
-  MP_TAC PI_POS THEN REAL_ARITH_TAC);;
+  SMT_TAC[ACS_1; ACS_BOUNDS_LT; ACS_NEG_1]);;
 
 let ACS_NEG = prove
  (`!x. -- &1 <= x /\ x <= &1 ==> acs(--x) = pi - acs(x)`,
@@ -5535,12 +5375,7 @@ let SIN_ACS_NZ = prove
 
 let ACS_MONO_LT_EQ = prove
  (`!x y. abs(x) <= &1 /\ abs(y) <= &1 ==> (acs(x) < acs(y) <=> y < x)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC EQ_TRANS THEN
-  EXISTS_TAC `cos(acs(y)) < cos(acs(x))` THEN CONJ_TAC THENL
-   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC COS_MONO_LT_EQ THEN
-    ONCE_REWRITE_TAC[CONJ_ASSOC] THEN CONJ_TAC THEN MATCH_MP_TAC ACS_BOUNDS;
-    BINOP_TAC THEN MATCH_MP_TAC COS_ACS] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[ACS_BOUNDS; COS_ACS; COS_MONO_LT_EQ]);;
 
 let ACS_MONO_LE_EQ = prove
  (`!x y. abs(x) <= &1 /\ abs(y) <= &1 ==> (acs(x) <= acs(y) <=> y <= x)`,
@@ -5549,21 +5384,15 @@ let ACS_MONO_LE_EQ = prove
 
 let ACS_MONO_LT = prove
  (`!x y. --(&1) <= x /\ x < y /\ y <= &1 ==> acs(y) < acs(x)`,
-  REPEAT GEN_TAC THEN
-  MP_TAC(SPECL [`y:real`; `x:real`] ACS_MONO_LT_EQ) THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[ACS_MONO_LT_EQ]);;
 
 let ACS_MONO_LE = prove
  (`!x y. --(&1) <= x /\ x <= y /\ y <= &1 ==> acs(y) <= acs(x)`,
-  REPEAT GEN_TAC THEN
-  MP_TAC(SPECL [`y:real`; `x:real`] ACS_MONO_LE_EQ) THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[ACS_MONO_LE_EQ]);;
 
 let SIN_ACS = prove
  (`!x. --(&1) <= x /\ x <= &1 ==> sin(acs x) = sqrt(&1 - x pow 2)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC(GSYM SQRT_UNIQUE) THEN
-  ASM_SIMP_TAC[ACS_BOUNDS; SIN_POS_PI_LE; REAL_EQ_SUB_RADD] THEN
-  ASM_MESON_TAC[COS_ACS; SIN_CIRCLE]);;
+  SMT_TAC[ACS_BOUNDS; COS_ACS; SIN_CIRCLE; SIN_POS_PI_LE; SQRT_UNIQUE]);;
 
 let ACS_INJ = prove
  (`!x y. abs(x) <= &1 /\ abs(y) <= &1 ==> (acs x = acs y <=> x = y)`,
@@ -5623,11 +5452,7 @@ let ASN_ACS_SQRT_POS = prove
 
 let ASN_ACS_SQRT_NEG = prove
  (`!x. -- &1 <= x /\ x <= &0 ==> asn(x) = --acs(sqrt(&1 - x pow 2))`,
-  REPEAT STRIP_TAC THEN
-  ONCE_REWRITE_TAC[REAL_ARITH `x = --y <=> (--x:real) = y`] THEN
-  ASM_SIMP_TAC[GSYM ASN_NEG; REAL_ARITH `x <= &0 ==> x <= &1`] THEN
-  ONCE_REWRITE_TAC[REAL_ARITH `(x:real) pow 2 = (--x) pow 2`] THEN
-  MATCH_MP_TAC ASN_ACS_SQRT_POS THEN ASM_REAL_ARITH_TAC);;
+  SMT_TAC[ASN_ACS_SQRT_POS; ASN_NEG]);;
 
 let ACS_ASN_SQRT_POS = prove
  (`!x. &0 <= x /\ x <= &1 ==> acs(x) = asn(sqrt(&1 - x pow 2))`,
@@ -5929,11 +5754,7 @@ let LIM_INV_Z_POW_OFFSET = prove
 
 let LIM_INV_Z_POW = prove
  (`!n. 1 <= n ==> ((\z. inv(z) pow n) --> Cx(&0)) at_infinity`,
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `Cx(&0) = Cx(&0) pow n` SUBST1_TAC THENL
-   [ASM_SIMP_TAC[COMPLEX_POW_ZERO; LE_1];
-    MATCH_MP_TAC LIM_COMPLEX_POW THEN
-    REWRITE_TAC[REWRITE_RULE[ETA_AX] LIM_INV_Z]]);;
+  SMT_TAC[COMPLEX_POW_ZERO; LIM_COMPLEX_POW; LIM_INV_Z]);;
 
 let LIM_INV_X_POW_OFFSET = prove
  (`!z n. 1 <= n ==> ((\x. inv(Cx x + z) pow n) --> Cx(&0)) at_posinfinity`,
@@ -5943,9 +5764,7 @@ let LIM_INV_X_POW_OFFSET = prove
 
 let LIM_INV_X_POW = prove
  (`!n. 1 <= n ==> ((\x. inv(Cx x) pow n) --> Cx(&0)) at_posinfinity`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC(REWRITE_RULE[o_DEF] LIM_INFINITY_POSINFINITY_CX) THEN
-  ASM_SIMP_TAC[LIM_INV_Z_POW]);;
+  SMT_TAC[LIM_INFINITY_POSINFINITY_CX; LIM_INV_Z_POW; o_DEF]);;
 
 let LIM_INV_N_POW_OFFSET = prove
  (`!z m. 1 <= m ==> ((\n. inv(Cx(&n) + z) pow m) --> Cx(&0)) sequentially`,
@@ -6240,9 +6059,7 @@ let CONTINUOUS_AT_ARG = prove
 
 let CONTINUOUS_ON_ARG = prove
  (`!s. (!z. z IN s /\ real z ==> Re z < &0) ==> (Cx o Arg) continuous_on s`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_AT_IMP_CONTINUOUS_ON THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC CONTINUOUS_AT_ARG THEN
-  ASM_MESON_TAC[REAL_NOT_LE]);;
+  SMT_TAC[CONTINUOUS_AT_ARG; CONTINUOUS_AT_IMP_CONTINUOUS_ON]);;
 
 let CONTINUOUS_WITHIN_UPPERHALF_ARG = prove
  (`!z. ~(z = Cx(&0))
@@ -6481,9 +6298,7 @@ let REAL_POW_ROOT = prove
 
 let ROOT_POS_LT = prove
  (`!n x. &0 < x ==> &0 < root n x`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[root] THEN
-  MATCH_MP_TAC REAL_LT_MUL THEN
-  ASM_REWRITE_TAC[REAL_EXP_POS_LT; REAL_SGN_INEQS]);;
+  SMT_TAC[REAL_EXP_POS_LT; REAL_LT_MUL; REAL_SGN_INEQS; root]);;
 
 let ROOT_POS_LE = prove
  (`!n x. &0 <= x ==> &0 <= root n x`,
@@ -6491,19 +6306,11 @@ let ROOT_POS_LE = prove
 
 let ROOT_LT_0 = prove
  (`!n x. &0 < root n x <=> &0 < x`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN REWRITE_TAC[ROOT_POS_LT] THEN
-  REWRITE_TAC[GSYM REAL_NOT_LE] THEN
-  ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
-  REWRITE_TAC[REAL_ARITH `x <= &0 <=> &0 <= --x`; GSYM ROOT_NEG] THEN
-  REWRITE_TAC[ROOT_POS_LE]);;
+  SMT_TAC[ROOT_NEG; ROOT_POS_LT]);;
 
 let ROOT_LE_0 = prove
  (`!n x. &0 <= root n x <=> &0 <= x`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN REWRITE_TAC[ROOT_POS_LE] THEN
-  REWRITE_TAC[GSYM REAL_NOT_LT] THEN
-  ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
-  REWRITE_TAC[REAL_ARITH `x < &0 <=> &0 < --x`; GSYM ROOT_NEG] THEN
-  REWRITE_TAC[ROOT_POS_LT]);;
+  SMT_TAC[ROOT_NEG; ROOT_POS_LT]);;
 
 let ROOT_EQ_0 = prove
  (`!n x. root n x = &0 <=> x = &0`,
@@ -6529,9 +6336,7 @@ let REAL_ROOT_POW = prove
 
 let ROOT_UNIQUE = prove
  (`!n x y. y pow n = x /\ (ODD n \/ ~(n = 0) /\ &0 <= y) ==> root n x = y`,
-  REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN ASSUME_TAC) THEN
-  UNDISCH_THEN `(y:real) pow n = x` (SUBST_ALL_TAC o SYM) THEN
-  MATCH_MP_TAC REAL_ROOT_POW THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[REAL_ROOT_POW]);;
 
 let REAL_ROOT_INV = prove
  (`!n x. root n (inv x) = inv(root n x)`,
@@ -6587,18 +6392,16 @@ let ROOT_INJ = prove
 let REAL_ROOT_LE = prove
  (`!n x y. ~(n = 0) /\ &0 <= y
            ==> (root n x <= y <=> x <= y pow n)`,
-  MESON_TAC[REAL_ROOT_POW; REAL_POW_LE; ROOT_MONO_LE_EQ]);;
+  SMT_TAC[REAL_ROOT_POW; ROOT_MONO_LE_EQ]);;
 
 let REAL_LE_ROOT = prove
  (`!n x y. ~(n = 0) /\ &0 <= x
            ==> (x <= root n y <=> x pow n <= y)`,
-  MESON_TAC[REAL_ROOT_POW; REAL_POW_LE; ROOT_MONO_LE_EQ]);;
+  SMT_TAC[REAL_ROOT_POW; ROOT_MONO_LE_EQ]);;
 
 let LOG_ROOT = prove
  (`!n x. ~(n = 0) /\ &0 < x ==> log(root n x) = log x / &n`,
-  SIMP_TAC[REAL_EQ_RDIV_EQ; REAL_OF_NUM_LT; LE_1] THEN
-  ONCE_REWRITE_TAC[REAL_MUL_SYM] THEN
-  SIMP_TAC[GSYM LOG_POW; ROOT_POS_LT; REAL_POW_ROOT; REAL_LT_IMP_LE]);;
+  SMT_TAC[LOG_POW; REAL_EQ_RDIV_EQ; REAL_POW_ROOT; ROOT_POS_LT]);;
 
 let ROOT_EXP_LOG = prove
  (`!n x. ~(n = 0) /\ &0 < x ==> root n x = exp(log x / &n)`,
@@ -6699,10 +6502,7 @@ let RPOW_LT2 = prove
 
 let RPOW_LE2 = prove
  (`!x y z. &0 <= x /\ x <= y /\ &0 <= z ==> x rpow z <= y rpow z`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `z = &0` THEN
-  ASM_REWRITE_TAC[RPOW_POW; real_pow; REAL_LE_REFL] THEN
-  ASM_CASES_TAC `x:real = y` THEN ASM_REWRITE_TAC[REAL_LE_REFL] THEN
-  ASM_MESON_TAC[RPOW_LT2; REAL_LE_LT]);;
+  SMT_TAC[REAL_LE_LT; RPOW_LT2; RPOW_POW]);;
 
 let REAL_ABS_RPOW = prove
  (`!x y. abs(x rpow y) = abs(x) rpow y`,
@@ -6816,34 +6616,16 @@ let RPOW_SUB = prove
 let RPOW_ADD_ALT = prove
  (`!x y z. &0 <= x /\ (x = &0 /\ y + z = &0 ==> y = &0 \/ z = &0)
            ==> x rpow (y + z) = x rpow y * x rpow z`,
-  REPEAT GEN_TAC THEN
-  ASM_CASES_TAC `x = &0` THEN ASM_SIMP_TAC[REAL_LE_LT; RPOW_ADD] THEN
-  REWRITE_TAC[RPOW_ZERO] THEN
-  ASM_CASES_TAC `y = &0` THEN
-  ASM_REWRITE_TAC[REAL_MUL_LID; REAL_ADD_LID] THEN
-  ASM_CASES_TAC `y + z = &0` THEN ASM_REWRITE_TAC[] THEN
-  ASM_REAL_ARITH_TAC);;
+  SMT_TAC[RPOW_ADD; RPOW_ZERO]);;
 
 let RPOW_SUB_ALT = prove
  (`!x y z. &0 <= x /\ (x = &0 /\ y = z ==> y = &0 \/ z = &0)
            ==> x rpow (y - z) = x rpow y / x rpow z`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[real_sub; real_div; GSYM RPOW_NEG] THEN
-  MATCH_MP_TAC RPOW_ADD_ALT THEN ASM_REAL_ARITH_TAC);;
+  SMT_TAC[RPOW_ADD_ALT; RPOW_NEG; real_sub]);;
 
 let RPOW_SQRT = prove
  (`!x. &0 <= x ==> x rpow (&1 / &2) = sqrt x`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC(REAL_RING
-   `x pow 2 = y pow 2 /\ (x + y = &0 ==> x = &0 /\ y = &0)
-    ==> x = y`) THEN
-  CONJ_TAC THENL
-   [ASM_SIMP_TAC[SQRT_POW_2] THEN
-    ASM_SIMP_TAC[GSYM RPOW_POW; RPOW_RPOW] THEN
-    CONV_TAC REAL_RAT_REDUCE_CONV THEN
-    REWRITE_TAC[RPOW_POW; REAL_POW_1];
-    MATCH_MP_TAC(REAL_ARITH
-     `&0 <= x /\ &0 <= y ==> x + y = &0 ==> x = &0 /\ y = &0`) THEN
-    ASM_SIMP_TAC[SQRT_POS_LE; RPOW_POS_LE]]);;
+  SMT_TAC[RPOW_POW; RPOW_RPOW; SQRT_POS_LE; SQRT_POW_2]);;
 
 let RPOW_MONO_LE = prove
  (`!a b x. &1 <= x /\ a <= b ==> x rpow a <= x rpow b`,
@@ -6978,10 +6760,7 @@ let RPOW_ADD_INTEGER = prove
 
 let NORM_CPOW = prove
  (`!w z. real w /\ &0 < Re w ==> norm(w cpow z) = norm(w) rpow (Re z)`,
-  REPEAT GEN_TAC THEN
-  SIMP_TAC[NORM_CPOW_REAL; rpow; COMPLEX_NORM_NZ] THEN
-  ASM_CASES_TAC `w = Cx(&0)` THEN ASM_REWRITE_TAC[RE_CX; REAL_LT_REFL] THEN
-  SIMP_TAC[REAL_NORM; real_abs; REAL_LT_IMP_LE]);;
+  SMT_TAC[NORM_CPOW_REAL; REAL_NORM; rpow]);;
 
 let CX_RPOW = prove
  (`!x y. &0 < x ==> Cx(x rpow y) = Cx x cpow Cx y`,
@@ -7162,10 +6941,10 @@ let CPRODUCT_VSUM_POW = prove
      [STRIP_TAC THEN
       MAP_EVERY EXISTS_TAC
         [`(e:A->num) a`; `\i. if i = a then 0 else (e:A->num) i`] THEN
-      REWRITE_TAC[FUN_EQ_THM] THEN ASM_MESON_TAC[];
+      REWRITE_TAC[FUN_EQ_THM] THEN ASM_SMT_TAC[];
       REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
       MAP_EVERY X_GEN_TAC [`j:num`; `f:A->num`] THEN STRIP_TAC THEN
-      ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]];
+      ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[]];
     ALL_TAC] THEN
   W(MP_TAC o PART_MATCH (lhand o rand) VSUM_IMAGE o rand o snd) THEN
   ANTS_TAC THENL
@@ -7189,7 +6968,7 @@ let CPRODUCT_VSUM_POW = prove
     EXPAND_TAC "Ft" THEN REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
     AP_TERM_TAC THEN
     MATCH_MP_TAC CPRODUCT_EQ THEN X_GEN_TAC `i:A` THEN DISCH_TAC THEN
-    REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_MESON_TAC[]]);;
+    REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_SMT_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Formulation of loop homotopy in terms of maps out of S^1                  *)
@@ -7550,7 +7329,7 @@ let HAS_ABSOLUTE_INTEGRAL_CHANGE_OF_VARIABLES_POLAR = prove
     CONJ_TAC THEN
     ONCE_REWRITE_TAC[GSYM ABSOLUTELY_INTEGRABLE_RESTRICT_UNIV;
                      GSYM INTEGRAL_RESTRICT_UNIV] THEN
-    MATCH_MP_TAC(MESON[ABSOLUTELY_INTEGRABLE_SPIKE_EQ; INTEGRAL_SPIKE]
+    MATCH_MP_TAC(SMT[ABSOLUTELY_INTEGRABLE_SPIKE_EQ; INTEGRAL_SPIKE]
      `!s. negligible s /\ (!x. x IN t DIFF s ==> g x = f x)
           ==> (f absolutely_integrable_on t /\ integral t f = b <=>
                g absolutely_integrable_on t /\ integral t g = b)`)
@@ -7572,7 +7351,7 @@ let ABSOLUTELY_INTEGRABLE_CHANGE_OF_VARIABLES_POLAR = prove
         (\z. Re z % f(Cx(Re z) * cexp(ii * Cx(Im z))))
         absolutely_integrable_on
         {z | &0 <= Re z /\ &0 <= Im z /\ Im z <= &2 * pi}`,
-  MESON_TAC[HAS_ABSOLUTE_INTEGRAL_CHANGE_OF_VARIABLES_POLAR]);;
+  SMT_TAC[HAS_ABSOLUTE_INTEGRAL_CHANGE_OF_VARIABLES_POLAR]);;
 
 let FUBINI_POLAR = prove
  (`!f:complex->real^N.

@@ -1,0 +1,37 @@
+\DOC string_of_small_term
+
+\TYPE {string_of_small_term : term -> string}
+
+\SYNOPSIS
+Converts a HOL term to a string in backquotes, unless the term is big.
+
+\DESCRIBE
+The call {string_of_small_term tm} produces the string that {string_of_term tm}
+does, between two backquotes, if the term {tm} is made of at most 200
+variables, constants, combinations and abstractions, where a numeral counts
+with all the constants it is built from. For a bigger term it returns three
+dots between two backquotes, without printing the term.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+{
+  # string_of_small_term `x + 1 < 2 <=> x = 0`;;
+  val it : string = "`x + 1 < 2 <=> x = 0`"
+
+  # string_of_small_term (list_mk_conj (map (fun n -> mk_eq(`x:num`,mk_small_numeral n)) (1--30)));;
+  val it : string = "`...`"
+}
+
+\USES
+For failure messages. Rules such as {ARITH_RULE}, {REAL_ARITH} and {TAUT} put
+the term they could not prove into the message of the failure, and they may
+fail very often where nobody reads the message, for example in a tactic of the
+form {TRY ARITH_TAC} that is applied to thousands of subgoals. Printing a big
+term can take much longer than the failed attempt to prove it.
+
+\SEEALSO
+string_of_term, string_of_thm, string_of_type.
+
+\ENDDOC

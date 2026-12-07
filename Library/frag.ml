@@ -80,10 +80,7 @@ let DEST_FRAG_SUB = prove
 
 let FRAG_OF_NONZERO = prove
  (`!a:A. ~(frag_of a = frag_0)`,
-  GEN_TAC THEN DISCH_THEN(MP_TAC o SPEC `a:A` o MATCH_MP (MESON[]
-   `c = d ==> !a:A. dest_frag c a = dest_frag d a`)) THEN
-  REWRITE_TAC[DEST_FRAG_OF; DEST_FRAG_0] THEN
-  CONV_TAC INT_REDUCE_CONV);;
+  SMT_TAC[DEST_FRAG_0; DEST_FRAG_OF]);;
 
 let FRAG_MODULE =
   let tac =

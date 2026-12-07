@@ -1,0 +1,121 @@
+\DOC SMT
+
+\TYPE {SMT : thm list -> term -> thm}
+
+\SYNOPSIS
+Attempt to prove a term by SAT solving combined with decision procedures for
+equality, linear arithmetic and constructors, and instantiation of quantifiers.
+
+\DESCRIBE
+A call {SMT[theorems] `tm`} will attempt to prove {tm} from {theorems}. It is
+intended for goals that combine propositional structure with equality and
+arbitrary functions, linear arithmetic over the types {num}, {int} and {real}
+(including {abs}, {max}, {min}, cutoff subtraction and {DIV} and {MOD} by
+numerals), the constructors of recursive types and pairs, conditionals, basic
+operations on sets and lists, and some simple reasoning with quantifiers. On a
+purely propositional term it acts as a SAT solver.
+
+The negation of the term is asserted and a SAT solver looks for an assignment
+of truth values to its atomic formulas. Each assignment found is examined by
+`theory solvers' for congruence closure, linear arithmetic and constructors,
+which either refute it, so that the search continues, or accept it. The
+solvers cooperate in the manner of Nelson and Oppen. If no assignment
+survives, the refutation is turned into a proof by primitive inference. An
+equation {f = (\x. t[x])} with an abstraction on either side is also taken to
+mean {!x. f x = t[x]}, and its negation {?x. ~(f x = t[x])}.
+
+A universally quantified formula that is true in an assignment is instantiated
+as follows. If its variable has a type for which no new terms can arise by
+instantiation (roughly, no function applied to a quantified variable gives a
+result of that type), then all the terms of that type in the problem are used,
+and that is complete. Otherwise instances are found by matching subterms of the
+formula against the terms that have arisen, modulo the equalities currently
+known, which is not complete. Only instances that are not already true in the
+assignment are added. When matching finds none, the hypotheses of the formulas
+in the problem and of the theorems given are matched against the terms that
+have arisen, and any other variables are tried with the terms of the original
+problem; a variable that its formula uses only as a function, such as the
+predicate {P} of an induction scheme, is then also tried with the bodies of the
+quantified formulas of the problem, so with {\n. Q[n]} where {!n. Q[n]} is to
+be proved. Failing that, instances are made as in resolution, by unifying
+complementary literals of two formulas. The theorems in the list are used in
+the same way, with their type variables instantiated too. That includes
+theorems that follow from the built-in theories alone, such as
+{|- (x + y) - x = y}: an instance of one adds nothing to what the arithmetic
+knows, but brings in a term that may be the one needed to instantiate
+something else.
+
+A formula in which a hypothesis equates a quantified variable to a term, such
+as {!y. (?x. y = f x /\ P x) ==> Q y}, is used as well in the form that the
+one-point rule gives it, here {!x. P x ==> Q (f x)}: the instances wanted of
+the first have terms {f a} for {y}, which need not occur anywhere, while those
+of the second are found by matching.
+
+An existential formula that is true is given a witness: a new variable, or if
+the formula arose as part of an instance of a quantified formula, a `Skolem
+function' applied to the terms of that instance. So equal instances get equal
+witnesses, and the function can itself be the value of a variable, as in
+{(!x. ?y. R x y) ==> ?f. !x. R x (f x)}.
+
+The number of clauses that may be added during the search, which are the
+instances of quantified formulas and of the theorems together with what the
+theory solvers return, is limited by {smt_max_instances}; {GEN_SMT} is the
+same rule with that limit as an argument.
+
+\FAILURE
+Fails if the term is not proved: either an assignment was found that the
+theory solvers and instantiation could not refute, or one of the limits
+{sat_max_conflicts}, {smt_max_instances} and {smt_depth} was reached, or a
+theory solver gave up on the last assignment (the failure then names it).
+Setting {smt_trace} shows the clauses added during the search and the literals
+of the final assignment, which often shows what is missing.
+
+\EXAMPLE
+A combination of arithmetic and equality reasoning, the example from Nelson
+and Oppen's paper:
+{
+  # SMT[] `x <= y /\ y <= x + &0 /\ P(h x - h y:real) ==> P(&0)`;;
+  val it : thm = |- x <= y /\ y <= x + &0 /\ P (h x - h y) ==> P (&0)
+}
+\noindent In the following the type {A} has just one term in the negated goal
+(the witness for the conclusion), so the hypothesis is simply instantiated
+with it:
+{
+  # SMT[] `(!i:A. x i < 10) ==> (!i:A. x i + 1 <= 12)`;;
+  val it : thm = |- (!i. x i < 10) ==> (!i. x i + 1 <= 12)
+}
+\noindent A theorem can be supplied for instantiation:
+{
+  # SMT[LE_EXISTS] `?d. m + d = n \/ n + d = m`;;
+  val it : thm = |- ?d. m + d = n \/ n + d = m
+}
+\noindent The rule fails on terms it cannot prove:
+{
+  # SMT[] `x < 2 ==> x = 1`;;
+  Exception: Failure "SMT: no proof found".
+}
+
+\COMMENTS
+The arithmetic is complete for linear arithmetic over the reals. A product of
+two terms that are not numerals is treated as atomic there, though equations
+between terms are applied inside products, so that for example
+{x = a + b ==> x * c = a * c + b * c} is proved. Over {num} and {int} strict
+inequalities are sharpened as in {ARITH_RULE} and {INT_ARITH}, and in
+addition up to {smt_max_branches} case splits are made on the value of a term
+that could otherwise take a fractional value, which settles for example
+{~(2 * x = 3)}. But properties that depend on divisibility without any bounds,
+such as {~(2 * m = 2 * n + 1)}, are not proved. For serious propositional
+problems an interface to an external SAT solver such as {CADICAL_PROVE} will
+be much faster. New theories can be supported by adding to {smt_theories} or
+by {extend_smt_lemmas}.
+
+\USES
+Routine goals mixing logic, equality and arithmetic, where one would otherwise
+have to combine {MESON} with {ARITH_RULE} or {REAL_ARITH} by hand.
+
+\SEEALSO
+ARITH_RULE, ASM_SMT_TAC, extend_smt_arith, extend_smt_lemmas, GEN_SMT,
+INT_ARITH, MESON, REAL_ARITH, SAT_RULE, SMT_TAC, smt_depth,
+smt_max_instances, smt_theories, TAUT.
+
+\ENDDOC

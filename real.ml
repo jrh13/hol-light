@@ -49,9 +49,7 @@ let REAL_OF_NUM_SUB = prove
 
 let REAL_OF_NUM_SUB_CASES = prove
  (`!m n. &m - &n = if n <= m then &(m - n) else -- &(n - m)`,
-  REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[REAL_OF_NUM_SUB] THEN
-  GEN_REWRITE_TAC LAND_CONV [GSYM REAL_NEG_SUB] THEN AP_TERM_TAC THEN
-  MATCH_MP_TAC REAL_OF_NUM_SUB THEN ASM_MESON_TAC[LE_CASES]);;
+  SMT_TAC[LE_CASES; REAL_NEG_SUB; REAL_OF_NUM_SUB]);;
 
 let REAL_OF_NUM_CLAUSES = prove
  (`(!m n. &m:real = &n <=> m = n) /\
@@ -94,10 +92,7 @@ let REAL_LT_LADD_IMP = prove
 
 let REAL_LT_MUL = prove
  (`!x y. &0 < x /\ &0 < y ==> &0 < x * y`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[REAL_LT_LE] THEN
-  CONV_TAC(ONCE_DEPTH_CONV SYM_CONV) THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[REAL_ENTIRE] THEN
-  MATCH_MP_TAC REAL_LE_MUL THEN ASM_REWRITE_TAC[]);;
+  SMT_TAC[REAL_ENTIRE; REAL_LE_MUL; REAL_LT_LE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Tactic version of REAL_ARITH.                                             *)
@@ -667,9 +662,7 @@ let REAL_EQ_MUL_LCANCEL = prove
 
 let REAL_EQ_MUL_RCANCEL = prove
  (`!x y z. (x * z = y * z) <=> (x = y) \/ (z = &0)`,
-  ONCE_REWRITE_TAC[REAL_MUL_SYM] THEN
-  REWRITE_TAC[REAL_EQ_MUL_LCANCEL] THEN
-  MESON_TAC[]);;
+  SMT_TAC[REAL_EQ_MUL_LCANCEL; REAL_MUL_SYM]);;
 
 let REAL_MUL_LINV_UNIQ = prove
  (`!x y. (x * y = &1) ==> (inv(y) = x)`,
@@ -687,11 +680,7 @@ let REAL_MUL_RINV_UNIQ = prove
 
 let REAL_INV_INV = prove
  (`!x. inv(inv x) = x`,
-  GEN_TAC THEN ASM_CASES_TAC `x = &0` THEN
-  ASM_REWRITE_TAC[REAL_INV_0] THEN
-  MATCH_MP_TAC REAL_MUL_RINV_UNIQ THEN
-  MATCH_MP_TAC REAL_MUL_LINV THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[REAL_INV_0; REAL_MUL_LINV; REAL_MUL_RINV_UNIQ]);;
 
 let REAL_EQ_INV2 = prove
  (`!x y. inv(x) = inv(y) <=> x = y`,
@@ -718,9 +707,7 @@ let REAL_LT_INV = prove
 
 let REAL_LT_INV_EQ = prove
  (`!x. &0 < inv x <=> &0 < x`,
-  GEN_TAC THEN EQ_TAC THEN REWRITE_TAC[REAL_LT_INV] THEN
-  GEN_REWRITE_TAC (funpow 2 RAND_CONV) [GSYM REAL_INV_INV] THEN
-  REWRITE_TAC[REAL_LT_INV]);;
+  SMT_TAC[REAL_INV_INV; REAL_LT_INV]);;
 
 let REAL_INV_NEG = prove
  (`!x. inv(--x) = --(inv x)`,
@@ -995,9 +982,7 @@ let REAL_LT_MUL2 = prove
 
 let REAL_LT_SQUARE = prove
  (`!x. (&0 < x * x) <=> ~(x = &0)`,
-  GEN_TAC THEN REWRITE_TAC[REAL_LT_LE; REAL_LE_SQUARE] THEN
-  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [EQ_SYM_EQ] THEN
-  REWRITE_TAC[REAL_ENTIRE]);;
+  SMT_TAC[REAL_ENTIRE; REAL_LE_SQUARE; REAL_LT_LE]);;
 
 let REAL_POW_1 = prove
  (`!x. x pow 1 = x`,
@@ -1030,31 +1015,19 @@ let REAL_LE_INV2 = prove
 
 let REAL_LT_LINV = prove
  (`!x y. &0 < y /\ inv y < x ==> inv x < y`,
-  REPEAT STRIP_TAC THEN MP_TAC (SPEC `y:real` REAL_LT_INV) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC (SPECL [`(inv y:real)`; `x:real`] REAL_LT_INV2) THEN
-  ASM_REWRITE_TAC[REAL_INV_INV]);;
+  SMT_TAC[REAL_INV_INV; REAL_LT_INV; REAL_LT_INV2]);;
 
 let REAL_LT_RINV = prove
  (`!x y. &0 < x /\ x < inv y ==> y < inv x`,
-  REPEAT STRIP_TAC THEN MP_TAC (SPEC `x:real` REAL_LT_INV) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC (SPECL [`x:real`; `inv y:real`] REAL_LT_INV2) THEN
-  ASM_REWRITE_TAC[REAL_INV_INV]);;
+  SMT_TAC[REAL_INV_INV; REAL_LT_INV2]);;
 
 let REAL_LE_LINV = prove
  (`!x y. &0 < y /\ inv y <= x ==> inv x <= y`,
-  REPEAT STRIP_TAC THEN MP_TAC (SPEC `y:real` REAL_LT_INV) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC (SPECL [`(inv y:real)`; `x:real`] REAL_LE_INV2) THEN
-  ASM_REWRITE_TAC[REAL_INV_INV]);;
+  SMT_TAC[REAL_INV_INV; REAL_LE_INV2; REAL_LT_INV]);;
 
 let REAL_LE_RINV = prove
  (`!x y. &0 < x /\ x <= inv y ==> y <= inv x`,
-  REPEAT STRIP_TAC THEN MP_TAC (SPEC `x:real` REAL_LT_INV) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC (SPECL [`x:real`; `inv y:real`] REAL_LE_INV2) THEN
-  ASM_REWRITE_TAC[REAL_INV_INV]);;
+  SMT_TAC[REAL_INV_INV; REAL_LE_INV2]);;
 
 let REAL_INV_LE_1 = prove
  (`!x. &1 <= x ==> inv(x) <= &1`,
@@ -1120,9 +1093,7 @@ let REAL_POW_LE_1 = prove
 
 let REAL_POW_1_LE = prove
  (`!n x. &0 <= x /\ x <= &1 ==> x pow n <= &1`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPECL [`n:num`; `x:real`; `&1`] REAL_POW_LE2) THEN
-  ASM_REWRITE_TAC[REAL_POW_ONE]);;
+  SMT_TAC[REAL_POW_LE2; REAL_POW_ONE]);;
 
 let REAL_POW_MONO = prove
  (`!m n x. &1 <= x /\ m <= n ==> x pow m <= x pow n`,
@@ -1147,15 +1118,11 @@ let REAL_POW_LT2 = prove
 
 let REAL_POW_LT_1 = prove
  (`!n x. ~(n = 0) /\ &1 < x ==> &1 < x pow n`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPECL [`n:num`; `&1`; `x:real`] REAL_POW_LT2) THEN
-  ASM_REWRITE_TAC[REAL_POW_ONE; REAL_POS]);;
+  SMT_TAC[REAL_POS; REAL_POW_LT2; REAL_POW_ONE]);;
 
 let REAL_POW_1_LT = prove
  (`!n x. ~(n = 0) /\ &0 <= x /\ x < &1 ==> x pow n < &1`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPECL [`n:num`; `x:real`; `&1`] REAL_POW_LT2) THEN
-  ASM_REWRITE_TAC[REAL_POW_ONE]);;
+  SMT_TAC[REAL_POW_LT2; REAL_POW_ONE]);;
 
 let REAL_POW_MONO_LT = prove
  (`!m n x. &1 < x /\ m < n ==> x pow m < x pow n`,
@@ -1202,24 +1169,13 @@ let REAL_DIV_POW2 = prove
  (`!x m n. ~(x = &0)
            ==> (x pow m / x pow n = if n <= m then x pow (m - n)
                                     else inv(x pow (n - m)))`,
-  REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-  ASM_SIMP_TAC[REAL_POW_SUB] THEN
-  GEN_REWRITE_TAC LAND_CONV [GSYM REAL_INV_INV] THEN
-  AP_TERM_TAC THEN REWRITE_TAC[REAL_INV_DIV] THEN
-  UNDISCH_TAC `~(n:num <= m)` THEN REWRITE_TAC[NOT_LE] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP LT_IMP_LE) THEN
-  ASM_SIMP_TAC[REAL_POW_SUB]);;
+  SMT_TAC[LT_IMP_LE; NOT_LE; REAL_INV_DIV; REAL_POW_SUB]);;
 
 let REAL_DIV_POW2_ALT = prove
  (`!x m n. ~(x = &0)
            ==> (x pow m / x pow n = if n < m then x pow (m - n)
                                     else inv(x pow (n - m)))`,
-  REPEAT STRIP_TAC THEN
-  GEN_REWRITE_TAC LAND_CONV [GSYM REAL_INV_INV] THEN
-  ONCE_REWRITE_TAC[REAL_INV_DIV] THEN
-  ASM_SIMP_TAC[GSYM NOT_LE; REAL_DIV_POW2] THEN
-  ASM_CASES_TAC `m <= n:num` THEN
-  ASM_REWRITE_TAC[REAL_INV_INV]);;
+  SMT_TAC[NOT_LE; REAL_DIV_POW2; REAL_INV_DIV; REAL_INV_INV]);;
 
 let REAL_LT_POW2 = prove
  (`!n. &0 < &2 pow n`,
@@ -1403,9 +1359,7 @@ let REAL_CONVEX_BOUND2_LT = prove
 let REAL_CONVEX_BOUND2_LE = prove
  (`!x y a u v. x <= a /\ y <= b /\ &0 <= u /\ &0 <= v /\ u + v = &1
                ==> u * x + v * y <= u * a + v * b`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC REAL_LE_ADD2 THEN
-  CONJ_TAC THEN MATCH_MP_TAC REAL_LE_LMUL THEN
-  REPEAT(POP_ASSUM MP_TAC) THEN REAL_ARITH_TAC);;
+  SMT_TAC[REAL_LE_ADD2; REAL_LE_LMUL]);;
 
 let REAL_CONVEX_BOUND_LT = prove
  (`!x y a u v. x < a /\ y < a /\ &0 <= u /\ &0 <= v /\ (u + v = &1)
@@ -1651,7 +1605,7 @@ let REAL_WLOG_LE_3 = prove
  (`!P. (!x y z. P x y z ==> P y x z /\ P x z y) /\
        (!x y z:real. x <= y /\ y <= z ==> P x y z)
        ==> !x y z. P x y z`,
-  MESON_TAC[REAL_LE_TOTAL]);;
+  SMT_TAC[REAL_LE_TOTAL]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Square roots. The existence derivation is laborious but independent of    *)
@@ -1913,7 +1867,7 @@ let REAL_LE_LSQRT = prove
 
 let REAL_LE_RSQRT = prove
  (`!x y. x pow 2 <= y ==> x <= sqrt(y)`,
-  MESON_TAC[REAL_LE_TOTAL; SQRT_MONO_LE; SQRT_POS_LE; REAL_POW_2;
+  SMT_TAC[REAL_LE_TOTAL; SQRT_MONO_LE; SQRT_POS_LE; REAL_POW_2;
             REAL_LE_SQUARE; REAL_LE_TRANS; POW_2_SQRT]);;
 
 let REAL_LT_LSQRT = prove

@@ -435,12 +435,7 @@ let NADD_LE_WELLDEF_LEMMA = prove
 
 let NADD_LE_WELLDEF = prove
  (`!x x' y y'. x === x' /\ y === y' ==> (x <<= y <=> x' <<= y')`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THEN
-  MATCH_MP_TAC NADD_LE_WELLDEF_LEMMA THEN ASM_REWRITE_TAC[] THENL
-   [MAP_EVERY EXISTS_TAC [`x:nadd`; `y:nadd`];
-    MAP_EVERY EXISTS_TAC [`x':nadd`; `y':nadd`] THEN
-    ONCE_REWRITE_TAC[NADD_EQ_SYM]] THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[NADD_EQ_SYM; NADD_LE_WELLDEF_LEMMA]);;
 
 let NADD_LE_REFL = prove
  (`!x. x <<= x`,
@@ -1374,9 +1369,7 @@ let HREAL_LE_ADD2 = prove
 
 let HREAL_LE_MUL_RCANCEL_IMP = prove
  (`!a b c. a <= b ==> a * c <= b * c`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[HREAL_LE_EXISTS_DEF] THEN
-  DISCH_THEN(X_CHOOSE_THEN `d:hreal` SUBST1_TAC) THEN
-  EXISTS_TAC `d * c` THEN REWRITE_TAC[HREAL_ADD_RDISTRIB]);;
+  SMT_TAC[HREAL_ADD_RDISTRIB; HREAL_LE_EXISTS_DEF]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Define operations on representatives of signed reals.                     *)
@@ -1640,19 +1633,7 @@ let TREAL_EQ_IMP_LE = prove
 let TREAL_LE_WELLDEF = prove
  (`!x1 x2 y1 y2. x1 treal_eq x2 /\ y1 treal_eq y2 ==>
      (x1 treal_le y1 <=> x2 treal_le y2)`,
-  REPEAT (STRIP_TAC ORELSE EQ_TAC) THENL
-   [MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC `y1:hreal#hreal` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC `x1:hreal#hreal` THEN
-      ASM_REWRITE_TAC[] THEN MATCH_MP_TAC TREAL_EQ_IMP_LE THEN
-      ONCE_REWRITE_TAC[TREAL_EQ_SYM];
-      MATCH_MP_TAC TREAL_EQ_IMP_LE];
-    MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC `y2:hreal#hreal` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC TREAL_LE_TRANS THEN EXISTS_TAC `x2:hreal#hreal` THEN
-      ASM_REWRITE_TAC[] THEN MATCH_MP_TAC TREAL_EQ_IMP_LE;
-      MATCH_MP_TAC TREAL_EQ_IMP_LE THEN ONCE_REWRITE_TAC[TREAL_EQ_SYM]]] THEN
-  ASM_REWRITE_TAC[]);;
+  SMT_TAC[TREAL_EQ_IMP_LE; TREAL_EQ_SYM; TREAL_LE_TRANS]);;
 
 let TREAL_INV_WELLDEF = prove
  (`!x y. x treal_eq y ==> (treal_inv x) treal_eq (treal_inv y)`,

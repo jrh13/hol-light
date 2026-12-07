@@ -748,3 +748,21 @@ let print_to_string printer =
 let string_of_type = print_to_string pp_print_type;;
 let string_of_term = print_to_string pp_print_term;;
 let string_of_thm = print_to_string pp_print_thm;;
+
+(* ------------------------------------------------------------------------- *)
+(* A term in backquotes for a failure message, or just dots if it is made of *)
+(* more than 200 variables, constants, combinations and abstractions. A rule *)
+(* may fail many times inside TRY or ORELSE, where its message is never      *)
+(* read, and printing a big term takes longer than most failed attempts to   *)
+(* prove it.                                                                 *)
+(* ------------------------------------------------------------------------- *)
+
+let string_of_small_term =
+  let rec room tm n =
+    if n <= 0 then n else
+    match tm with
+      Comb(l,r) -> room r (room l (n - 1))
+    | Abs(_,b) -> room b (n - 1)
+    | _ -> n - 1 in
+  fun tm ->
+    if room tm 201 > 0 then "`" ^ string_of_term tm ^ "`" else "`...`";;

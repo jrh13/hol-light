@@ -29,7 +29,7 @@ let VECTOR_ANGLE_LINEAR_IMAGE_EQ = prove
  (`!f x y. linear f /\ (!x. norm(f x) = norm x)
            ==> (vector_angle (f x) (f y) = vector_angle x y)`,
   REPEAT STRIP_TAC THEN ASM_SIMP_TAC[vector_angle; GSYM NORM_EQ_0] THEN
-  ASM_MESON_TAC[PRESERVES_NORM_PRESERVES_DOT]);;
+  ASM_SMT_TAC[PRESERVES_NORM_PRESERVES_DOT]);;
 
 add_linear_invariants [VECTOR_ANGLE_LINEAR_IMAGE_EQ];;
 
@@ -98,10 +98,7 @@ let SIN_VECTOR_ANGLE_LMUL = prove
  (`!a x y:real^N.
         sin(vector_angle (a % x) y) =
         if a = &0 then &1 else sin(vector_angle x y)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[VECTOR_ANGLE_LMUL] THEN
-  ASM_CASES_TAC `a = &0` THEN ASM_REWRITE_TAC[SIN_PI2] THEN
-  COND_CASES_TAC THEN ASM_REWRITE_TAC[SIN_SUB; SIN_PI; COS_PI] THEN
-  REAL_ARITH_TAC);;
+  SMT_TAC[COS_PI; SIN_PI; SIN_PI2; SIN_SUB; VECTOR_ANGLE_LMUL]);;
 
 let SIN_VECTOR_ANGLE_RMUL = prove
  (`!a x y:real^N.
@@ -124,10 +121,7 @@ let VECTOR_ANGLE = prove
 
 let VECTOR_ANGLE_RANGE = prove
  (`!x y:real^N. &0 <= vector_angle x y /\ vector_angle x y <= pi`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[vector_angle] THEN COND_CASES_TAC THENL
-   [MP_TAC PI_POS THEN REAL_ARITH_TAC; ALL_TAC] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[DE_MORGAN_THM]) THEN MATCH_MP_TAC ACS_BOUNDS THEN
-  ASM_REWRITE_TAC[REAL_BOUNDS_LE; NORM_CAUCHY_SCHWARZ_DIV]);;
+  SMT_TAC[ACS_BOUNDS; NORM_CAUCHY_SCHWARZ_DIV; vector_angle]);;
 
 let ORTHOGONAL_VECTOR_ANGLE = prove
  (`!x y:real^N. orthogonal x y <=> vector_angle x y = pi / &2`,
@@ -184,7 +178,7 @@ let SIN_VECTOR_ANGLE_POS = prove
 let SIN_VECTOR_ANGLE_EQ_0 = prove
  (`!x y. sin(vector_angle x y) = &0 <=>
            vector_angle x y = &0 \/ vector_angle x y = pi`,
-  MESON_TAC[SIN_POS_PI; VECTOR_ANGLE_RANGE; REAL_LT_LE; SIN_0; SIN_PI]);;
+  SMT_TAC[SIN_POS_PI; VECTOR_ANGLE_RANGE; REAL_LT_LE; SIN_0; SIN_PI]);;
 
 let ASN_SIN_VECTOR_ANGLE = prove
  (`!x y:real^N.
@@ -207,11 +201,7 @@ let SIN_VECTOR_ANGLE_EQ = prove
         sin(vector_angle x y) = sin(vector_angle w z) <=>
             vector_angle x y = vector_angle w z \/
             vector_angle x y = pi - vector_angle w z`,
-  REPEAT GEN_TAC THEN EQ_TAC THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[SIN_SUB; SIN_PI; COS_PI] THENL
-   [ALL_TAC; REAL_ARITH_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o AP_TERM `asn`) THEN
-  REWRITE_TAC[ASN_SIN_VECTOR_ANGLE] THEN REAL_ARITH_TAC);;
+  SMT_TAC[ASN_SIN_VECTOR_ANGLE; COS_PI; SIN_PI; SIN_SUB]);;
 
 let CONTINUOUS_WITHIN_CX_VECTOR_ANGLE_COMPOSE = prove
  (`!f:real^M->real^N g x s.
@@ -339,7 +329,7 @@ let COLLINEAR_SIN_VECTOR_ANGLE = prove
 let COLLINEAR_SIN_VECTOR_ANGLE_IMP = prove
  (`!x y. sin(vector_angle x y) = &0
          ==> ~(x = vec 0) /\ ~(y = vec 0) /\ collinear {vec 0,x,y}`,
-  MESON_TAC[COLLINEAR_SIN_VECTOR_ANGLE; SIN_VECTOR_ANGLE_EQ_0;
+  SMT_TAC[COLLINEAR_SIN_VECTOR_ANGLE; SIN_VECTOR_ANGLE_EQ_0;
             VECTOR_ANGLE_EQ_0_DIST; VECTOR_ANGLE_EQ_PI_DIST]);;
 
 let VECTOR_ANGLE_EQ_0_RIGHT = prove
@@ -369,7 +359,7 @@ let VECTOR_ANGLE_EQ_PI_RIGHT = prove
 let VECTOR_ANGLE_EQ_PI_LEFT = prove
  (`!x y z:real^N. vector_angle x y = pi
                   ==> (vector_angle z x = pi - vector_angle z y)`,
-  MESON_TAC[VECTOR_ANGLE_EQ_PI_RIGHT; VECTOR_ANGLE_SYM]);;
+  SMT_TAC[VECTOR_ANGLE_EQ_PI_RIGHT; VECTOR_ANGLE_SYM]);;
 
 let COS_VECTOR_ANGLE = prove
  (`!x y:real^N.
@@ -388,9 +378,7 @@ let SIN_VECTOR_ANGLE = prove
         sin(vector_angle x y) =
             if x = vec 0 \/ y = vec 0 then &1
             else sqrt(&1 - ((x dot y) / (norm x * norm y)) pow 2)`,
-  SIMP_TAC[SIN_COS_SQRT; SIN_VECTOR_ANGLE_POS; COS_VECTOR_ANGLE] THEN
-  REPEAT GEN_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-  CONV_TAC REAL_RAT_REDUCE_CONV THEN REWRITE_TAC[SQRT_1]);;
+  SMT_TAC[COS_VECTOR_ANGLE; SIN_COS_SQRT; SIN_VECTOR_ANGLE_POS; SQRT_1]);;
 
 let SIN_SQUARED_VECTOR_ANGLE = prove
  (`!x y:real^N.
@@ -595,10 +583,7 @@ let COLLINEAR_SIN_ANGLE = prove
 let COLLINEAR_SIN_ANGLE_IMP = prove
  (`!A B C. sin(angle(A,B,C)) = &0
            ==> ~(A = B) /\ ~(B = C) /\ collinear {A,B,C}`,
-  REPEAT GEN_TAC THEN
-  ONCE_REWRITE_TAC[COLLINEAR_3] THEN REWRITE_TAC[angle] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP COLLINEAR_SIN_VECTOR_ANGLE_IMP) THEN
-  SIMP_TAC[VECTOR_SUB_EQ]);;
+  SMT_TAC[COLLINEAR_3; COLLINEAR_SIN_VECTOR_ANGLE_IMP; VECTOR_SUB_EQ; angle]);;
 
 let ANGLE_EQ_0_RIGHT = prove
  (`!A B C. angle(A,B,C) = &0 ==> angle(A,B,D) = angle(C,B,D)`,
@@ -614,7 +599,7 @@ let ANGLE_EQ_PI_RIGHT = prove
 
 let ANGLE_EQ_PI_LEFT = prove
  (`!A B C. angle(A,B,C) = pi ==> angle(A,B,D) = pi - angle(C,B,D)`,
-  MESON_TAC[ANGLE_EQ_PI_RIGHT; ANGLE_SYM]);;
+  SMT_TAC[ANGLE_EQ_PI_RIGHT; ANGLE_SYM]);;
 
 let COS_ANGLE = prove
  (`!a b c. cos(angle(a,b,c)) = if a = b \/ c = b then &0
@@ -689,9 +674,7 @@ let SIN_OPPOSITE_OVER_HYPOTENUSE = prove
  (`!A B C:real^N.
         orthogonal (A - B) (C - B) /\ ~(A = C)
         ==> sin(angle(B,A,C)) = dist(C,B) / dist(A,C)`,
-  SIMP_TAC[REAL_EQ_RDIV_EQ; DIST_POS_LT] THEN
-  ONCE_REWRITE_TAC[REAL_MUL_SYM] THEN
-  SIMP_TAC[SIN_OPPOSITE_HYPOTENUSE]);;
+  SMT_TAC[DIST_POS_LT; REAL_EQ_RDIV_EQ; SIN_OPPOSITE_HYPOTENUSE]);;
 
 let TAN_OPPOSITE_ADJACENT = prove
  (`!A B C:real^N.
@@ -873,10 +856,7 @@ let ANGLE_EQ_0_DIST_ABS = prove
  (`!A B C:real^N. angle(A,B,C) = &0 <=>
                   ~(A = B) /\ ~(C = B) /\
                    dist(A,C) = abs(dist(A,B) - dist(C,B))`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[ANGLE_EQ_0_DIST] THEN
-  AP_TERM_TAC THEN AP_TERM_TAC THEN
-  MP_TAC(ISPECL [`A:real^N`; `C:real^N`] DIST_POS_LE) THEN
-  REWRITE_TAC[DIST_SYM] THEN REAL_ARITH_TAC);;
+  SMT_TAC[ANGLE_EQ_0_DIST; DIST_POS_LE; DIST_SYM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Some rules for congruent triangles (not necessarily in the same real^N).  *)
@@ -905,11 +885,7 @@ let CONGRUENT_TRIANGLES_SAS = prove
         angle(A,B,C) = angle(A',B',C') /\
         dist(B,C) = dist(B',C')
         ==> dist(A,C) = dist(A',C')`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[DIST_EQ] THEN
-  MP_TAC(ISPECL [`B:real^M`; `A:real^M`; `C:real^M`] LAW_OF_COSINES) THEN
-  MP_TAC(ISPECL [`B':real^N`; `A':real^N`; `C':real^N`] LAW_OF_COSINES) THEN
-  REPEAT(DISCH_THEN SUBST1_TAC) THEN
-  REPEAT BINOP_TAC THEN ASM_MESON_TAC[DIST_SYM]);;
+  SMT_TAC[DIST_EQ; DIST_SYM; LAW_OF_COSINES]);;
 
 let CONGRUENT_TRIANGLES_AAS = prove
  (`!A B C:real^M A' B' C':real^N.
@@ -933,11 +909,11 @@ let CONGRUENT_TRIANGLES_AAS = prove
    [MP_TAC(ISPECL [`C:real^M`; `B:real^M`; `A:real^M`] LAW_OF_SINES) THEN
     MP_TAC(ISPECL [`C':real^N`; `B':real^N`; `A':real^N`] LAW_OF_SINES) THEN
     SUBGOAL_THEN `~(sin(angle(B':real^N,C',A')) = &0)` MP_TAC THENL
-     [ASM_MESON_TAC[COLLINEAR_SIN_ANGLE_IMP; INSERT_AC];
+     [ASM_SMT_TAC[COLLINEAR_SIN_ANGLE_IMP; INSERT_AC];
       ASM_REWRITE_TAC[] THEN ONCE_REWRITE_TAC[ANGLE_SYM; DIST_SYM] THEN
       ASM_REWRITE_TAC[] THEN REWRITE_TAC[ANGLE_SYM; DIST_SYM] THEN
       CONV_TAC REAL_FIELD];
-    ASM_MESON_TAC[CONGRUENT_TRIANGLES_SAS; DIST_SYM; ANGLE_SYM]]);;
+    ASM_SMT_TAC[CONGRUENT_TRIANGLES_SAS; DIST_SYM; ANGLE_SYM]]);;
 
 let CONGRUENT_TRIANGLES_ASA = prove
  (`!A B C:real^M A' B' C':real^N.
@@ -974,7 +950,7 @@ let CONGRUENT_TRIANGLES_SSS_FULL = prove
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')`,
-  MESON_TAC[CONGRUENT_TRIANGLES_SSS; DIST_SYM; ANGLE_SYM]);;
+  SMT_TAC[CONGRUENT_TRIANGLES_SSS]);;
 
 let CONGRUENT_TRIANGLES_SAS_FULL = prove
  (`!A B C:real^M A' B' C':real^N.
@@ -987,8 +963,7 @@ let CONGRUENT_TRIANGLES_SAS_FULL = prove
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')`,
-  MESON_TAC[CONGRUENT_TRIANGLES_SSS; DIST_SYM; ANGLE_SYM;
-            CONGRUENT_TRIANGLES_SAS]);;
+  SMT_TAC[CONGRUENT_TRIANGLES_SAS; CONGRUENT_TRIANGLES_SSS; DIST_SYM]);;
 
 let CONGRUENT_TRIANGLES_AAS_FULL = prove
  (`!A B C:real^M A' B' C':real^N.
@@ -1002,7 +977,7 @@ let CONGRUENT_TRIANGLES_AAS_FULL = prove
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')`,
-  MESON_TAC[CONGRUENT_TRIANGLES_SSS; DIST_SYM; ANGLE_SYM;
+  SMT_TAC[CONGRUENT_TRIANGLES_SSS; DIST_SYM; ANGLE_SYM;
             CONGRUENT_TRIANGLES_AAS]);;
 
 let CONGRUENT_TRIANGLES_ASA_FULL = prove
@@ -1017,7 +992,7 @@ let CONGRUENT_TRIANGLES_ASA_FULL = prove
             angle(A,B,C) = angle(A',B',C') /\
             angle(B,C,A) = angle(B',C',A') /\
             angle(C,A,B) = angle(C',A',B')`,
-  MESON_TAC[CONGRUENT_TRIANGLES_ASA; CONGRUENT_TRIANGLES_SAS_FULL;
+  SMT_TAC[CONGRUENT_TRIANGLES_ASA; CONGRUENT_TRIANGLES_SAS_FULL;
             DIST_SYM; ANGLE_SYM]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -1031,8 +1006,7 @@ let ANGLE_BETWEEN = prove
 
 let BETWEEN_ANGLE = prove
  (`!a b x. between x (a,b) <=> x = a \/ x = b \/ angle(a,x,b) = pi`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[ANGLE_BETWEEN] THEN
-  MESON_TAC[BETWEEN_REFL]);;
+  SMT_TAC[ANGLE_BETWEEN; BETWEEN_REFL]);;
 
 let ANGLES_ALONG_LINE = prove
  (`!A B C D:real^N.

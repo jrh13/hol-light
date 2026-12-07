@@ -74,6 +74,8 @@ loads "metis.ml";;      (* More advanced first-order automation: Metis       *)
 loads "thecops.ml";;    (* Connection-based automation: leanCoP and nanoCoP  *)
 loads "quot.ml";;       (* Derived rules for defining quotient types         *)
 loads "impconv.ml";;    (* More powerful implicational rewriting etc.        *)
+loads "sat.ml";;        (* SAT solver as a derived rule                      *)
+loads "smt.ml";;        (* SMT-style rule: SAT, theories and quantifiers     *)
 
 (* ------------------------------------------------------------------------- *)
 (* Mathematical theories and additional proof tools.                         *)

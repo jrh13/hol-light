@@ -311,10 +311,7 @@ let CONG_MOD_LT = prove
 
 let MOD_UNIQUE = prove
  (`!m n p. m MOD n = p <=> ((n = 0 /\ m = p) \/ p < n) /\ (m == p) (mod n)`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `n = 0` THEN
-  ASM_REWRITE_TAC[CONG_MOD_0; LT] THENL
-   [ASM_MESON_TAC[DIVISION_0]; ALL_TAC] THEN
-  ASM_SIMP_TAC[CONG] THEN ASM_MESON_TAC[DIVISION; MOD_LT]);;
+  SMT_TAC[CONG; MOD_LT]);;
 
 let CONG_DIV = prove
  (`!m n a b.
@@ -596,7 +593,7 @@ let CHINESE_REMAINDER_COPRIME_UNIQUE = prove
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC(MESON[]
    `(!x. P(x) ==> Q(x)) ==> (?!x. P x) ==> ?!x. Q(x) /\ P(x)`) THEN
   ASM_SIMP_TAC[CHINESE_REMAINDER_UNIQUE] THEN
-  ASM_MESON_TAC[CONG_COPRIME; COPRIME_SYM; COPRIME_MUL]);;
+  ASM_SMT_TAC[CONG_COPRIME; COPRIME_SYM; COPRIME_MUL]);;
 
 let CHINESE_REMAINDER_USUAL = prove
  (`!a b u v:num. coprime(a,b) ==> ?x. (x == u) (mod a) /\ (x == v) (mod b)`,
@@ -636,7 +633,7 @@ let CHINESE_REMAINDER_COUNT = prove
   MP_TAC(ISPECL [`a:num`; `b:num`] CHINESE_REMAINDER_UNIQUE) THEN
   ASM_REWRITE_TAC[UNIQUE_SKOLEM_THM] THEN
   DISCH_THEN(X_CHOOSE_TAC `f:num->num->num` o EXISTENCE) THEN
-  MATCH_MP_TAC(MESON[HAS_SIZE_IMAGE_INJ_EQ]
+  MATCH_MP_TAC(SMT[HAS_SIZE_IMAGE_INJ_EQ]
    `!f. (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y) /\
         IMAGE f s = t
         ==> s HAS_SIZE p ==> t HAS_SIZE p`) THEN
@@ -656,7 +653,7 @@ let CHINESE_REMAINDER_COUNT = prove
      `coprime(a,b)
        ==> ((x == y) (mod (a * b)) <=>
             (x == y) (mod a) /\ (x == y) (mod b))`] THEN
-     ASM_MESON_TAC[MOD_LT; MOD_LT_EQ; CONG]]);;
+     ASM_SMT_TAC[MOD_LT; MOD_LT_EQ; CONG]]);;
 
 let CHINESE_REMAINDER_COPRIME_COUNT = prove
  (`!P Q R a b m n.
@@ -804,8 +801,7 @@ let INVERSE_MOD_NONZERO = prove
 
 let INVERSE_MOD_BOUND_LE = prove
  (`!n a. inverse_mod n a <= n <=> ~(n = 0)`,
-  GEN_TAC THEN REWRITE_TAC[LE_LT; INVERSE_MOD_BOUND] THEN
-  REWRITE_TAC[inverse_mod] THEN ARITH_TAC);;
+  SMT_TAC[INVERSE_MOD_BOUND; inverse_mod]);;
 
 let INVERSE_MOD_INVERSION = prove
  (`!m n. coprime(m,n)
@@ -908,14 +904,7 @@ let SQUAREFREE_PRIME,SQUAREFREE_PRIME_DIVISOR = (CONJ_PAIR o prove)
 
 let SQUAREFREE_INDEX = prove
  (`!n. squarefree n <=> ~(n = 0) /\ !m. index m n <= 1`,
-  GEN_TAC THEN REWRITE_TAC[squarefree; PRIMEPOW_DIVIDES_INDEX] THEN
-  ASM_CASES_TAC `n = 0` THENL
-   [ASM_MESON_TAC[ARITH_RULE `~(1 = 0)`];
-    ASM_REWRITE_TAC[TAUT `p \/ q ==> p <=> q ==> p`]] THEN
-  AP_TERM_TAC THEN GEN_REWRITE_TAC I [FUN_EQ_THM] THEN
-  X_GEN_TAC `m:num` THEN ASM_CASES_TAC `m = 1` THEN
-  ASM_REWRITE_TAC[ARITH_RULE `~(2 <= n) <=> n <= 1`] THEN
-  ASM_REWRITE_TAC[index_def] THEN CONV_TAC NUM_REDUCE_CONV);;
+  SMT_TAC[PRIMEPOW_DIVIDES_INDEX; index_def; squarefree]);;
 
 let SQUAREFREE_PRIME_INDEX = prove
  (`!n. squarefree n <=>
@@ -955,11 +944,7 @@ let PRIME_IMP_SQUAREFREE = prove
 
 let SQUAREFREE_MUL = prove
  (`!m n. squarefree(m * n) <=> coprime(m,n) /\ squarefree m /\ squarefree n`,
-  REPEAT GEN_TAC THEN ASM_CASES_TAC `coprime(m:num,n)` THENL
-   [ASM_REWRITE_TAC[]; ASM_MESON_TAC[SQUAREFREE_COPRIME]] THEN
-  EQ_TAC THENL
-   [REWRITE_TAC[squarefree] THEN MESON_TAC[DIVIDES_LMUL; DIVIDES_RMUL];
-    ASM_SIMP_TAC[SQUAREFREE_PRIME; PRIME_DIVPROD_POW_EQ]]);;
+  SMT_TAC[PRIME_DIVPROD_POW_EQ; SQUAREFREE_COPRIME; SQUAREFREE_PRIME]);;
 
 let SQUAREFREE_EXP = prove
  (`!n k. squarefree(n EXP k) <=> n = 1 \/ k = 0 \/ squarefree n /\ k = 1`,
@@ -1035,7 +1020,7 @@ let SQUAREFREE_NPRODUCT = prove
   MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
   SIMP_TAC[NPRODUCT_CLAUSES; PAIRWISE_EMPTY; NOT_IN_EMPTY; SQUAREFREE_1] THEN
   REWRITE_TAC[PAIRWISE_INSERT; SQUAREFREE_MUL; FORALL_IN_INSERT] THEN
-  SIMP_TAC[pairwise; COPRIME_NPRODUCT_EQ] THEN MESON_TAC[COPRIME_SYM]);;
+  SIMP_TAC[pairwise; COPRIME_NPRODUCT_EQ] THEN SMT_TAC[COPRIME_SYM]);;
 
 let SQUAREFREE_EXPAND = prove
  (`!n. squarefree n
@@ -1217,12 +1202,7 @@ let PHI_LIMIT = prove
 
 let PHI_LIMIT_STRONG = prove
  (`!n. ~(n = 1) ==> phi(n) <= n - 1`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPEC `n:num` FINITE_NUMBER_SEGMENT) THEN
-  ASM_SIMP_TAC[PHI_ANOTHER; HAS_SIZE] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM)) THEN
-  MATCH_MP_TAC CARD_SUBSET THEN ASM_REWRITE_TAC[] THEN
-  SIMP_TAC[SUBSET; IN_ELIM_THM]);;
+  SMT_TAC[CARD_SUBSET; FINITE_NUMBER_SEGMENT; HAS_SIZE; PHI_ANOTHER]);;
 
 let PHI_0 = prove
  (`phi 0 = 0`,
@@ -1382,11 +1362,7 @@ let EVEN_PHI = prove
 
 let EVEN_PHI_EQ = prove
  (`!n. EVEN(phi n) <=> n = 0 \/ 3 <= n`,
-  GEN_TAC THEN EQ_TAC THENL
-   [ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
-    REWRITE_TAC[ARITH_RULE `~(n = 0 \/ 3 <= n) <=> n = 1 \/ n = 2`] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC[PHI_1; PHI_2] THEN CONV_TAC NUM_REDUCE_CONV;
-    STRIP_TAC THEN ASM_SIMP_TAC[PHI_0; EVEN_PHI; EVEN]]);;
+  SMT_TAC[EVEN_PHI; PHI_0; PHI_1; PHI_2]);;
 
 let ODD_PHI_EQ = prove
  (`!n. ODD(phi n) <=> n = 1 \/ n = 2`,
@@ -1723,11 +1699,7 @@ let ORDER_DIVIDES_PHI = prove
 
 let ORDER_LE_PHI = prove
  (`!n. ~(n = 0) ==> order n a <= phi n`,
-  REPEAT STRIP_TAC THEN
-  ASM_CASES_TAC `order n a = 0` THEN ASM_REWRITE_TAC[LE_0] THEN
-  MATCH_MP_TAC DIVIDES_LE_IMP THEN ASM_REWRITE_TAC[PHI_EQ_0] THEN
-  MATCH_MP_TAC ORDER_DIVIDES_PHI THEN
-  ASM_MESON_TAC[ORDER_EQ_0]);;
+  SMT_TAC[DIVIDES_LE_IMP; ORDER_DIVIDES_PHI; ORDER_EQ_0; PHI_EQ_0]);;
 
 let ORDER_DIVIDES_EXPDIFF = prove
  (`!a n d e. coprime(n,a)
@@ -1904,9 +1876,7 @@ let POWER_RESIDUE_MODULO_COPRIME = prove
 let POWER_RESIDUE_MODULO_PRIME = prove
  (`!p a k. prime p /\ ~(p divides a) /\ coprime(k,p - 1)
            ==> ?x. (x EXP k == a) (mod p)`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC POWER_RESIDUE_MODULO_COPRIME THEN
-  ASM_SIMP_TAC[PHI_PRIME; PRIME_COPRIME_EQ]);;
+  SMT_TAC[PHI_PRIME; POWER_RESIDUE_MODULO_COPRIME; PRIME_COPRIME_EQ]);;
 
 let INJECTIVE_EXP_MODULO = prove
  (`!n a b k.
@@ -2300,7 +2270,7 @@ let LUCAS_PRIMEFACT = prove
   X_GEN_TAC `p:num` THEN DISCH_THEN(ANTE_RES_THEN MP_TAC) THEN UNDISCH_TAC
    `ALL (\p. prime p /\ ~(a EXP ((n - 1) DIV p) == 1) (mod n)) ps` THEN
   SPEC_TAC(`ps:num list`,`ps:num list`) THEN LIST_INDUCT_TAC THEN
-  SIMP_TAC[ALL; MEM] THEN ASM_MESON_TAC[]);;
+  SIMP_TAC[ALL; MEM] THEN ASM_SMT_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Variant of Pocklington theorem.                                           *)

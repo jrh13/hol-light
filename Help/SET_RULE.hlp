@@ -8,11 +8,12 @@ Attempt to prove elementary set-theoretic lemma.
 \DESCRIBE
 The function {SET_RULE} is a crude automated prover for set-theoretic facts.
 When applied to a term, it expands various set-theoretic definitions explicitly
-and then attempts to solve the result using {MESON}.
+and then attempts to solve the result, first by a quick attempt with {SMT} and
+if that fails using {MESON}, as {SET_TAC} does.
 
 \FAILURE
-Fails if the simple translation does not suffice, or the resulting goal is too
-deep for {MESON}.
+Fails if the simple translation does not suffice: the resulting goal is not
+proved by the quick attempt with {SMT} and is too deep for {MESON}.
 
 \EXAMPLE
 {
@@ -27,6 +28,6 @@ deep for {MESON}.
 }
 
 \SEEALSO
-MESON, MESON_TAC[], SET_TAC.
+GEN_SMT, MESON, MESON_TAC[], SET_TAC, SMT.
 
 \ENDDOC

@@ -8,6 +8,658 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Sat  5th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
+
+Fixed a fault in the linear arithmetic procedures that came in with the
+entry of 4th December for realarith.ml alone (the refutation found by
+REAL_LINEAR_PROVER as a single linear combination). On some goals with a
+quantified assumption REAL_ARITH, and so INT_ARITH, ARITH_RULE and their
+tactics, failed with the message "dest_binop", for example
+
+  # ARITH_RULE
+     `(!i. 1 <= i ==> &0 < (f:num->real) (i - 1))
+      ==> 1 <= i ==> ~(i = j) ==> 1 <= i /\ ~(i = j)`;;
+
+That goal is from local/ZLZTHIC.hl in Flyspeck, where all the assumptions
+of a goal are given to ARITH_TAC, and it stopped Flyspeck from loading.
+
+GEN_REAL_ARITH puts the atoms of the negated goal into normal form before
+SKOLEM_CONV puts a term for each variable that is existentially quantified
+under universal ones. Such a term can have another place in the order of
+the monomials than the variable had: here the subtraction gives an
+assumption !i. ?d. ... i = d + 1 ..., where d comes before i, but the term
+d i that is put for it comes after i. So a polynomial can be left out of
+order, and when such polynomials are added like terms can fail to meet,
+depending on the order in which the hypotheses are added, whereas the
+translation of a refutation takes them to be in normal form. The steps in
+which a refutation used to be built up happened to add the hypotheses in
+an order that worked more often than the single sum does, though not
+always: before that entry ARITH_RULE failed in the same way on
+
+  z + z < x - 1 ==> (!j. ?i. ~ ~(y >= z - j))
+  ==> z + z < x - 1 \/ z + 2 >= z - 2
+
+Now, if universally quantified variables are left after prenexing (without
+them no such term has been put in), the atoms are normalized again, so the
+hypotheses of a refutation are always in normal form.
+
+The procedures prove what they proved before that entry, and more. On 4200
+random goals with assumptions of the form !i. ?j. c1 \/ c2, where c1 and
+c2 are conjunctions of atoms that are often contradictory in themselves
+(1400 goals each over the reals, the integers and the naturals), they
+failed on 320 with the fault, and before that entry on 45, not finishing
+another 312 in 5 seconds each; now all are proved, all but two of them in
+5 seconds. On 6900 random goals of another kind, with cutoff subtraction
+and function applications under the quantifiers, they prove all that were
+proved before that entry and 104 more. The 13137 calls of the entries
+below take the same time with and without this change, 17.4 seconds: the
+atoms are only normalized again where universally quantified variables are
+left. With this change all of Flyspeck loads again. This was done by
+Claude Fable 5.2.
+
+Fri  4th Dec 2026       simp.ml, UnitTests/basic_tests.ml
+
+Made the simplifier abandon a pass over the body of an abstraction as soon
+as a step inside an abstraction nested in it has a hypothesis in which the
+variable of the outer one is free, as the depth conversions for rewriting
+do since the entry for equal.ml below. The simplifier already abandoned
+such a pass early, but only for steps directly in that body: the frame of
+an abstraction in between stopped the check, on the grounds that the inner
+abstraction might still take the renaming route and discard the step. It
+does discard its first pass then, but at the first step with a hypothesis
+in which its own variable is free, and the steps before that one are made
+again in its second pass, so they do reach the abstractions around it. So
+the frame of an abstraction no longer stops the check, and the results are
+the same as before: 123 problems made by hand and 260000 random ones, with
+binders named like free variables of the facts, conditional rewrites whose
+conditions are proved from such facts or from the context, congruence
+rules and permutative rewrites, give identical theorems, and all of
+holtest.mk loads as before in the same time.
+
+When the facts about the outer variables are met first, each binder of a
+variable that is free in the facts no longer doubles the time. For example,
+simplifying !x1 ... x14. f x1 ... x14 + 0 = g x1 ... x14 with the
+assumptions x1 = 0, ..., x14 = 0 takes 0.02 seconds instead of 2.7, and
+0.25 seconds with 30 variables.
+
+Neither this change nor the one for rewriting removes the doubling when
+the facts about the inner variables are met first. Then the pass over an
+outer abstraction is abandoned after the inner ones have been renamed, and
+when it is made again the same discoveries are made again inside it:
+rewriting !x1 ... x16. P x16 /\ ... /\ P x1 with the assumptions P x1, ...,
+P x16 still takes 1.7 seconds, and simplifying it 4.8. What the two changes
+remove is the work of finishing passes that are bound to fail. Of the 185
+seconds that the change for rewriting saved in Autoformalization/
+godel_completeness.ml, what is left is 0.4 seconds in all the abandoned
+passes together. (Keeping the variables that have clashed during a call,
+so as to rename them at once when they are met again, makes every order
+fast, but it changed the result of 24 in 120000 random problems with
+permutative rewrites, so it was not done.) This was done by Claude Fable
+5.2.
+
+Fri  4th Dec 2026       printer.ml, class.ml, calc_rat.ml, int.ml,
+                        Library/words.ml, UnitTests/basic_tests.ml,
+                        Help/string_of_small_term.hlp [new file]
+
+Made the rules that put the term they could not prove into their failure
+message show `...` in place of a big term: one made of more than 200
+variables, constants, combinations and abstractions. These are ARITH_RULE,
+INT_ARITH, REAL_ARITH, TAUT, WORD_RULE, WORD_BITWISE_RULE, WORD_ARITH and
+WORD_BLAST, and so the tactics made from them; the new function
+string_of_small_term makes the choice. For smaller terms the messages are
+as before, for example
+
+  # REAL_ARITH `x < y ==> y < x`;;
+  Exception: Failure
+   "REAL_ARITH `x < y ==> y < x`: linear_ineqs: no contradiction".
+
+Printing a term takes about 10 microseconds for each of its parts, which
+for a big term can be much longer than the failed attempt to prove it, and
+these rules are often used where they usually fail and nobody reads the
+message. In Autoformalization/fifteen_theorem.ml several proofs apply TRY
+ASM_ARITH_TAC to each of up to 11400 cases, and in a sampling profile of
+that file being loaded 27% of all the time (1395 of 5213 seconds) went into
+printing terms for the failure messages of ARITH_RULE and REAL_ARITH.
+That file now loads in 3208 seconds instead of 4408. With this change and
+the four before it, the 209 targets of holtest.mk that can be run here (all
+but the one that needs zchaff) take 41219 seconds of CPU time in all
+instead of 48314, none of them more than before: for example
+Autoformalization/fifteen_theorem.ml 3208 instead of 4935,
+Autoformalization/godel_completeness.ml 1236 instead of 1898, Sieve/make.ml
+633 instead of 792, Baker/make.ml 913 instead of 1024, ANT/make.ml 670
+instead of 761, Multivariate/make_complex.ml 438 instead of 504 and
+EC/make.ml 5817 instead of 6012. This was done by Claude Fable 5.2.
+
+Fri  4th Dec 2026       nets.ml, simp.ml, drule.ml
+
+Removed three small overheads of rewriting and simplification, with no
+change in any result.
+
+The function "lookup" for term nets used strip_comb on each term, which
+makes the list of the operands and raises an exception to stop at the
+operator, and then usually raised another one because the net had no edge
+for that operator and number of operands. Now it finds the operator and
+counts the operands first, and makes the list only if there is an edge.
+Looking up every subterm of some typical terms in the basic net takes 219
+nanoseconds on average instead of 322. Lookups take 9% of the time when
+Multivariate/make_complex.ml is loaded, 15% for Autoformalization/
+godel_completeness.ml and 20% for Autoformalization/fifteen_theorem.ml.
+
+The function basic_ss, and so every call of SIMP_TAC, ASM_SIMP_TAC and the
+like, entered all the basic congruences into the net again, which includes
+setting up the matching for each of them. The net with the basic
+congruences is now kept, and made again only when the basic rewrites,
+conversions or congruences have changed.
+
+PART_MATCH and GEN_PART_MATCH worked out the free variables of the
+conclusion of the theorem even when it has no hypotheses (they only serve
+to find the variables shared with the hypotheses), and at each application
+proved the body of the theorem alpha-equivalent to itself when no bound
+variable was to be renamed.
+
+With these changes Multivariate/make_complex.ml loads in 439 seconds instead
+of 462, and Autoformalization/godel_completeness.ml in 1239 instead of 1270.
+This was done by Claude Fable 5.2.
+
+Fri  4th Dec 2026       equal.ml, UnitTests/basic_tests.ml
+
+Fixed an exponential slowdown of the depth conversions, and so of all
+rewriting, when theorems with hypotheses are applied under binders whose
+variables are free in those hypotheses: typically, ASM_REWRITE_TAC on a goal
+with bound variables named like free variables of the assumptions. A step
+that applies such a theorem in the body of the abstraction (a fact about the
+free variable used for the bound one) gives a result that cannot be
+abstracted over the variable. ABS_CONV found that out only when the whole
+body had been converted, and then converted the body again with the variable
+renamed, so under n such binders the innermost body was converted 2^n times.
+For example, rewriting !x1 ... x14. P x1 /\ ... /\ P x14 with the
+assumptions P x1, ..., P x14 took 5.3 seconds, and five times as long for
+each two variables more.
+
+During each call, the depth conversions now keep a list of the bound
+variables that the subterm at hand is under. When the result of a step has
+a hypothesis in which one of them is free, the pass over the body of that
+abstraction is abandoned at once (by the new exception Abs_abandon), and the
+body is converted with the variable renamed, just as ABS_CONV would have
+done at the end; so the results are the same as before. The example takes
+0.004 seconds, and 0.04 with 30 variables. The simplifier already did much
+the same for its own depth conversions. Autoformalization/
+godel_completeness.ml, where three proofs spent 270 seconds in rewriting of
+this kind, loads in 1270 seconds instead of 1455. This was done by Claude
+Fable 5.2.
+
+Fri  4th Dec 2026       realarith.ml
+
+Made two smaller savings in the linear arithmetic procedures. First,
+REAL_LINEAR_PROVER turns the refutation it has found into a single linear
+combination of the hypotheses before that is translated into a HOL proof.
+Elimination builds a refutation up in steps, each of which multiplies two
+earlier results by constants and adds them, so a hypothesis could be
+reached along many paths, and every intermediate result was multiplied and
+normalized on each of them. Now each hypothesis that is used is multiplied
+once, by its coefficient in the whole combination, and not at all if that
+is 1. Second, GEN_REAL_ARITH applies SKOLEM_CONV and PRENEX_CONV only to a
+term in which a quantifier occurs: all their rewrites are for quantified
+terms, and on the usual term without one they made three passes over every
+subterm, down to the bits of the numerals. The 13137 calls of the previous
+entry now take 19.7 seconds instead of 24.0, of which the translation of
+refutations takes 3.8 instead of 6.1. This was done by Claude Fable 5.2.
+
+Fri  4th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
+
+Made the linear arithmetic procedures split a goal into cases only as far
+as a refutation needs them: REAL_ARITH, INT_ARITH, ARITH_RULE, their
+tactics, and the other procedures built on GEN_REAL_ARITH such as
+NORM_ARITH. They prove what they proved before.
+
+GEN_REAL_ARITH used to put the negated goal into disjunctive normal form
+first, then to look through every disjunct for abs, max and min to
+eliminate, and then to refute the disjuncts one by one. So each disjunction
+doubled the work, whether or not it had anything to do with the proof, and
+the procedures make a disjunction of each disequation, each conditional,
+each subtraction of natural numbers and each DIV or MOD by a divisor that
+may be zero. For example, a call of ASM_ARITH_TAC in Multivariate with 19
+hypotheses, five of them of the form ~(x = 0) and five with DIV, took 1.8
+seconds to prove J < N, although one of the hypotheses was SUC J <= N.
+
+Now the formula is left as it is, and the cases are split as they are met.
+When the refutation found for one case of a disjunction does not use the
+assumption of that case (it is not among the hypotheses of the theorem
+derived), it serves as the refutation of the disjunction as a whole, and
+if that was the first case the second is not looked at. And abs, max and
+min are eliminated only where no formulas are left to split, one term at a
+time and from just the atoms that contain the term, which gives a
+disjunction that is treated in the same way (they were eliminated from
+whole disjuncts, all of whose atoms were normalized again each time). The
+term chosen is the first abs, max or min in the atom met last, where it
+used to be an abs if there was one anywhere in the disjunct, then a max,
+then a min. The underlying prover is still given the atoms of one case at
+a time, with abs, max and min eliminated, only for fewer cases.
+
+Of the 13137 calls of ARITH_RULE, INT_ARITH and REAL_ARITH made while
+Multivariate/make_complex.ml is loaded (486 of which fail), the 10 slowest
+took 18.9 of the 66.3 seconds in all; now the calls take 24.0 seconds and
+the 10 slowest of them 2.2, with the same outcome for every call, and the
+example above takes 0.05 seconds. A goal with n disequations that the proof
+does not need took 0.7 seconds for n = 8 and 2.4 times as long for each one
+more; with n = 30 it now takes 0.07 seconds. On 3450 random goals over the
+reals, the integers and the natural numbers the old and new procedures
+agree wherever the old ones finish within the 2 or 3 seconds allowed, as
+they do not for 302 of the goals (the new ones for 9).
+Multivariate/make_complex.ml loads in 464 seconds instead of 506,
+Autoformalization/godel_completeness.ml in 1455 instead of 1896, and
+Autoformalization/fifteen_theorem.ml in 4713 instead of 4920. This was done
+by Claude Fable 5.2.
+
+Fri  4th Dec 2026       calc_rat.ml, UnitTests/basic_tests.ml,
+                        Help/REAL_INT_ELSE_RAT_CONV.hlp [new file]
+
+Made the conversions REAL_RAT_LE_CONV, REAL_RAT_LT_CONV, REAL_RAT_EQ_CONV,
+REAL_RAT_ADD_CONV, REAL_RAT_SUB_CONV and REAL_RAT_MUL_CONV, and so also
+REAL_RAT_GE_CONV, REAL_RAT_GT_CONV, REAL_RAT_REDUCE_CONV and the normalizer
+REAL_POLY_CONV, deal with two integer constants by the corresponding
+conversion for integer constants (REAL_INT_LE_CONV and so on), as
+REAL_RAT_POW_CONV did already. They used to treat every constant as a
+ratio: to add &2 and &3, both were given the denominator 1, three
+denominators were proved positive, five products and a sum were worked out,
+and the denominator of the result was removed again, which took 94
+microseconds against 5 for REAL_INT_ADD_CONV. The results are exactly as
+before: the new function REAL_INT_ELSE_RAT_CONV, which makes the choice,
+applies the integer conversion only when both arguments are integer
+literals, so that the conversions still fail on such terms as &0 * &n or
+-- &m <= &n, which the integer conversions would accept.
+
+In a sampling profile of Multivariate/make_complex.ml being loaded, 3.6%
+of all the time went into adding constants as ratios, mostly in linear
+arithmetic (REAL_ARITH and the procedures that reduce to it, which
+together take 19% of the time): of the time spent there making a HOL proof
+from a certificate, 44% was in such additions and 20% in comparisons of
+constants as ratios. With this change the 208 targets of holtest.mk other
+than EC/make.ml that can be run here (all but those that need zchaff or
+cadical) take 5.9% less CPU time in all, and none takes more: for example
+100/platonic.ml takes 634 seconds instead of 769, Examples/apery.ml 708
+instead of 817, Baker/make.ml 1011 instead of 1071 and Multivariate/
+make_complex.ml 506 instead of 538. With this change and the last two
+together, those targets and EC/make.ml take 48256 seconds instead of 53569.
+This was done by Claude Fable 5.2.
+
+Fri  4th Dec 2026       EC/computegroup.ml
+
+Made ECGROUP_POW_CONV check by computation that a point is on the curve
+only for the point it is given. It used to do so again before each
+doubling, for the point reached by then, though that follows from the
+closure of the group. For the curve P-256 the check took 0.12 seconds
+against 0.20 for the doubling itself, and GROUP_ELEMENT_ORDER_G256 now
+takes 76 seconds instead of 105. The theorems of this kind account for
+about two thirds of the time of EC/make.ml, which now takes 6023 seconds
+instead of 7114. (Most of what remains in them is arithmetic on large
+numerals: in a sampling profile of GROUP_ELEMENT_ORDER_G256, 74% of the
+time is inside the conversions for numeral arithmetic, most of that in
+multiplication.) This was done by Claude Fable 5.2.
+
+Fri  4th Dec 2026       grobner.ml, normalizer.ml, UnitTests/basic_tests.ml,
+                        Help/NUM_RING.hlp
+
+Made the ring procedures much faster on large problems: RING and so
+REAL_RING, INT_RING, NUM_RING, COMPLEX_RING and the procedures for rings and
+fields in general of Library/ringtheory.ml, with everything built on them
+(REAL_FIELD, NUMBER_RULE, INTEGER_RULE, RING_TAC, FIELD_TAC and so on). They
+prove what they proved before. There are six changes, the first five in
+grobner.ml:
+
+- The Groebner basis algorithm adds a new polynomial to the basis, and its
+  critical pairs to the list, in the way of Gebauer and Moeller, which
+  leaves out most of the pairs that would only reduce to zero. This replaces
+  the test of Buchberger's second criterion that was made when a pair was
+  taken, by comparing polynomials. A monomial is now kept with its total
+  degree in front of the exponents, so that comparing two of them does not
+  add the exponents up each time, and reduction looks for a polynomial to
+  reduce by without raising and catching exceptions. On 5580 of the
+  systems that arise while EC/make.ml is loaded, this part of the work took
+  500 seconds and now takes 25; for the largest, with 25 variables and 18
+  polynomials, it took 360 seconds and 12264 S-polynomials, and now takes
+  11 seconds and 6379.
+
+- The polynomials that enter the basis are numbered (by a new constructor
+  Step of the type history), and what is worked out for one of them, its
+  cofactors or a theorem, is kept and used wherever it occurs again.
+
+- When there are only equations and the ring has negation, the HOL proof
+  follows the derivation of the contradiction. It used to normalize an
+  equation at every step of every reduction, so that a polynomial being
+  reduced was normalized again for each monomial taken out of it. Now each
+  numbered polynomial is proved zero by one normalization, of the sum (as a
+  balanced tree) of the monomial multiples of earlier ones that make it up.
+  The multipliers are made integers by scaling, as they already were in
+  rings without division: in fields the coefficients used to be rationals,
+  on which the normalizers are much slower. And an equation of the problem
+  is normalized only if the derivation uses it.
+
+- When the proof comes from a certificate instead (disequations in a ring
+  without division, or a semiring), the cofactors were made into terms with
+  their monomials in the order of the Groebner basis algorithm. Among
+  monomials of the same degree that is the reverse of the order that the
+  normalizers use, so normalizing a cofactor of n monomials took about n^2
+  steps. The monomials are now put in the normalizers' order first, and the
+  products are added up as a balanced tree.
+
+- RING quantified the free variables of the formula at the start, so that
+  after the negation they were existential quantifiers to be pulled to the
+  front, stripped off, and put back one at a time with CHOOSE at the end.
+  They are now simply left free. On the 1558 calls made while
+  EC/weierstrass.ml is loaded, where a formula typically has 20 or 30
+  variables, this took 10.9 of the 24.6 seconds that were left after the
+  other changes, and now takes 0.8.
+
+- In normalizer.ml, the product of two polynomials is worked out with the
+  one that has fewer monomials on the left, since a multiple of the
+  right-hand polynomial is added in for each monomial of the left-hand one:
+  multiplying a polynomial of 462 monomials by one of 2 took 0.80 seconds
+  one way round and 0.06 the other. This helps other uses of the
+  normalizers too: EDWARDS_ADD_ASSOC in EC/edwards.ml takes 3 seconds
+  instead of 39.
+
+The initial polynomials are still tried in their order when a polynomial is
+reduced, because NUMBER_RULE and INTEGER_RULE depend on the cofactors that
+come out being integers, which is partly a matter of that order: of 3806
+calls for cofactors made while EC/make.ml, Examples/apery.ml, Multivariate/
+make_complex.ml and about twenty files of Library were being loaded, 3794
+give exactly the cofactors that they gave before, and the others give
+integers too. The messages printed are the same ones, except that there
+is no longer a separate "Generating HOL version of scaled proof"; there are
+fewer lines about the basis, with other numbers in them (so an example in
+Help/NUM_RING.hlp has changed). In the procedures for general rings a proof
+can depend on side conditions about the characteristic, which come from the
+constant that the derivation ends with; a different derivation could in
+principle end with another, but no proof in the tests is affected.
+
+In CPU time under the bytecode toplevel on the machine used, the files of
+EC that are about curves in general (misc.ml to montwe.ml in EC/make.ml)
+now load in 112 seconds instead of 773, of which the time inside RING is 59
+seconds instead of 682: MONTGOMERY_XZDIFFADD takes 16 seconds instead of
+395, MONTGOMERY_ADD_ASSOC 24 instead of 81, WEIERSTRASS_ADD_ASSOC 15
+instead of 75, and WEIERSTRASS_OF_JACOBIAN_ADD 10 instead of 70. All of
+EC/make.ml takes 7114 seconds instead of 7747 (the rest is mostly
+arithmetic on the numbers of the particular curves). Of the other targets
+of holtest.mk, 100/pascal.ml takes 260 seconds instead of 488, Examples/
+apery.ml 817 instead of 979, WZ/make.ml 573 instead of 708, 100/quartic.ml
+48 instead of 108, 100/ceva.ml 218 instead of 258 and 100/chords.ml 217
+instead of 242; all of them load as before, and none takes more than half
+a second longer. This was done by Claude Fable 5.2.
+
+Fri  4th Dec 2026       sat.ml, smt.ml, UnitTests/smt_tests.ml,
+                        Help/SAT_RULE.hlp
+
+Fixed three faults in the SAT and SMT rules that a separate review of them
+found:
+
+- GEN_SMT could add more clauses than the limit it was given. The count
+  was compared with the limit only while instances of quantified formulas
+  were being made, so that clauses from the theory solvers and from
+  congruence closure were added whatever it was: GEN_SMT 0 [] proved
+  x <= y /\ y <= z ==> x <= z, with one clause from the arithmetic solver.
+  The limit is now applied where the clauses from all the sources are
+  added, as the documentation of GEN_SMT says it is; SET_TAC relies on it
+  to keep its first attempt, with GEN_SMT 300, short. While all the targets
+  of holtest.mk are loaded, just one call is affected: a SET_TAC in
+  GENERAL_REDUCTION_THEOREM (Multivariate/misc.ml) whose first attempt
+  succeeded with 306 clauses, and which now leaves its goal to MESON, in
+  no more time. No call of SMT or of the tactics made from it came near
+  the limit of 20000 that they use: none added as many as 1000 clauses.
+
+- SAT_RULE took atoms that differ only in the names of bound variables for
+  different atoms, so that it failed on (!x. P x) ==> (!y. P y), which TAUT
+  proves. The bound variables of the formula are now given standard names
+  before anything else is done.
+
+- SMT looks an abstraction up with the standard names %0, %1, ... put for
+  its bound variables, so as to identify abstractions up to
+  alpha-conversion, and it took a free variable with such a name for a
+  bound one. (No such name can be parsed, but mk_var will make one.) With
+  a free variable %0 in place of a in
+  (\v. a) = (\v. v) ==> P (\v. a) ==> P (\v. v), it treated the two
+  abstractions as the same term and so failed, when the proof that it put
+  together on that footing was rejected at the end: nothing unsound could
+  come of it. The names are now chosen apart from the free variables of
+  the term. This is done by a new function sat_alpha, which SAT_RULE uses
+  as well.
+
+There are tests for all three in UnitTests/smt_tests.ml. Of the 2946
+theorems that SMT proved from named lemmas in the earlier tests, the same
+2942 are proved, in the same time, and all the targets of holtest.mk load
+as before, in 53546 seconds of CPU time against 53569. This was done by
+Claude Fable 5.2.
+
+Thu  3rd Dec 2026       sets.ml, smt.ml, UnitTests/smt_tests.ml, Help/*
+
+Made SET_TAC, and so SET_RULE, give the formula that its rewriting produces
+first to SMT, in a quick attempt limited to 300 instances of quantified
+formulas, and only if that fails to MESON, which then gets exactly the goal
+that it got before; so SET_TAC proves all that it did. Nearly every goal
+given to it in practice is settled by the quick attempt, and much faster.
+Of the 10968 calls of SET_TAC and SET_RULE made while everything that
+Multivariate/make_complex.ml loads up to cauchy.ml is loaded, in the files
+as they were before the replacements of the last two entries, all but 53
+are settled that way, and the time spent in those calls goes from 170
+seconds to 47; for the 1770 calls in Library/grouptheory.ml, ringtheory.ml,
+ring_det.ml and fieldtheory.ml it goes from 26 seconds to 6.5. The worst
+that happens to a single call is that one goes from 0.01 seconds to 1.7
+(ASM SET_TAC[real_ge] in CONVEX_HULL_CARATHEODORY_AFF_DIM), and the next
+worst from 0.05 to 0.3. Since SMT deals with linear arithmetic, SET_TAC now
+also proves some goals that mix it with the set operations, for example
+{x | x < 3} SUBSET {x:num | x < 5}.
+
+The quick attempt is made by GEN_SMT, a new form of SMT that takes the
+limit on the clauses added during the search as its first argument, so that
+no reference has to be changed to make a call with another limit: SET_TAC
+uses GEN_SMT 300 [], and SMT ths is GEN_SMT (!smt_max_instances) ths.
+
+The goals on which that attempt was slow or failed showed up weaknesses in
+the way the SMT rule instantiates quantified formulas, and it has three
+changes:
+
+- A formula in which a hypothesis equates a quantified variable to a term,
+  such as !y. (?x. y = f x /\ P x) ==> Q y, which is what a statement about
+  all the members of IMAGE f s unfolds to, is now used as well in the form
+  that the one-point rule gives it, here !x. P x ==> Q (f x). The instances
+  wanted of the first have terms f a for y that need not occur anywhere,
+  while those of the second are found by matching. For example
+  SMT[IN_IMAGE] now proves ~(s = {}) ==> ~(IMAGE f s = {}).
+
+- The abstraction under a quantifier counted as a term of its type like any
+  other, which any variable of that type might be given. That is how the
+  predicate of an induction scheme gets its value, but for a variable that
+  ranges over sets it gave ever larger formulas as instances, and could go
+  on without end: SMT[] `(!c. R c ==> ~(!x. ~(c x /\ p x))) ==> ?c. R c`
+  ran for more than ten minutes, and now fails at once. Such a body is now
+  given only to a variable that its formula uses solely as a function, as
+  that predicate is, and only in the last resort.
+
+- A numeral that came from evaluating something in an instance was given
+  to variables in its turn, so that a hypothesis like
+  !n. g n < inv(&2 pow n) led from 2 to 4, 16, 65536 and beyond. Such
+  values are no longer used in that way.
+
+Of the 2946 theorems that SMT proved from named lemmas in the tests made
+for the earlier changes, 2942 are still proved, in 15% less time (none of
+the other four is proved by SMT in the sources), and all of the calls of
+SMT made while the library files of the last two entries are loaded are
+still proved, in the same time. The theorems of the core and of those
+files are unchanged. In CPU time under the bytecode toplevel on the
+machine used, everything that Multivariate/make_complex.ml loads up to
+cauchy.ml now takes 553 seconds instead of 637: there paths.ml takes 47
+instead of 60, polytope.ml 13 instead of 22, degree.ml 15 instead of 23,
+moretop.ml 13 instead of 21, metric.ml 75 instead of 86 and
+Library/grouptheory.ml 26 instead of 34. This was done by Claude Fable 5.2.
+
+Thu  3rd Dec 2026       Library/frag.ml, Library/grouptheory.ml,
+                        Library/ringtheory.ml, Library/ring_det.ml,
+                        Library/fieldtheory.ml, Multivariate/*
+
+Continued to replace slow calls of MESON, METIS and SET_TAC and laborious
+tactic proofs by the SMT rule, with the same criteria and checks as in the
+entry of 2nd December 2026 below, in the algebra files
+Library/grouptheory.ml, ringtheory.ml, ring_det.ml and fieldtheory.ml (and
+frag.ml), and in the rest of Multivariate: the files that
+Multivariate/make_complex.ml loads from metric.ml to cauchy.ml, and
+cvectors.ml, flyspeck.ml, gamma.ml, geom.ml, infinite_galois.ml,
+lpspaces.ml, msum.ml, paracompact.ml, profinite_groups.ml,
+specialtopologies.ml, tarski.ml, wlog.ml and wlog_examples.ml. There are
+5321 replacements in 37 files, and again no theorem is changed: 4334 calls
+of MESON_TAC, ASM_MESON_TAC, MESON, their METIS analogues, SET_TAC and
+SET_RULE inside proofs are replaced by SMT_TAC, ASM_SMT_TAC or SMT with the
+same theorems (where that at least halves the time taken and saves 10
+milliseconds or more), 255 short proofs are replaced as a whole on the same
+grounds, and 732 proofs whose tactics took three or more lines are replaced
+by a single line SMT_TAC[...] that is no slower. For example, a call of
+ASM_MESON_TAC in LOCALLY_FINITE_IN_HOMEOMORPHIC_IMAGE (in the file
+Multivariate/metric.ml) took 12.3 seconds and ASM_SMT_TAC takes 0.03, and
+one in ISOMORPHIC_TO_TRIVIAL_RING (Library/ringtheory.ml) took 4.0 seconds
+and now takes 0.01.
+
+In CPU time under the bytecode toplevel on the machine used, and not
+counting the files that each one loads first, Library/ringtheory.ml now
+takes 49 seconds instead of 85, Library/fieldtheory.ml 22 instead of 37,
+Library/grouptheory.ml 29 instead of 38, Multivariate/metric.ml 84 instead
+of 120, integration.ml 42 instead of 61, paths.ml 59 instead of 77,
+measure.ml 50 instead of 66, cauchy.ml 42 instead of 56 and paracompact.ml
+19 instead of 39; and everything that Multivariate/make_complex.ml loads up
+to cauchy.ml takes 640 seconds instead of 799. The sources are about 2800
+lines shorter. This was done by Claude Fable 5.2.
+
+Wed  2nd Dec 2026       pair.ml, arith.ml, wf.ml, calc_num.ml,
+                        normalizer.ml, lists.ml, realax.ml, calc_int.ml,
+                        realarith.ml, real.ml, calc_rat.ml, int.ml, sets.ml,
+                        iterate.ml, cart.ml, define.ml, Library/analysis.ml,
+                        Library/binomial.ml, Library/bitmatch.ml,
+                        Library/bitsize.ml, Library/card.ml,
+                        Library/floor.ml, Library/integer.ml,
+                        Library/isum.ml, Library/matroids.ml,
+                        Library/permutations.ml, Library/pocklington.ml,
+                        Library/prime.ml, Library/products.ml,
+                        Library/rstc.ml, Library/transc.ml, Library/wo.ml,
+                        Library/words.ml, Multivariate/misc.ml,
+                        Multivariate/vectors.ml
+
+Started to use the SMT rule (see the next entry) in existing proofs, in the
+core and in some commonly used library files, so that they load faster and
+some laborious proofs become shorter. There are 760 replacements, and no
+theorem is changed.
+
+At 329 places a call of MESON_TAC, ASM_MESON_TAC, MESON, METIS_TAC,
+ASM_METIS_TAC, METIS, SET_TAC or SET_RULE inside a proof is replaced by
+SMT_TAC, ASM_SMT_TAC or SMT with the same theorems, where that at least
+halves the time taken and saves 10 milliseconds or more; and 50 short
+proofs are replaced as a whole on the same grounds. For example, the call
+of MESON_TAC in DIMINDEX_HAS_SIZE_FINITE_DIFF (cart.ml) took 1.09 seconds
+and SMT_TAC takes 0.004, and three calls of ASM_MESON_TAC in
+CARD_SQUARE_INFINITE (Library/card.ml) took 4.9 seconds and now take 0.08.
+
+A further 381 proofs whose tactics took three or more lines are replaced by
+a single call of SMT_TAC that fits on one line, where that is no slower than
+the original proof, for instance
+
+  let REAL_LT_LINV = prove
+   (`!x y. &0 < y /\ inv y < x ==> inv x < y`,
+    SMT_TAC[REAL_INV_INV; REAL_LT_INV; REAL_LT_INV2]);;
+
+in place of
+
+    REPEAT STRIP_TAC THEN MP_TAC (SPEC `y:real` REAL_LT_INV) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    MP_TAC (SPECL [`(inv y:real)`; `x:real`] REAL_LT_INV2) THEN
+    ASM_REWRITE_TAC[REAL_INV_INV]
+
+The theorems given to SMT_TAC are those of the ones mentioned in the old
+proof that it turned out to need, in alphabetical order. Each replacement
+was first tried at its place in the build, where SMT has only the support
+for theories set up by then (in arith.ml, for example, there is no
+arithmetic yet); those in the core had to succeed again with the whole core
+loaded, so that they do not depend on exactly what is set up when; and all
+of them were checked again with the numbering of the type variables that
+the parser invents shifted, since that changes the terms SMT sees.
+
+In CPU time under the bytecode toplevel, on the machine used, the core now
+loads from source in 28.5 seconds instead of 37.0, and starts in 17.7
+instead of 25.7 when built as a module. Library/card.ml loads in 6.9
+seconds instead of 13.9, Library/wo.ml in 5.7 instead of 8.3,
+Library/permutations.ml in 4.7 instead of 5.6, Multivariate/misc.ml in 5.8
+instead of 11.8 and Multivariate/vectors.ml in 20.7 instead of 25.1, with
+smaller gains in the other files. The sources are about 1500 lines shorter.
+This was done by Claude Fable 5.2.
+
+Wed  2nd Dec 2026       sat.ml [new file], smt.ml [new file], hol_lib.ml,
+                        Makefile, pair.ml, calc_num.ml, ind_types.ml,
+                        lists.ml, calc_rat.ml, int.ml, sets.ml,
+                        UnitTests/smt_tests.ml [new file], Help/*
+
+Added a SAT solver and an SMT-style prover to the core, both as derived
+rules: everything is done in OCaml by primitive inference, with no external
+tools. They are in two new files loaded straight after impconv.ml, so that
+they are available through most of the build.
+
+The file sat.ml has SAT_RULE and the tactics SAT_TAC and ASM_SAT_TAC, which
+prove propositional tautologies like TAUT, but by the method of modern SAT
+solvers: conflict-driven clause learning with two watched literals, phase
+saving, restarts and forgetting of learned clauses. Clauses are represented
+by theorems in the way of the Minisat interface (Hasan Amjad), and the
+resolution steps of the refutation found are replayed as a HOL proof. For
+example, SAT_RULE proves all 61 problems of Minisat/taut.ml in 2.5 seconds
+altogether, where TAUT proves 27 of them within 5 seconds each; the
+interfaces to external SAT solvers remain much faster on hard problems.
+
+The file smt.ml builds the rule SMT on that solver, with the tactics SMT_TAC
+and ASM_SMT_TAC. They are used like MESON, MESON_TAC and ASM_MESON_TAC, but
+are meant for goals that combine propositional structure with equality and
+arbitrary functions, linear arithmetic over num, int and real, the
+constructors of recursive types and some reasoning with quantifiers, where
+one would otherwise combine MESON with ARITH_RULE, REAL_ARITH and the like
+by hand. For example, each of these is proved in a few milliseconds:
+
+  SMT[] `x <= y /\ y <= x + &0 /\ P(h x - h y) ==> P(&0)`
+  SMT[] `(!n. f n <= f(n + 1)) ==> f 0 <= f 3`
+  SMT[] `l = CONS h t ==> HD l = h /\ TL l = t /\ ~NULL l`
+  SMT[LE_EXISTS] `?d. m + d = n \/ n + d = m`
+  SMT[] `!f:A->B. (!y. ?x. f x = y) <=> (?g. !y. f (g y) = y)`
+
+The method is the usual "lazy" one. The SAT solver looks for an assignment
+of truth values to the atomic formulas, each assignment it finds is examined
+by solvers for the theories, and what they refute or deduce comes back as
+new clauses; the solvers cooperate by exchanging equalities, following
+Richard Boulton's "decision" library for hol90 and so Nelson and Oppen.
+Congruence closure is done in smt.ml itself, and support for the other
+theories is set up in the files that develop them: pairs and "let" in
+pair.ml, the evaluation of numerals in calc_num.ml, calc_rat.ml and int.ml,
+the constructors of recursive types in ind_types.ml, lists in lists.ml,
+linear arithmetic over the reals and the natural numbers in calc_rat.ml
+(adapted from the linear prover behind REAL_ARITH, but producing models as
+well as refutations) and over the integers in int.ml, and the basic
+operations on sets in sets.ml.
+
+A quantified formula is an atom to the SAT solver, and instances of it are
+added when an assignment makes it true: all of them if its variable ranges
+over a type with only finitely many terms in the problem (the idea of
+Pascal Fontaine and Pascal Gribomont), and otherwise those found by matching
+against the terms that have arisen, modulo the congruence closure, with
+Skolem functions for the witnesses of nested quantifiers. Theorems given to
+SMT are used in the same way. Several things that make this work as a
+first-order prover follow the prover of Chris Walton's QILean project:
+instances are tested against the current assignment and added only if not
+already true in it, and when matching finds nothing more, the terms of the
+problem are tried in turn and literals of different formulas are unified as
+in resolution.
+
+New theories can be supported by adding a solver to smt_theories, by lemmas
+to be instantiated (extend_smt_lemmas), by rules for the simplification that
+every formula gets first (extend_smt_rewrites, extend_smt_convs and
+extend_smt_values), and for linear arithmetic over another type by
+extend_smt_arith. The arithmetic is complete only for linear arithmetic
+over the reals: over num and int facts that depend on divisibility, such as
+~(2 * m = 2 * n + 1), are not proved, and the instantiation of quantifiers
+is incomplete. There are Help entries for the rules, the tactics and the
+functions above, and tests in UnitTests/smt_tests.ml. No existing proofs
+are changed. This was written by Claude Fable 5.2.
+
 Wed  2nd Dec 2026       Cadical/cadical.ml, Cadical/ldrup.ml
 
 Made CADICAL_REFUTE_GEN, and hence CADICAL_REFUTE and CADICAL_PROVE,

@@ -1,0 +1,27 @@
+\DOC extend_smt_convs
+
+\TYPE {extend_smt_convs : (term * conv) list -> unit}
+
+\SYNOPSIS
+Add conversions to the simplification that {SMT} applies to every formula.
+
+\DESCRIBE
+Each pair {(pat,conv)} adds the conversion {conv} to the routine
+simplification that {SMT} applies to every formula before using it (see
+{extend_smt_rewrites}). The conversion is tried on each subterm that matches
+the pattern {pat}, in the sense of having the same structure, and should fail
+if it does not apply.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+Beta-reduction for abstractions over pairs is set up by
+{
+  # extend_smt_convs [`GABS (\a. b) c`,GEN_BETA_CONV];;
+}
+
+\SEEALSO
+extend_smt_lemmas, extend_smt_rewrites, extend_smt_values, SMT.
+
+\ENDDOC
