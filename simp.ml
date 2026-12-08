@@ -371,7 +371,11 @@ let AUGMENT_SIMPSET cth (Simpset(net,prover,provers,rewmaker)) =
 (* the result has a hypothesis in which v is free (a fact of the context     *)
 (* about a free variable named like v) so that ABS fails, again with a       *)
 (* variable _vk for v, numbered apart from the variables of b and of the     *)
-(* hypotheses at hand (as in ABS_CONV); under n such binders that took up to *)
+(* hypotheses at hand (as in ABS_CONV), and also apart from the contexts     *)
+(* that congruence rules have put in force on the way down, which the frames *)
+(* below record: such a context may be about the variable _vk of a binder    *)
+(* further out, or about a variable of that name in the term, neither of     *)
+(* which need occur in b. Under n such binders that took up to               *)
 (* 2^n passes. Now the first pass is abandoned as soon as a step that is     *)
 (* sure to be part of its result has such a hypothesis. The passes under way *)
 (* are kept on a stack of frames, and a step is sure to reach a frame unless *)
@@ -485,6 +489,8 @@ let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
         else if is_abs tm then
           let v,bod = dest_abs tm in
           let via_fresh avoid =
+            let avoid =
+              itlist (fun (_,cxts,_) acc -> cxts @ acc) (!frames) avoid in
             let attempt avoid =
               let gv = mk_genvar(genvar_index avoid,type_of v) in
               gv,strat ss lev (vsubst[gv,v] bod) in

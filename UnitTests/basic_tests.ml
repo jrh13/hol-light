@@ -775,6 +775,26 @@ let _ =
   assert (concl(NUM_CANCEL_CONV tm) = mk_eq(tm,`a:num = b`));;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that the simplifier renames a bound variable apart from the contexts *)
+(* of the congruence rules in force as well as from the body: binders named  *)
+(* like a free variable of a fact, each over an antecedent about its         *)
+(* variable, and a rewrite whose condition has such a binder and is proved   *)
+(* inside itself (the clash of the renamed variables made this call loop).   *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let fact = ASSUME `(y:A) IN W` in
+  let nest tm =
+    funpow 6 (fun t -> mk_forall(`y:A`,mk_imp(`(y:A) IN W`,t))) tm in
+  let th = SIMP_CONV [fact] (nest `(P:A->bool) y /\ T`) in
+  assert (rhs(concl th) = nest `(P:A->bool) y`);
+  let rule = ASSUME
+   `!x:A. x IN W /\ (!y. y IN W ==> (Bp:A->A->B) x y = z) ==> x = e` in
+  let th' = SIMP_CONV [fact; rule]
+                      `if (y:A) IN W then (c:B) else (h:A->B) ARB` in
+  assert (rhs(concl th') = `c:B`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 

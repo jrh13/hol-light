@@ -8,6 +8,54 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       simp.ml, UnitTests/basic_tests.ml
+
+Made the simplifier number the variable _vk that it puts for the bound
+variable of an abstraction \v. b, when a fact of the context is about a free
+variable named like v, apart from the contexts in force as well as from b and
+the hypotheses at hand. A congruence rule may have put a context in force
+that is about the variable _vk of a binder further out, which need not occur
+in b. For example, with the assumption y IN W, in
+
+  !y. y IN W ==> !y. y IN W ==> p y
+
+both bodies took _v1, and the context _v1 IN W from the outer antecedent
+rewrote the inner antecedent to T. ABS then fails on that pass and the inner
+body is simplified once more, so the results were right, but the pass was
+wasted: each such binder took four times as long as the one inside it,
+instead of twice (eight of them 4.5 seconds, now 0.09). And a pass that is
+going to be discarded need not end. With the assumptions
+
+  y IN W
+  !x. x IN W /\ (!y. y IN W ==> Bp x y = z) ==> x = e
+
+SIMP_CONV on `if y IN W then c else h ARB` ran out of stack after 12 seconds,
+where it gave `c` in 0.03 seconds when the variable was a new genvar, as it
+does again now. The second assumption is tried as a rewrite on ARB in the
+dead branch, where the context is ~T, and its condition is proved inside
+itself with _v1 for y at each level. At the third level the antecedent
+_v1 IN W went to T by the context of the level above and on to F by ~T, and
+in the condition proved under that antecedent the next _v1 IN W went to T,
+to F, and to T again by the context F, without end. (That a contradictory
+context gives both T = F and F = T as rewrites is not new, and is not changed
+here: with the assumptions y IN s and z IN s, simplifying `if y IN s then a
+else if y IN s ==> z IN s then a else b` runs out of stack as it did before.)
+
+The contexts in force are those of the frames on the stack that the simplifier
+keeps (the entries of 22nd November and 4th December), including the frames
+around the proof of a condition, which is made in the simpset of its site. The
+cost is one scan of those contexts for each abstraction that is renamed. On
+1500 random problems with binders named like free variables of the
+assumptions, under antecedents and conditionals, and with conditional rewrites
+that have such binders in their conditions, every result is the one that the
+code with genvar gave; before this change one of them ran out of stack. In CPU
+time, simplifying a term in which 100 abstractions are renamed under one
+context of 300 atoms, where the scan is longest, takes 1.2 per cent more with
+this change and that of the next entry together; 200 calls on four such
+binders in a row, each under its antecedent, take 0.9 seconds instead of 3.3;
+and where no variable is renamed nothing has changed. This was done by Claude
+Fable 5.2.
+
 Tue  8th Dec 2026       normalizer.ml, drule.ml, equal.ml, canon.ml,
                         simp.ml, tactics.ml, meson.ml
 
