@@ -691,6 +691,26 @@ let _ =
                           (ASSUME `(!y:num. q y) ==> r`)) = `p ==> r`);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test alpha_share and ALPHA_SHARE_CONV: alpha-equivalent abstractions are  *)
+(* made identical, nested ones and ones under different binders too, across  *)
+(* the terms of a list, and a term with nothing to replace is returned as    *)
+(* the same object.                                                          *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let tm = `f (\x. x + 1) (\u v. u + v) + g (\y. y + 1) (\w z. w + z):num` in
+  let tm' = hd(alpha_share [tm]) in
+  assert (tm' =
+          `f (\x. x + 1) (\u v. u + v) + g (\x. x + 1) (\u v. u + v):num`);
+  assert (concl(ALPHA_SHARE_CONV tm) = mk_eq(tm,tm'));
+  assert (hd(alpha_share [tm']) == tm');
+  assert (hd(alpha_share
+           [`!a. {x | x < a} = {y | y < a} /\ (?a. {z | z < a} = s)`]) =
+          `!a. {x | x < a} = {x | x < a} /\ (?a. {x | x < a} = s)`);
+  assert (alpha_share [`\x:num. x`; `(\y:num. y) = (\z. z)`] =
+          [`\x:num. x`; `(\x:num. x) = (\x. x)`]);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 

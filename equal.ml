@@ -82,6 +82,16 @@ let GEN_ALPHA_CONV v tm =
   let b,abs = dest_comb tm in
   AP_TERM b (ALPHA_CONV v abs);;
 
+(* ------------------------------------------------------------------------- *)
+(* Conversion to make alpha-equivalent abstractions in a term identical (see *)
+(* alpha_share), for use at the start of a procedure that compares subterms  *)
+(* by equality: it then also identifies those that are alpha-equivalent.     *)
+(* ------------------------------------------------------------------------- *)
+
+let ALPHA_SHARE_CONV tm =
+  let tm' = hd(alpha_share [tm]) in
+  if tm' == tm then REFL tm else ALPHA tm tm';;
+
 let MK_BINOP op =
   let afn = AP_TERM op in
   fun (lth,rth) -> MK_COMB(afn lth,rth);;

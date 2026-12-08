@@ -1,0 +1,38 @@
+\DOC alpha_share
+
+\TYPE {alpha_share : term list -> term list}
+
+\SYNOPSIS
+Makes alpha-equivalent abstractions in a list of terms identical.
+
+\DESCRIBE
+The call {alpha_share [t1; ...; tn]} returns the terms {[t1'; ...; tn']} got
+by replacing each abstraction that occurs in them by the first abstraction met
+that it is alpha-equivalent to, going through the list in order and through
+each term from left to right. Each {ti'} is alpha-equivalent to {ti}, and any
+two subterms of the results that are alpha-equivalent are equal. A term in
+which nothing is replaced is returned as it is, as the same object.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+{
+  # alpha_share [`f (\x. x + 1) + g (\y. y + 1)`; `{z | z < 2} = {w | w < 2}`];;
+  val it : term list =
+    [`f (\x. x + 1) + g (\x. x + 1)`; `{z | z < 2} = {z | z < 2}`]
+}
+
+\USES
+Many derived rules treat subterms that they do not analyse as atoms: variables
+of a polynomial, atomic formulas, keys of a table. They compare them by
+equality or by an order on terms, so they would take two terms that differ
+only in the names of bound variables for different atoms. Applying
+{alpha_share} to the terms of a problem first (or {ALPHA_SHARE_CONV} to a
+term) makes such a rule work up to alpha-equivalence, with no change to its
+comparisons.
+
+\SEEALSO
+aconv, alpha, ALPHA, ALPHA_SHARE_CONV, alphaorder.
+
+\ENDDOC

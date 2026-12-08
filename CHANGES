@@ -8,6 +8,30 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       basics.ml, equal.ml, Help/alpha_share.hlp,
+                        Help/ALPHA_SHARE_CONV.hlp, UnitTests/basic_tests.ml
+
+Added alpha_share and ALPHA_SHARE_CONV, which make the alpha-equivalent
+abstractions in a term identical. "alpha_share tms" replaces each abstraction
+in the terms of the list tms by the first one met that it is alpha-equivalent
+to, and ALPHA_SHARE_CONV `t` returns |- t = t' for the term t' that this gives
+from t. So t' is alpha-equivalent to t, and any two subterms of t' that are
+alpha-equivalent are equal:
+
+  # ALPHA_SHARE_CONV `sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j)`;;
+  val it : thm =
+    |- sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j) <=>
+       sum (1..n) (\i. &i) + a = a + sum (1..n) (\i. &i)
+
+This is meant for the start of a derived rule that treats the subterms it
+does not analyse as atoms and compares them by equality or by the order of
+terms, as most of the arithmetic procedures do: after it, such a rule also
+identifies atoms that differ only in the names of bound variables, with no
+change to its comparisons. (An abstraction is looked up in a set ordered by
+alphaorder, so the cost is one pass over the term and a logarithmic number of
+comparisons for each abstraction in it.) Nothing uses them yet. This was done
+by Claude Fable 5.2.
+
 Tue  8th Dec 2026       tactics.ml, bool.ml, Help/FIND_ASSUM.hlp,
                         UnitTests/basic_tests.ml
 

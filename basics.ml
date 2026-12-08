@@ -190,6 +190,41 @@ let alpha v tm =
   else failwith "alpha: Invalid new variable";;
 
 (* ------------------------------------------------------------------------- *)
+(* Make alpha-equivalent abstractions identical. Each abstraction in the     *)
+(* terms of the list is replaced by the first abstraction met (through the   *)
+(* list, and from left to right in a term) that it is alpha-equivalent to,   *)
+(* so each result is alpha-equivalent to its term, and any two subterms of   *)
+(* the results that are alpha-equivalent are equal. Code that compares such  *)
+(* subterms by equality or by the order of terms, or uses them as keys, then *)
+(* treats those that differ only in the names of bound variables as the      *)
+(* same. A term in which nothing is replaced is returned as it is.           *)
+(* ------------------------------------------------------------------------- *)
+
+module Alphakey = struct
+  type t = term
+  let compare = alphaorder
+end;;
+
+module Alpha_set = Set.Make(Alphakey);;
+
+let alpha_share =
+  let rec share reps tm =
+    match tm with
+      Comb(l,r) ->
+        let l' = share reps l in
+        let r' = share reps r in
+        if l' == l && r' == r then tm else mk_comb(l',r')
+    | Abs(v,bod) ->
+        (try let tm' = Alpha_set.find tm (!reps) in
+             if compare tm' tm = 0 then tm else tm'
+         with Not_found ->
+             let bod' = share reps bod in
+             let tm' = if bod' == bod then tm else mk_abs(v,bod') in
+             reps := Alpha_set.add tm' (!reps); tm')
+    | _ -> tm in
+  fun tms -> let reps = ref Alpha_set.empty in map (share reps) tms;;
+
+(* ------------------------------------------------------------------------- *)
 (* Type matching.                                                            *)
 (* ------------------------------------------------------------------------- *)
 
