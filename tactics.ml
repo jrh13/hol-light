@@ -254,7 +254,7 @@ let ASSUME_TAC = LABEL_TAC "";;
 
 let (FIND_ASSUM: thm_tactic -> term -> tactic) =
   fun ttac t ((asl,w) as g) ->
-    ttac(snd(find (fun (_,th) -> concl th = t) asl)) g;;
+    ttac(snd(find (fun (_,th) -> aconv (concl th) t) asl)) g;;
 
 let (POP_ASSUM: thm_tactic -> tactic) =
   fun ttac ->

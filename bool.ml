@@ -233,7 +233,7 @@ let IMP_TRANS =
   fun th1 th2 ->
         let x,y = dest_imp(concl th1)
         and y',z = dest_imp(concl th2) in
-        if y <> y' then failwith "IMP_TRANS" else
+        if not(aconv y y') then failwith "IMP_TRANS" else
         MP (MP (INST [x,p; y,q; z,r] pth) th1) th2;;
 
 (* ------------------------------------------------------------------------- *)

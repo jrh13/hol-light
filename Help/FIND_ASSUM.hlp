@@ -7,7 +7,8 @@ Apply a theorem-tactic to the the first assumption equal to given term.
 
 \DESCRIBE
 The tactic {FIND_ASSUM ttac `t`} finds the first assumption whose conclusion is
-{t}, and applies {ttac} to it. If there is no such assumption, the call fails.
+{t}, up to alpha-conversion, and applies {ttac} to it. If there is no such
+assumption, the call fails.
 
 \FAILURE
 Fails if there is no assumption the same as the given term, or if the

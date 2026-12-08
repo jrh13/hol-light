@@ -8,6 +8,20 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       tactics.ml, bool.ml, Help/FIND_ASSUM.hlp,
+                        UnitTests/basic_tests.ml
+
+Made FIND_ASSUM and IMP_TRANS compare terms up to alpha-conversion. FIND_ASSUM
+looked for an assumption equal to the given term, so that for example
+
+  DISCH_TAC THEN FIND_ASSUM MATCH_ACCEPT_TAC `!y:num. P y`
+
+failed on the goal `(!x:num. P x) ==> (!z:num. P z)`, where UNDISCH_TAC and
+UNDISCH_THEN with the same term find the assumption. And IMP_TRANS failed on
+|- p ==> (!x. q x) and |- (!y. q y) ==> r, though its documentation says that
+the middle terms need only agree up to alpha-conversion, and the two uses of
+MP inside it accept them. This was done by Claude Fable 5.2.
+
 Tue  8th Dec 2026       drule.ml, UnitTests/basic_tests.ml
 
 Made higher-order matching (term_match, and so PART_MATCH, MATCH_MP,

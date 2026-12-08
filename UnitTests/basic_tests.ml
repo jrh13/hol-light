@@ -679,6 +679,18 @@ let _ =
   assert (lhand(snd(hd gls)) = `(Q:(A->num->num)->bool) f`);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that FIND_ASSUM and IMP_TRANS take terms that agree only up to       *)
+(* alpha-conversion as the same, as UNDISCH_TAC and MP do.                   *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  ignore(prove
+   (`(!x:num. P x) ==> (!z:num. P z)`,
+    DISCH_TAC THEN FIND_ASSUM MATCH_ACCEPT_TAC `!y:num. P y`));
+  assert (concl(IMP_TRANS (ASSUME `p ==> !x:num. q x`)
+                          (ASSUME `(!y:num. q y) ==> r`)) = `p ==> r`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 
