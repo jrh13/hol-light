@@ -8,6 +8,42 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       Library/ringtheory.ml
+
+Fixed RING_RULE, and so RING_TAC, for problems with ten or more variables.
+RING_RULE maps the ring into a ring whose carrier is the whole type, replaces
+the images of the elements by new variables and asks the ring procedure for
+cofactors (ideal_cofactors). That procedure works over the rationals, while
+RING_RULE needs cofactors with integer coefficients, since the ring is
+arbitrary; whether they come out as integers can depend on the order of the
+variables, which the procedure takes in the order of terms, i.e. by name.
+Since the entry of 2nd December the variables are made by genvars instead of
+genvar and are named _v1, _v2, ...; from ten of them on _v10 comes between
+_v1 and _v2, so the order was no longer that in which they are made (which
+is the reverse of the order in which the elements are met in the problem).
+A proof with ten variables that RING_TAC used to find then failed with
+Failure "tryfind": the cofactors had coefficients such as 1/3, which
+mk_intconst truncates, so that the certificate did not check. A small
+example, in which the conclusion is the second hypothesis with the same sum
+added on both sides:
+
+  RING_RULE
+   `a = ring_mul r d1 d2 /\ b = c /\
+    ring_mul r (ring_of_num r 2) b = a /\ ring_mul r (ring_of_num r 2) c = a
+    ==> ring_add r b (ring_add r d3 (ring_add r d4 (ring_add r d5
+         (ring_add r d6 d7)))) =
+        ring_add r c (ring_add r d3 (ring_add r d4 (ring_add r d5
+         (ring_add r d6 d7)))):A`
+
+Now the variables are numbered from a number such that all their numbers
+have the same length, so they are in the order of creation again whatever
+their number. With genvar the same failure occurred when its counter passed
+a power of ten during the call, which made it depend on what had been done
+before. The success of RING_RULE still depends on the order of the variables
+and of the hypotheses, which follows the order of terms of the hypotheses as
+the user wrote them: this change restores the behaviour that existing proofs
+were found with, no more. This was done by Claude Fable 5.2.
+
 Tue  8th Dec 2026       theorems.ml, canon.ml, arith.ml,
                         UnitTests/basic_tests.ml
 
