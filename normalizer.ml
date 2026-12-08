@@ -224,7 +224,7 @@ let SEMIRING_NORMALIZERS_CONV =
             if op = pow_tm && is_numeral r then l else failwith ""
         with Failure _ -> tm in
       let vorder x y =
-        if x = y then 0
+        if compare x y = 0 then 0
         else if x = one_tm then -1
         else if y = one_tm then 1
         else if variable_order x y then -1 else 1 in

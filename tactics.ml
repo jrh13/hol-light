@@ -908,7 +908,7 @@ let prove(t,tac) =
   let th = TAC_PROOF(([],t),tac) in
   let asl,t' = dest_thm th in
   if asl <> [] then failwith "prove: additional assumptions in result"
-  else if t' = t then th else
+  else if compare t' t = 0 then th else
   try EQ_MP (ALPHA t' t) th
   with Failure _ -> failwith "prove: justification generated wrong theorem";;
 

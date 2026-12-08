@@ -8,6 +8,32 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       normalizer.ml, drule.ml, equal.ml, canon.ml,
+                        simp.ml, tactics.ml, meson.ml
+
+Replaced the equality test = by compare in some places where two terms that
+can be large are tested for equality and are often the same object. The
+polymorphic equality walks both terms even when they are one object, where
+compare returns at once, as it also does on any subterms that are shared
+(see the comment on equals_thm in fusion.ml). On a term with 4 million
+leaves whose halves are shared at every level, t = t takes 0.3 seconds while
+compare t t = 0 and aconv t t take no measurable time. The places changed:
+the variables of two monomials in the polynomial normalizers (vorder), the
+hypotheses before and after the instantiation in PART_MATCH and
+GEN_PART_MATCH, the result against the term in SUBS_CONV and CACHE_CONV, the
+two sides in CONJ_ACI_RULE and DISJ_ACI_RULE, the two terms in term_unify and
+term_type_unify, the arguments compared by term_order, and the theorem
+proved against the goal in prove and MESON. The results are the same, since
+compare x y = 0 holds exactly when x = y does on terms.
+
+The test in PART_MATCH mattered: the hypotheses are always equal at that
+point (INSTANTIATE has checked it), so every use of a theorem with hypotheses
+as a rewrite, as of each assumption in ASM_REWRITE_TAC and ASM_SIMP_TAC,
+walked all its hypotheses. With an assumption x = t, where t is a sum of 2000
+variables, 20000 calls of REWR_CONV on x took 2.72 seconds and now take 0.01,
+and PURE_ONCE_REWRITE_CONV on a term with 200 occurrences of x took 27
+milliseconds and now takes 0.3. This was done by Claude Fable 5.2.
+
 Tue  8th Dec 2026       Library/grouptheory.ml, Complex/complexnumbers.ml,
                         Multivariate/complex_algebra.ml
 

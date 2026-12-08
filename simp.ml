@@ -67,11 +67,11 @@ let term_order =
     if l1 = [] then false
     else if l2 = [] then true else
     let h1 = hd l1 and h2 = hd l2 in
-    ord h1 h2 || (h1 = h2 && lexify ord (tl l1) (tl l2)) in
+    ord h1 h2 || (compare h1 h2 = 0 && lexify ord (tl l1) (tl l2)) in
   let rec dyn_order top tm1 tm2 =
     let f1,args1 = strip_comb tm1
     and f2,args2 = strip_comb tm2 in
-    if f1 = f2 then
+    if compare f1 f2 = 0 then
       lexify (dyn_order f1) args1 args2
     else
       if f2 = top then false

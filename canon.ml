@@ -43,7 +43,7 @@ let CONJ_ACI_RULE =
     let fm' = hd(alpha_share [fm]) in
     let p,p' = dest_eq fm' in
     let th =
-      if p = p' then REFL p else
+      if compare p p' = 0 then REFL p else
       let th = use_fun (mk_fun (ASSUME p) undefined) p'
       and th' = use_fun (mk_fun (ASSUME p') undefined) p in
       IMP_ANTISYM_RULE (DISCH_ALL th) (DISCH_ALL th') in
@@ -77,7 +77,7 @@ let DISJ_ACI_RULE =
     let fm' = hd(alpha_share [fm]) in
     let p,p' = dest_eq fm' in
     let th =
-      if p = p' then REFL p else
+      if compare p p' = 0 then REFL p else
       let th = use_fun (mk_fun (ASSUME(mk_neg p)) undefined) p'
       and th' = use_fun (mk_fun (ASSUME(mk_neg p')) undefined) p in
       let th1 = IMP_ANTISYM_RULE (DISCH_ALL th) (DISCH_ALL th') in

@@ -309,7 +309,7 @@ let (term_unify:term list -> term -> term -> instantiation) =
     else if vfree_in v t' then failwith "augment_insts"
     else raw_augment_insts (t',v) insts in
   let rec unify vars tm1 tm2 sofar =
-    if tm1 = tm2 then sofar
+    if compare tm1 tm2 = 0 then sofar
     else if is_var tm1 && mem tm1 vars then
       try let tm1' = rev_assoc tm1 sofar in
           unify vars tm1' tm2 sofar
@@ -391,7 +391,7 @@ let term_type_unify : term -> term -> instantiation -> instantiation =
     else if vfree_in v' t' then failwith "term_unify: augment_insts"
     else raw_augment_insts (t',v') sofar' in
   let rec unify tm1 tm2 (tminsts, tyinsts as sofar) =
-    if tm1 = tm2 then sofar
+    if compare tm1 tm2 = 0 then sofar
     else if is_var tm1 then
       try let tm1' = rev_assoc tm1 tminsts in
           unify tm1' tm2 sofar
@@ -473,7 +473,8 @@ let PART_MATCH,GEN_PART_MATCH =
       let ath = if bvms = [] then sth else EQ_MP (ALPHA bod abod) sth in
       let insts = term_match lconsts (partfn abod) tm in
       let fth = INSTANTIATE insts ath in
-      if hyp fth <> hyp ath then failwith "PART_MATCH: instantiated hyps" else
+      if compare (hyp fth) (hyp ath) <> 0
+      then failwith "PART_MATCH: instantiated hyps" else
       let tm' = partfn (concl fth) in
       if compare tm' tm = 0 then fth else
       try SUBS[ALPHA tm' tm] fth
@@ -492,7 +493,8 @@ let PART_MATCH,GEN_PART_MATCH =
       let insts = term_match lconsts (partfn abod) tm in
       let eth = INSTANTIATE insts (GENL fvs ath) in
       let fth = itlist (fun v th -> snd(SPEC_VAR th)) fvs eth in
-      if hyp fth <> hyp ath then failwith "PART_MATCH: instantiated hyps" else
+      if compare (hyp fth) (hyp ath) <> 0
+      then failwith "PART_MATCH: instantiated hyps" else
       let tm' = partfn (concl fth) in
       if compare tm' tm = 0 then fth else
       try SUBS[ALPHA tm' tm] fth

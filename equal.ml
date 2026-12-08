@@ -371,7 +371,7 @@ let SUBS_CONV ths tm =
       let th = rev_itlist
         (fun y x -> CONV_RULE (RAND_CONV BETA_CONV THENC LAND_CONV BETA_CONV)
                               (MK_COMB(x,y))) ths (REFL abs) in
-      if rand(concl th) = tm then REFL tm else th
+      if compare (rand(concl th)) tm = 0 then REFL tm else th
   with Failure _ -> failwith "SUBS_CONV";;
 
 (* ------------------------------------------------------------------------- *)
@@ -391,7 +391,7 @@ let SUBS ths = CONV_RULE (SUBS_CONV ths);;
 let CACHE_CONV =
   let ALPHA_HACK th =
     let tm' = lhand(concl th) in
-    fun tm -> if tm' = tm then th else TRANS (ALPHA tm tm') th in
+    fun tm -> if compare tm' tm = 0 then th else TRANS (ALPHA tm tm') th in
   fun conv ->
     let net = ref empty_net in
     fun tm -> try tryfind (fun f -> f tm) (lookup tm (!net))
