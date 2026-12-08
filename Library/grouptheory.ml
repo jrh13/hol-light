@@ -1100,7 +1100,10 @@ let GROUP_RULE =
        (let p,v = hd ts and q,w = last ts in not(p = q) && v = w)
     then (GROUP_ROTATE_CONV 1 THENC GROUP_EQ_HYPERNORM_CONV) tm
     else REFL tm in
+  (* Alpha-equivalent abstractions are first made identical, since the     *)
+  (* words on the two sides of an equivalence are compared by equality.    *)
   fun tm ->
+    let tm = hd(alpha_share [tm]) in
     let gvs = setify(find_terms (is_groupty o type_of) tm) in
     if gvs = [] then MESON[] tm else
     if length gvs > 1 then failwith "GROUP_RULE: Several groups involved" else

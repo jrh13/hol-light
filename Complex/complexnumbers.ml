@@ -756,7 +756,11 @@ let COMPLEX_POLY_CONV =
       let th1 = div_conv tm in
       TRANS th1 (COMPLEX_POLY_CONV (rand(concl th1)))
     else REFL tm in
-  COMPLEX_POLY_CONV;;
+  (* As in the generic conversion, alpha-equivalent abstractions are first *)
+  (* made identical, so that alpha-equivalent terms are the same variable. *)
+  fun tm -> let tm' = hd(alpha_share [tm]) in
+            if tm' == tm then COMPLEX_POLY_CONV tm
+            else TRANS (ALPHA tm tm') (COMPLEX_POLY_CONV tm');;
 
 (* ------------------------------------------------------------------------- *)
 (* Complex number version of usual ring procedure.                           *)

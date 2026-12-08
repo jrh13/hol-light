@@ -8,6 +8,22 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       Library/grouptheory.ml, Complex/complexnumbers.ml,
+                        Multivariate/complex_algebra.ml
+
+Made GROUP_RULE (and so GROUP_TAC) and the two definitions of
+COMPLEX_POLY_CONV identify alpha-equivalent atoms, as the procedures of the
+core now do. GROUP_RULE compares the words on the two sides of an equivalence
+by equality, so it failed on
+
+  group_mul G (g (\x. x)) y = group_id G <=>
+  group_mul G y (g (\z. z)) = group_id G
+
+and it now applies alpha_share to its argument first. COMPLEX_POLY_CONV makes
+its own recursion over the generic conversions for sums and products, like
+REAL_POLY_CONV, and gets the same step at the top. This was done by Claude
+Fable 5.2.
+
 Tue  8th Dec 2026       Library/ringtheory.ml
 
 Made FIELD_TAC try the side conditions about the characteristic that it
