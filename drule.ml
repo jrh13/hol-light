@@ -160,6 +160,11 @@ let (INSTANTIATE_ALL : instantiation->thm->thm) =
 (* but there's usually an implicit check outside that the match worked       *)
 (* anyway. A test could be put in (see if any "env" variables are left in    *)
 (* the term after abstracting out the pattern instances) but it'd be slower. *)
+(*                                                                           *)
+(* A function variable applied to arguments is matched to the operator of    *)
+(* the term itself when the arguments of the term are those of the pattern   *)
+(* up to alpha-conversion: they need not be identical, as the bound variable *)
+(* names of pattern and term may have been aligned differently.              *)
 (* ------------------------------------------------------------------------- *)
 
 let (term_match:term list -> term -> term -> instantiation) =
@@ -255,7 +260,7 @@ let (term_match:term list -> term -> term -> instantiation) =
         let vhop' = inst_fn vhop in
         let ni =
           let chop,cargs = strip_comb ctm in
-          if compare cargs pats = 0 then
+          if forall2 aconv cargs pats then
             if compare chop vhop = 0
             then insts else safe_inserta (chop,vhop) insts else
           let ginsts =

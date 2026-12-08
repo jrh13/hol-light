@@ -653,6 +653,32 @@ let _ =
           parse_term "{x | ?y. y IN {z | z < x}}");;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that higher-order matching instantiates a function variable to the   *)
+(* operator of the term when its arguments are those of the term only up to  *)
+(* alpha-conversion (it used to give an eta-expansion of the operator): by   *)
+(* term_match itself, and in MATCH_MP_TAC, where PART_MATCH renames the      *)
+(* bound variable of the outer of two nested set comprehensions.             *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let _,ins,_ = term_match [] `(f:(num->num)->bool) (\x. x)`
+                              `(g:(num->num)->bool) (\y. y)` in
+  assert (ins = [`g:(num->num)->bool`,`f:(num->num)->bool`]);
+  let th = prove
+   (`!(f:A->num->num) (v:num->num) s t.
+        (Q:(A->num->num)->bool) f /\
+        {x | x IN t /\ !j. j IN s ==> f x (v j) = v j} = {}
+        ==> {x | x IN t /\ !j. j IN s ==> f x (v j) = v j} = {}`,
+    SIMP_TAC[]) in
+  let _,gls,_ = MATCH_MP_TAC
+   (ISPECL [`f:A->num->num`; `(+) (CARD {i:num | i < n})`] th)
+   ([],`{x | x IN t /\
+            !j. j IN {i:num | i < n}
+                ==> (f:A->num->num) x (CARD {i:num | i < n} + j) =
+                    CARD {i:num | i < n} + j} = {}`) in
+  assert (lhand(snd(hd gls)) = `(Q:(A->num->num)->bool) f`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 

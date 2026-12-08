@@ -8,6 +8,48 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       drule.ml, UnitTests/basic_tests.ml
+
+Made higher-order matching (term_match, and so PART_MATCH, MATCH_MP,
+MATCH_MP_TAC and the rewriting and simplification built on them) match a
+function variable applied to arguments against a term whose arguments are
+the instances of those of the pattern only up to alpha-conversion. When that
+holds the variable is instantiated to the operator of the term; otherwise the
+term is abstracted over the arguments. The two argument lists were compared
+by equality, so when they differed in the names of bound variables the
+instantiation came out as an eta-expansion:
+
+  # term_match [] `(f:(num->num)->bool) (\x. x)`
+                  `(g:(num->num)->bool) (\y. y)`;;
+  val it : instantiation = ([(1, `f`)], [(`\_v1. g _v1`, `f`)], [])
+
+where it is now ([], [(`g`, `f`)], []). Such lists arise in PART_MATCH, which
+first renames the bound variables of the theorem to those of the term, pairing
+them by name; if one name is bound at two depths the binder renamed need not
+be the corresponding one. Since the parser names the bound variable that it
+makes for a set comprehension by the nesting depth (the entry of 2nd December
+below), that happens whenever a set comprehension of one quotation is put
+inside one of another, as by instantiating a theorem. For example with
+
+  th = |- !f v s t.
+            Q f /\ {x | x IN t /\ (!j. j IN s ==> f x (v j) = v j)} = {}
+            ==> {x | x IN t /\ (!j. j IN s ==> f x (v j) = v j)} = {}
+
+the tactic MATCH_MP_TAC (ISPECL [`f:A->num->num`; `(+) (CARD {i | i < n})`] th)
+turned the goal
+
+  {x | x IN t /\
+       (!j. j IN {i | i < n}
+            ==> f x (CARD {i | i < n} + j) = CARD {i | i < n} + j)} = {}
+
+into a subgoal with Q (\x _v1. f x _v1) for Q f, on which a later step of a
+proof failed. The same happened before that entry when the generated names
+coincided, which they did not do in practice.
+
+The test costs nothing where the arguments are identical objects, and
+otherwise replaces a comparison of two lists by one of the same terms up to
+alpha-conversion. This was done by Claude Fable 5.2.
+
 Sat  5th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
 
 Fixed a fault in the linear arithmetic procedures that came in with the
