@@ -795,6 +795,26 @@ let _ =
   assert (rhs(concl th') = `c:B`);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that the simplifier gives up a pass with a renamed bound variable at *)
+(* the first step that uses a fact about a free variable of that name (as a  *)
+(* goal has after ABS_TAC or GEN_TAC under one of the parser's hidden        *)
+(* binders) and makes it again apart from that fact: with facts about _v1    *)
+(* and _v2, and with a fact about _v1 in the example of the test before,     *)
+(* where the pass with _v1 did not end.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let fact = ASSUME `(y:A) IN W` in
+  let th = SIMP_CONV [fact; ASSUME `(_v1:A) IN W`; ASSUME `(_v2:A) IN W`]
+                     `!y:A. y IN W ==> P y /\ T` in
+  assert (rhs(concl th) = `!y:A. y IN W ==> P y`);
+  let rule = ASSUME
+   `!x:A. x IN W /\ (!y. y IN W ==> (Bp:A->A->B) x y = z) ==> x = e` in
+  let th' = SIMP_CONV [fact; ASSUME `(_v1:A) IN W`; rule]
+                      `if (y:A) IN W then (c:B) else (h:A->B) ARB` in
+  assert (rhs(concl th') = `c:B`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 
