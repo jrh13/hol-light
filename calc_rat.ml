@@ -494,7 +494,11 @@ let REAL_POLY_CONV =
     else if op = min_tm || op = max_tm then
       MK_COMB(AP_TERM op (REAL_POLY_CONV l),REAL_POLY_CONV r)
     else REFL tm in
-  REAL_POLY_CONV;;
+  (* As in the generic conversion, alpha-equivalent abstractions are first *)
+  (* made identical, so that alpha-equivalent terms are the same variable. *)
+  fun tm -> let tm' = hd(alpha_share [tm]) in
+            if tm' == tm then REAL_POLY_CONV tm
+            else TRANS (ALPHA tm tm') (REAL_POLY_CONV tm');;
 
 (* ------------------------------------------------------------------------- *)
 (* Basic ring and ideal conversions.                                         *)
@@ -658,8 +662,11 @@ let REAL_FIELD =
         ~((x:real) = &0) \/ (&n = &0) \/ ~(x pow n = &0)`]) THENC
     TRY_CONV(LAND_CONV REAL_RAT_REDUCE_CONV THENC
              GEN_REWRITE_CONV I [TAUT `(T ==> p) <=> p`]) in
+  (* Alpha-equivalent abstractions are made identical, so that inverses of  *)
+  (* alpha-equivalent terms are treated as inverses of the same term.       *)
   let prenex_conv =
     TOP_DEPTH_CONV BETA_CONV THENC
+    ALPHA_SHARE_CONV THENC
     NUM_REDUCE_CONV THENC
     TOP_DEPTH_CONV(REWRITES_CONV norm_net) THENC
     NNFC_CONV THENC DEPTH_BINOP_CONV `(/\)` CONDS_CELIM_CONV THENC

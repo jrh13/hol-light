@@ -711,6 +711,49 @@ let _ =
           [`\x:num. x`; `(\x:num. x) = (\x. x)`]);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that the arithmetic and ring procedures and the normalizers take     *)
+(* terms that are alpha-equivalent as the same atom: in one inequality and   *)
+(* in two, under a quantifier, after a beta-reduction, with abs, with div    *)
+(* and mod, as a variable of a polynomial, as the argument of an inverse,    *)
+(* and in the ideal procedures.                                              *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  assert (ok REAL_ARITH `sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j)`);
+  assert (ok REAL_ARITH
+   `sum (1..n) (\i. f i) <= b ==> sum (1..n) (\j. f j) <= b + &1`);
+  assert (ok REAL_ARITH
+   `!a. abs(sum (1..n) (\i. f i) - a) <= abs(a - sum (1..n) (\j. f j))`);
+  assert (ok REAL_ARITH
+   `(\x. sum (1..n) (\i. f i x)) a <= sum (1..n) (\j. f j a)`);
+  assert (ok INT_ARITH
+   `(f:(num->int)->int) (\i. &i) + a = a + f (\j. &j)`);
+  assert (ok ARITH_RULE
+   `CARD {x | x < 2} < 42 ==> CARD {y | y < 2} <= 66`);
+  assert (rand(concl(REAL_POLY_CONV
+            `sum (1..n) (\i. f i) * sum (1..n) (\j. f j)`)) =
+          `sum (1..n) (\i. f i) pow 2`);
+  assert (rand(concl(NUM_NORMALIZE_CONV
+            `CARD {x | x < n} + CARD {y | y < n}`)) =
+          `2 * CARD {x | x < n}`);
+  assert (ok REAL_RING
+   `sum (1..n) (\i. f i) = x ==> sum (1..n) (\j. f j) pow 2 = x pow 2`);
+  assert (ok INT_RING
+   `(f:(num->int)->int) (\i. &i) = x ==> f (\j. &j) pow 2 = x pow 2`);
+  assert (ok NUM_RING
+   `CARD {x | x < n} = a ==> CARD {y | y < n} * a = a EXP 2`);
+  assert (ok REAL_FIELD
+   `~(sum (1..n) (\i. f i) = &0)
+    ==> sum (1..n) (\j. f j) / sum (1..n) (\k. f k) = &1`);
+  assert (real_ideal_cofactors [`sum (1..n) (\i. f i) - x`]
+                               `sum (1..n) (\j. f j) - x` = [`&1`]);
+  assert (ok INTEGER_RULE
+   `(f:(num->int)->int) (\i. &i) divides a ==> f (\j. &j) divides a * b`);
+  assert (ok NUMBER_RULE
+   `CARD {x | x < n} divides a ==> CARD {y | y < n} divides a * b`);;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 

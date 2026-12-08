@@ -515,7 +515,10 @@ let SEMIRING_NORMALIZERS_CONV =
         TRANS th1 (TRANS th2 (POLYNOMIAL_ADD_CONV (rand(concl th2)))) in
 
 (* ------------------------------------------------------------------------- *)
-(* Conversion from HOL term.                                                 *)
+(* Conversion from HOL term. The variables of the polynomial are compared by *)
+(* equality and by the order given, so the conversion returned at the end    *)
+(* first makes alpha-equivalent abstractions in the term identical: then     *)
+(* alpha-equivalent terms are the same variable.                             *)
 (* ------------------------------------------------------------------------- *)
 
     let rec POLYNOMIAL_CONV tm =
@@ -539,7 +542,10 @@ let SEMIRING_NORMALIZERS_CONV =
              TRANS th1 (fn (rand(concl th1)))
            else REFL tm in
     POLYNOMIAL_NEG_CONV,POLYNOMIAL_ADD_CONV,POLYNOMIAL_SUB_CONV,
-    POLYNOMIAL_MUL_CONV,POLYNOMIAL_POW_CONV,POLYNOMIAL_CONV;;
+    POLYNOMIAL_MUL_CONV,POLYNOMIAL_POW_CONV,
+    (fun tm -> let tm' = hd(alpha_share [tm]) in
+               if tm' == tm then POLYNOMIAL_CONV tm
+               else TRANS (ALPHA tm tm') (POLYNOMIAL_CONV tm'));;
 
 (* ------------------------------------------------------------------------- *)
 (* Instantiate it to the natural numbers.                                    *)

@@ -327,12 +327,16 @@ let GEN_REAL_ARITH =
     fun prf ->
       CONV_RULE(FIRST_CONV[NUMERIC_GE_CONV; NUMERIC_GT_CONV; NUMERIC_EQ_CONV])
                (translate prf) in
+  (* After the beta-reduction alpha-equivalent abstractions are made         *)
+  (* identical, so that the atoms and monomials, which are compared by       *)
+  (* equality in what follows, are the same if they are alpha-equivalent.    *)
   let init_conv =
     let is_quantifier tm =
       match tm with
         Const("!",_) | Const("?",_) -> true
       | _ -> false in
     TOP_DEPTH_CONV BETA_CONV THENC
+    ALPHA_SHARE_CONV THENC
     PRESIMP_CONV THENC
     NNF_CONV THENC DEPTH_BINOP_CONV or_tm CONDS_ELIM_CONV THENC
     NNF_NORM_CONV THENC

@@ -8,6 +8,58 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       realarith.ml, normalizer.ml, grobner.ml, calc_rat.ml,
+                        int.ml, UnitTests/basic_tests.ml
+
+Made the arithmetic and ring procedures treat alpha-equivalent terms as the
+same atom. The linear arithmetic procedures (REAL_ARITH, INT_ARITH and the
+tactics built on them), the ring and field procedures (RING and so REAL_RING,
+INT_RING, NUM_RING and the instances in the libraries, REAL_FIELD, the ideal
+procedures ideal_cofactors, INTEGER_RULE and NUMBER_RULE) and the polynomial
+normalizers (SEMIRING_NORMALIZERS_CONV and so REAL_POLY_CONV, INT_POLY_CONV,
+NUM_NORMALIZE_CONV and the others) take as an atom, or as a variable of a
+polynomial, any subterm that is not built by the operations they know. They
+compared atoms by equality or by the order of terms, used them as keys of
+finite maps and so on, and so two atoms differing only in the names of bound
+variables were two different atoms. For example these all failed:
+
+  REAL_ARITH `sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j)`
+  REAL_ARITH `sum (1..n) (\i. f i) <= b ==> sum (1..n) (\j. f j) <= b + &1`
+  INT_ARITH `&(CARD {x | x < 2}):int < &42 ==> &(CARD {y | y < 2}):int <= &66`
+  REAL_RING `sum (1..n) (\i. f i) = x ==> sum (1..n) (\j. f j) pow 2 = x pow 2`
+  REAL_FIELD `~(sum (1..n) (\i. f i) = &0)
+              ==> sum (1..n) (\j. f j) / sum (1..n) (\k. f k) = &1`
+  NUMBER_RULE `CARD {x | x < n} divides a ==> CARD {y | y < n} divides a * b`
+
+and REAL_POLY_CONV `sum (1..n) (\i. f i) - sum (1..n) (\j. f j)` did not give
+`&0`. (ARITH_RULE already proved the analogues over the natural numbers, since
+it replaces the images of natural number terms by variables with subst, which
+works up to alpha-conversion.)
+
+Now each of these procedures first applies ALPHA_SHARE_CONV (the previous
+entry) to its argument, after the beta-reduction that most of them start
+with: GEN_REAL_ARITH, RING and REAL_FIELD in their initial conversions, the
+normalizers at the top of the conversion for a whole term, INTEGER_TAC as its
+first step, and ideal_cofactors on its list of terms. After that atoms that
+are alpha-equivalent are equal, and the comparisons made later are right as
+they are. A term without alpha-equivalent abstractions that differ is not
+changed, so the procedures do on it exactly what they did.
+
+The pass costs about as much as one test of the term for equality (0.2 seconds
+on a term of 4 million leaves). In CPU time on the machine used, on the 262
+quotations that the core files, the unit tests and the Help entries give to
+these rules (of which they prove 247), four runs of the new code against six
+of the old: REAL_ARITH -0.3 per cent, INT_ARITH +0.3, ARITH_RULE +0.4,
+REAL_RING +0.2, INT_RING +0.6, NUM_RING +1.4, REAL_FIELD +1.0, INTEGER_RULE
++1.5, NUMBER_RULE +1.3, where two runs of the same code differ by about 0.5
+per cent; and on the 255 polynomial subterms of those quotations
+REAL_POLY_CONV +2.2 per cent, INT_POLY_CONV +0.4 and NUM_NORMALIZE_CONV +5.0
+(4 microseconds a call there). The core loads in the same time (24.6 seconds).
+A load of 200 files (0.9 million lines) of a development that uses these
+procedures throughout takes the same time as before, to within the 0.5 per
+cent by which two runs differ (2672 seconds of CPU time against 2686, with the
+other changes of this day). This was done by Claude Fable 5.2.
+
 Tue  8th Dec 2026       basics.ml, equal.ml, Help/alpha_share.hlp,
                         Help/ALPHA_SHARE_CONV.hlp, UnitTests/basic_tests.ml
 
