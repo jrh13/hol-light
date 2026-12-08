@@ -10,6 +10,34 @@
 
 Tue  8th Dec 2026       Library/ringtheory.ml
 
+Made FIELD_TAC try the side conditions about the characteristic that it
+would leave, ~(ring_char f divides n), by prime factors. The number n is the
+constant that the derivation of the ring procedure ends with, so it depends
+on how the Groebner basis happens to be found, and it changed for some goals
+with the entry of 4th December for grobner.ml (as that entry says it could).
+A proof that gives FIELD_TAC assumptions for the numbers that used to come
+out can then be left with a subgoal for another number: with the assumptions
+~(ring_char f divides n) for n = 2, 4, 8, 16, 64 and 512, a goal with four
+equations between rational functions of five variables over a field (from a
+proof about elliptic curves, where those six were exactly what was needed
+before) was left with ~(ring_char f divides 128).
+
+Now a side condition that is not among the assumptions as it stands is tried
+once more: the number n, and the numbers m of the assumptions of the form
+~(ring_char f divides m), are split into their prime factors (those below
+1000, by trial division; what is left stays as one factor), and since the
+characteristic of a field divides a product only if it divides one of the
+factors (RING_CHAR_DIVIDES_MUL), what remains is propositional. So the
+assumption for 2 covers every power of 2, an assumption for 4 or 6 covers 2,
+and so on. If the side condition is not proved in this way it is left as it
+was, so the subgoals that FIELD_TAC leaves are the same as before, only
+fewer. INTEGRAL_DOMAIN_RULE is not changed: its theorem has the side
+conditions for the numbers themselves as hypotheses. (NOT_RING_CHAR_DIVIDES_
+TAC in EC/misc.ml does the same for a single goal, with an external
+factorization.) This was done by Claude Fable 5.2.
+
+Tue  8th Dec 2026       Library/ringtheory.ml
+
 Fixed RING_RULE, and so RING_TAC, for problems with ten or more variables.
 RING_RULE maps the ring into a ring whose carrier is the whole type, replaces
 the images of the elements by new variables and asks the ring procedure for

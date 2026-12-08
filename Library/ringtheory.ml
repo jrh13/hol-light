@@ -40064,7 +40064,15 @@ let INTEGRAL_DOMAIN_RULE =
 
 (* ------------------------------------------------------------------------- *)
 (* An elimination-based tactic for fields analogous to REAL_FIELD etc.       *)
-(* When this succeeds it may in general leave subgoals about characteristic. *)
+(* When this succeeds it may in general leave subgoals about characteristic: *)
+(* side conditions ~(ring_char f divides n), where n is a number that the    *)
+(* derivation of the ring procedure happens to end with. One that is not an  *)
+(* assumption as it stands is tried again with n, and the numbers m of the   *)
+(* assumptions ~(ring_char f divides m), split into their prime factors (the *)
+(* small ones, by trial division), since the characteristic of a field       *)
+(* divides a product only if it divides a factor. So for instance the        *)
+(* assumption for 2 covers every power of 2. If that does not prove the side *)
+(* condition either, it is left as it was.                                   *)
 (* ------------------------------------------------------------------------- *)
 
 let FIELD_TAC =
@@ -40111,7 +40119,33 @@ let FIELD_TAC =
           DISCH_THEN(DISJ_CASES_THEN2
            (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC)
            (CHOOSE_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-             (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC))))) in
+             (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC)))))
+  and char_tac =
+    let mul_tm = `( * ):num->num->num` in
+    let dest_char tm =
+      match tm with
+        Comb(Comb(Const("num_divides",_),Comb(Const("ring_char",_),r)),n)
+        when is_numeral n -> r,dest_numeral n
+      | _ -> failwith "dest_char" in
+    let rec factors n p acc =
+      if n =/ num_1 then rev acc
+      else if p */ p >/ n || p >/ num 1000 then rev(n::acc)
+      else if mod_num n p =/ num_0 then factors (quo_num n p) p (p::acc)
+      else factors n (p +/ num_1) acc in
+    let factor_conv tm =
+      let ns = factors (snd(dest_char tm)) num_2 [] in
+      if length ns < 2 then failwith "factor_conv" else
+      let th = NUM_REDUCE_CONV(list_mk_binop mul_tm (map mk_numeral ns)) in
+      AP_TERM (rator tm) (SYM th) in
+    fun (asl,w as gl) ->
+      let r = fst(dest_char(dest_neg w)) in
+      let ths = filter
+       (fun th -> try fst(dest_char(dest_neg(concl th))) = r
+                  with Failure _ -> false) (map snd asl) in
+      (MAP_EVERY MP_TAC ths THEN
+       CONV_TAC(ONCE_DEPTH_CONV factor_conv) THEN
+       ASM_SIMP_TAC[RING_CHAR_DIVIDES_MUL] THEN
+       CONV_TAC TAUT) gl in
   REWRITE_TAC[DE_MORGAN_THM] THEN
   REPEAT STRIP_TAC THEN
   TRY(MATCH_MP_TAC(MESON[] `(~(a = b) ==> F) ==> a = b`) THEN DISCH_TAC) THEN
@@ -40126,7 +40160,7 @@ let FIELD_TAC =
         let th = INTEGRAL_DOMAIN_RULE w in
         MATCH_ACCEPT_TAC th ORELSE MATCH_MP_TAC th) THEN
   ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN] THEN
-  REPEAT CONJ_TAC THEN TRY RING_CARRIER_TAC;;
+  REPEAT CONJ_TAC THEN TRY RING_CARRIER_TAC THEN TRY char_tac;;
 
 let FIELD_INV_EQ_0 = prove
  (`!f x:A. field f /\ x IN ring_carrier f
