@@ -754,6 +754,27 @@ let _ =
    `CARD {x | x < n} divides a ==> CARD {y | y < n} divides a * b`);;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that AC proves an equation whose sides agree up to alpha-conversion  *)
+(* where the order of terms would put the alpha-equivalent parts in          *)
+(* different places, that CONJ_ACI_RULE and DISJ_ACI_RULE do so when the     *)
+(* sides have the same conjuncts or disjuncts up to alpha-conversion, and    *)
+(* that NUM_CANCEL_CONV cancels summands that are alpha-equivalent.          *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  assert (ok (AC REAL_ADD_AC)
+   `sum (1..n) (\i. f i) + sum (1..n) (\j. g j) + c =
+    c + sum (1..n) (\j. g j) + sum (1..n) (\k. f k)`);
+  assert (ok (AC CONJ_ACI)
+   `(!i:num. P i) /\ (!j:num. Q j) /\ c <=>
+    c /\ (!j:num. Q j) /\ (!k:num. P k)`);
+  assert (ok CONJ_ACI_RULE `(!x:num. P x) /\ q <=> q /\ (!y:num. P y)`);
+  assert (ok DISJ_ACI_RULE `(!x:num. P x) \/ q <=> q \/ (!y:num. P y)`);
+  let tm = `CARD {x | x < n} + a = b + CARD {y | y < n}` in
+  assert (concl(NUM_CANCEL_CONV tm) = mk_eq(tm,`a:num = b`));;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 

@@ -1729,7 +1729,7 @@ let NUM_CANCEL_CONV =
     GEN_REWRITE_RULE (funpow 2 BINDER_CONV o LAND_CONV) [EQ_SYM_EQ]
       EQ_ADD_LCANCEL_0 in
   let AC_RULE = AC ADD_AC in
-  fun tm ->
+  let cancel tm =
     let l,r = dest_eq tm in
     let lats = sort (<=) (binops `(+)` l)
     and rats = sort (<=) (binops `(+)` r) in
@@ -1740,7 +1740,12 @@ let NUM_CANCEL_CONV =
     and rth = AC_RULE (mk_eq(r,r')) in
     let eth = MK_COMB(AP_TERM eq_tm lth,rth) in
     GEN_REWRITE_RULE (RAND_CONV o REPEATC)
-      [EQ_ADD_LCANCEL; EQ_ADD_LCANCEL_0; EQ_ADD_LCANCEL_0'] eth;;
+      [EQ_ADD_LCANCEL; EQ_ADD_LCANCEL_0; EQ_ADD_LCANCEL_0'] eth in
+  (* Alpha-equivalent abstractions are first made identical, so that terms *)
+  (* differing only in bound variable names are cancelled as well.         *)
+  fun tm ->
+    let tm' = hd(alpha_share [tm]) in
+    if tm' == tm then cancel tm else TRANS (ALPHA tm tm') (cancel tm');;
 
 (* ------------------------------------------------------------------------- *)
 (* This is handy for easing MATCH_MP on inequalities.                        *)

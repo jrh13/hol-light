@@ -8,6 +8,28 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue  8th Dec 2026       theorems.ml, canon.ml, arith.ml,
+                        UnitTests/basic_tests.ml
+
+Made AC, CONJ_ACI_RULE, DISJ_ACI_RULE and NUM_CANCEL_CONV work up to
+alpha-conversion, by applying alpha_share to the term first. AC proves an
+equation by ordered rewriting of both sides, and the order used (term_order)
+is not compatible with alpha-conversion: an abstraction with a bound variable
+named i comes before one with j, whatever is in them. So
+
+  AC REAL_ADD_AC
+   `sum (1..n) (\i. f i) + sum (1..n) (\j. g j) =
+    sum (1..n) (\j. g j) + sum (1..n) (\k. f k)`
+
+failed, the first sum being put before the second on the left and after it
+on the right. CONJ_ACI_RULE and DISJ_ACI_RULE look the conjuncts or disjuncts
+of one side up among those of the other by equality, and failed on
+`(!x:num. P x) /\ q <=> q /\ (!y:num. P y)`; and NUM_CANCEL_CONV cancelled
+nothing in `CARD {x | x < n} + a = b + CARD {y | y < n}`. Rewriting with AC
+theorems as such (REWRITE_TAC[REAL_ADD_AC] and the like) is not changed and
+still orders terms by term_order: there the goal is returned to the user, who
+would see the bound variables renamed. This was done by Claude Fable 5.2.
+
 Tue  8th Dec 2026       realarith.ml, normalizer.ml, grobner.ml, calc_rat.ml,
                         int.ml, UnitTests/basic_tests.ml
 
