@@ -824,6 +824,10 @@ let _ =
   assert (ok (AC CONJ_ACI)
    `(!i:num. P i) /\ (!j:num. Q j) /\ c <=>
     c /\ (!j:num. Q j) /\ (!k:num. P k)`);
+  (* Rewriting with a hypothesis can rename a binder even on the first try. *)
+  let eq = `c:num = x` in
+  let tm = `((\x:num. c + x),(\u:num. u)) = ((\y:num. x + y),(\v:num. v))` in
+  assert (dest_thm(AC (ASSUME eq) tm) = ([eq],tm));
   assert (ok CONJ_ACI_RULE `(!x:num. P x) /\ q <=> q /\ (!y:num. P y)`);
   assert (ok DISJ_ACI_RULE `(!x:num. P x) \/ q <=> q \/ (!y:num. P y)`);
   let tm = `CARD {x | x < n} + a = b + CARD {y | y < n}` in
