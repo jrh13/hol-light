@@ -32,6 +32,11 @@ OCAML_VERSION=`ocamlc -version | cut -c1-4`
 OCAML_BINARY_VERSION=`ocamlc -version | cut -c1-3`
 OCAML_UNARY_VERSION=`ocamlc -version | cut -c1`
 
+# 1 if the OCaml version is 4.14 or above (evaluated by make, unlike the
+# variables above, which are expanded inside shell commands)
+
+OCAML_AT_LEAST_4_14:=$(shell ocamlc -version 2>/dev/null | grep -c -e '^4\.14' -e '^5\.')
+
 # If set to 1, build hol_lib.cmo and make hol.sh to use it.
 # NOTE: This extends the trusted base of HOL Light to include the inliner
 # script, inline_load.ml. inline_load.ml is an OCaml program that receives
@@ -57,7 +62,8 @@ HOLLIGHT_USE_MODULE:=0
 endif
 endif
 
-# HOLLIGHT_DEBUG_INFO=0 makes hol.sh start the toplevel with debug information
+# HOLLIGHT_DEBUG_INFO=0 (OCaml 4.14 and above only; ignored on older versions)
+# makes hol.sh start the toplevel with debug information
 # turned off: phrases are compiled without debug events, so exception
 # backtraces (Printexc.record_backtrace true) show "unknown location" instead
 # of file names and line numbers. The debug events of every phrase that defines
@@ -168,6 +174,18 @@ hol_loader.cmx: hol_loader.ml ; \
 hol_gc.cmo: hol_gc.ml ; \
         ocamlc -verbose -I +compiler-libs -c hol_gc.ml -o hol_gc.cmo
 
+hol_debug_info.cmo: hol_debug_info.ml ; \
+        ocamlc -verbose -I +compiler-libs -c hol_debug_info.ml -o hol_debug_info.cmo
+
+# Modules linked into ocaml-hol. hol_debug_info.cmo (HOLLIGHT_DEBUG_INFO) uses
+# Toploop.add_hook, so it is only built for OCaml 4.14 and above.
+
+ifeq ($(OCAML_AT_LEAST_4_14),1)
+TOPLEVEL_OBJS=hol_gc.cmo hol_debug_info.cmo
+else
+TOPLEVEL_OBJS=hol_gc.cmo
+endif
+
 hol_lib_inlined.ml: ${HOLSRC} inline_load.ml ; \
         HOLLIGHT_DIR="`pwd`" ocaml inline_load.ml hol_lib.ml hol_lib_inlined.ml -omit-prelude
 
@@ -187,27 +205,35 @@ hol_lib.cmxa: hol_lib.cmx hol_loader.cmx bignum.cmx ; \
 
 # Create a bash script 'hol.sh' that loads 'hol.ml' in OCaml REPL.
 #
-# hol.sh records the HOLLIGHT_USE_MODULE and HOLLIGHT_DEBUG_INFO settings it
-# was generated with. It is regenerated whenever they differ from the current
+# hol.sh records the HOLLIGHT_USE_MODULE and (for OCaml 4.14 and above)
+# HOLLIGHT_DEBUG_INFO settings it was generated with. It is regenerated whenever they differ from the current
 # settings. This compares the values themselves rather than timestamps, which
 # may be too coarse to order config.mk and hol.sh when a setting is changed
 # quickly.
 
 HOLSH_USE_MODULE:=$(shell sed -n 's/^export HOLLIGHT_USE_MODULE=//p' hol.sh 2>/dev/null | head -n 1)
 HOLSH_DEBUG_INFO:=$(shell sed -n 's/^export HOLLIGHT_DEBUG_INFO=//p' hol.sh 2>/dev/null | head -n 1)
-ifneq ($(HOLSH_USE_MODULE)/$(HOLSH_DEBUG_INFO),$(HOLLIGHT_USE_MODULE)/$(HOLLIGHT_DEBUG_INFO))
+# hol.sh records HOLLIGHT_DEBUG_INFO only for OCaml 4.14 and above.
+ifeq ($(OCAML_AT_LEAST_4_14),1)
+HOLSH_SETTINGS=$(HOLSH_USE_MODULE)/$(HOLSH_DEBUG_INFO)
+SETTINGS=$(HOLLIGHT_USE_MODULE)/$(HOLLIGHT_DEBUG_INFO)
+else
+HOLSH_SETTINGS=$(HOLSH_USE_MODULE)
+SETTINGS=$(HOLLIGHT_USE_MODULE)
+endif
+ifneq ($(HOLSH_SETTINGS),$(SETTINGS))
 hol.sh: FORCE
 endif
 
-hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo hol_gc.cmo update_database.ml \
+hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) update_database.ml \
         hol_4.sh hol_4.14.sh $(wildcard opam) | $(CONFIG_FILE)
 	if [ `uname` = "Linux" ] || [ `uname` = "Darwin" ] ; then \
 		if [ ${OCAML_UNARY_VERSION} = "5" ] || [ ${OCAML_VERSION} = "4.14" ] ; then \
-			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
+			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) ; \
 			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__DEBUG_INFO__^$(HOLLIGHT_DEBUG_INFO)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.14.sh > hol.sh ; \
 		else \
 			ocamlmktop -o ocaml-hol nums.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
-			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__DEBUG_INFO__^$(HOLLIGHT_DEBUG_INFO)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.sh > hol.sh ; \
+			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.sh > hol.sh ; \
 		fi ; \
 		chmod +x hol.sh ; \
 	else \
@@ -341,7 +367,7 @@ clean:; \
   rm -rf bignum.c* bignum.o \
          update_database.ml pa_j.ml pa_j.cmi pa_j.cmo \
          hol_lib.a hol_lib.c* hol_lib.o hol_lib_inlined.ml \
-         hol_loader.c* hol_loader.o hol_gc.c* \
+         hol_loader.c* hol_loader.o hol_gc.c* hol_debug_info.c* \
          UnitTests/*_inlined.* UnitTests/*.byte UnitTests/*.native \
          ocaml-hol hol.sh hol hol.ckpt \
          hol.multivariate hol.multivariate.ckpt \
