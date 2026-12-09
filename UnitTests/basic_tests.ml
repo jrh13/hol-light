@@ -718,6 +718,20 @@ let _ =
   assert (last(alpha_share [`\x u:num. (x:num)`; `\y v:num. (y:num)`;
                             `\w:num. (y:num)`]) = `\v:num. (y:num)`);;
 
+(* Most nodes in these chains have the same shallow hash. Visit a second  *)
+(* chain to exercise misses in a populated memo, with and without binders. *)
+let _ =
+  let check step x y =
+    let chain = funpow 8000 step in
+    let a = chain x and b = chain y in
+    match alpha_share [a;b;a] with
+      [u;v;w] -> assert (u == a && v == b && w == u)
+    | _ -> assert false in
+  let f = `f:num->num` and p = `p:bool` in
+  check (fun t -> mk_comb(f,t)) `x:num` `y:num`;
+  check (fun t -> mk_conj(p,t)) `(P:(num->num)->bool) (\x. x)`
+                               `(P:(num->num)->bool) (\x. x + 1)`;;
+
 (* ------------------------------------------------------------------------- *)
 (* Test that the arithmetic and ring procedures and the normalizers take     *)
 (* terms that are alpha-equivalent as the same atom: in one inequality and   *)

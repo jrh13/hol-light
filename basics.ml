@@ -207,31 +207,60 @@ end;;
 
 module Alpha_set = Set.Make(Alphakey);;
 
-module Physical_term_table = Hashtbl.Make(struct
-  type t = term
-  let equal x y = x == y
-  let hash = Hashtbl.hash
-end);;
+module Physical_term_table = struct
+  module Table = Hashtbl.Make(struct
+    type t = int * term
+    let equal (n,x) (m,y) = n = m && x == y
+    let hash = Hashtbl.hash
+  end)
+
+  (* Rank is zero on binder-free terms. Otherwise it counts the longest    *)
+  (* path from the root to an abstraction, including that abstraction.    *)
+  (* It distinguishes the nodes of deep chains even when the bounded OCaml *)
+  (* hash sees the same prefix. Rank lookups use the current depth or a    *)
+  (* recently seen depth as a hint. Both tables check physical identity.  *)
+
+  let map_abstractions f =
+    let ranks = Table.create 31 and values = Table.create 31 in
+    let recent = Array.make 64 0 in
+    let rec rank depth t =
+      match t with Var _ | Const _ -> 0 | _ ->
+      let slot = Hashtbl.hash t land 63 and k = depth,t in
+      try Table.find ranks (recent.(slot),t) with Not_found ->
+      try Table.find ranks k with Not_found ->
+      let sub = rank (depth+1) in
+      let n = match t with
+          Comb(l,r) -> let left = sub l in let longest = max left (sub r) in
+                       if longest = 0 then 0 else longest+1
+        | Abs(_,b) -> 1 + sub b
+        | _ -> 0 in
+      Table.add ranks k n;
+      recent.(slot) <- depth; n in
+    let rec visit depth t =
+      let n = rank depth t in
+      if n = 0 then t else
+      let k = n,t in
+      try Table.find values k with Not_found ->
+      let sub = visit (depth+1) in
+      let u = match t with
+          Comb(l,r) -> let l' = sub l in let r' = sub r in
+                       if l' == l && r' == r then t else mk_comb(l',r')
+        | Abs(v,b) -> f sub t v b
+        | _ -> t in
+      Table.add values k u; u in
+    visit 0
+end;;
 
 let alpha_share tms =
-  let cache = Physical_term_table.create 31 and reps = ref Alpha_set.empty in
-  let rec share tm =
-    try Physical_term_table.find cache tm with Not_found ->
-    let tm' = match tm with
-        Comb(l,r) ->
-          let l' = share l in
-          let r' = share r in
-          if l' == l && r' == r then tm else mk_comb(l',r')
-      | Abs(v,bod) ->
-          (* Even a replaced abstraction can contain the first occurrence *)
-          (* of a smaller abstraction elsewhere in the input.              *)
-          let bod' = share bod in
-          let t = if bod' == bod then tm else mk_abs(v,bod') in
-          (try let rep = Alpha_set.find t (!reps) in
-               if compare rep t = 0 then t else rep
-           with Not_found -> reps := Alpha_set.add t (!reps); t)
-      | _ -> tm in
-    Physical_term_table.add cache tm tm'; tm' in
+  let reps = ref Alpha_set.empty in
+  let share = Physical_term_table.map_abstractions (fun share tm v bod ->
+    (* Even a replaced abstraction can contain the first occurrence of a   *)
+    (* smaller abstraction elsewhere in the input.                         *)
+    let bod' = share bod in
+    let t = if bod' == bod then tm else mk_abs(v,bod') in
+    try let rep = Alpha_set.find t (!reps) in
+        if compare rep t = 0 then t else rep
+    with Not_found -> reps := Alpha_set.add t (!reps); t) in
   map share tms;;
 
 (* ------------------------------------------------------------------------- *)

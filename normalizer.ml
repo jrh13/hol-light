@@ -165,20 +165,12 @@ let SEMIRING_NORMALIZERS_CONV =
       fun x y -> match x,y with
         (Var _ | Const _),(Var _ | Const _) -> variable_order x y
       | _ ->
-        let cache = Physical_term_table.create 17 in
-        let rec key t =
-          try Physical_term_table.find cache t with Not_found ->
-          let k = match t with
-              Comb(l,r) -> let l' = key l and r' = key r in
-                           if l' == l && r' == r then t else mk_comb(l',r')
-            | Abs(v,_) ->
-                let w = variant (frees t) (mk_var("_b",type_of v)) in
-                let t' = alpha w t in
-                let b = body t' in
-                let b' = key b in
-                if b' == b then t' else mk_abs(w,b')
-            | _ -> t in
-          Physical_term_table.add cache t k; k in
+        let key = Physical_term_table.map_abstractions (fun key t v _ ->
+          let w = variant (frees t) (mk_var("_b",type_of v)) in
+          let t' = alpha w t in
+          let b = body t' in
+          let b' = key b in
+          if b' == b then t' else mk_abs(w,b')) in
         variable_order (key x) (key y) in
 
 (* ------------------------------------------------------------------------- *)
