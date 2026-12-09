@@ -761,6 +761,33 @@ let _ =
   assert (ok NUMBER_RULE
    `CARD {x | x < n} divides a ==> CARD {y | y < n} divides a * b`);;
 
+let _ =
+  let a = `(f:(num->num)->real) (\x. x)`
+  and b = `(f:(num->num)->real) (\y. y)` in
+  let check conv tm expected =
+    assert_conv conv tm expected;
+    assert_conv REAL_POLY_CONV tm expected in
+  check REAL_POLY_ADD_CONV (mk_binop `(+):real->real->real` a b)
+        `&2 * (f:(num->num)->real) (\x. x)`;
+  check REAL_POLY_MUL_CONV (mk_binop `( * ):real->real->real` a b)
+        `(f:(num->num)->real) (\x. x) pow 2`;
+  check REAL_POLY_SUB_CONV (mk_binop `(-):real->real->real` a b) `&0:real`;
+  let norm = rhs o concl o REAL_POLY_CONV in
+  let l = `sum (1..n) (\i. f i) + sum (1..n) (\j. g j)`
+  and r = `sum (1..n) (\k. f k) + sum (1..n) (\j. g j)` in
+  assert (aconv (norm l) (norm r));
+  let t = mk_binop `(-):real->real->real` (norm l) (norm r) in
+  check REAL_POLY_SUB_CONV t `&0:real`;
+  let _,_,sub,_,_,poly =
+    SEMIRING_NORMALIZERS_CONV REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
+     (is_ratconst,REAL_RAT_ADD_CONV,REAL_RAT_MUL_CONV,REAL_RAT_POW_CONV) (<) in
+  let norm = rhs o concl o poly in
+  assert (aconv (norm l) (norm r));
+  assert_conv sub (mk_binop `(-):real->real->real` (norm l) (norm r)) `&0:real`;
+  assert_conv sub
+   `f (\x:num. _b + x) - f (\y:num. _b + y):real` `&0:real`;
+  assert (norm `f (\x:num. _b + x) - f (\y:num. y + y):real` <> `&0:real`);;
+
 (* ------------------------------------------------------------------------- *)
 (* Test that AC proves an equation whose sides agree up to alpha-conversion  *)
 (* where the order of terms would put the alpha-equivalent parts in          *)

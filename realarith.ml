@@ -543,7 +543,7 @@ let REAL_ARITH =
   SEMIRING_NORMALIZERS_CONV REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
    (is_realintconst,
     REAL_INT_ADD_CONV,REAL_INT_MUL_CONV,REAL_INT_POW_CONV)
-   (<) in
+   poly_var_order in
   let rule =
    GEN_REAL_ARITH
    (mk_realintconst,
@@ -697,7 +697,7 @@ let REAL_ARITH =
   SEMIRING_NORMALIZERS_CONV REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
    (is_realintconst,
     REAL_INT_ADD_CONV,REAL_INT_MUL_CONV,REAL_INT_POW_CONV)
-   (<) in
+   poly_var_order in
   GEN_REAL_ARITH
    (mk_realintconst,
     REAL_INT_EQ_CONV,REAL_INT_GE_CONV,REAL_INT_GT_CONV,

@@ -688,7 +688,7 @@ let COMPLEX_POLY_NEG_CONV,COMPLEX_POLY_ADD_CONV,COMPLEX_POLY_SUB_CONV,
   SEMIRING_NORMALIZERS_CONV COMPLEX_POLY_CLAUSES COMPLEX_POLY_NEG_CLAUSES
    (is_complex_const,
     COMPLEX_RAT_ADD_CONV,COMPLEX_RAT_MUL_CONV,COMPLEX_RAT_POW_CONV)
-   (<);;
+   poly_var_order;;
 
 (* ------------------------------------------------------------------------- *)
 (* Extend it to handle "inv" and division, by constants after normalization. *)
@@ -731,11 +731,7 @@ let COMPLEX_POLY_CONV =
       let th1 = div_conv tm in
       TRANS th1 (COMPLEX_POLY_CONV (rand(concl th1)))
     else REFL tm in
-  (* As in the generic conversion, alpha-equivalent abstractions are first *)
-  (* made identical, so that alpha-equivalent terms are the same variable. *)
-  fun tm -> let tm' = hd(alpha_share [tm]) in
-            if tm' == tm then COMPLEX_POLY_CONV tm
-            else TRANS (ALPHA tm tm') (COMPLEX_POLY_CONV tm');;
+  COMPLEX_POLY_CONV;;
 
 (* ------------------------------------------------------------------------- *)
 (* Complex number version of usual ring procedure.                           *)

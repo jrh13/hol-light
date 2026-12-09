@@ -422,8 +422,8 @@ let EXISTS_MULTIPLE_THM = prove
 
 let rec earlier vars x y =
   match vars with
-    z::ovs -> if z = y then false
-              else if z = x then true
+    z::ovs -> if aconv z y then false
+              else if aconv z x then true
               else earlier ovs x y
   | [] -> x < y;;
 

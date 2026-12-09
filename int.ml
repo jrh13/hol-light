@@ -1111,7 +1111,7 @@ let INT_POLY_CONV =
     SEMIRING_NORMALIZERS_CONV sth rth
      (is_semiring_constant,
       SEMIRING_ADD_CONV,SEMIRING_MUL_CONV,SEMIRING_POW_CONV)
-     (<) in
+     poly_var_order in
   INT_POLY_CONV;;
 
 (* ------------------------------------------------------------------------- *)

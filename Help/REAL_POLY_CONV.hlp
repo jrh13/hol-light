@@ -14,8 +14,9 @@ basic elements need not simply be variables or constants; anything not built up
 using the operators given above will be considered `atomic' for the purposes of
 this conversion, for example {inv(x)} where {x} is a variable. The canonical
 polynomial form is a `multiplied out' sum of products, with the monomials
-(product terms) ordered according to the canonical OCaml order on terms. In
-particular, it is just {&0} if the polynomial is identically zero.
+(product terms) ordered according to the OCaml term order, comparing
+abstractions up to alpha-equivalence. In particular, it is just {&0} if the
+polynomial is identically zero.
 
 \FAILURE
 Never fails, even if the term has the wrong type; in this case it merely

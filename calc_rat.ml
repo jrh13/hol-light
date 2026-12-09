@@ -446,7 +446,7 @@ let REAL_POLY_NEG_CONV,REAL_POLY_ADD_CONV,REAL_POLY_SUB_CONV,
   SEMIRING_NORMALIZERS_CONV REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
    (is_ratconst,
     REAL_RAT_ADD_CONV,REAL_RAT_MUL_CONV,REAL_RAT_POW_CONV)
-   (<);;
+   poly_var_order;;
 
 (* ------------------------------------------------------------------------- *)
 (* Extend normalizer to handle "inv" and division by rational constants, and *)
@@ -494,11 +494,7 @@ let REAL_POLY_CONV =
     else if op = min_tm || op = max_tm then
       MK_COMB(AP_TERM op (REAL_POLY_CONV l),REAL_POLY_CONV r)
     else REFL tm in
-  (* As in the generic conversion, alpha-equivalent abstractions are first *)
-  (* made identical, so that alpha-equivalent terms are the same variable. *)
-  fun tm -> let tm' = hd(alpha_share [tm]) in
-            if tm' == tm then REAL_POLY_CONV tm
-            else TRANS (ALPHA tm tm') (REAL_POLY_CONV tm');;
+  REAL_POLY_CONV;;
 
 (* ------------------------------------------------------------------------- *)
 (* Basic ring and ideal conversions.                                         *)
@@ -799,7 +795,7 @@ let SMT_POLY_CONV =
   let _,_,_,_,_,conv = SEMIRING_NORMALIZERS_CONV
     REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
     (is_realintconst,REAL_INT_ADD_CONV,REAL_INT_MUL_CONV,REAL_INT_POW_CONV)
-    (<) in
+    poly_var_order in
   conv THENC REAL_POLY_CONV;;
 
 type smt_linear = Smt_refuted of (int,num)func Lazy.t
