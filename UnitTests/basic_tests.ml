@@ -710,6 +710,14 @@ let _ =
   assert (alpha_share [`\x:num. x`; `(\y:num. y) = (\z. z)`] =
           [`\x:num. x`; `(\x:num. x) = (\x. x)`]);;
 
+let _ =
+  let t = funpow 15 (fun p -> mk_conj(p,p)) `(P:(num->num)->bool) (\y. y)` in
+  let t' = last(alpha_share [`(P:(num->num)->bool) (\x. x)`; t]) in
+  let l,r = dest_conj t' in
+  assert (l == r && t' != t && aconv t' t);
+  assert (last(alpha_share [`\x u:num. (x:num)`; `\y v:num. (y:num)`;
+                            `\w:num. (y:num)`]) = `\v:num. (y:num)`);;
+
 (* ------------------------------------------------------------------------- *)
 (* Test that the arithmetic and ring procedures and the normalizers take     *)
 (* terms that are alpha-equivalent as the same atom: in one inequality and   *)

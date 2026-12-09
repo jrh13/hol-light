@@ -207,22 +207,32 @@ end;;
 
 module Alpha_set = Set.Make(Alphakey);;
 
-let alpha_share =
-  let rec share reps tm =
-    match tm with
-      Comb(l,r) ->
-        let l' = share reps l in
-        let r' = share reps r in
-        if l' == l && r' == r then tm else mk_comb(l',r')
-    | Abs(v,bod) ->
-        (try let tm' = Alpha_set.find tm (!reps) in
-             if compare tm' tm = 0 then tm else tm'
-         with Not_found ->
-             let bod' = share reps bod in
-             let tm' = if bod' == bod then tm else mk_abs(v,bod') in
-             reps := Alpha_set.add tm' (!reps); tm')
-    | _ -> tm in
-  fun tms -> let reps = ref Alpha_set.empty in map (share reps) tms;;
+module Physical_term_table = Hashtbl.Make(struct
+  type t = term
+  let equal x y = x == y
+  let hash = Hashtbl.hash
+end);;
+
+let alpha_share tms =
+  let cache = Physical_term_table.create 31 and reps = ref Alpha_set.empty in
+  let rec share tm =
+    try Physical_term_table.find cache tm with Not_found ->
+    let tm' = match tm with
+        Comb(l,r) ->
+          let l' = share l in
+          let r' = share r in
+          if l' == l && r' == r then tm else mk_comb(l',r')
+      | Abs(v,bod) ->
+          (* Even a replaced abstraction can contain the first occurrence *)
+          (* of a smaller abstraction elsewhere in the input.              *)
+          let bod' = share bod in
+          let t = if bod' == bod then tm else mk_abs(v,bod') in
+          (try let rep = Alpha_set.find t (!reps) in
+               if compare rep t = 0 then t else rep
+           with Not_found -> reps := Alpha_set.add t (!reps); t)
+      | _ -> tm in
+    Physical_term_table.add cache tm tm'; tm' in
+  map share tms;;
 
 (* ------------------------------------------------------------------------- *)
 (* Type matching.                                                            *)
