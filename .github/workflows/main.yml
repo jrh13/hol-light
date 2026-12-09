@@ -82,6 +82,11 @@ jobs:
       - name: Load HOL Light
         run: opam exec -- .github/ci/check-load.sh "${{ matrix.banner }}"
 
+      # HOLLIGHT_DEBUG_INFO is only supported for OCaml 4.14 and above.
+      - name: Check HOLLIGHT_DEBUG_INFO
+        if: matrix.switch != 'legacy'
+        run: opam exec -- .github/ci/check-debug-info.sh
+
       - name: Build (HOLLIGHT_USE_MODULE=1)
         if: matrix.module
         run: |

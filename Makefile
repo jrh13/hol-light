@@ -37,49 +37,6 @@ OCAML_UNARY_VERSION=`ocamlc -version | cut -c1`
 
 OCAML_AT_LEAST_4_14:=$(shell ocamlc -version 2>/dev/null | grep -c -e '^4\.14' -e '^5\.')
 
-# If set to 1, build hol_lib.cmo and make hol.sh to use it.
-# NOTE: This extends the trusted base of HOL Light to include the inliner
-# script, inline_load.ml. inline_load.ml is an OCaml program that receives
-# an HOL Light proof and replaces the loads/loadt/needs function invocations
-# with their actual contents. Please turn this flag on only if having this
-# additional trusted base is considered okay.
-#
-# The setting is remembered in 'config.mk', so it only has to be given once:
-# 'make HOLLIGHT_USE_MODULE=1' (or 'HOLLIGHT_USE_MODULE=1 make') records it,
-# and later plain 'make' invocations reuse it until a different value is given
-# explicitly. 'make distclean' forgets it.
-#
-# config.mk is only read here (it is not included as a makefile), and it is
-# only written by the recipe of the 'config.mk' target below, so previewing or
-# querying a build ('make -n', 'make -q') never changes the saved setting.
-
-CONFIG_FILE=config.mk
-
-ifeq ($(origin HOLLIGHT_USE_MODULE),undefined)
-HOLLIGHT_USE_MODULE:=$(shell sed -n 's/^HOLLIGHT_USE_MODULE=//p' $(CONFIG_FILE) 2>/dev/null)
-ifeq ($(HOLLIGHT_USE_MODULE),)
-HOLLIGHT_USE_MODULE:=0
-endif
-endif
-
-# HOLLIGHT_DEBUG_INFO=0 (OCaml 4.14 and above only; ignored on older versions)
-# makes hol.sh start the toplevel with debug information
-# turned off: phrases are compiled without debug events, so exception
-# backtraces (Printexc.record_backtrace true) show "unknown location" instead
-# of file names and line numbers. The debug events of every phrase that defines
-# a function are kept in memory outside the OCaml heap for the rest of the
-# session, so turning them off reduces the memory use of long sessions.
-# The default is 1 (debug info kept, as in the stock OCaml toplevel). Like HOLLIGHT_USE_MODULE, the setting is
-# remembered in config.mk. It does not change any compiled file; it is only
-# recorded in hol.sh.
-
-ifeq ($(origin HOLLIGHT_DEBUG_INFO),undefined)
-HOLLIGHT_DEBUG_INFO:=$(shell sed -n 's/^HOLLIGHT_DEBUG_INFO=//p' $(CONFIG_FILE) 2>/dev/null)
-ifeq ($(HOLLIGHT_DEBUG_INFO),)
-HOLLIGHT_DEBUG_INFO:=1
-endif
-endif
-
 # The version (from the opam file) and the git commit printed by 'hol.sh -version'
 
 HOLLIGHT_VERSION:=$(shell sed -n 's/^version: *"\(.*\)"/\1/p' opam)
@@ -89,21 +46,11 @@ HOLLIGHT_COMMIT:=$(shell h=`test -e .git && git rev-parse HEAD 2>/dev/null` && e
 
 default: update_database.ml pa_j.cmo hol.sh;
 
-# Save the configuration. config.mk is (re)written only when it is missing or
-# holds a different value, so that when nothing has changed make has no recipe
-# to run: 'make -q' reports up to date and 'make' says there is nothing to do.
+# Build settings (HOLLIGHT_USE_MODULE, HOLLIGHT_DEBUG_INFO) remembered in
+# config.mk. This is included after the main target so that 'default' stays
+# the default goal.
 
-CONFIG_USE_MODULE:=$(shell sed -n 's/^HOLLIGHT_USE_MODULE=//p' $(CONFIG_FILE) 2>/dev/null)
-CONFIG_DEBUG_INFO:=$(shell sed -n 's/^HOLLIGHT_DEBUG_INFO=//p' $(CONFIG_FILE) 2>/dev/null)
-ifneq ($(CONFIG_USE_MODULE)/$(CONFIG_DEBUG_INFO),$(HOLLIGHT_USE_MODULE)/$(HOLLIGHT_DEBUG_INFO))
-$(CONFIG_FILE): FORCE
-endif
-
-$(CONFIG_FILE):
-	{ echo "HOLLIGHT_USE_MODULE=$(HOLLIGHT_USE_MODULE)" ; \
-	  echo "HOLLIGHT_DEBUG_INFO=$(HOLLIGHT_DEBUG_INFO)" ; } > $(CONFIG_FILE)
-
-FORCE:
+include settings.mk
 
 # Create a local OPAM switch and install dependencies on it.
 # This will use the latest OCaml version that fully supports features of
@@ -205,25 +152,14 @@ hol_lib.cmxa: hol_lib.cmx hol_loader.cmx bignum.cmx ; \
 
 # Create a bash script 'hol.sh' that loads 'hol.ml' in OCaml REPL.
 #
-# hol.sh records the HOLLIGHT_USE_MODULE and (for OCaml 4.14 and above)
-# HOLLIGHT_DEBUG_INFO settings it was generated with. It is regenerated whenever they differ from the current
-# settings. This compares the values themselves rather than timestamps, which
-# may be too coarse to order config.mk and hol.sh when a setting is changed
-# quickly.
+# hol.sh records the settings it was generated with as 'export' lines, and is
+# regenerated whenever they differ from the current settings (see
+# force_if_changed in settings.mk). HOLLIGHT_DEBUG_INFO is only recorded for
+# OCaml 4.14 and above.
 
-HOLSH_USE_MODULE:=$(shell sed -n 's/^export HOLLIGHT_USE_MODULE=//p' hol.sh 2>/dev/null | head -n 1)
-HOLSH_DEBUG_INFO:=$(shell sed -n 's/^export HOLLIGHT_DEBUG_INFO=//p' hol.sh 2>/dev/null | head -n 1)
-# hol.sh records HOLLIGHT_DEBUG_INFO only for OCaml 4.14 and above.
-ifeq ($(OCAML_AT_LEAST_4_14),1)
-HOLSH_SETTINGS=$(HOLSH_USE_MODULE)/$(HOLSH_DEBUG_INFO)
-SETTINGS=$(HOLLIGHT_USE_MODULE)/$(HOLLIGHT_DEBUG_INFO)
-else
-HOLSH_SETTINGS=$(HOLSH_USE_MODULE)
-SETTINGS=$(HOLLIGHT_USE_MODULE)
-endif
-ifneq ($(HOLSH_SETTINGS),$(SETTINGS))
-hol.sh: FORCE
-endif
+HOLSH_SETTINGS=HOLLIGHT_USE_MODULE \
+    $(if $(filter 1,$(OCAML_AT_LEAST_4_14)),HOLLIGHT_DEBUG_INFO)
+$(eval $(call force_if_changed,hol.sh,$(HOLSH_SETTINGS),export ))
 
 hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) update_database.ml \
         hol_4.sh hol_4.14.sh $(wildcard opam) | $(CONFIG_FILE)
