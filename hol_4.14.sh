@@ -3,6 +3,9 @@
 # Makefile will replace __DIR__ with the path
 export HOLLIGHT_DIR=__DIR__
 export HOLLIGHT_USE_MODULE=__USE_MODULE__
+# Makefile will replace __DEBUG_INFO__ with HOLLIGHT_DEBUG_INFO (0 or 1); 0 makes
+# ocaml-hol compile phrases without debug information (see hol_gc.ml)
+export HOLLIGHT_DEBUG_INFO=__DEBUG_INFO__
 
 if [ "$#" -eq 1 ]; then
   if [ "$1" == "-pp" ]; then
@@ -57,6 +60,11 @@ Commands available when built with HOLLIGHT_USE_MODULE=1:
 Environment variables:
   LINE_EDITOR     line editor wrapping the toplevel (default: ledit)
   HOL_ML_PATH     file loaded at startup instead of \${HOLLIGHT_DIR}/hol.ml
+
+Built with HOLLIGHT_DEBUG_INFO=${HOLLIGHT_DEBUG_INFO}. If 0, phrases are compiled without
+debug information, which saves memory but makes exception backtraces show no
+file names or line numbers. Rebuild with 'make HOLLIGHT_DEBUG_INFO=1' to get
+them back.
 EOF
     exit 0
   fi

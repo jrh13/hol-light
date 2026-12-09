@@ -57,6 +57,23 @@ HOLLIGHT_USE_MODULE:=0
 endif
 endif
 
+# HOLLIGHT_DEBUG_INFO=0 makes hol.sh start the toplevel with debug information
+# turned off: phrases are compiled without debug events, so exception
+# backtraces (Printexc.record_backtrace true) show "unknown location" instead
+# of file names and line numbers. The debug events of every phrase that defines
+# a function are kept in memory outside the OCaml heap for the rest of the
+# session, so turning them off reduces the memory use of long sessions.
+# The default is 1 (debug info kept, as in the stock OCaml toplevel). Like HOLLIGHT_USE_MODULE, the setting is
+# remembered in config.mk. It does not change any compiled file; it is only
+# recorded in hol.sh.
+
+ifeq ($(origin HOLLIGHT_DEBUG_INFO),undefined)
+HOLLIGHT_DEBUG_INFO:=$(shell sed -n 's/^HOLLIGHT_DEBUG_INFO=//p' $(CONFIG_FILE) 2>/dev/null)
+ifeq ($(HOLLIGHT_DEBUG_INFO),)
+HOLLIGHT_DEBUG_INFO:=1
+endif
+endif
+
 # The version (from the opam file) and the git commit printed by 'hol.sh -version'
 
 HOLLIGHT_VERSION:=$(shell sed -n 's/^version: *"\(.*\)"/\1/p' opam)
@@ -71,12 +88,14 @@ default: update_database.ml pa_j.cmo hol.sh;
 # to run: 'make -q' reports up to date and 'make' says there is nothing to do.
 
 CONFIG_USE_MODULE:=$(shell sed -n 's/^HOLLIGHT_USE_MODULE=//p' $(CONFIG_FILE) 2>/dev/null)
-ifneq ($(CONFIG_USE_MODULE),$(HOLLIGHT_USE_MODULE))
+CONFIG_DEBUG_INFO:=$(shell sed -n 's/^HOLLIGHT_DEBUG_INFO=//p' $(CONFIG_FILE) 2>/dev/null)
+ifneq ($(CONFIG_USE_MODULE)/$(CONFIG_DEBUG_INFO),$(HOLLIGHT_USE_MODULE)/$(HOLLIGHT_DEBUG_INFO))
 $(CONFIG_FILE): FORCE
 endif
 
 $(CONFIG_FILE):
-	echo "HOLLIGHT_USE_MODULE=$(HOLLIGHT_USE_MODULE)" > $(CONFIG_FILE)
+	{ echo "HOLLIGHT_USE_MODULE=$(HOLLIGHT_USE_MODULE)" ; \
+	  echo "HOLLIGHT_DEBUG_INFO=$(HOLLIGHT_DEBUG_INFO)" ; } > $(CONFIG_FILE)
 
 FORCE:
 
@@ -168,13 +187,15 @@ hol_lib.cmxa: hol_lib.cmx hol_loader.cmx bignum.cmx ; \
 
 # Create a bash script 'hol.sh' that loads 'hol.ml' in OCaml REPL.
 #
-# hol.sh records the HOLLIGHT_USE_MODULE setting it was generated with. It is
-# regenerated whenever that differs from the current setting. This compares
-# the values themselves rather than timestamps, which may be too coarse to
-# order config.mk and hol.sh when the setting is changed quickly.
+# hol.sh records the HOLLIGHT_USE_MODULE and HOLLIGHT_DEBUG_INFO settings it
+# was generated with. It is regenerated whenever they differ from the current
+# settings. This compares the values themselves rather than timestamps, which
+# may be too coarse to order config.mk and hol.sh when a setting is changed
+# quickly.
 
-HOLSH_USE_MODULE:=$(shell sed -n 's/^export HOLLIGHT_USE_MODULE=//p' hol.sh 2>/dev/null)
-ifneq ($(HOLSH_USE_MODULE),$(HOLLIGHT_USE_MODULE))
+HOLSH_USE_MODULE:=$(shell sed -n 's/^export HOLLIGHT_USE_MODULE=//p' hol.sh 2>/dev/null | head -n 1)
+HOLSH_DEBUG_INFO:=$(shell sed -n 's/^export HOLLIGHT_DEBUG_INFO=//p' hol.sh 2>/dev/null | head -n 1)
+ifneq ($(HOLSH_USE_MODULE)/$(HOLSH_DEBUG_INFO),$(HOLLIGHT_USE_MODULE)/$(HOLLIGHT_DEBUG_INFO))
 hol.sh: FORCE
 endif
 
@@ -183,10 +204,10 @@ hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo hol_gc.cmo update_database.
 	if [ `uname` = "Linux" ] || [ `uname` = "Darwin" ] ; then \
 		if [ ${OCAML_UNARY_VERSION} = "5" ] || [ ${OCAML_VERSION} = "4.14" ] ; then \
 			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
-			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.14.sh > hol.sh ; \
+			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__DEBUG_INFO__^$(HOLLIGHT_DEBUG_INFO)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.14.sh > hol.sh ; \
 		else \
 			ocamlmktop -o ocaml-hol nums.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
-			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.sh > hol.sh ; \
+			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__DEBUG_INFO__^$(HOLLIGHT_DEBUG_INFO)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.sh > hol.sh ; \
 		fi ; \
 		chmod +x hol.sh ; \
 	else \

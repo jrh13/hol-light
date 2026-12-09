@@ -293,6 +293,12 @@ an OCaml program that receives an HOL Light proof and replaces the
 loads/loadt/needs function invocations with their actual contents. Please turn
 this flag on only if having this additional trusted base is considered okay.
 
+Running 'make HOLLIGHT_DEBUG_INFO=0' makes hol.sh start the toplevel with
+debug information turned off. This reduces the memory use of long sessions,
+but exception backtraces (Printexc.record_backtrace true) then show no file
+names or line numbers. Like HOLLIGHT_USE_MODULE, the setting is saved in
+'config.mk'; the default is 1.
+
         *       *       *       *       *       *       *       *
 
 [*] HOL Light uses the OCaml 'num' library for multiple-precision
