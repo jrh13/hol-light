@@ -8,347 +8,44 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
-Tue  8th Dec 2026       simp.ml, UnitTests/basic_tests.ml
+Wed  9th Dec 2026       simp.ml, UnitTests/basic_tests.ml
 
-Made the simplifier abandon a pass over the body of an abstraction with a
-renamed bound variable _vk in the same way as the pass with the bound
-variable itself: as soon as a step that is sure to be part of its result has
-a hypothesis in which _vk is free. The variable is numbered apart from the
-body, the hypotheses at hand and (the previous entry) the contexts in force,
-but the simplifier does not know the hypotheses of the theorems that the
-user gives it, and one of those can be about a free variable named _v1: the
-hidden binders that the parser makes for set comprehensions have such names,
-and ABS_TAC or GEN_TAC under one of them puts the variable into the goal.
-Until now the pass that used the fact about the other _v1 was made to its
-end, ABS failed, and the body was simplified once more, apart from the
-hypotheses of the result. But a pass that is going to be discarded need not
-end: the example of the previous entry still ran out of stack when the
-assumptions also had _v1 IN W. And with assumptions about _v1 and about _v2
-both passes failed, so that `!y. y IN W ==> P y /\ T` was not simplified at
-all under the assumptions y IN W, _v1 IN W and _v2 IN W. Both were fine when
-the variable was a new genvar, and both are again now.
+When simplifying under a binder, the simplifier now chooses fresh names
+apart from active congruence contexts as well as known hypotheses. It retries
+when a rewrite uses a hypothesis containing the chosen variable. On the last
+pass it skips such rewrites, so independent simplifications can still succeed.
 
-The pass with the renamed variable gets a frame on the stack of the
-simplifier, the exception Simp_abandon now carries the hypotheses of the step
-that caused it (as Abs_abandon does in equal.ml), and the next pass is
-numbered apart from them. There are at most three passes with renamed
-variables, where there were two. ABS_CONV and the depth conversions for
-rewriting are not changed: they make up to two and three passes. On 3000
-random problems of the kind of the previous entry, with assumptions about free
-variables named _v1 and _v2 among the facts, the results are those of the code
-with genvar in all 2908 that end within the limit of steps set for the test in
-both; with the previous change alone, three of the first 1153 came out less
-simplified and six ran out of stack. With the two changes a load of 200 files
-(0.9 million lines) of a development has no failure and takes the CPU time it
-took before to within half a per cent. This was done by Claude Fable 5.2.
+Wed  9th Dec 2026       basics.ml, equal.ml, drule.ml, tactics.ml, bool.ml,
+                        theorems.ml, canon.ml, arith.ml, meson.ml
 
-Tue  8th Dec 2026       simp.ml, UnitTests/basic_tests.ml
+Added alpha_share and ALPHA_SHARE_CONV to give alpha-equivalent abstractions
+in one problem a common spelling while preserving shared subterms. AC, the
+conjunction and disjunction ACI rules, and NUM_CANCEL_CONV now recognize
+alpha-equivalent operands. Higher-order matching avoids eta-expanding a function
+when its arguments differ only in binder names. FIND_ASSUM and IMP_TRANS
+also accept alpha-equivalent terms. Several exact-syntax checks now take advantage
+of physical sharing when comparing large terms.
 
-Made the simplifier number the variable _vk that it puts for the bound
-variable of an abstraction \v. b, when a fact of the context is about a free
-variable named like v, apart from the contexts in force as well as from b and
-the hypotheses at hand. A congruence rule may have put a context in force
-that is about the variable _vk of a binder further out, which need not occur
-in b. For example, with the assumption y IN W, in
+Wed  9th Dec 2026       normalizer.ml, realarith.ml, grobner.ml, calc_rat.ml,
+                        int.ml, Complex/complexnumbers.ml,
+                        Multivariate/complex_algebra.ml, Library/grouptheory.ml
 
-  !y. y IN W ==> !y. y IN W ==> p y
+Arithmetic, ring, field and group procedures now recognize alpha-equivalent
+atoms. Polynomial normalization and the operations on separately normalized
+operands use the same ordering. The standard order, poly_var_order, preserves
+the previous order on binder-free terms. GROUP_RULE retains the input's bound
+variable names in its conclusion.
 
-both bodies took _v1, and the context _v1 IN W from the outer antecedent
-rewrote the inner antecedent to T. ABS then fails on that pass and the inner
-body is simplified once more, so the results were right, but the pass was
-wasted: each such binder took four times as long as the one inside it,
-instead of twice (eight of them 4.5 seconds, now 0.09). And a pass that is
-going to be discarded need not end. With the assumptions
+Wed  9th Dec 2026       Library/ringtheory.ml, EC/misc.ml
 
-  y IN W
-  !x. x IN W /\ (!y. y IN W ==> Bp x y = z) ==> x = e
+RING_RULE sorts its fresh variables before assigning them to ring elements,
+restoring the cofactor search order in proofs with ten or more variables.
+FIELD_TAC uses common factors with known characteristic exclusions to prove
+side conditions. For example, excluding 2 suffices to exclude 128. The
+explicit NOT_RING_CHAR_DIVIDES_TAC now lives in Library/ringtheory.ml and can
+factor the remaining numeral to expose a smaller subgoal.
 
-SIMP_CONV on `if y IN W then c else h ARB` ran out of stack after 12 seconds,
-where it gave `c` in 0.03 seconds when the variable was a new genvar, as it
-does again now. The second assumption is tried as a rewrite on ARB in the
-dead branch, where the context is ~T, and its condition is proved inside
-itself with _v1 for y at each level. At the third level the antecedent
-_v1 IN W went to T by the context of the level above and on to F by ~T, and
-in the condition proved under that antecedent the next _v1 IN W went to T,
-to F, and to T again by the context F, without end. (That a contradictory
-context gives both T = F and F = T as rewrites is not new, and is not changed
-here: with the assumptions y IN s and z IN s, simplifying `if y IN s then a
-else if y IN s ==> z IN s then a else b` runs out of stack as it did before.)
-
-The contexts in force are those of the frames on the stack that the simplifier
-keeps (the entries of 22nd November and 4th December), including the frames
-around the proof of a condition, which is made in the simpset of its site. The
-cost is one scan of those contexts for each abstraction that is renamed. On
-1500 random problems with binders named like free variables of the
-assumptions, under antecedents and conditionals, and with conditional rewrites
-that have such binders in their conditions, every result is the one that the
-code with genvar gave; before this change one of them ran out of stack. In CPU
-time, simplifying a term in which 100 abstractions are renamed under one
-context of 300 atoms, where the scan is longest, takes 1.2 per cent more with
-this change and that of the next entry together; 200 calls on four such
-binders in a row, each under its antecedent, take 0.9 seconds instead of 3.3;
-and where no variable is renamed nothing has changed. This was done by Claude
-Fable 5.2.
-
-Tue  8th Dec 2026       normalizer.ml, drule.ml, equal.ml, canon.ml,
-                        simp.ml, tactics.ml, meson.ml
-
-Replaced the equality test = by compare in some places where two terms that
-can be large are tested for equality and are often the same object. The
-polymorphic equality walks both terms even when they are one object, where
-compare returns at once, as it also does on any subterms that are shared
-(see the comment on equals_thm in fusion.ml). On a term with 4 million
-leaves whose halves are shared at every level, t = t takes 0.3 seconds while
-compare t t = 0 and aconv t t take no measurable time. The places changed:
-the variables of two monomials in the polynomial normalizers (vorder), the
-hypotheses before and after the instantiation in PART_MATCH and
-GEN_PART_MATCH, the result against the term in SUBS_CONV and CACHE_CONV, the
-two sides in CONJ_ACI_RULE and DISJ_ACI_RULE, the two terms in term_unify and
-term_type_unify, the arguments compared by term_order, and the theorem
-proved against the goal in prove and MESON. The results are the same, since
-compare x y = 0 holds exactly when x = y does on terms.
-
-The test in PART_MATCH mattered: the hypotheses are always equal at that
-point (INSTANTIATE has checked it), so every use of a theorem with hypotheses
-as a rewrite, as of each assumption in ASM_REWRITE_TAC and ASM_SIMP_TAC,
-walked all its hypotheses. With an assumption x = t, where t is a sum of 2000
-variables, 20000 calls of REWR_CONV on x took 2.72 seconds and now take 0.01,
-and PURE_ONCE_REWRITE_CONV on a term with 200 occurrences of x took 27
-milliseconds and now takes 0.3. This was done by Claude Fable 5.2.
-
-Tue  8th Dec 2026       Library/grouptheory.ml, Complex/complexnumbers.ml,
-                        Multivariate/complex_algebra.ml
-
-Made GROUP_RULE (and so GROUP_TAC) and the two definitions of
-COMPLEX_POLY_CONV identify alpha-equivalent atoms, as the procedures of the
-core now do. GROUP_RULE compares the words on the two sides of an equivalence
-by equality, so it failed on
-
-  group_mul G (g (\x. x)) y = group_id G <=>
-  group_mul G y (g (\z. z)) = group_id G
-
-and it now applies alpha_share to its argument first. COMPLEX_POLY_CONV makes
-its own recursion over the generic conversions for sums and products, like
-REAL_POLY_CONV, and gets the same step at the top. This was done by Claude
-Fable 5.2.
-
-Tue  8th Dec 2026       Library/ringtheory.ml
-
-Made FIELD_TAC try the side conditions about the characteristic that it
-would leave, ~(ring_char f divides n), by prime factors. The number n is the
-constant that the derivation of the ring procedure ends with, so it depends
-on how the Groebner basis happens to be found, and it changed for some goals
-with the entry of 4th December for grobner.ml (as that entry says it could).
-A proof that gives FIELD_TAC assumptions for the numbers that used to come
-out can then be left with a subgoal for another number: with the assumptions
-~(ring_char f divides n) for n = 2, 4, 8, 16, 64 and 512, a goal with four
-equations between rational functions of five variables over a field (from a
-proof about elliptic curves, where those six were exactly what was needed
-before) was left with ~(ring_char f divides 128).
-
-Now a side condition that is not among the assumptions as it stands is tried
-once more: the number n, and the numbers m of the assumptions of the form
-~(ring_char f divides m), are split into their prime factors (those below
-1000, by trial division; what is left stays as one factor), and since the
-characteristic of a field divides a product only if it divides one of the
-factors (RING_CHAR_DIVIDES_MUL), what remains is propositional. So the
-assumption for 2 covers every power of 2, an assumption for 4 or 6 covers 2,
-and so on. If the side condition is not proved in this way it is left as it
-was, so the subgoals that FIELD_TAC leaves are the same as before, only
-fewer. INTEGRAL_DOMAIN_RULE is not changed: its theorem has the side
-conditions for the numbers themselves as hypotheses. (NOT_RING_CHAR_DIVIDES_
-TAC in EC/misc.ml does the same for a single goal, with an external
-factorization.) This was done by Claude Fable 5.2.
-
-Tue  8th Dec 2026       Library/ringtheory.ml
-
-Fixed RING_RULE, and so RING_TAC, for problems with ten or more variables.
-RING_RULE maps the ring into a ring whose carrier is the whole type, replaces
-the images of the elements by new variables and asks the ring procedure for
-cofactors (ideal_cofactors). That procedure works over the rationals, while
-RING_RULE needs cofactors with integer coefficients, since the ring is
-arbitrary; whether they come out as integers can depend on the order of the
-variables, which the procedure takes in the order of terms, i.e. by name.
-Since the entry of 2nd December the variables are made by genvars instead of
-genvar and are named _v1, _v2, ...; from ten of them on _v10 comes between
-_v1 and _v2, so the order was no longer that in which they are made (which
-is the reverse of the order in which the elements are met in the problem).
-A proof with ten variables that RING_TAC used to find then failed with
-Failure "tryfind": the cofactors had coefficients such as 1/3, which
-mk_intconst truncates, so that the certificate did not check. A small
-example, in which the conclusion is the second hypothesis with the same sum
-added on both sides:
-
-  RING_RULE
-   `a = ring_mul r d1 d2 /\ b = c /\
-    ring_mul r (ring_of_num r 2) b = a /\ ring_mul r (ring_of_num r 2) c = a
-    ==> ring_add r b (ring_add r d3 (ring_add r d4 (ring_add r d5
-         (ring_add r d6 d7)))) =
-        ring_add r c (ring_add r d3 (ring_add r d4 (ring_add r d5
-         (ring_add r d6 d7)))):A`
-
-Now the variables are numbered from a number such that all their numbers
-have the same length, so they are in the order of creation again whatever
-their number. With genvar the same failure occurred when its counter passed
-a power of ten during the call, which made it depend on what had been done
-before. The success of RING_RULE still depends on the order of the variables
-and of the hypotheses, which follows the order of terms of the hypotheses as
-the user wrote them: this change restores the behaviour that existing proofs
-were found with, no more. This was done by Claude Fable 5.2.
-
-Tue  8th Dec 2026       theorems.ml, canon.ml, arith.ml,
-                        UnitTests/basic_tests.ml
-
-Made AC, CONJ_ACI_RULE, DISJ_ACI_RULE and NUM_CANCEL_CONV work up to
-alpha-conversion, by applying alpha_share to the term first. AC proves an
-equation by ordered rewriting of both sides, and the order used (term_order)
-is not compatible with alpha-conversion: an abstraction with a bound variable
-named i comes before one with j, whatever is in them. So
-
-  AC REAL_ADD_AC
-   `sum (1..n) (\i. f i) + sum (1..n) (\j. g j) =
-    sum (1..n) (\j. g j) + sum (1..n) (\k. f k)`
-
-failed, the first sum being put before the second on the left and after it
-on the right. CONJ_ACI_RULE and DISJ_ACI_RULE look the conjuncts or disjuncts
-of one side up among those of the other by equality, and failed on
-`(!x:num. P x) /\ q <=> q /\ (!y:num. P y)`; and NUM_CANCEL_CONV cancelled
-nothing in `CARD {x | x < n} + a = b + CARD {y | y < n}`. Rewriting with AC
-theorems as such (REWRITE_TAC[REAL_ADD_AC] and the like) is not changed and
-still orders terms by term_order: there the goal is returned to the user, who
-would see the bound variables renamed. This was done by Claude Fable 5.2.
-
-Tue  8th Dec 2026       realarith.ml, normalizer.ml, grobner.ml, calc_rat.ml,
-                        int.ml, UnitTests/basic_tests.ml
-
-Made the arithmetic and ring procedures treat alpha-equivalent terms as the
-same atom. The linear arithmetic procedures (REAL_ARITH, INT_ARITH and the
-tactics built on them), the ring and field procedures (RING and so REAL_RING,
-INT_RING, NUM_RING and the instances in the libraries, REAL_FIELD, the ideal
-procedures ideal_cofactors, INTEGER_RULE and NUMBER_RULE) and the polynomial
-normalizers (SEMIRING_NORMALIZERS_CONV and so REAL_POLY_CONV, INT_POLY_CONV,
-NUM_NORMALIZE_CONV and the others) take as an atom, or as a variable of a
-polynomial, any subterm that is not built by the operations they know. They
-compared atoms by equality or by the order of terms, used them as keys of
-finite maps and so on, and so two atoms differing only in the names of bound
-variables were two different atoms. For example these all failed:
-
-  REAL_ARITH `sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j)`
-  REAL_ARITH `sum (1..n) (\i. f i) <= b ==> sum (1..n) (\j. f j) <= b + &1`
-  INT_ARITH `&(CARD {x | x < 2}):int < &42 ==> &(CARD {y | y < 2}):int <= &66`
-  REAL_RING `sum (1..n) (\i. f i) = x ==> sum (1..n) (\j. f j) pow 2 = x pow 2`
-  REAL_FIELD `~(sum (1..n) (\i. f i) = &0)
-              ==> sum (1..n) (\j. f j) / sum (1..n) (\k. f k) = &1`
-  NUMBER_RULE `CARD {x | x < n} divides a ==> CARD {y | y < n} divides a * b`
-
-and REAL_POLY_CONV `sum (1..n) (\i. f i) - sum (1..n) (\j. f j)` did not give
-`&0`. (ARITH_RULE already proved the analogues over the natural numbers, since
-it replaces the images of natural number terms by variables with subst, which
-works up to alpha-conversion.)
-
-Now each of these procedures first applies ALPHA_SHARE_CONV (the previous
-entry) to its argument, after the beta-reduction that most of them start
-with: GEN_REAL_ARITH, RING and REAL_FIELD in their initial conversions, the
-normalizers at the top of the conversion for a whole term, INTEGER_TAC as its
-first step, and ideal_cofactors on its list of terms. After that atoms that
-are alpha-equivalent are equal, and the comparisons made later are right as
-they are. A term without alpha-equivalent abstractions that differ is not
-changed, so the procedures do on it exactly what they did.
-
-The pass costs about as much as one test of the term for equality (0.2 seconds
-on a term of 4 million leaves). In CPU time on the machine used, on the 262
-quotations that the core files, the unit tests and the Help entries give to
-these rules (of which they prove 247), four runs of the new code against six
-of the old: REAL_ARITH -0.3 per cent, INT_ARITH +0.3, ARITH_RULE +0.4,
-REAL_RING +0.2, INT_RING +0.6, NUM_RING +1.4, REAL_FIELD +1.0, INTEGER_RULE
-+1.5, NUMBER_RULE +1.3, where two runs of the same code differ by about 0.5
-per cent; and on the 255 polynomial subterms of those quotations
-REAL_POLY_CONV +2.2 per cent, INT_POLY_CONV +0.4 and NUM_NORMALIZE_CONV +5.0
-(4 microseconds a call there). The core loads in the same time (24.6 seconds).
-A load of 200 files (0.9 million lines) of a development that uses these
-procedures throughout takes the same time as before, to within the 0.5 per
-cent by which two runs differ (2672 seconds of CPU time against 2686, with the
-other changes of this day). This was done by Claude Fable 5.2.
-
-Tue  8th Dec 2026       basics.ml, equal.ml, Help/alpha_share.hlp,
-                        Help/ALPHA_SHARE_CONV.hlp, UnitTests/basic_tests.ml
-
-Added alpha_share and ALPHA_SHARE_CONV, which make the alpha-equivalent
-abstractions in a term identical. "alpha_share tms" replaces each abstraction
-in the terms of the list tms by the first one met that it is alpha-equivalent
-to, and ALPHA_SHARE_CONV `t` returns |- t = t' for the term t' that this gives
-from t. So t' is alpha-equivalent to t, and any two subterms of t' that are
-alpha-equivalent are equal:
-
-  # ALPHA_SHARE_CONV `sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j)`;;
-  val it : thm =
-    |- sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j) <=>
-       sum (1..n) (\i. &i) + a = a + sum (1..n) (\i. &i)
-
-This is meant for the start of a derived rule that treats the subterms it
-does not analyse as atoms and compares them by equality or by the order of
-terms, as most of the arithmetic procedures do: after it, such a rule also
-identifies atoms that differ only in the names of bound variables, with no
-change to its comparisons. (An abstraction is looked up in a set ordered by
-alphaorder, so the cost is one pass over the term and a logarithmic number of
-comparisons for each abstraction in it.) Nothing uses them yet. This was done
-by Claude Fable 5.2.
-
-Tue  8th Dec 2026       tactics.ml, bool.ml, Help/FIND_ASSUM.hlp,
-                        UnitTests/basic_tests.ml
-
-Made FIND_ASSUM and IMP_TRANS compare terms up to alpha-conversion. FIND_ASSUM
-looked for an assumption equal to the given term, so that for example
-
-  DISCH_TAC THEN FIND_ASSUM MATCH_ACCEPT_TAC `!y:num. P y`
-
-failed on the goal `(!x:num. P x) ==> (!z:num. P z)`, where UNDISCH_TAC and
-UNDISCH_THEN with the same term find the assumption. And IMP_TRANS failed on
-|- p ==> (!x. q x) and |- (!y. q y) ==> r, though its documentation says that
-the middle terms need only agree up to alpha-conversion, and the two uses of
-MP inside it accept them. This was done by Claude Fable 5.2.
-
-Tue  8th Dec 2026       drule.ml, UnitTests/basic_tests.ml
-
-Made higher-order matching (term_match, and so PART_MATCH, MATCH_MP,
-MATCH_MP_TAC and the rewriting and simplification built on them) match a
-function variable applied to arguments against a term whose arguments are
-the instances of those of the pattern only up to alpha-conversion. When that
-holds the variable is instantiated to the operator of the term; otherwise the
-term is abstracted over the arguments. The two argument lists were compared
-by equality, so when they differed in the names of bound variables the
-instantiation came out as an eta-expansion:
-
-  # term_match [] `(f:(num->num)->bool) (\x. x)`
-                  `(g:(num->num)->bool) (\y. y)`;;
-  val it : instantiation = ([(1, `f`)], [(`\_v1. g _v1`, `f`)], [])
-
-where it is now ([], [(`g`, `f`)], []). Such lists arise in PART_MATCH, which
-first renames the bound variables of the theorem to those of the term, pairing
-them by name; if one name is bound at two depths the binder renamed need not
-be the corresponding one. Since the parser names the bound variable that it
-makes for a set comprehension by the nesting depth (the entry of 2nd December
-below), that happens whenever a set comprehension of one quotation is put
-inside one of another, as by instantiating a theorem. For example with
-
-  th = |- !f v s t.
-            Q f /\ {x | x IN t /\ (!j. j IN s ==> f x (v j) = v j)} = {}
-            ==> {x | x IN t /\ (!j. j IN s ==> f x (v j) = v j)} = {}
-
-the tactic MATCH_MP_TAC (ISPECL [`f:A->num->num`; `(+) (CARD {i | i < n})`] th)
-turned the goal
-
-  {x | x IN t /\
-       (!j. j IN {i | i < n}
-            ==> f x (CARD {i | i < n} + j) = CARD {i | i < n} + j)} = {}
-
-into a subgoal with Q (\x _v1. f x _v1) for Q f, on which a later step of a
-proof failed. The same happened before that entry when the generated names
-coincided, which they did not do in practice.
-
-The test costs nothing where the arguments are identical objects, and
-otherwise replaces a comparison of two lists by one of the same terms up to
-alpha-conversion. This was done by Claude Fable 5.2.
+These four entries cover contributions by Claude Fable 5.2 and Codex.
 
 Sat  5th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
 
