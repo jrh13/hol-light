@@ -146,6 +146,9 @@ hol_loader.cmo: hol_loader.ml ; \
 hol_loader.cmx: hol_loader.ml ; \
         ocamlopt -verbose -c hol_loader.ml -o hol_loader.cmx
 
+hol_gc.cmo: hol_gc.ml ; \
+        ocamlc -verbose -I +compiler-libs -c hol_gc.ml -o hol_gc.cmo
+
 hol_lib_inlined.ml: ${HOLSRC} inline_load.ml ; \
         HOLLIGHT_DIR="`pwd`" ocaml inline_load.ml hol_lib.ml hol_lib_inlined.ml -omit-prelude
 
@@ -175,14 +178,14 @@ ifneq ($(HOLSH_USE_MODULE),$(HOLLIGHT_USE_MODULE))
 hol.sh: FORCE
 endif
 
-hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo update_database.ml \
+hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo hol_gc.cmo update_database.ml \
         hol_4.sh hol_4.14.sh $(wildcard opam) | $(CONFIG_FILE)
 	if [ `uname` = "Linux" ] || [ `uname` = "Darwin" ] ; then \
 		if [ ${OCAML_UNARY_VERSION} = "5" ] || [ ${OCAML_VERSION} = "4.14" ] ; then \
-			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo ; \
+			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
 			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.14.sh > hol.sh ; \
 		else \
-			ocamlmktop -o ocaml-hol nums.cma bignum.cmo hol_loader.cmo ; \
+			ocamlmktop -o ocaml-hol nums.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
 			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.sh > hol.sh ; \
 		fi ; \
 		chmod +x hol.sh ; \
@@ -317,7 +320,7 @@ clean:; \
   rm -rf bignum.c* bignum.o \
          update_database.ml pa_j.ml pa_j.cmi pa_j.cmo \
          hol_lib.a hol_lib.c* hol_lib.o hol_lib_inlined.ml \
-         hol_loader.c* hol_loader.o \
+         hol_loader.c* hol_loader.o hol_gc.c* \
          UnitTests/*_inlined.* UnitTests/*.byte UnitTests/*.native \
          ocaml-hol hol.sh hol hol.ckpt \
          hol.multivariate hol.multivariate.ckpt \
