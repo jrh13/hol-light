@@ -822,6 +822,14 @@ let _ =
                       `if (y:A) IN W then (c:B) else (h:A->B) ARB` in
   assert (rhs(concl th') = `c:B`);;
 
+let _ =
+  let facts = map ASSUME
+    [`(y:A) IN W`; `(_v1:A) IN W`; `(_v2:A) IN W`; `(_v3:A) IN W`;
+     `q /\ (_v9:A) IN W`] in
+  let t = `!y:A. y IN W /\ q` and u = `!y:A. y IN W` in
+  assert (rhs(concl(SIMP_CONV facts t)) = u);
+  ignore(TAC_PROOF((map (fun th -> "",th) facts,mk_iff(t,u)),ASM_SIMP_TAC []));;
+
 (* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
