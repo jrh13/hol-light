@@ -86,13 +86,9 @@ if [ "$#" -gt 1 ]; then
     # Native-compile the source code using ocamlopt.
     # Use the native ocamlopt.opt with the linear-scan register allocator
     # (-linscan); the default graph-coloring allocator is very slow and can
-    # consume lots of memory on large inlined files. Compiling such files
-    # needs a deep stack: OCAMLRUNPARAM's l sets it for OCaml 5, and raising
-    # 'ulimit -s' sets it for OCaml 4.14, where native code uses the system
-    # stack.
+    # consume lots of memory on large inlined files.
     shift
-    ulimit -s unlimited 2>/dev/null || ulimit -s `ulimit -H -s` 2>/dev/null
-    OCAMLRUNPARAM=l=2000000000 ocamlopt.opt -linscan \
+    ocamlopt.opt -linscan \
         -pp "camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"${HOLLIGHT_DIR}\" pa_j.cmo" \
         -I "${HOLLIGHT_DIR}" -I +unix -c \
         hol_lib.cmxa "$@"
