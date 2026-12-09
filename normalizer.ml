@@ -355,9 +355,9 @@ let SEMIRING_NORMALIZERS_CONV =
       let th1 =
         if is_mul l && is_semiring_constant(lhand l) then
           if is_mul r && is_semiring_constant(lhand r) then
-            INST [lhand l,a_tm; lhand r,b_tm; rand r,m_tm] pthm_02
+            INST [lhand l,a_tm; lhand r,b_tm; rand l,m_tm] pthm_02
           else
-            INST [lhand l,a_tm; r,m_tm] pthm_03
+            INST [lhand l,a_tm; rand l,m_tm] pthm_03
         else
           if is_mul r && is_semiring_constant(lhand r) then
             INST [lhand r,a_tm; l,m_tm] pthm_04

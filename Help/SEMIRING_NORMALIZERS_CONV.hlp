@@ -90,6 +90,7 @@ This is a subcomponent of more powerful generic decision procedures such as
 through normalization.
 
 \SEEALSO
-ideal_cofactors, NUM_NORMALIZE_CONV, REAL_POLY_CONV, RING_AND_IDEAL_CONV.
+ideal_cofactors, NUM_NORMALIZE_CONV, poly_var_order, REAL_POLY_CONV,
+RING_AND_IDEAL_CONV.
 
 \ENDDOC

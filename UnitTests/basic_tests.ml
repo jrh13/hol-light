@@ -769,6 +769,12 @@ let _ =
     assert_conv REAL_POLY_CONV tm expected in
   check REAL_POLY_ADD_CONV (mk_binop `(+):real->real->real` a b)
         `&2 * (f:(num->num)->real) (\x. x)`;
+  let add = mk_binop `(+):real->real->real`
+  and mul = mk_binop `( * ):real->real->real` in
+  check REAL_POLY_ADD_CONV (add (mul `&2:real` a) b) (mul `&3:real` a);
+  check REAL_POLY_ADD_CONV (add a (mul `&3:real` b)) (mul `&4:real` a);
+  check REAL_POLY_ADD_CONV (add (mul `&2:real` a) (mul `&3:real` b))
+        (mul `&5:real` a);
   check REAL_POLY_MUL_CONV (mk_binop `( * ):real->real->real` a b)
         `(f:(num->num)->real) (\x. x) pow 2`;
   check REAL_POLY_SUB_CONV (mk_binop `(-):real->real->real` a b) `&0:real`;
