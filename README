@@ -293,6 +293,10 @@ an OCaml program that receives an HOL Light proof and replaces the
 loads/loadt/needs function invocations with their actual contents. Please turn
 this flag on only if having this additional trusted base is considered okay.
 
+        *       *       *       *       *       *       *       *
+
+                         REDUCING MEMORY USE
+
 Running 'make HOLLIGHT_DEBUG_INFO=0' (OCaml 4.14 or above) makes hol.sh start
 the toplevel with debug information turned off. This reduces the memory use of
 long sessions, but exception backtraces (Printexc.record_backtrace true) then
