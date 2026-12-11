@@ -27,6 +27,7 @@
 (*   (TITCHMARSH_ERROR collects the error terms).                            *)
 (* * K = zeta(2) zeta(3) / zeta(6) (TITCHMARSH_CONSTANT) from EULER_PRODUCT  *)
 (*   (100/pnt.ml) and 1 + 1/(p(p-1)) = (1 - p^-6) / ((1 - p^-2)(1 - p^-3)).  *)
+(*   Here zeta is riemann_zeta of Multivariate/zeta.ml.                      *)
 (* ========================================================================= *)
 
 needs "Sieve/sw.ml";;
@@ -63,10 +64,13 @@ let TITCHMARSH_EULER_FACTOR = prove
   REPEAT(POP_ASSUM MP_TAC) THEN CONV_TAC REAL_FIELD);;
 
 let TITCHMARSH_CONSTANT = prove
- (`?K. Cx K = zeta(Cx(&2)) * zeta(Cx(&3)) / zeta(Cx(&6)) /\
+ (`?K. Cx K = riemann_zeta(Cx(&2)) * riemann_zeta(Cx(&3)) /
+              riemann_zeta(Cx(&6)) /\
        ((\n. product {p | prime p /\ p <= n} (\p. &1 + inv(&p * (&p - &1))))
         ---> K) sequentially`,
-  ABBREV_TAC `Z = zeta(Cx(&2)) * zeta(Cx(&3)) / zeta(Cx(&6))` THEN
+  ABBREV_TAC
+   `Z = riemann_zeta(Cx(&2)) * riemann_zeta(Cx(&3)) / riemann_zeta(Cx(&6))`
+  THEN
   SUBGOAL_THEN
    `((\n. Cx(product {p | prime p /\ p <= n}
                      (\p. &1 + inv(&p * (&p - &1))))) --> Z) sequentially`
@@ -1269,7 +1273,8 @@ let TITCHMARSH_DIVISOR_LIMIT = prove
 
 let TITCHMARSH_DIVISOR = prove
  (`((\x. Cx(sum {p | prime p /\ p <= x} (\p. &(tau(p - 1))) / &x)) -->
-    zeta(Cx(&2)) * zeta(Cx(&3)) / zeta(Cx(&6))) sequentially`,
+    riemann_zeta(Cx(&2)) * riemann_zeta(Cx(&3)) / riemann_zeta(Cx(&6)))
+   sequentially`,
   X_CHOOSE_THEN `K:real` (CONJUNCTS_THEN2 (SUBST1_TAC o SYM) ASSUME_TAC)
     TITCHMARSH_CONSTANT THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP TITCHMARSH_DIVISOR_LIMIT) THEN

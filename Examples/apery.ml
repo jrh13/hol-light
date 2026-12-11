@@ -161,11 +161,12 @@ let BINOM_MULTIPLE_DIVIDES_LCM = prove
     ASM_SIMP_TAC[EXP_EQ_0; PRIME_IMP_NZ] THEN ASM_ARITH_TAC]);;
 
 (* ------------------------------------------------------------------------- *)
-(* The real zeta function.                                                   *)
+(* The real zeta function (riemann_zeta of Multivariate/zeta.ml, which       *)
+(* 100/pnt.ml loads, at real arguments).                                     *)
 (* ------------------------------------------------------------------------- *)
 
 let ZETA = new_definition
- `ZETA x = Re(zeta(Cx x))`;;
+ `ZETA x = Re(riemann_zeta(Cx x))`;;
 
 (* ------------------------------------------------------------------------- *)
 (* The key sequences.                                                        *)

@@ -186,7 +186,8 @@ let ZF_REAL_M2 = prove
   MP_TAC(SPECL [`d:num`; `c:num->complex`] REAL_CHARACTER_SQUARE) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
   MATCH_MP_TAC REAL_LE_TRANS THEN
-  EXISTS_TAC `(&1 + log(&d)) * norm(zeta(Cx y + Cx(&2) * ii * Cx t))` THEN
+  EXISTS_TAC
+   `(&1 + log(&d)) * norm(riemann_zeta(Cx y + Cx(&2) * ii * Cx t))` THEN
   CONJ_TAC THENL
    [MATCH_MP_TAC PRINCIPAL_LFUN_BOUND THEN ASM_REWRITE_TAC[RE_IM_LINE2];
     ALL_TAC] THEN
