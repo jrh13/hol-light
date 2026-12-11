@@ -6729,27 +6729,6 @@ let has_period_on = new_definition
  `has_period_on (f:A->A) n s <=>
         ?x. x IN s /\ minimal_period f n x`;;
 
-let REAL_CONTINUOUS_ON_EQ_CONTINUOUS_MAP = prove
- (`!f s.
-        f real_continuous_on s <=>
-        continuous_map
-         (subtopology euclideanreal s,euclideanreal) f`,
-  REWRITE_TAC[GSYM MTOPOLOGY_REAL_EUCLIDEAN_METRIC;
-              GSYM MTOPOLOGY_SUBMETRIC] THEN
-  REWRITE_TAC[METRIC_CONTINUOUS_MAP; real_continuous_on] THEN
-  REWRITE_TAC[SUBMETRIC; REAL_EUCLIDEAN_METRIC; IN_UNIV; IN_INTER] THEN
-  REPEAT GEN_TAC THEN
-  GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV) [REAL_ABS_SUB] THEN
-  EQ_TAC THENL
-   [DISCH_TAC THEN MAP_EVERY X_GEN_TAC [`a:real`; `e:real`] THEN
-    STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `a:real`) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SPEC `e:real`) THEN
-    ASM_REWRITE_TAC[REAL_ABS_SUB];
-    DISCH_TAC THEN X_GEN_TAC `a:real` THEN DISCH_TAC THEN
-    X_GEN_TAC `e:real` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPECL [`a:real`; `e:real`]) THEN
-    ASM_REWRITE_TAC[REAL_ABS_SUB]]);;
-
 let REAL_HOMEOMORPHISM = prove
  (`!s t h k.
         homeomorphic_maps
