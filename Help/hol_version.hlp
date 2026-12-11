@@ -18,7 +18,4 @@ On my laptop, the value is:
   val it : string = "2.10"
 }
 
-\SEEALSO
-startup_banner.
-
 \ENDDOC
