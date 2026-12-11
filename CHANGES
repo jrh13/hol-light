@@ -8,6 +8,18 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 11th Dec 2026       Autoformalization/carleson.ml, Baker/twolog_det.ml
+
+Removed two duplicate proofs. COMPLEX_UNIT_PHASE of
+Autoformalization/carleson.ml is now bound to COMPLEX_PHASE_EXISTS of
+Multivariate/complex_algebra.ml, and TL_RING_HOMOMORPHISM_CX of
+Baker/twolog_det.ml to RING_HOMOMORPHISM_CX of
+Multivariate/complex_ring.ml; the names and the statements are unchanged.
+FINITE_INT_ABS_LE is still proved both in Multivariate/family_sums.ml and
+in Autoformalization/carleson.ml, which do not load each other: the two
+statements are the same up to the names of bound variables, so that
+loading both files binds the name to the same theorem in either order.
+
 Fri 11th Dec 2026       Multivariate/cauchy.ml, ANT/number_field_places.ml
 
 Added two notes on conventions to comments. The comment on zero_order in
