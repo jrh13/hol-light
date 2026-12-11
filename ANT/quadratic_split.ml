@@ -894,11 +894,9 @@ let QUADRATIC_FIELD_RAMIFIED_PRIME = prove
   ASM_REWRITE_TAC[]);;
 
 let QUADRATIC_FIELD_RAMIFIED = prove
- (`!k:A ring x d p.
+ (`!k:A ring p.
         number_field k /\
-        extension_degree (subfield_generated k {},k) I = 2 /\
-        x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
-        squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ prime p
+        extension_degree (subfield_generated k {},k) I = 2 /\ prime p
         ==> ((?P. prime_ideal (ring_of_integers k) P /\
                   ideal_generated (ring_of_integers k) {ring_of_num k p} =
                   ideal_pow (ring_of_integers k) P 2) <=>

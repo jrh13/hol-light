@@ -49,7 +49,7 @@ let PRIME_ATMOST_ALT = prove
 (*   riemann_zeta s - vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)            *)
 (*                                                                           *)
 (* (theorems with GENZETA in their names). The other is an auxiliary         *)
-(* function that's analytic in the right halfplane,                          *)
+(* function that's analytic in the whole plane for n >= 1,                   *)
 (*                                                                           *)
 (*   (s - Cx(&1)) *                                                          *)
 (*   (riemann_zeta s - inv(s - Cx(&1)) -                                     *)
@@ -239,7 +239,8 @@ let COMPLEX_DERIVATIVE_ZETA_CONVERGES = prove
 
 (* ------------------------------------------------------------------------- *)
 (* The auxiliary function is the sum of a series for Re s > 0 and analytic   *)
-(* there, and the zeta function is analytic away from s = 1.                 *)
+(* in the whole plane for n >= 1, and the zeta function is analytic away     *)
+(* from s = 1.                                                               *)
 (* ------------------------------------------------------------------------- *)
 
 let NEARZETA_TERMS_SUM = prove
@@ -323,12 +324,12 @@ let NEARZETA_CONVERGES = prove
     GEN_TAC THEN CONV_TAC COMPLEX_RING]);;
 
 let HOLOMORPHIC_NEARZETA = prove
- (`!n. 1 <= n
-       ==> (\s. (s - Cx(&1)) *
-                (riemann_zeta s - inv(s - Cx(&1)) -
-                 vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
-                Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1)))
-           holomorphic_on {s | Re(s) > &0}`,
+ (`!n t. 1 <= n
+         ==> (\s. (s - Cx(&1)) *
+                  (riemann_zeta s - inv(s - Cx(&1)) -
+                   vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+                  Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1)))
+             holomorphic_on t`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_ADD THEN CONJ_TAC THENL
    [MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
     SIMP_TAC[HOLOMORPHIC_ON_SUB; HOLOMORPHIC_ON_ID; HOLOMORPHIC_ON_CONST] THEN
@@ -343,16 +344,16 @@ let HOLOMORPHIC_NEARZETA = prove
   ASM_SIMP_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ; LE_1]);;
 
 let COMPLEX_DIFFERENTIABLE_NEARZETA = prove
- (`!n s. 1 <= n /\ &0 < Re s
+ (`!n s. 1 <= n
          ==> (\s. (s - Cx(&1)) *
                   (riemann_zeta s - inv(s - Cx(&1)) -
                    vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
                   Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1)))
              complex_differentiable (at s)`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP HOLOMORPHIC_NEARZETA) THEN
-  SIMP_TAC[HOLOMORPHIC_ON_OPEN; OPEN_HALFSPACE_RE_GT] THEN
-  ASM_SIMP_TAC[complex_differentiable; IN_ELIM_THM; real_gt]);;
+  FIRST_ASSUM(MP_TAC o SPEC `(:complex)` o MATCH_MP HOLOMORPHIC_NEARZETA) THEN
+  SIMP_TAC[HOLOMORPHIC_ON_OPEN; OPEN_UNIV; IN_UNIV] THEN
+  SIMP_TAC[complex_differentiable]);;
 
 let HOLOMORPHIC_NEARZETA_1 = prove
  (`!t. (\s. (s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))))
@@ -371,12 +372,11 @@ let COMPLEX_DIFFERENTIABLE_NEARZETA_1 = prove
   SIMP_TAC[complex_differentiable]);;
 
 let HOLOMORPHIC_ZETA = prove
- (`riemann_zeta holomorphic_on {s | Re(s) > &0 /\ ~(s = Cx(&1))}`,
+ (`riemann_zeta holomorphic_on {s | ~(s = Cx(&1))}`,
   MATCH_MP_TAC HOLOMORPHIC_ON_RIEMANN_ZETA THEN REWRITE_TAC[IN_ELIM_THM]);;
 
 let COMPLEX_DIFFERENTIABLE_AT_ZETA = prove
- (`!s. &0 < Re s /\ ~(s = Cx(&1))
-       ==> riemann_zeta complex_differentiable at s`,
+ (`!s. ~(s = Cx(&1)) ==> riemann_zeta complex_differentiable at s`,
   SIMP_TAC[COMPLEX_DIFFERENTIABLE_AT_RIEMANN_ZETA]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -2658,7 +2658,6 @@ let NEARNEWMAN_EXISTS = prove
        [ALL_TAC;
         REWRITE_TAC[ETA_AX] THEN
         MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_NEARZETA THEN
-        CONJ_TAC THENL [ALL_TAC; ASM_REAL_ARITH_TAC] THEN
         FIRST_ASSUM(MP_TAC o MATCH_MP PRIME_IMP_NZ) THEN ARITH_TAC];
       ALL_TAC] THEN
     COMPLEX_DIFFERENTIABLE_TAC THEN
@@ -2823,7 +2822,7 @@ let newman = new_definition
 (* ------------------------------------------------------------------------- *)
 
 let COMPLEX_DERIVATIVE_ZETA = prove
- (`!s. &0 < Re s /\ ~(s = Cx(&1))
+ (`!s. ~(s = Cx(&1))
        ==> complex_derivative riemann_zeta s =
            complex_derivative
             (\z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1)))) s /

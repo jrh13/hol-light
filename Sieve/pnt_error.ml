@@ -361,9 +361,7 @@ let ZETA_LOWER_ABSTRACT = prove
      [MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_AT_WITHIN THEN
       REWRITE_TAC[HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE] THEN
       MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_AT_ZETA THEN
-      CONJ_TAC THENL
-       [ASM_REAL_ARITH_TAC;
-        DISCH_THEN(MP_TAC o AP_TERM `Im`) THEN ASM_REWRITE_TAC[IM_CX]];
+      DISCH_THEN(MP_TAC o AP_TERM `Im`) THEN ASM_REWRITE_TAC[IM_CX];
       FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REAL_ARITH_TAC];
     ALL_TAC] THEN
   DISCH_THEN(MP_TAC o SPECL [`Cx x + ii * Cx t`;
@@ -422,15 +420,13 @@ let ZETA_DERIV_BOUND = prove
      [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
     ASM_REAL_ARITH_TAC;
     ALL_TAC] THEN
-  SUBGOAL_THEN `cball(s,r) SUBSET {z | Re z > &0 /\ ~(z = Cx(&1))}`
+  SUBGOAL_THEN `cball(s,r) SUBSET {z | ~(z = Cx(&1))}`
   ASSUME_TAC THENL
-   [REWRITE_TAC[SUBSET; IN_CBALL; IN_ELIM_THM; real_gt; dist] THEN
+   [REWRITE_TAC[SUBSET; IN_CBALL; IN_ELIM_THM; dist] THEN
     X_GEN_TAC `w:complex` THEN DISCH_TAC THEN
     FIRST_X_ASSUM(MP_TAC o SPEC `w:complex`) THEN ASM_REWRITE_TAC[] THEN
-    STRIP_TAC THEN CONJ_TAC THENL
-     [ASM_REAL_ARITH_TAC;
-      DISCH_TAC THEN UNDISCH_TAC `r <= abs(Im w)` THEN
-      ASM_REWRITE_TAC[IM_CX] THEN ASM_REAL_ARITH_TAC];
+    STRIP_TAC THEN DISCH_TAC THEN UNDISCH_TAC `r <= abs(Im w)` THEN
+    ASM_REWRITE_TAC[IM_CX] THEN ASM_REAL_ARITH_TAC;
     ALL_TAC] THEN
   MP_TAC(ISPECL [`riemann_zeta`; `s:complex`; `r:real`;
                  `&3 * (&1 + log(&N)) + &20 + &18 * log(&N)`; `1`]
@@ -441,10 +437,10 @@ let ZETA_DERIV_BOUND = prove
    [ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC HOLOMORPHIC_ON_IMP_CONTINUOUS_ON THEN
       MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
-      EXISTS_TAC `{z | Re z > &0 /\ ~(z = Cx(&1))}` THEN
+      EXISTS_TAC `{z | ~(z = Cx(&1))}` THEN
       ASM_REWRITE_TAC[HOLOMORPHIC_ZETA];
       MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
-      EXISTS_TAC `{z | Re z > &0 /\ ~(z = Cx(&1))}` THEN
+      EXISTS_TAC `{z | ~(z = Cx(&1))}` THEN
       ASM_MESON_TAC[HOLOMORPHIC_ZETA; BALL_SUBSET_CBALL; SUBSET_TRANS];
       X_GEN_TAC `w:complex` THEN DISCH_TAC THEN
       FIRST_X_ASSUM(MP_TAC o SPEC `w:complex`) THEN
@@ -496,12 +492,11 @@ let ZETA_DERIV_DSERIES = prove
     REWRITE_TAC[real_pow; COMPLEX_NORM_CX; REAL_ABS_NUM; REAL_LE_REFL;
                 REAL_MUL_LID];
     MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
-    EXISTS_TAC `{s | Re s > &0 /\ ~(s = Cx(&1))}` THEN
+    EXISTS_TAC `{s | ~(s = Cx(&1))}` THEN
     REWRITE_TAC[HOLOMORPHIC_ZETA; SUBSET; IN_ELIM_THM; real_gt] THEN
-    X_GEN_TAC `z:complex` THEN DISCH_TAC THEN CONJ_TAC THENL
-     [ASM_REAL_ARITH_TAC;
-      DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC `&1 < Re(Cx(&1))` THEN
-      REWRITE_TAC[RE_CX] THEN REAL_ARITH_TAC];
+    X_GEN_TAC `z:complex` THEN DISCH_TAC THEN
+    DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC `&1 < Re(Cx(&1))` THEN
+    REWRITE_TAC[RE_CX] THEN REAL_ARITH_TAC;
     ASM_REWRITE_TAC[real_gt];
     SIMP_TAC[DSERIES_ZETA; real_gt]]);;
 
@@ -723,8 +718,7 @@ let pnt_zetaf = new_definition
   (riemann_zeta s - inv(s - Cx(&1)))`;;
 
 let PNT_ZETAF_HOLOMORPHIC = prove
- (`!U. U SUBSET {s | Re s > &0} /\
-       (!s. s IN U
+ (`!U. (!s. s IN U
             ==> ~((s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))) +
                   Cx(&1) = Cx(&0)))
        ==> pnt_zetaf holomorphic_on U`,
@@ -750,7 +744,7 @@ let PNT_ZETAF_HOLOMORPHIC = prove
     REWRITE_TAC[SUBSET_UNIV; HOLOMORPHIC_ON_RIEMANN_ZETA_MINUS_POLE]]);;
 
 let ZETA_DERIV_NEARZETA = prove
- (`!s. &0 < Re s /\ ~(s = Cx(&1))
+ (`!s. ~(s = Cx(&1))
        ==> complex_derivative riemann_zeta s =
            (complex_derivative
              (\z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1)))) s *
@@ -761,7 +755,7 @@ let ZETA_DERIV_NEARZETA = prove
   UNDISCH_TAC `~(s = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD);;
 
 let PNT_ZETAF_EQ = prove
- (`!s. &0 < Re s /\ ~(s = Cx(&1)) /\ ~(riemann_zeta s = Cx(&0))
+ (`!s. ~(s = Cx(&1)) /\ ~(riemann_zeta s = Cx(&0))
        ==> pnt_zetaf s =
            --(complex_derivative riemann_zeta s / riemann_zeta s) -
            riemann_zeta s`,
@@ -1332,11 +1326,10 @@ let PSI1_ZETA = prove
       ASM_ARITH_TAC;
       REAL_ARITH_TAC];
     MATCH_MP_TAC PNT_ZETAF_HOLOMORPHIC THEN
-    REWRITE_TAC[SUBSET; IN_ELIM_THM; real_gt] THEN CONJ_TAC THENL
-     [X_GEN_TAC `s:complex` THEN STRIP_TAC THEN ASM_REAL_ARITH_TAC;
-      X_GEN_TAC `s:complex` THEN STRIP_TAC THEN
-      MP_TAC(SPECL [`N:num`; `Th:real`; `s:complex`] PNT_ZETAF_RECT) THEN
-      ASM_REWRITE_TAC[] THEN SIMP_TAC[]];
+    REWRITE_TAC[IN_ELIM_THM] THEN
+    X_GEN_TAC `s:complex` THEN STRIP_TAC THEN
+    MP_TAC(SPECL [`N:num`; `Th:real`; `s:complex`] PNT_ZETAF_RECT) THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[];
     ASM_REAL_ARITH_TAC;
     ASM_REAL_ARITH_TAC;
     MATCH_MP_TAC REAL_LE_MUL THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
