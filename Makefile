@@ -32,30 +32,10 @@ OCAML_VERSION=`ocamlc -version | cut -c1-4`
 OCAML_BINARY_VERSION=`ocamlc -version | cut -c1-3`
 OCAML_UNARY_VERSION=`ocamlc -version | cut -c1`
 
-# If set to 1, build hol_lib.cmo and make hol.sh to use it.
-# NOTE: This extends the trusted base of HOL Light to include the inliner
-# script, inline_load.ml. inline_load.ml is an OCaml program that receives
-# an HOL Light proof and replaces the loads/loadt/needs function invocations
-# with their actual contents. Please turn this flag on only if having this
-# additional trusted base is considered okay.
-#
-# The setting is remembered in 'config.mk', so it only has to be given once:
-# 'make HOLLIGHT_USE_MODULE=1' (or 'HOLLIGHT_USE_MODULE=1 make') records it,
-# and later plain 'make' invocations reuse it until a different value is given
-# explicitly. 'make distclean' forgets it.
-#
-# config.mk is only read here (it is not included as a makefile), and it is
-# only written by the recipe of the 'config.mk' target below, so previewing or
-# querying a build ('make -n', 'make -q') never changes the saved setting.
+# 1 if the OCaml version is 4.14 or above (evaluated by make, unlike the
+# variables above, which are expanded inside shell commands)
 
-CONFIG_FILE=config.mk
-
-ifeq ($(origin HOLLIGHT_USE_MODULE),undefined)
-HOLLIGHT_USE_MODULE:=$(shell sed -n 's/^HOLLIGHT_USE_MODULE=//p' $(CONFIG_FILE) 2>/dev/null)
-ifeq ($(HOLLIGHT_USE_MODULE),)
-HOLLIGHT_USE_MODULE:=0
-endif
-endif
+OCAML_AT_LEAST_4_14:=$(shell ocamlc -version 2>/dev/null | grep -c -e '^4\.14' -e '^5\.')
 
 # The version (from the opam file) and the git commit printed by 'hol.sh -version'
 
@@ -66,19 +46,11 @@ HOLLIGHT_COMMIT:=$(shell h=`test -e .git && git rev-parse HEAD 2>/dev/null` && e
 
 default: update_database.ml pa_j.cmo hol.sh;
 
-# Save the configuration. config.mk is (re)written only when it is missing or
-# holds a different value, so that when nothing has changed make has no recipe
-# to run: 'make -q' reports up to date and 'make' says there is nothing to do.
+# Build settings (HOLLIGHT_USE_MODULE, HOLLIGHT_DEBUG_INFO) remembered in
+# config.mk. This is included after the main target so that 'default' stays
+# the default goal.
 
-CONFIG_USE_MODULE:=$(shell sed -n 's/^HOLLIGHT_USE_MODULE=//p' $(CONFIG_FILE) 2>/dev/null)
-ifneq ($(CONFIG_USE_MODULE),$(HOLLIGHT_USE_MODULE))
-$(CONFIG_FILE): FORCE
-endif
-
-$(CONFIG_FILE):
-	echo "HOLLIGHT_USE_MODULE=$(HOLLIGHT_USE_MODULE)" > $(CONFIG_FILE)
-
-FORCE:
+include settings.mk
 
 # Create a local OPAM switch and install dependencies on it.
 # This will use the latest OCaml version that fully supports features of
@@ -146,6 +118,21 @@ hol_loader.cmo: hol_loader.ml ; \
 hol_loader.cmx: hol_loader.ml ; \
         ocamlopt -verbose -c hol_loader.ml -o hol_loader.cmx
 
+hol_gc.cmo: hol_gc.ml ; \
+        ocamlc -verbose -I +compiler-libs -c hol_gc.ml -o hol_gc.cmo
+
+hol_debug_info.cmo: hol_debug_info.ml ; \
+        ocamlc -verbose -I +compiler-libs -c hol_debug_info.ml -o hol_debug_info.cmo
+
+# Modules linked into ocaml-hol. hol_debug_info.cmo (HOLLIGHT_DEBUG_INFO) uses
+# Toploop.add_hook, so it is only built for OCaml 4.14 and above.
+
+ifeq ($(OCAML_AT_LEAST_4_14),1)
+TOPLEVEL_OBJS=hol_gc.cmo hol_debug_info.cmo
+else
+TOPLEVEL_OBJS=hol_gc.cmo
+endif
+
 hol_lib_inlined.ml: ${HOLSRC} inline_load.ml ; \
         HOLLIGHT_DIR="`pwd`" ocaml inline_load.ml hol_lib.ml hol_lib_inlined.ml -omit-prelude
 
@@ -165,24 +152,23 @@ hol_lib.cmxa: hol_lib.cmx hol_loader.cmx bignum.cmx ; \
 
 # Create a bash script 'hol.sh' that loads 'hol.ml' in OCaml REPL.
 #
-# hol.sh records the HOLLIGHT_USE_MODULE setting it was generated with. It is
-# regenerated whenever that differs from the current setting. This compares
-# the values themselves rather than timestamps, which may be too coarse to
-# order config.mk and hol.sh when the setting is changed quickly.
+# hol.sh records the settings it was generated with as 'export' lines, and is
+# regenerated whenever they differ from the current settings (see
+# force_if_changed in settings.mk). HOLLIGHT_DEBUG_INFO is only recorded for
+# OCaml 4.14 and above.
 
-HOLSH_USE_MODULE:=$(shell sed -n 's/^export HOLLIGHT_USE_MODULE=//p' hol.sh 2>/dev/null)
-ifneq ($(HOLSH_USE_MODULE),$(HOLLIGHT_USE_MODULE))
-hol.sh: FORCE
-endif
+HOLSH_SETTINGS=HOLLIGHT_USE_MODULE \
+    $(if $(filter 1,$(OCAML_AT_LEAST_4_14)),HOLLIGHT_DEBUG_INFO)
+$(eval $(call force_if_changed,hol.sh,$(HOLSH_SETTINGS),export ))
 
-hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo update_database.ml \
+hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) update_database.ml \
         hol_4.sh hol_4.14.sh $(wildcard opam) | $(CONFIG_FILE)
 	if [ `uname` = "Linux" ] || [ `uname` = "Darwin" ] ; then \
 		if [ ${OCAML_UNARY_VERSION} = "5" ] || [ ${OCAML_VERSION} = "4.14" ] ; then \
-			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo ; \
-			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.14.sh > hol.sh ; \
+			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) ; \
+			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__DEBUG_INFO__^$(HOLLIGHT_DEBUG_INFO)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.14.sh > hol.sh ; \
 		else \
-			ocamlmktop -o ocaml-hol nums.cma bignum.cmo hol_loader.cmo ; \
+			ocamlmktop -o ocaml-hol nums.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
 			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.sh > hol.sh ; \
 		fi ; \
 		chmod +x hol.sh ; \
@@ -317,7 +303,7 @@ clean:; \
   rm -rf bignum.c* bignum.o \
          update_database.ml pa_j.ml pa_j.cmi pa_j.cmo \
          hol_lib.a hol_lib.c* hol_lib.o hol_lib_inlined.ml \
-         hol_loader.c* hol_loader.o \
+         hol_loader.c* hol_loader.o hol_gc.c* hol_debug_info.c* \
          UnitTests/*_inlined.* UnitTests/*.byte UnitTests/*.native \
          ocaml-hol hol.sh hol hol.ckpt \
          hol.multivariate hol.multivariate.ckpt \

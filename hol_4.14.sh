@@ -3,6 +3,9 @@
 # Makefile will replace __DIR__ with the path
 export HOLLIGHT_DIR=__DIR__
 export HOLLIGHT_USE_MODULE=__USE_MODULE__
+# Makefile will replace __DEBUG_INFO__ with HOLLIGHT_DEBUG_INFO (0 or 1); 0 makes
+# ocaml-hol compile phrases without debug information (see hol_gc.ml)
+export HOLLIGHT_DEBUG_INFO=__DEBUG_INFO__
 
 if [ "$#" -eq 1 ]; then
   if [ "$1" == "-pp" ]; then
@@ -57,6 +60,11 @@ Commands available when built with HOLLIGHT_USE_MODULE=1:
 Environment variables:
   LINE_EDITOR     line editor wrapping the toplevel (default: ledit)
   HOL_ML_PATH     file loaded at startup instead of \${HOLLIGHT_DIR}/hol.ml
+
+Built with HOLLIGHT_DEBUG_INFO=${HOLLIGHT_DEBUG_INFO}. If 0, phrases are compiled without
+debug information, which saves memory but makes exception backtraces show no
+file names or line numbers. Rebuild with 'make HOLLIGHT_DEBUG_INFO=1' to get
+them back.
 EOF
     exit 0
   fi
@@ -76,8 +84,11 @@ if [ "$#" -gt 1 ]; then
 
   elif [ "$1" == "compile" ]; then
     # Native-compile the source code using ocamlopt.
+    # Use the native ocamlopt.opt with the linear-scan register allocator
+    # (-linscan); the default graph-coloring allocator is very slow and can
+    # consume lots of memory on large inlined files.
     shift
-    OCAMLRUNPARAM=l=2000000000 ocamlopt.byte \
+    ocamlopt.opt -linscan \
         -pp "camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I \"${HOLLIGHT_DIR}\" pa_j.cmo" \
         -I "${HOLLIGHT_DIR}" -I +unix -c \
         hol_lib.cmxa "$@"
