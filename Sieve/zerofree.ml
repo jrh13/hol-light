@@ -5,6 +5,7 @@
 (* kap <= L(1,c) if c is real, and Lg = 1 + log(16 d (T + 4)).  Then for     *)
 (*   1 - kap / (10^20 Lg^12) <= Re s <= 2,  |Im s| <= T:                     *)
 (*     L(s,c) <> 0  and  |L'(s,c) / L(s,c)| <= 10^20 Lg^12 / kap^2.          *)
+(* LFUN_NONZERO_RE_GE_1: in particular L(s,c) <> 0 for Re s >= 1.            *)
 (*                                                                           *)
 (* Method.  ZF_LINE combines LFUN_LOWER_ABSTRACT with LFUN_DERIV_BOUND       *)
 (* (M1 = 24 (1 + log N)^2): a bound M2 for |L(y + 2it,c^2)| on 1 < y <= 2    *)
@@ -752,3 +753,46 @@ let ZF_RECT = prove
    [MATCH_MP_TAC ZF_RECT_REAL THEN ASM_MESON_TAC[];
     MATCH_MP_TAC ZF_RECT_COMPLEX THEN ASM_REWRITE_TAC[] THEN
     ASM_MESON_TAC[CHARACTER_SQUARE_PRINCIPAL_REAL]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* L(s,c) is not zero for Re s >= 1 (c nonprincipal): the Dirichlet series   *)
+(* for Re s > 1 and the zero-free rectangle ZF_RECT on the line Re s = 1.    *)
+(* ------------------------------------------------------------------------- *)
+
+let LFUN_NONZERO_RE_GE_1 = prove
+ (`!d c s. dirichlet_character d c /\ ~(c = chi_0 d) /\ &1 <= Re s
+           ==> ~(dseries c s = Cx(&0))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  ASM_CASES_TAC `&1 < Re s` THENL
+   [MATCH_MP_TAC DSERIES_NZ THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC DIRICHLET_CHARACTER_DSERIES_HYPS THEN ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(SPEC `abs(Im s)` REAL_ARCH_SIMPLE) THEN
+  DISCH_THEN(X_CHOOSE_TAC `N:num`) THEN
+  ABBREV_TAC
+   `kap = if !n. real((c:num->complex) n)
+          then min (&1) (Re(dseries c (Cx(&1)))) else &1` THEN
+  SUBGOAL_THEN
+   `&0 < kap /\ kap <= &1 /\
+    ((!n. real((c:num->complex) n)) ==> kap <= Re(dseries c (Cx(&1))))`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "kap" THEN COND_CASES_TAC THEN
+    ASM_REWRITE_TAC[REAL_LT_01; REAL_LE_REFL] THEN
+    MP_TAC(SPECL [`d:num`; `c:num->complex`] LFUN_1_POS) THEN
+    ASM_REWRITE_TAC[] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`d:num`; `c:num->complex`; `N + 1`; `kap:real`; `s:complex`]
+    ZF_RECT) THEN
+  ASM_REWRITE_TAC[ARITH_RULE `1 <= N + 1`] THEN
+  ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
+  REPEAT CONJ_TAC THENL
+   [MATCH_MP_TAC(REAL_ARITH `&0 <= x /\ &1 <= s ==> &1 - x <= s`) THEN
+    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC REAL_LE_DIV THEN
+    ASM_SIMP_TAC[REAL_LT_IMP_LE] THEN MATCH_MP_TAC REAL_LE_MUL THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_POW_LE THEN REAL_ARITH_TAC; ALL_TAC] THEN
+    MP_TAC(SPEC `(&1 + log(&(16 * d * ((N + 1) + 4)))) pow 6`
+      REAL_LE_POW_2) THEN
+    REWRITE_TAC[REAL_POW_POW] THEN CONV_TAC NUM_REDUCE_CONV;
+    ASM_REAL_ARITH_TAC;
+    REWRITE_TAC[GSYM REAL_OF_NUM_ADD] THEN ASM_REAL_ARITH_TAC]);;
