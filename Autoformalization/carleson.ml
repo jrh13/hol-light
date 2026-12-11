@@ -2033,7 +2033,7 @@ let REAL_LAYER_CAKE = prove
 (* then the left endpoint value does not exceed the right endpoint value.    *)
 (* Applied to F(x) = int_a^x f - t*(x-a), the shadow condition is exactly    *)
 (* the running-average maximal condition and the conclusion is the desired   *)
-(* interval bound  int_a^b f >= t*(b-a).                                     *)
+(* interval bound int_a^b f >= t*(b-a).                                      *)
 (* ========================================================================= *)
 
 (* The upper level set {x in [a,b] | c <= ff x} of a continuous ff is        *)
@@ -41272,7 +41272,7 @@ let LSPACE_APPROXIMATE_SCHWARTZ_CSUPP = prove
    [X_GEN_TAC `x:real^1` THEN
     ASM_CASES_TAC `norm(x:real^1) <= abs R` THENL
      [SUBGOAL_THEN `eta (abs R) (drop x) = &1` SUBST1_TAC THENL
-       [MATCH_MP_TAC ETA_ONE THEN
+       [MATCH_MP_TAC ETA_EQ_1 THEN
         POP_ASSUM MP_TAC THEN REWRITE_TAC[NORM_REAL; GSYM drop];
         REWRITE_TAC[COMPLEX_MUL_LID]];
       SUBGOAL_THEN `(g:real^1->real^2) x = vec 0` SUBST1_TAC THENL
@@ -41460,7 +41460,7 @@ let FIXED_SUPP_SCHWARTZ_SEQ = prove
    ASSUME_TAC THENL
    [REPEAT GEN_TAC THEN REWRITE_TAC[COMPLEX_SUB_LDISTRIB] THEN
     EXPAND_TAC "WG" THEN COND_CASES_TAC THENL
-     [ASM_SIMP_TAC[ETA_ONE; COMPLEX_MUL_LID];
+     [ASM_SIMP_TAC[ETA_EQ_1; COMPLEX_MUL_LID];
       REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_MUL_RZERO]]; ALL_TAC] THEN
   EXISTS_TAC `\k x. Cx(eta (&n) x) * (xi:num->real->complex) k x` THEN
   REPEAT CONJ_TAC THENL
