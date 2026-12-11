@@ -1011,3 +1011,99 @@ let TRANSITIVE_TRANSPOSITION_SYMMETRIC_ISOMORPHISM = prove
      `group_carrier(symmetric_group s) SUBSET
       group_image(G,symmetric_group s) (rho:A->B->B)` THEN
     REWRITE_TAC[group_image]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The action of a group on the right cosets of a subgroup h in terms of     *)
+(* representatives. If r is a set of representatives of the right cosets     *)
+(* (every element of the group lies in right_coset G h y for exactly one y   *)
+(* in r; see the theorems RIGHT_COSET_REPRESENTATIVES_EXIST and so on of     *)
+(* Library/grouptheory.ml), then right multiplication by an element g of the *)
+(* group permutes r up to left factors in h: there is a permutation p of r   *)
+(* such that x g lies in right_coset G h (p x) for all x in r.               *)
+(* ------------------------------------------------------------------------- *)
+
+let RIGHT_COSET_REPRESENTATIVES_PERMUTES = prove
+ (`!G h r g:A.
+        h subgroup_of G /\ r SUBSET group_carrier G /\
+        (!x. x IN group_carrier G
+             ==> ?!y. y IN r /\ x IN right_coset G h y) /\
+        g IN group_carrier G
+        ==> ?p. p permutes r /\
+                !x. x IN r ==> group_mul G x g IN right_coset G h (p x)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`G:A group`; `h:A->bool`; `r:A->bool`]
+    RIGHT_COSET_REPRESENTATIVES_ALT) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `!x:A. x IN r ==> x IN group_carrier G` ASSUME_TAC THENL
+   [ASM SET_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!x y:A. x IN group_carrier G /\ y IN group_carrier G
+            ==> (right_coset G h (group_mul G x g) =
+                 right_coset G h (group_mul G y g) <=>
+                 right_coset G h x = right_coset G h y)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`G:A group`; `h:A->bool`] RIGHT_COSET_EQ) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(fun th -> ASM_SIMP_TAC[th; GROUP_MUL]) THEN
+    AP_THM_TAC THEN AP_TERM_TAC THEN
+    MATCH_MP_TAC(GROUP_RULE
+     `!G x y g:A.
+          x IN group_carrier G /\ y IN group_carrier G /\
+          g IN group_carrier G
+          ==> group_div G (group_mul G x g) (group_mul G y g) =
+              group_div G x y`) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `?p. !x:A. x IN r
+              ==> p x IN r /\ group_mul G x g IN right_coset G h (p x)`
+  (X_CHOOSE_TAC `p:A->A`) THENL
+   [REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM] THEN
+    ASM_MESON_TAC[GROUP_MUL];
+    ALL_TAC] THEN
+  EXISTS_TAC `\x:A. if x IN r then p x else x` THEN
+  REWRITE_TAC[PERMUTES] THEN ASM_SIMP_TAC[] THEN
+  SUBGOAL_THEN
+   `!x:A. x IN r
+          ==> right_coset G h (p x) = right_coset G h (group_mul G x g)`
+  ASSUME_TAC THENL
+   [X_GEN_TAC `x:A` THEN DISCH_TAC THEN CONV_TAC SYM_CONV THEN
+    MP_TAC(ISPECL
+     [`G:A group`; `h:A->bool`; `group_mul G x g:A`; `(p:A->A) x`]
+     IN_RIGHT_COSET_EQ) THEN
+    ASM_SIMP_TAC[GROUP_MUL];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MATCH_MP_TAC o SPECL [`x:A`; `y:A`] o
+      check (is_eq o rand o snd o strip_forall o concl)) THEN
+    ASM_REWRITE_TAC[] THEN
+    FIRST_X_ASSUM(fun th ->
+      MP_TAC(SPEC `y:A` th) THEN MP_TAC(SPEC `x:A` th)) THEN
+    ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
+    X_GEN_TAC `y:A` THEN DISCH_TAC THEN
+    SUBGOAL_THEN
+     `?x:A. x IN r /\ group_mul G y (group_inv G g) IN right_coset G h x`
+    MP_TAC THENL
+     [FIRST_X_ASSUM(MATCH_MP_TAC o
+        check (is_exists o rand o snd o strip_forall o concl)) THEN
+      ASM_SIMP_TAC[GROUP_MUL; GROUP_INV];
+      ALL_TAC] THEN
+    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `x:A` THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[] THEN
+    FIRST_X_ASSUM(MATCH_MP_TAC o SPECL [`(p:A->A) x`; `y:A`] o
+      check (is_eq o rand o snd o strip_forall o concl)) THEN
+    ASM_SIMP_TAC[] THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL
+     [`x:A`; `group_mul G y (group_inv G g):A`]) THEN
+    ASM_SIMP_TAC[GROUP_MUL; GROUP_INV] THEN
+    SUBGOAL_THEN
+     `group_mul G (group_mul G y (group_inv G g)) g:A = y` SUBST1_TAC THENL
+     [ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV;
+                   GROUP_MUL_RID];
+      DISCH_THEN SUBST1_TAC THEN CONV_TAC SYM_CONV THEN
+      ASM_SIMP_TAC[GSYM IN_RIGHT_COSET_EQ; GROUP_MUL; GROUP_INV]]]);;

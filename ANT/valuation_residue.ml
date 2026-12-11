@@ -67,6 +67,10 @@
 (* quotient of residues of algebraic integers (RING_OF_INTEGERS_ALGEBRAIC,   *)
 (* ALGEBRAIC_OVER_DIV).                                                      *)
 (*                                                                           *)
+(* Supplements at the end of the file: the residue field of a valuation      *)
+(* subring of an algebraically closed field is algebraically closed          *)
+(* (VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED).                   *)
+(*                                                                           *)
 (* Uses: Library/fieldtheory.ml, Library/galois.ml, ANT/integral.ml,         *)
 (* ANT/dedekind_valuation.ml, ANT/valuation_ring.ml, ANT/numfield.ml,        *)
 (* ANT/ring_of_integers.ml, ANT/nf_valuation.ml, ANT/relative_split.ml,      *)
@@ -677,29 +681,29 @@ let VALUATION_SUBRING_DECOMPOSITION_RESIDUE = prove
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m /\
         Q = m INTER ring_carrier(ring_of_integers k)
         ==> group_homomorphism
-             (decomposition_group (subfield_generated k {ring_0 k},k) I Q,
+             (decomposition_group (subfield_generated k {},k) I Q,
               galois_group
                (subring_generated (quotient_ring (ring_of_integers k) Q)
                  (IMAGE (ring_coset (ring_of_integers k) Q)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN ring_carrier(ring_of_integers k)}),
                 quotient_ring (ring_of_integers k) Q) I)
              (\f X. if X IN ring_carrier(quotient_ring (ring_of_integers k) Q)
                     then IMAGE f X else X) /\
             group_kernel
-             (decomposition_group (subfield_generated k {ring_0 k},k) I Q,
+             (decomposition_group (subfield_generated k {},k) I Q,
               galois_group
                (subring_generated (quotient_ring (ring_of_integers k) Q)
                  (IMAGE (ring_coset (ring_of_integers k) Q)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN ring_carrier(ring_of_integers k)}),
                 quotient_ring (ring_of_integers k) Q) I)
              (\f X. if X IN ring_carrier(quotient_ring (ring_of_integers k) Q)
                     then IMAGE f X else X) =
-            group_carrier(inertia_group (subfield_generated k {ring_0 k},k) I
+            group_carrier(inertia_group (subfield_generated k {},k) I
                             (ring_of_integers k) Q)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0(k:A ring)}`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`;
                  `k:A ring`; `ring_of_integers k:A ring`; `Q:A->bool`]
     DECOMPOSITION_GROUP_RESIDUE_HOMOMORPHISM) THEN
   REWRITE_TAC[I_O_ID; I_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
@@ -996,7 +1000,7 @@ let VALUATION_SUBRING_NUMBER_SUBFIELD_VALUATION = prove
 let ALGEBRAIC_VALUATION_SUBRING_LOCALIZATION = prove
  (`!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
         ==> v = {ring_div k a s | a,s |
                  a IN ring_carrier(ring_of_integers k) /\
@@ -1010,7 +1014,7 @@ let ALGEBRAIC_VALUATION_SUBRING_LOCALIZATION = prove
    [DISCH_TAC THEN
     ABBREV_TAC
      `l = ring_carrier(subfield_generated k
-           ((x:A) INSERT ring_carrier(subfield_generated k {ring_0 k})))` THEN
+           ((x:A) INSERT ring_carrier(subfield_generated k {})))` THEN
     MP_TAC(ISPECL [`k:A ring`; `v:A->bool`; `m:A->bool`; `l:A->bool`]
       VALUATION_SUBRING_NUMBER_SUBFIELD) THEN
     ANTS_TAC THENL
@@ -1020,7 +1024,7 @@ let ALGEBRAIC_VALUATION_SUBRING_LOCALIZATION = prove
       REWRITE_TAC[number_field; RING_CHAR_SUBFIELD_GENERATED;
                   PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN
       ASM_REWRITE_TAC[] THEN
-      MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`;
+      MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`;
                      `k:A ring`; `x:A`]
         SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN
       ASM_SIMP_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED; IMAGE_I] THEN
@@ -1054,11 +1058,10 @@ let ALGEBRAIC_VALUATION_SUBRING_LOCALIZATION = prove
 let ALGEBRAIC_VALUATION_SUBRING_RESIDUE_ALGEBRAIC = prove
  (`!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
         ==> algebraic_extension
-             (subfield_generated (quotient_ring (subring_generated k v) m)
-               {ring_0(quotient_ring (subring_generated k v) m)},
+             (subfield_generated (quotient_ring (subring_generated k v) m) {},
               quotient_ring (subring_generated k v) m) I`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [valuation_subring]) THEN
@@ -1157,7 +1160,7 @@ let ALGEBRAIC_VALUATION_SUBRING_RESIDUE_ALGEBRAIC = prove
 let ALGEBRAIC_CLOSURE_VALUATION_OVER_PRIME = prove
  (`!(k:A ring) p.
         algebraically_closed_field k /\ ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\ prime p
+        algebraic_extension(subfield_generated k {},k) I /\ prime p
         ==> ?v m. valuation_subring k v /\
                   maximal_ideal (subring_generated k v) m /\
                   (!n. ring_of_int k n IN m <=> &p divides n) /\
@@ -1166,8 +1169,7 @@ let ALGEBRAIC_CLOSURE_VALUATION_OVER_PRIME = prove
                   ring_char(quotient_ring (subring_generated k v) m) = p /\
                   algebraic_extension
                    (subfield_generated
-                     (quotient_ring (subring_generated k v) m)
-                     {ring_0(quotient_ring (subring_generated k v) m)},
+                     (quotient_ring (subring_generated k v) m) {},
                     quotient_ring (subring_generated k v) m) I`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `p:num`]
@@ -1181,13 +1183,13 @@ let ALGEBRAIC_CLOSURE_VALUATION_OVER_PRIME = prove
 let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP = prove
  (`!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
         ==> group_carrier
-             (decomposition_group (subfield_generated k {ring_0 k},k) I
+             (decomposition_group (subfield_generated k {},k) I
                 (m INTER ring_carrier(ring_of_integers k))) =
             {f | f IN group_carrier
-                       (galois_group(subfield_generated k {ring_0 k},k) I) /\
+                       (galois_group(subfield_generated k {},k) I) /\
                  IMAGE f v = v}`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [valuation_subring]) THEN
@@ -1199,7 +1201,7 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!g. g IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))
+              (galois_group(subfield_generated k {},k) (I:A->A))
         ==> g permutes ring_carrier k /\
             (!x y. x IN ring_carrier k /\ y IN ring_carrier k
                    ==> g(ring_mul k x y) = ring_mul k (g x) (g y)) /\
@@ -1219,7 +1221,7 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!g. g IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A)) /\
+              (galois_group(subfield_generated k {},k) (I:A->A)) /\
         IMAGE g (m INTER ring_carrier(ring_of_integers k)) =
         m INTER ring_carrier(ring_of_integers k)
         ==> IMAGE g v SUBSET v`
@@ -1246,7 +1248,7 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!g. g IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A)) /\
+              (galois_group(subfield_generated k {},k) (I:A->A)) /\
         IMAGE g v = v
         ==> IMAGE g (m INTER ring_carrier(ring_of_integers k)) SUBSET
             m INTER ring_carrier(ring_of_integers k)`
@@ -1280,20 +1282,20 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP = prove
   REWRITE_TAC[IN_ELIM_THM] THEN
   ASM_CASES_TAC
    `f IN group_carrier
-          (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))` THEN
+          (galois_group(subfield_generated k {},k) (I:A->A))` THEN
   ASM_REWRITE_TAC[] THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP GALOIS_GROUP_PERMUTES) THEN
   DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP PERMUTES_INVERSES) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_GROUP_INVERSE) THEN
   EQ_TAC THEN DISCH_TAC THENL
-   [MP_TAC(ISPECL [`I:A->A`; `f:A->A`; `subfield_generated k {ring_0 k:A}`;
+   [MP_TAC(ISPECL [`I:A->A`; `f:A->A`; `subfield_generated (k:A ring) {}`;
                    `k:A ring`;
                    `m INTER ring_carrier(ring_of_integers k):A->bool`]
       GALOIS_GROUP_IMAGE_INVERSE) THEN
     ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
     SUBGOAL_THEN `IMAGE (f:A->A) v SUBSET v /\ IMAGE (inverse f) v SUBSET v`
     MP_TAC THENL [ASM_MESON_TAC[]; ALL_TAC];
-    MP_TAC(ISPECL [`I:A->A`; `f:A->A`; `subfield_generated k {ring_0 k:A}`;
+    MP_TAC(ISPECL [`I:A->A`; `f:A->A`; `subfield_generated (k:A ring) {}`;
                    `k:A ring`; `v:A->bool`] GALOIS_GROUP_IMAGE_INVERSE) THEN
     ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
     SUBGOAL_THEN
@@ -1307,19 +1309,19 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP = prove
 let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA = prove
  (`!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
-        ==> decomposition_group (subfield_generated k {ring_0 k},k) I
+        ==> decomposition_group (subfield_generated k {},k) I
               (m INTER ring_carrier(ring_of_integers k)) =
-            decomposition_group (subfield_generated k {ring_0 k},k) I m /\
-            inertia_group (subfield_generated k {ring_0 k},k) I
+            decomposition_group (subfield_generated k {},k) I m /\
+            inertia_group (subfield_generated k {},k) I
               (ring_of_integers k) (m INTER ring_carrier(ring_of_integers k)) =
-            inertia_group (subfield_generated k {ring_0 k},k) I
+            inertia_group (subfield_generated k {},k) I
               (subring_generated k v) m`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   SUBGOAL_THEN
    `!f. f IN group_carrier
-              (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))
+              (galois_group(subfield_generated k {},k) (I:A->A))
         ==> (IMAGE f (m INTER ring_carrier(ring_of_integers k)) =
              m INTER ring_carrier(ring_of_integers k) <=> IMAGE f v = v) /\
             (IMAGE f m = m <=> IMAGE f v = v)`
@@ -1327,7 +1329,7 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA = prove
    [X_GEN_TAC `f:A->A` THEN DISCH_TAC THEN CONJ_TAC THENL
      [MP_TAC(ISPECL [`k:A ring`; `v:A->bool`; `m:A->bool`]
         ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_GROUP);
-      MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`;
+      MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`;
                      `k:A ring`; `v:A->bool`; `m:A->bool`]
         VALUATION_SUBRING_DECOMPOSITION_GROUP)] THEN
     ASM_REWRITE_TAC[DECOMPOSITION_GROUP] THEN
@@ -1340,7 +1342,7 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA = prove
     REWRITE_TAC[IN_ELIM_THM] THEN
     ASM_CASES_TAC
      `f IN group_carrier
-            (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))` THEN
+            (galois_group(subfield_generated k {},k) (I:A->A))` THEN
     ASM_SIMP_TAC[];
     ALL_TAC] THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [valuation_subring]) THEN
@@ -1374,7 +1376,7 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA = prove
   REWRITE_TAC[IN_ELIM_THM] THEN
   ASM_CASES_TAC
    `f IN group_carrier
-          (galois_group(subfield_generated k {ring_0 k},k) (I:A->A))` THEN
+          (galois_group(subfield_generated k {},k) (I:A->A))` THEN
   ASM_REWRITE_TAC[] THEN
   USE_THEN "stab" (MP_TAC o SPEC `f:A->A`) THEN
   ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
@@ -1451,41 +1453,68 @@ let ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA = prove
 let ALGEBRAIC_VALUATION_SUBRING_RESIDUE_HOMOMORPHISM = prove
  (`!(k:A ring) v m.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m
         ==> group_homomorphism
-             (decomposition_group (subfield_generated k {ring_0 k},k) I
+             (decomposition_group (subfield_generated k {},k) I
                 (m INTER ring_carrier(ring_of_integers k)),
               galois_group
                (subring_generated (quotient_ring (subring_generated k v) m)
                  (IMAGE (ring_coset (subring_generated k v) m)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN v}),
                 quotient_ring (subring_generated k v) m) I)
              (\f X. if X IN ring_carrier
                              (quotient_ring (subring_generated k v) m)
                     then IMAGE f X else X) /\
             group_kernel
-             (decomposition_group (subfield_generated k {ring_0 k},k) I
+             (decomposition_group (subfield_generated k {},k) I
                 (m INTER ring_carrier(ring_of_integers k)),
               galois_group
                (subring_generated (quotient_ring (subring_generated k v) m)
                  (IMAGE (ring_coset (subring_generated k v) m)
-                    {a | a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                    {a | a IN ring_carrier(subfield_generated k {}) /\
                          a IN v}),
                 quotient_ring (subring_generated k v) m) I)
              (\f X. if X IN ring_carrier
                              (quotient_ring (subring_generated k v) m)
                     then IMAGE f X else X) =
             group_carrier
-             (inertia_group (subfield_generated k {ring_0 k},k) I
+             (inertia_group (subfield_generated k {},k) I
                 (ring_of_integers k)
                 (m INTER ring_carrier(ring_of_integers k)))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `v:A->bool`; `m:A->bool`]
     ALGEBRAIC_VALUATION_SUBRING_DECOMPOSITION_INERTIA) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(CONJUNCTS_THEN SUBST1_TAC) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `v:A->bool`; `m:A->bool`]
     VALUATION_SUBRING_RESIDUE_HOMOMORPHISM) THEN
   ASM_REWRITE_TAC[I_O_ID; I_THM]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The residue field of a valuation subring of an algebraically closed field *)
+(* is algebraically closed                                                   *)
+(* (VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED).                   *)
+(* ------------------------------------------------------------------------- *)
+
+let VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED = prove
+ (`!(k:A ring) v.
+        algebraically_closed_field k /\ valuation_subring k v
+        ==> algebraically_closed_field
+             (residue_field (subring_generated k v)
+               {z | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))})`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `maximal_ideal (subring_generated (k:A ring) v)
+     {z | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))}`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[VALUATION_SUBRING_MAXIMAL_IDEAL]; ALL_TAC] THEN
+  MP_TAC(ISPECL
+   [`subring_generated (k:A ring) v`;
+    `{z:A | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))}`]
+    RING_ISOMORPHISM_QUOTIENT_RESIDUE_FIELD) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(CHOOSE_THEN (MP_TAC o CONJUNCT1)) THEN
+  DISCH_THEN(fun th -> MATCH_MP_TAC(MATCH_MP (REWRITE_RULE[IMP_CONJ]
+    ALGEBRAICALLY_CLOSED_FIELD_ISOMORPHIC_IMAGE) th)) THEN
+  ASM_SIMP_TAC[VALUATION_SUBRING_RESIDUE_ALGEBRAICALLY_CLOSED]);;

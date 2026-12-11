@@ -56,6 +56,26 @@
 (* (RING_DET_PERMUTE_ROWS, SIGN_INVOLUTION), so the conjugate of its         *)
 (* determinant D is (-1)^r2 D, while D^2 = d_K is a nonzero integer.         *)
 (*                                                                           *)
+(* Supplements at the end of the file: over a complex embedding of a number  *)
+(* field k there are exactly [l:k] complex embeddings of an extension l      *)
+(* (COMPLEX_EMBEDDINGS_ABOVE_HAS_SIZE), and a field with an element of       *)
+(* multiplicative order n > 2 has no real embeddings                         *)
+(* (REAL_EMBEDDINGS_EMPTY_ROOT_OF_UNITY).                                    *)
+(*                                                                           *)
+(* Further supplements at the end of the file: a real embedding restricts to *)
+(* a real embedding along a ring homomorphism (REAL_EMBEDDINGS_COMPOSE), so  *)
+(* a ring that receives a homomorphism from a ring without real embeddings   *)
+(* has none (REAL_EMBEDDINGS_EMPTY_EXTENSION); the extensions along h of a   *)
+(* complex embedding g of k are the complex embeddings of the upper ring     *)
+(* that restrict to g (RING_HOMOMORPHISM_EXTENSIONS_COMPLEX_EMBEDDINGS), and *)
+(* an iterated operation over the complex embeddings of a number field is    *)
+(* the iterated operation over the embeddings g of k of the operation over   *)
+(* the extensions of g (ITERATE_COMPLEX_EMBEDDINGS_EXTENSIONS); for x <> 0   *)
+(* in O the product of the |g x| is at least 1                               *)
+(* (RING_OF_INTEGERS_NORM_PRODUCT_GE_1; ANT/hermite.ml uses it for the       *)
+(* Hermite bound); a number field has an infinite place                      *)
+(* (INFINITE_PLACES_NONEMPTY).                                               *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml (subfield_generated,  *)
 (* extension_degree), Library/permutations.ml (sign, evenperm),              *)
 (* Library/products.ml (product), Library/ring_det.ml (free_basis,           *)
@@ -257,8 +277,8 @@ let CARD_INFINITE_PLACES_EQ_1 = prove
  (`!k:A ring.
         number_field k
         ==> (CARD(infinite_places k) = 1 <=>
-             extension_degree (subfield_generated k {ring_0 k},k) I = 1 \/
-             extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+             extension_degree (subfield_generated k {},k) I = 1 \/
+             extension_degree (subfield_generated k {},k) I = 2 /\
              real_embeddings k = {})`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP CARD_INFINITE_PLACES) THEN
@@ -267,7 +287,7 @@ let CARD_INFINITE_PLACES_EQ_1 = prove
   SUBGOAL_THEN `real_embeddings (k:A ring) SUBSET complex_embeddings k`
   ASSUME_TAC THENL [SIMP_TAC[real_embeddings; SUBSET_RESTRICT]; ALL_TAC] THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   REWRITE_TAC[HAS_SIZE] THEN REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `FINITE(real_embeddings(k:A ring))` ASSUME_TAC THENL
    [ASM_MESON_TAC[FINITE_SUBSET]; ALL_TAC] THEN
@@ -295,7 +315,7 @@ let REAL_EMBEDDINGS_MONOMORPHISM = prove
 let COMPLEX_EMBEDDINGS_PRIME_SUBFIELD_REAL = prove
  (`!k (g:A->complex) a.
         field k /\ g IN complex_embeddings k /\
-        a IN ring_carrier(subfield_generated k {ring_0 k})
+        a IN ring_carrier(subfield_generated k {})
         ==> real(g a)`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[REAL_CNJ] THEN
   MP_TAC(ISPECL [`k:A ring`; `g:A->complex`] COMPLEX_EMBEDDINGS_CNJ) THEN
@@ -305,18 +325,12 @@ let COMPLEX_EMBEDDINGS_PRIME_SUBFIELD_REAL = prove
     ALL_TAC] THEN
   MP_TAC(ISPECL [`g:A->complex`;
                  `RESTRICTION (ring_carrier k) (cnj o (g:A->complex))`;
-                 `k:A ring`; `complex_ring`; `{ring_0 k:A}`]
+                 `k:A ring`; `complex_ring`; `{}:A->bool`]
     RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED) THEN
   RULE_ASSUM_TAC(REWRITE_RULE[complex_embeddings; IN_ELIM_THM]) THEN
-  ASM_REWRITE_TAC[IN_SING] THEN ANTS_TAC THENL
-   [X_GEN_TAC `y:A` THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN
-    MP_TAC(ISPECL [`k:A ring`; `complex_ring`; `g:A->complex`]
-      RING_HOMOMORPHISM_0) THEN
-    ASM_REWRITE_TAC[COMPLEX_RING_CLAUSES] THEN
-    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[CNJ_CX];
-    DISCH_THEN(MP_TAC o SPEC `a:A`) THEN
-    ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN MESON_TAC[]]);;
+  ASM_REWRITE_TAC[NOT_IN_EMPTY] THEN
+  DISCH_THEN(MP_TAC o SPEC `a:A`) THEN
+  ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The embeddings at an infinite place, local degrees, sums over the places, *)
@@ -453,11 +467,11 @@ let NUMBER_FIELD_TRACE_COMPLEX_EMBEDDINGS,
     NUMBER_FIELD_NORM_COMPLEX_EMBEDDINGS = (CONJ_PAIR o prove)
  (`(!k (g:A->complex) x.
         number_field k /\ g IN complex_embeddings k /\ x IN ring_carrier k
-        ==> g(algebra_trace (subfield_generated k {ring_0 k},k) I x) =
+        ==> g(algebra_trace (subfield_generated k {},k) I x) =
             vsum (complex_embeddings k) (\h. h x)) /\
    (!k (g:A->complex) x.
         number_field k /\ g IN complex_embeddings k /\ x IN ring_carrier k
-        ==> g(algebra_norm (subfield_generated k {ring_0 k},k) I x) =
+        ==> g(algebra_norm (subfield_generated k {},k) I x) =
             cproduct (complex_embeddings k) (\h. h x))`,
   REWRITE_TAC[AND_FORALL_THM;
               TAUT `(p ==> q) /\ (p ==> r) <=> p ==> q /\ r`] THEN
@@ -614,7 +628,7 @@ let NUMBER_FIELD_EMBEDDING_GRAM_DET = prove
  (`!k n (w:num->A) (e:num->A->complex).
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w /\
-        n = extension_degree (subfield_generated k {ring_0 k},k) I /\
+        n = extension_degree (subfield_generated k {},k) I /\
         (!i. i < n ==> e i IN complex_embeddings k) /\
         (!i j. i < n /\ j < n /\ e i = e j ==> i = j)
         ==> ring_det real_ring {i | i < n}
@@ -627,7 +641,7 @@ let NUMBER_FIELD_EMBEDDING_GRAM_DET = prove
                 SUBSET_UNIV; IN_UNIV; CX_ADD; CX_MUL; CX_NEG]) in
   REPEAT STRIP_TAC THEN
   UNDISCH_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   DISCH_THEN(ASSUME_TAC o SYM) THEN
   SUBGOAL_THEN `IMAGE (e:num->A->complex) {i | i < n} = complex_embeddings k`
   ASSUME_TAC THENL
@@ -755,7 +769,7 @@ let NUMBER_FIELD_DISCRIMINANT_SIGN = prove
     FIRST_ASSUM(MP_TAC o MATCH_MP HAS_SIZE_INDEX o
       MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
     ABBREV_TAC
-     `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+     `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
     REWRITE_TAC[EXISTS_UNIQUE_THM] THEN
     DISCH_THEN(X_CHOOSE_THEN `e:num->A->complex` STRIP_ASSUME_TAC) THEN
     SUBGOAL_THEN
@@ -877,3 +891,196 @@ let NUMBER_FIELD_DISCRIMINANT_SIGN = prove
   UNDISCH_TAC
    `z pow 2 = Cx(real_of_int(number_field_discriminant(k:A ring)))` THEN
   REWRITE_TAC[GSYM CX_INJ] THEN CONV_TAC COMPLEX_RING);;
+
+(* ------------------------------------------------------------------------- *)
+(* Over a complex embedding of a number field k there are exactly [l:k]      *)
+(* complex embeddings of an extension l (COMPLEX_EMBEDDINGS_ABOVE_HAS_SIZE), *)
+(* and a field with an element of multiplicative order n > 2 has no real     *)
+(* embeddings (REAL_EMBEDDINGS_EMPTY_ROOT_OF_UNITY).                         *)
+(* ------------------------------------------------------------------------- *)
+
+let COMPLEX_EMBEDDINGS_ABOVE_HAS_SIZE = prove
+ (`!(h:A->B) k l gk.
+        number_field k /\ number_field l /\ ring_homomorphism (k,l) h /\
+        gk IN complex_embeddings k
+        ==> {g | g IN complex_embeddings l /\
+                 RESTRICTION (ring_carrier k) (g o h) = gk}
+            HAS_SIZE extension_degree (k,l) h`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `{g | g IN complex_embeddings l /\
+         RESTRICTION (ring_carrier k) (g o (h:A->B)) = gk} =
+    ring_homomorphism_extensions (k,l,complex_ring) (h,gk)`
+  SUBST1_TAC THENL
+   [UNDISCH_TAC `(gk:A->complex) IN complex_embeddings k` THEN
+    REWRITE_TAC[EXTENSION; IN_ELIM_THM; ring_homomorphism_extensions;
+                complex_embeddings; RESTRICTION_UNIQUE; o_THM] THEN
+    REWRITE_TAC[IN] THEN MESON_TAC[];
+    ALL_TAC] THEN
+  MATCH_MP_TAC HAS_SIZE_RING_HOMOMORPHISM_EXTENSIONS THEN
+  SUBGOAL_THEN `finite_extension (k,l) (h:A->B)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[NUMBER_FIELD_TOWER_LAW; NUMBER_FIELD_IMP_FIELD];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING] THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC SEPARABLE_EXTENSION_CHAR0 THEN
+    ASM_SIMP_TAC[FINITE_IMP_ALGEBRAIC_EXTENSION] THEN
+    ASM_MESON_TAC[number_field];
+    UNDISCH_TAC `(gk:A->complex) IN complex_embeddings k` THEN
+    SIMP_TAC[complex_embeddings; IN_ELIM_THM]]);;
+
+let REAL_EMBEDDINGS_EMPTY_ROOT_OF_UNITY = prove
+ (`!k:A ring z n.
+        field k /\ z IN ring_carrier k /\ ring_order k z = n /\ 2 < n
+        ==> real_embeddings k = {}`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[EXTENSION; NOT_IN_EMPTY] THEN
+  X_GEN_TAC `g:A->complex` THEN REWRITE_TAC[real_embeddings; IN_ELIM_THM] THEN
+  STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `g:A->complex`]
+    COMPLEX_EMBEDDINGS_MONOMORPHISM) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  MP_TAC(ISPECL [`g:A->complex`; `k:A ring`; `complex_ring`; `z:A`]
+    RING_ORDER_MONOMORPHIC_IMAGE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN `?t. (g:A->complex) z = Cx t` STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[REAL_EXISTS]; ALL_TAC] THEN
+  SUBGOAL_THEN `(t:real) pow n = &1` ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`complex_ring`; `(g:A->complex) z`]
+      RING_POW_RING_ORDER) THEN
+    ASM_REWRITE_TAC[COMPLEX_RING_CLAUSES; COMPLEX_RING_POW; IN_UNIV] THEN
+    REWRITE_TAC[GSYM CX_POW; CX_INJ];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(t:real) pow 2 = &1` MP_TAC THENL
+   [SUBGOAL_THEN `abs(t:real) = &1` MP_TAC THENL
+     [MP_TAC(SPECL [`t:real`; `n:num`] REAL_POW_EQ_1) THEN
+      ASM_SIMP_TAC[ARITH_RULE `2 < n ==> ~(n = 0)`] THEN MESON_TAC[];
+      REWRITE_TAC[REAL_ARITH `abs(t:real) = &1 <=> t = &1 \/ t = -- &1`] THEN
+      STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC REAL_RAT_REDUCE_CONV];
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM CX_INJ; CX_POW] THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+    concl th = `(g:A->complex) z = Cx t`)) THEN
+  MP_TAC(ISPECL [`complex_ring`; `(g:A->complex) z`; `2`] RING_POW_EQ_1) THEN
+  ASM_REWRITE_TAC[COMPLEX_RING_CLAUSES; COMPLEX_RING_POW; IN_UNIV] THEN
+  DISCH_THEN SUBST1_TAC THEN DISCH_THEN(MP_TAC o MATCH_MP DIVIDES_LE) THEN
+  ASM_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Real embeddings and ring homomorphisms; the complex embeddings of an      *)
+(* extension sorted by their restrictions to the base; the product of the    *)
+(* absolute values of the conjugates of a nonzero integer is at least 1; a   *)
+(* number field has an infinite place.                                       *)
+(* ------------------------------------------------------------------------- *)
+
+(* A real embedding restricts to a real embedding along a ring homomorphism, *)
+(* so a ring that receives a homomorphism from a ring without real           *)
+(* embeddings has no real embedding.                                         *)
+let REAL_EMBEDDINGS_COMPOSE = prove
+ (`!k l (f:A->B) g.
+        ring_homomorphism(k,l) f /\ g IN real_embeddings l
+        ==> RESTRICTION (ring_carrier k) (g o f) IN real_embeddings k`,
+  REWRITE_TAC[real_embeddings; IN_ELIM_THM] THEN REPEAT STRIP_TAC THENL
+   [MATCH_MP_TAC COMPLEX_EMBEDDINGS_COMPOSE THEN
+    EXISTS_TAC `l:B ring` THEN ASM_REWRITE_TAC[];
+    ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]]);;
+
+let REAL_EMBEDDINGS_EMPTY_EXTENSION = prove
+ (`!(k:A ring) (l:B ring) h.
+        ring_homomorphism (k,l) h /\ real_embeddings k = {}
+        ==> real_embeddings l = {}`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[EXTENSION; NOT_IN_EMPTY] THEN
+  X_GEN_TAC `g:B->complex` THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `g:B->complex`]
+    REAL_EMBEDDINGS_COMPOSE) THEN
+  ASM_REWRITE_TAC[NOT_IN_EMPTY]);;
+
+(* The extensions to m of a complex embedding g of k along h are the complex *)
+(* embeddings of m that restrict to g; an iterated operation over the        *)
+(* complex embeddings of a number field m groups by these restrictions.      *)
+let RING_HOMOMORPHISM_EXTENSIONS_COMPLEX_EMBEDDINGS = prove
+ (`!(k:A ring) (m:B ring) h g.
+        g IN complex_embeddings k
+        ==> ring_homomorphism_extensions (k,m,complex_ring) (h,g) =
+            {f | f IN complex_embeddings m /\
+                 RESTRICTION (ring_carrier k) (f o h) = g}`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[complex_embeddings; IN_ELIM_THM] THEN STRIP_TAC THEN
+  REWRITE_TAC[EXTENSION; ring_homomorphism_extensions; IN_ELIM_THM] THEN
+  X_GEN_TAC `f:B->complex` THEN
+  REWRITE_TAC[FUN_EQ_THM; RESTRICTION; o_THM] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[EXTENSIONAL; IN_ELIM_THM]) THEN
+  ASM_MESON_TAC[]);;
+
+let ITERATE_COMPLEX_EMBEDDINGS_EXTENSIONS = prove
+ (`!op (k:A ring) (m:B ring) (h:A->B) (f:(B->complex)->C).
+        monoidal op /\ number_field m /\ ring_homomorphism (k,m) h
+        ==> iterate op (complex_embeddings m) f =
+            iterate op (complex_embeddings k)
+              (\g. iterate op
+                     (ring_homomorphism_extensions (k,m,complex_ring) (h,g))
+                     f)`,
+  REPEAT STRIP_TAC THEN
+  ABBREV_TAC
+   `res = \f:B->complex. RESTRICTION (ring_carrier k) (f o (h:A->B))` THEN
+  SUBGOAL_THEN
+   `!f. f IN complex_embeddings m
+        ==> (res:(B->complex)->(A->complex)) f IN complex_embeddings k`
+  ASSUME_TAC THENL
+   [X_GEN_TAC `f':B->complex` THEN DISCH_TAC THEN EXPAND_TAC "res" THEN
+    MATCH_MP_TAC COMPLEX_EMBEDDINGS_COMPOSE THEN ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!g. g IN complex_embeddings k
+        ==> ring_homomorphism_extensions (k,m,complex_ring) ((h:A->B),g) =
+            {f | f IN complex_embeddings m /\
+                 (res:(B->complex)->(A->complex)) f = g}`
+  ASSUME_TAC THENL
+   [EXPAND_TAC "res" THEN
+    SIMP_TAC[RING_HOMOMORPHISM_EXTENSIONS_COMPLEX_EMBEDDINGS];
+    ALL_TAC] THEN
+  FIRST_ASSUM(fun th ->
+    MP_TAC(ISPECL [`res:(B->complex)->(A->complex)`; `f:(B->complex)->C`;
+                   `complex_embeddings (m:B ring)`]
+      (MATCH_MP ITERATE_IMAGE_GEN th))) THEN
+  ASM_SIMP_TAC[FINITE_COMPLEX_EMBEDDINGS] THEN DISCH_THEN SUBST1_TAC THEN
+  CONV_TAC SYM_CONV THEN
+  TRANS_TAC EQ_TRANS
+   `iterate op (IMAGE (res:(B->complex)->(A->complex))
+                      (complex_embeddings m))
+      (\g. iterate (op:C->C->C)
+             (ring_homomorphism_extensions (k,m,complex_ring) ((h:A->B),g))
+             (f:(B->complex)->C))` THEN
+  CONJ_TAC THENL
+   [FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP ITERATE_SUPERSET) THEN
+    CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+    X_GEN_TAC `g:A->complex` THEN REWRITE_TAC[IN_IMAGE] THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `ring_homomorphism_extensions (k,m,complex_ring) ((h:A->B),g) = {}`
+    SUBST1_TAC THENL
+     [ASM_SIMP_TAC[] THEN ASM SET_TAC[];
+      FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP ITERATE_CLAUSES th])];
+    FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP ITERATE_EQ) THEN
+    REWRITE_TAC[FORALL_IN_IMAGE] THEN X_GEN_TAC `f':B->complex` THEN
+    DISCH_TAC THEN ASM_SIMP_TAC[]]);;
+
+(* For a nonzero integer x of a number field the product of the |g x| over   *)
+(* the complex embeddings g is at least 1 (it is the norm of the ideal (x)). *)
+let RING_OF_INTEGERS_NORM_PRODUCT_GE_1 = prove
+ (`!k x:A.
+        number_field k /\ x IN ring_carrier(ring_of_integers k) /\
+        ~(x = ring_0 k)
+        ==> &1 <= product (complex_embeddings k) (\g. norm(g x))`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[GSYM NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS] THEN
+  REWRITE_TAC[REAL_OF_NUM_LE] THEN MATCH_MP_TAC IDEAL_NORM_POS THEN
+  MATCH_MP_TAC RING_OF_INTEGERS_FINITE_QUOTIENT THEN
+  ASM_REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN
+  MATCH_MP_TAC(SET_RULE
+   `!x:A s z. x IN s /\ ~(x = z) ==> ~(s = {z})`) THEN
+  EXISTS_TAC `x:A` THEN ASM_REWRITE_TAC[IN_IDEAL_GENERATED_SELF]);;
+
+(* A number field has an infinite place.                                     *)
+let INFINITE_PLACES_NONEMPTY = prove
+ (`!k:A ring. number_field k ==> ~(infinite_places k = {})`,
+  SIMP_TAC[infinite_places; IMAGE_EQ_EMPTY; COMPLEX_EMBEDDINGS_NONEMPTY]);;

@@ -1030,7 +1030,7 @@ let SCHINZEL_TIJDEMAN_GEN_VARIABLE = prove
                        ((&2 * D2 * exp(&k2 * log(abs X + R0) / &m) *
                          R1 pow CARD W2) pow
                         extension_degree
-                         (subfield_generated complex_ring {Cx(&0)},
+                         (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I) pow k1 /\
                 algebraic_integer(Cx den * (xi1 pow k2 * inv xi2 pow k1))) /\
          (!g. g IN complex_embeddings(subfield_generated complex_ring s)
@@ -1166,7 +1166,7 @@ let SCHINZEL_TIJDEMAN_GEN_BAKER_STEP = prove
                          ((&2 * D2 * exp(&k2 * log(abs X + R0) / &m) *
                            R1 pow CARD W2) pow
                           extension_degree
-                           (subfield_generated complex_ring {Cx(&0)},
+                           (subfield_generated complex_ring {},
                             subfield_generated complex_ring s) I) pow k1) *
                         ((exp(&k1 * log(abs X + R0) / &m) *
                           R1 pow CARD W1) pow k2 *
@@ -1193,7 +1193,7 @@ let SCHINZEL_TIJDEMAN_GEN_BAKER_STEP = prove
     (CONJUNCTS_THEN2 (X_CHOOSE_THEN `den:real` STRIP_ASSUME_TAC)
       (LABEL_TAC "house")))) THEN
   ABBREV_TAC
-   `DM = extension_degree (subfield_generated complex_ring {Cx(&0)},
+   `DM = extension_degree (subfield_generated complex_ring {},
                            subfield_generated complex_ring s) I` THEN
   ABBREV_TAC `TX = log(abs X + R0) / &m` THEN
   SUBGOAL_THEN `&0 <= TX` ASSUME_TAC THENL
@@ -1510,7 +1510,7 @@ let SCHINZEL_TIJDEMAN_GENERAL_MONIC = prove
   DISCH_THEN(X_CHOOSE_THEN `X3:real` (X_CHOOSE_THEN `C4:real`
     (LABEL_TAC "fb"))) THEN
   ABBREV_TAC
-   `DM = extension_degree (subfield_generated complex_ring {Cx(&0)},
+   `DM = extension_degree (subfield_generated complex_ring {},
                            subfield_generated complex_ring {Z1, Z2}) I` THEN
   MP_TAC(SPECL
    [`C:real`; `C1:real`; `&(k1 * k2) * (&DM + &1)`;

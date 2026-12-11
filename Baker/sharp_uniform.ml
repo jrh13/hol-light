@@ -282,7 +282,7 @@ let SHARPC_ELIM_COEFF_POLY = prove
       EXISTS_TAC `2` THEN SIMP_TAC[IN_NUMSEG; ARITH]];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `extension_degree (subfield_generated complex_ring {Cx(&0)},
+   `extension_degree (subfield_generated complex_ring {},
                       subfield_generated complex_ring s) I <= Dx EXP 2`
   ASSUME_TAC THENL
    [TRANS_TAC LE_TRANS `nproduct(1..2) (\i. if i = 1 then dx else dy)` THEN
@@ -328,7 +328,7 @@ let SHARPC_ELIM_COEFF_POLY = prove
     STRIP_ASSUME_TAC)) THEN
   SUBGOAL_THEN `dz <= Dx EXP 2` ASSUME_TAC THENL
    [TRANS_TAC LE_TRANS
-     `extension_degree (subfield_generated complex_ring {Cx(&0)},
+     `extension_degree (subfield_generated complex_ring {},
                         subfield_generated complex_ring s) I` THEN
     CONJ_TAC THEN FIRST_ASSUM ACCEPT_TAC;
     ALL_TAC] THEN

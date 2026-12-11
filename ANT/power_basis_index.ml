@@ -1,8 +1,8 @@
 (* ========================================================================= *)
 (* Power bases: the index formula and the trace dual basis of the powers.    *)
 (*                                                                           *)
-(* For a number field k with prime subfield Q = subfield_generated k {ring_0 *)
-(* k}, ring of integers O = ring_of_integers k and discriminant d_K =        *)
+(* For a number field k with prime subfield Q = subfield_generated k {},     *)
+(* ring of integers O = ring_of_integers k and discriminant d_K =            *)
 (* number_field_discriminant k, and an element a of k whose minimal          *)
 (* polynomial f = minimal_polynomial (Q,k) I a has degree [k:Q] (so 1, a,    *)
 (* ..., a^(n-1) is a Q-basis of k, NUMBER_FIELD_FREE_BASIS_POWERS of         *)
@@ -89,29 +89,29 @@ needs "ANT/power_basis.ml";;
 let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
  (`!(k:A ring) a f m.
         number_field k /\ a IN ring_carrier k /\
-        f = minimal_polynomial (subfield_generated k {ring_0 k},k) I a /\
-        m = extension_degree (subfield_generated k {ring_0 k},k) I /\
-        poly_deg (subfield_generated k {ring_0 k}) f = m
+        f = minimal_polynomial (subfield_generated k {},k) I a /\
+        m = extension_degree (subfield_generated k {},k) I /\
+        poly_deg (subfield_generated k {}) f = m
         ==> ?(l:(A#num)ring) g e.
               field l /\ ring_monomorphism(k,l) g /\
               (!i. i < m ==> ring_homomorphism(k,l) (e i) /\
                              e i a IN ring_carrier l) /\
               (!i y. i < m /\
-                     y IN ring_carrier(subfield_generated k {ring_0 k})
+                     y IN ring_carrier(subfield_generated k {})
                      ==> e i y = g y) /\
               (!u v. u < m /\ v < m ==> (e u a = e v a <=> u = v)) /\
               g o f =
               ring_product (poly_ring l (:1)) {i | i < m}
                 (\i. poly_sub l (poly_var l one) (poly_const l (e i a))) /\
               (!i. i < m
-                   ==> e i (poly_extend (subfield_generated k {ring_0 k},k) I
+                   ==> e i (poly_extend (subfield_generated k {},k) I
                               (\v. a)
-                              (poly_deriv (subfield_generated k {ring_0 k})
+                              (poly_deriv (subfield_generated k {})
                                  f)) =
                        ring_product l ({t | t < m} DELETE i)
                          (\t. ring_sub l (e i a) (e t a))) /\
               (!x. x IN ring_carrier k
-                   ==> g(algebra_trace (subfield_generated k {ring_0 k},k) I
+                   ==> g(algebra_trace (subfield_generated k {},k) I
                            x) =
                        ring_sum l {i | i < m} (\i. e i x))`,
     REPEAT GEN_TAC THEN STRIP_TAC THEN
@@ -124,14 +124,14 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
     FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [number_field]) THEN
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
     SUBGOAL_THEN
-     `algebraic_over (subfield_generated k {ring_0 k},k) (I:A->A) a /\
-      field_extension (subfield_generated k {ring_0 k},k) (I:A->A)`
+     `algebraic_over (subfield_generated k {},k) (I:A->A) a /\
+      field_extension (subfield_generated k {},k) (I:A->A)`
     STRIP_ASSUME_TAC THENL
      [ASM_SIMP_TAC[NUMBER_FIELD_ALGEBRAIC; FIELD_EXTENSION_SUBFIELD_GENERATED];
       ALL_TAC] THEN
     SUBGOAL_THEN
-     `ring_polynomial (subfield_generated k {ring_0 k}) (f:(1->num)->A) /\
-      monic (subfield_generated k {ring_0 k}) f`
+     `ring_polynomial (subfield_generated k {}) (f:(1->num)->A) /\
+      monic (subfield_generated k {}) f`
     STRIP_ASSUME_TAC THENL
      [EXPAND_TAC "f" THEN
       ASM_SIMP_TAC[RING_POLYNOMIAL; MINIMAL_POLYNOMIAL_IN_CARRIER;
@@ -170,15 +170,14 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
        [REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN MESON_TAC[th1; th2];
         ALL_TAC])) THEN
     SUBGOAL_THEN
-     `!i y. i < m /\ y IN ring_carrier(subfield_generated k {ring_0 k})
+     `!i y. i < m /\ y IN ring_carrier(subfield_generated k {})
             ==> (e:num->A->A#num) i y = g y`
     ASSUME_TAC THENL
      [REPEAT STRIP_TAC THEN
       MP_TAC(ISPECL [`(e:num->A->A#num) i`; `g:A->A#num`; `k:A ring`;
-                     `l:(A#num)ring`; `{ring_0 k:A}`]
+                     `l:(A#num)ring`; `{}:A->bool`]
         RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED) THEN
-      ASM_SIMP_TAC[IN_SING; ISPECL [`k:A ring`; `l:(A#num)ring`]
-                                   RING_HOMOMORPHISM_0];
+      ASM_SIMP_TAC[NOT_IN_EMPTY];
       ALL_TAC] THEN
     SUBGOAL_THEN
      `!u v. u < m /\ v < m
@@ -190,7 +189,7 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
       MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC `ring_carrier k:A->bool` THEN
       ASM_SIMP_TAC[] THEN
       SUBGOAL_THEN
-       `ring_span (subfield_generated k {ring_0 k},k) I
+       `ring_span (subfield_generated k {},k) I
          (IMAGE (\i. ring_pow k (a:A) i) {i | i < m}) = ring_carrier k`
       ASSUME_TAC THENL
        [ASM_MESON_TAC[FREE_BASIS_FIELD; FIELD_SUBFIELD_GENERATED;
@@ -198,7 +197,7 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
                       ring_basis; ring_spanning];
         ALL_TAC] THEN
       MP_TAC(ISPECL [`I:A->A`; `(e:num->A->A#num) u`; `(e:num->A->A#num) v`;
-                     `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+                     `subfield_generated (k:A ring) {}`; `k:A ring`;
                      `l:(A#num)ring`;
                      `IMAGE (\i. ring_pow k (a:A) i) {i | i < m}`]
         RING_HOMOMORPHISMS_EQ_FROM_RING_SPAN) THEN
@@ -214,11 +213,11 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
      [X_GEN_TAC `i:num` THEN DISCH_TAC THEN REWRITE_TAC[FUN_EQ_THM; o_THM] THEN
       X_GEN_TAC `u:1->num` THEN FIRST_ASSUM MATCH_MP_TAC THEN
       ASM_REWRITE_TAC[] THEN UNDISCH_TAC
-       `ring_polynomial (subfield_generated k {ring_0 k}) (f:(1->num)->A)` THEN
+       `ring_polynomial (subfield_generated k {}) (f:(1->num)->A)` THEN
       SIMP_TAC[ring_polynomial; ring_powerseries];
       ALL_TAC] THEN
     UNDISCH_THEN
-     `!i y. i < m /\ y IN ring_carrier(subfield_generated k {ring_0 k})
+     `!i y. i < m /\ y IN ring_carrier(subfield_generated k {})
             ==> (e:num->A->A#num) i y = g y` (K ALL_TAC) THEN
     SUBGOAL_THEN `!i. i < m ==> (e:num->A->A#num) i a IN ring_carrier l`
     ASSUME_TAC THENL
@@ -226,12 +225,12 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
       EXISTS_TAC `k:A ring` THEN ASM_SIMP_TAC[];
       ALL_TAC] THEN
     SUBGOAL_THEN
-     `ring_monomorphism(subfield_generated k {ring_0 k},l) (g:A->A#num)`
+     `ring_monomorphism(subfield_generated k {},l) (g:A->A#num)`
     ASSUME_TAC THENL
      [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
       ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; FIELD_IMP_NONTRIVIAL_RING] THEN
       MP_TAC(ISPECL [`g:A->A#num`; `k:A ring`; `l:(A#num)ring`;
-                     `ring_carrier(subfield_generated k {ring_0 k:A})`]
+                     `ring_carrier(subfield_generated (k:A ring) {})`]
         RING_HOMOMORPHISM_FROM_SUBRING_GENERATED) THEN
       ASM_REWRITE_TAC[SUBRING_GENERATED_BY_SUBFIELD_GENERATED];
       FIRST_ASSUM(ASSUME_TAC o
@@ -243,15 +242,15 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
      [MATCH_MP_TAC(TAUT `p /\ q /\ (p /\ q ==> r) ==> p /\ q /\ r`) THEN
       REPEAT CONJ_TAC THENL
        [MATCH_MP_TAC RING_POLYNOMIAL_COMPOSE THEN
-        EXISTS_TAC `subfield_generated k {ring_0 k:A}` THEN ASM_REWRITE_TAC[];
-        MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `l:(A#num)ring`;
+        EXISTS_TAC `subfield_generated (k:A ring) {}` THEN ASM_REWRITE_TAC[];
+        MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `l:(A#num)ring`;
                        `g:A->A#num`; `f:(1->num)->A`]
           POLY_DEG_MONOMORPHIC_IMAGE) THEN
         ASM_REWRITE_TAC[];
         STRIP_TAC THEN UNDISCH_TAC
-         `monic (subfield_generated k {ring_0 k}) (f:(1->num)->A)` THEN
+         `monic (subfield_generated k {}) (f:(1->num)->A)` THEN
         ASM_REWRITE_TAC[monic; COEFF_COMPOSE] THEN DISCH_THEN SUBST1_TAC THEN
-        MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `l:(A#num)ring`;
+        MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `l:(A#num)ring`;
                        `g:A->A#num`] RING_HOMOMORPHISM_1) THEN
         ASM_REWRITE_TAC[]];
       ALL_TAC] THEN
@@ -267,7 +266,7 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
       CONJ_TAC THENL [ALL_TAC; ASM_MESON_TAC[]] THEN
       X_GEN_TAC `i:num` THEN DISCH_TAC THEN
       MP_TAC(ISPECL [`I:A->A`; `(e:num->A->A#num) i`;
-                     `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+                     `subfield_generated (k:A ring) {}`; `k:A ring`;
                      `l:(A#num)ring`; `a:A`]
         MINIMAL_POLYNOMIAL_VANISHES_HOMOMORPHIC_IMAGE) THEN
       ASM_SIMP_TAC[I_O_ID];
@@ -275,32 +274,32 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
     SUBGOAL_THEN
      `!i. i < m
           ==> (e:num->A->A#num) i
-                (poly_extend (subfield_generated k {ring_0 k},k) I (\v. a)
-                   (poly_deriv (subfield_generated k {ring_0 k}) f)) =
+                (poly_extend (subfield_generated k {},k) I (\v. a)
+                   (poly_deriv (subfield_generated k {}) f)) =
               poly_eval l (poly_deriv l ((g:A->A#num) o (f:(1->num)->A)))
                 (e i a)`
     ASSUME_TAC THENL
      [X_GEN_TAC `i:num` THEN DISCH_TAC THEN
       SUBGOAL_THEN
-       `ring_homomorphism(subfield_generated k {ring_0 k},l)
+       `ring_homomorphism(subfield_generated k {},l)
                          ((e:num->A->A#num) i)`
       ASSUME_TAC THENL
        [MP_TAC(ISPECL [`(e:num->A->A#num) i`; `k:A ring`; `l:(A#num)ring`;
-                       `ring_carrier(subfield_generated k {ring_0 k:A})`]
+                       `ring_carrier(subfield_generated (k:A ring) {})`]
           RING_HOMOMORPHISM_FROM_SUBRING_GENERATED) THEN
         ASM_SIMP_TAC[SUBRING_GENERATED_BY_SUBFIELD_GENERATED];
         ALL_TAC] THEN
       MP_TAC(ISPECL
-       [`subfield_generated k {ring_0 k:A}`; `k:A ring`; `l:(A#num)ring`;
+       [`subfield_generated (k:A ring) {}`; `k:A ring`; `l:(A#num)ring`;
         `I:A->A`; `(:1)`; `\v:1. (a:A)`; `(e:num->A->A#num) i`;
-        `poly_deriv (subfield_generated k {ring_0 k:A}) f`]
+        `poly_deriv (subfield_generated (k:A ring) {}) f`]
        POLY_EXTEND_HOMOMORPHIC_IMAGE) THEN
       ASM_SIMP_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION; POLY_DERIV_IN_CARRIER;
                    GSYM RING_POLYNOMIAL; SUBSET; FORALL_IN_IMAGE; I_O_ID] THEN
       DISCH_THEN SUBST1_TAC THEN
       ASM_SIMP_TAC[POLY_EXTEND_EVALUATE] THEN REWRITE_TAC[poly_eval] THEN
       BINOP_TAC THENL
-       [MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `l:(A#num)ring`;
+       [MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `l:(A#num)ring`;
                        `(e:num->A->A#num) i`; `f:(1->num)->A`]
           POLY_DERIV_HOMOMORPHIC_IMAGE) THEN
         ASM_SIMP_TAC[RING_POLYNOMIAL_IMP_POWERSERIES];
@@ -323,7 +322,7 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
     SUBGOAL_THEN
      `!x. x IN ring_carrier k
           ==> (g:A->A#num)
-                (algebra_trace (subfield_generated k {ring_0 k},k) I x) =
+                (algebra_trace (subfield_generated k {},k) I x) =
               ring_sum l {i | i < m} (\i. (e:num->A->A#num) i x)`
     ASSUME_TAC THENL
      [X_GEN_TAC `x:A` THEN DISCH_TAC THEN
@@ -345,10 +344,9 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
      [`l:(A#num)ring`; `g:A->A#num`; `e:num->A->A#num`] THEN
     ASM_SIMP_TAC[] THEN REPEAT STRIP_TAC THEN
     MP_TAC(ISPECL [`(e:num->A->A#num) i`; `g:A->A#num`; `k:A ring`;
-                   `l:(A#num)ring`; `{ring_0 k:A}`]
+                   `l:(A#num)ring`; `{}:A->bool`]
       RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED) THEN
-    ASM_SIMP_TAC[IN_SING; ISPECL [`k:A ring`; `l:(A#num)ring`]
-                                 RING_HOMOMORPHISM_0]);;
+    ASM_SIMP_TAC[NOT_IN_EMPTY]);;
 
 
 (* ------------------------------------------------------------------------- *)
@@ -358,31 +356,31 @@ let NUMBER_FIELD_POWER_BASIS_HOMOMORPHISMS = prove
 let NUMBER_FIELD_POWER_BASIS_POLY_DISCRIMINANT = prove
  (`!(k:A ring) a.
         number_field k /\ a IN ring_carrier k /\
-        poly_deg (subfield_generated k {ring_0 k})
-          (minimal_polynomial (subfield_generated k {ring_0 k},k) I a) =
-        extension_degree (subfield_generated k {ring_0 k},k) I
-        ==> basis_discriminant (subfield_generated k {ring_0 k},k) I
-              (extension_degree (subfield_generated k {ring_0 k},k) I)
+        poly_deg (subfield_generated k {})
+          (minimal_polynomial (subfield_generated k {},k) I a) =
+        extension_degree (subfield_generated k {},k) I
+        ==> basis_discriminant (subfield_generated k {},k) I
+              (extension_degree (subfield_generated k {},k) I)
               (\i. ring_pow k a i) =
-            poly_discriminant (subfield_generated k {ring_0 k})
-              (minimal_polynomial (subfield_generated k {ring_0 k},k) I a)`,
+            poly_discriminant (subfield_generated k {})
+              (minimal_polynomial (subfield_generated k {},k) I a)`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   MP_TAC(ISPECL [`k:A ring`; `a:A`] NUMBER_FIELD_FREE_BASIS_POWERS) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   SUBGOAL_THEN
-   `algebraic_over (subfield_generated k {ring_0 k},k) (I:A->A) a /\
-    field_extension (subfield_generated k {ring_0 k},k) (I:A->A)`
+   `algebraic_over (subfield_generated k {},k) (I:A->A) a /\
+    field_extension (subfield_generated k {},k) (I:A->A)`
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[NUMBER_FIELD_ALGEBRAIC; FIELD_EXTENSION_SUBFIELD_GENERATED];
     ALL_TAC] THEN
   ABBREV_TAC
-   `f = minimal_polynomial (subfield_generated k {ring_0 k},k) (I:A->A) a` THEN
+   `f = minimal_polynomial (subfield_generated k {},k) (I:A->A) a` THEN
   ABBREV_TAC
-   `m = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `m = extension_degree (subfield_generated k {},k:A ring) I` THEN
   SUBGOAL_THEN
-   `f IN ring_carrier(poly_ring (subfield_generated k {ring_0 k}) (:1)) /\
-    monic (subfield_generated k {ring_0 k}) (f:(1->num)->A)`
+   `f IN ring_carrier(poly_ring (subfield_generated k {}) (:1)) /\
+    monic (subfield_generated k {}) (f:(1->num)->A)`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "f" THEN
     ASM_SIMP_TAC[MINIMAL_POLYNOMIAL_IN_CARRIER; MINIMAL_POLYNOMIAL_MONIC];
@@ -396,12 +394,12 @@ let NUMBER_FIELD_POWER_BASIS_POLY_DISCRIMINANT = prove
     is_eq(concl th) && lhs(concl th) = `(g:A->A#num) o (f:(1->num)->A)`)) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
   SUBGOAL_THEN
-   `ring_monomorphism(subfield_generated k {ring_0 k},l) (g:A->A#num)`
+   `ring_monomorphism(subfield_generated k {},l) (g:A->A#num)`
   ASSUME_TAC THENL
    [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; FIELD_IMP_NONTRIVIAL_RING] THEN
     MP_TAC(ISPECL [`g:A->A#num`; `k:A ring`; `l:(A#num)ring`;
-                   `ring_carrier(subfield_generated k {ring_0 k:A})`]
+                   `ring_carrier(subfield_generated (k:A ring) {})`]
       RING_HOMOMORPHISM_FROM_SUBRING_GENERATED) THEN
     ASM_REWRITE_TAC[SUBRING_GENERATED_BY_SUBFIELD_GENERATED];
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM)] THEN
@@ -419,19 +417,19 @@ let NUMBER_FIELD_POWER_BASIS_POLY_DISCRIMINANT = prove
   ANTS_TAC THENL
    [ASM_SIMP_TAC[] THEN ASM_MESON_TAC[];
     DISCH_THEN SUBST1_TAC] THEN
-  MP_TAC(ISPECL [`g:A->A#num`; `subfield_generated k {ring_0 k:A}`;
+  MP_TAC(ISPECL [`g:A->A#num`; `subfield_generated (k:A ring) {}`;
                  `l:(A#num)ring`; `f:(1->num)->A`]
     POLY_DISCRIMINANT_HOMOMORPHISM) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `l:(A#num)ring`;
+    MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `l:(A#num)ring`;
                    `g:A->A#num`; `f:(1->num)->A`]
       POLY_DEG_MONOMORPHIC_IMAGE) THEN
     ASM_REWRITE_TAC[RING_POLYNOMIAL];
     DISCH_THEN SUBST1_TAC] THEN
   SUBGOAL_THEN `poly_deg l ((g:A->A#num) o (f:(1->num)->A)) = m`
   ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `l:(A#num)ring`;
+   [MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `l:(A#num)ring`;
                    `g:A->A#num`; `f:(1->num)->A`]
       POLY_DEG_MONOMORPHIC_IMAGE) THEN
     ASM_REWRITE_TAC[RING_POLYNOMIAL];
@@ -443,7 +441,7 @@ let NUMBER_FIELD_POWER_BASIS_POLY_DISCRIMINANT = prove
    [ASM_SIMP_TAC[RING_1] THEN CONJ_TAC THENL
      [REWRITE_TAC[GSYM RING_POLYNOMIAL] THEN
       MATCH_MP_TAC RING_POLYNOMIAL_COMPOSE THEN
-      EXISTS_TAC `subfield_generated k {ring_0 k:A}` THEN
+      EXISTS_TAC `subfield_generated (k:A ring) {}` THEN
       ASM_REWRITE_TAC[RING_POLYNOMIAL];
       ALL_TAC] THEN
     REWRITE_TAC[POLY_CONST_1] THEN
@@ -452,7 +450,7 @@ let NUMBER_FIELD_POWER_BASIS_POLY_DISCRIMINANT = prove
     CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_MUL_LID THEN
     REWRITE_TAC[GSYM RING_POLYNOMIAL] THEN
     MATCH_MP_TAC RING_POLYNOMIAL_COMPOSE THEN
-    EXISTS_TAC `subfield_generated k {ring_0 k:A}` THEN
+    EXISTS_TAC `subfield_generated (k:A ring) {}` THEN
     ASM_REWRITE_TAC[RING_POLYNOMIAL];
     DISCH_THEN SUBST1_TAC] THEN
   ASM_REWRITE_TAC[RING_POW_ONE] THEN AP_THM_TAC THEN AP_TERM_TAC THEN
@@ -473,26 +471,26 @@ let NUMBER_FIELD_POWER_BASIS_POLY_DISCRIMINANT = prove
 let NUMBER_FIELD_GENERATOR_MINIMAL_POLYNOMIAL_DEGREE = prove
  (`!(k:A ring) a.
         number_field k /\ a IN ring_carrier k /\ subfield_generated k {a} = k
-        ==> poly_deg (subfield_generated k {ring_0 k})
-              (minimal_polynomial (subfield_generated k {ring_0 k},k) I a) =
-            extension_degree (subfield_generated k {ring_0 k},k) I`,
+        ==> poly_deg (subfield_generated k {})
+              (minimal_polynomial (subfield_generated k {},k) I a) =
+            extension_degree (subfield_generated k {},k) I`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   SUBGOAL_THEN
-   `algebraic_over (subfield_generated k {ring_0 k},k) (I:A->A) a /\
-    field_extension (subfield_generated k {ring_0 k},k) (I:A->A)`
+   `algebraic_over (subfield_generated k {},k) (I:A->A) a /\
+    field_extension (subfield_generated k {},k) (I:A->A)`
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[NUMBER_FIELD_ALGEBRAIC; FIELD_EXTENSION_SUBFIELD_GENERATED];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `a:A`] EXTENSION_DEGREE_SIMPLE) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `a:A`] SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN
   SUBGOAL_THEN
    `subfield_generated k
-      (a INSERT IMAGE I (ring_carrier(subfield_generated k {ring_0 k}))) =
+      (a INSERT IMAGE I (ring_carrier(subfield_generated k {}))) =
     subfield_generated k {a:A}`
   (fun th -> ASM_REWRITE_TAC[th]) THEN
   REWRITE_TAC[IMAGE_I; SUBFIELD_GENERATED_INSERT] THEN
@@ -504,14 +502,14 @@ let NUMBER_FIELD_GENERATOR_MINIMAL_POLYNOMIAL_DEGREE = prove
 let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX = prove
  (`!(k:A ring) a.
         number_field k /\ a IN ring_carrier(ring_of_integers k) /\
-        poly_deg (subfield_generated k {ring_0 k})
-          (minimal_polynomial (subfield_generated k {ring_0 k},k) I a) =
-        extension_degree (subfield_generated k {ring_0 k},k) I
+        poly_deg (subfield_generated k {})
+          (minimal_polynomial (subfield_generated k {},k) I a) =
+        extension_degree (subfield_generated k {},k) I
         ==> ?N. {ring_coset (ring_of_integers k)
                    (ring_carrier(subring_generated k {a})) x |
                  x | x IN ring_carrier(ring_of_integers k)} HAS_SIZE N /\
-                poly_discriminant (subfield_generated k {ring_0 k})
-                  (minimal_polynomial (subfield_generated k {ring_0 k},k) I
+                poly_discriminant (subfield_generated k {})
+                  (minimal_polynomial (subfield_generated k {},k) I
                      a) =
                 ring_of_int k (&N pow 2 * number_field_discriminant k)`,
   REPEAT STRIP_TAC THEN
@@ -526,7 +524,7 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX = prove
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   MP_TAC(ISPECL [`k:A ring`;
                  `extension_degree
-                    (subfield_generated k {ring_0 k},k:A ring) I`;
+                    (subfield_generated k {},k:A ring) I`;
                  `\i. ring_pow k (a:A) i`;
                  `ring_carrier(subring_generated k {a:A})`]
     NUMBER_FIELD_DISCRIMINANT_INDEX) THEN
@@ -555,7 +553,7 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX_INTEGER = prove
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k
         ==> ?N. {ring_coset (ring_of_integers k)
                    (ring_carrier(subring_generated k {a})) x |
@@ -576,31 +574,31 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX_INTEGER = prove
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
   X_GEN_TAC `N:num` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   SUBGOAL_THEN
-   `algebraic_over (subfield_generated k {ring_0 k},k) (I:A->A) a /\
-    field_extension (subfield_generated k {ring_0 k},k) (I:A->A)`
+   `algebraic_over (subfield_generated k {},k) (I:A->A) a /\
+    field_extension (subfield_generated k {},k) (I:A->A)`
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[NUMBER_FIELD_ALGEBRAIC; FIELD_EXTENSION_SUBFIELD_GENERATED];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `ring_monomorphism(integer_ring,subfield_generated k {ring_0 k})
+   `ring_monomorphism(integer_ring,subfield_generated k {})
                      (ring_of_int k:int->A)`
   ASSUME_TAC THENL
    [REWRITE_TAC[ring_monomorphism; INTEGER_RING; IN_UNIV] THEN
     ASM_SIMP_TAC[RING_OF_INT_EQ_CHAR_0] THEN
-    MP_TAC(ISPEC `subfield_generated k {ring_0 k:A}`
+    MP_TAC(ISPEC `subfield_generated (k:A ring) {}`
       RING_HOMOMORPHISM_INTEGER_RING_OF_INT) THEN
     REWRITE_TAC[RING_OF_INT_SUBFIELD_GENERATED];
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM)] THEN
   SUBGOAL_THEN
    `(ring_of_int k:int->A) o m IN
-    ring_carrier(poly_ring (subfield_generated k {ring_0 k}) (:1))`
+    ring_carrier(poly_ring (subfield_generated k {}) (:1))`
   ASSUME_TAC THENL
    [REWRITE_TAC[GSYM RING_POLYNOMIAL] THEN
     MATCH_MP_TAC RING_POLYNOMIAL_COMPOSE THEN
     EXISTS_TAC `integer_ring` THEN ASM_REWRITE_TAC[RING_POLYNOMIAL];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `poly_extend (subfield_generated k {ring_0 k},k) I (\v:1. a)
+   `poly_extend (subfield_generated k {},k) I (\v:1. a)
       ((ring_of_int k:int->A) o (m:(1->num)->int)) = ring_0 k`
   ASSUME_TAC THENL
    [FIRST_ASSUM((fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) o
@@ -612,24 +610,24 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX_INTEGER = prove
     REWRITE_TAC[I_O_ID];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `minimal_polynomial (subfield_generated k {ring_0 k},k) I a =
+   `minimal_polynomial (subfield_generated k {},k) I a =
     (ring_of_int k:int->A) o m`
   ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`integer_ring`; `subfield_generated k {ring_0 k:A}`;
+   [MP_TAC(ISPECL [`integer_ring`; `subfield_generated (k:A ring) {}`;
                    `ring_of_int k:int->A`; `m:(1->num)->int`]
       MONIC_HOMOMORPHIC_IMAGE) THEN
     ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; FIELD_SUBFIELD_GENERATED] THEN
     STRIP_TAC THEN MATCH_MP_TAC MONIC_DIVIDES_EQ THEN
-    EXISTS_TAC `subfield_generated k {ring_0 k:A}` THEN
+    EXISTS_TAC `subfield_generated (k:A ring) {}` THEN
     ASM_SIMP_TAC[MINIMAL_POLYNOMIAL_MONIC; MINIMAL_POLYNOMIAL_DIVIDES] THEN
     ASM_REWRITE_TAC[LE_REFL];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`ring_of_int k:int->A`; `integer_ring`;
-                 `subfield_generated k {ring_0 k:A}`; `m:(1->num)->int`]
+                 `subfield_generated (k:A ring) {}`; `m:(1->num)->int`]
     POLY_DISCRIMINANT_HOMOMORPHISM) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`integer_ring`; `subfield_generated k {ring_0 k:A}`;
+    MP_TAC(ISPECL [`integer_ring`; `subfield_generated (k:A ring) {}`;
                    `ring_of_int k:int->A`; `m:(1->num)->int`]
       POLY_DEG_MONOMORPHIC_IMAGE) THEN
     ASM_REWRITE_TAC[RING_POLYNOMIAL];
@@ -637,7 +635,7 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX_INTEGER = prove
   FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
     is_eq(concl th) && is_comb(lhs(concl th)) &&
     rator(lhs(concl th)) = `minimal_polynomial
-      (subfield_generated k {ring_0 k},k) (I:A->A)`)) THEN
+      (subfield_generated k {},k) (I:A->A)`)) THEN
   FIRST_X_ASSUM(SUBST1_TAC o check (fun th ->
     is_eq(concl th) && is_comb(lhs(concl th)) &&
     fst(strip_comb(lhs(concl th))) =
@@ -652,7 +650,7 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_SQUAREFREE = prove
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
         squarefree(num_of_int(abs(poly_discriminant integer_ring m)))
         ==> ring_carrier(subring_generated k {a}) =
@@ -727,7 +725,7 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX_COPRIME = prove
         m IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring m /\
         poly_deg integer_ring m =
-        extension_degree (subfield_generated k {ring_0 k},k) I /\
+        extension_degree (subfield_generated k {},k) I /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. a) m = ring_0 k /\
         prime p /\ ~(&p pow 2 divides poly_discriminant integer_ring m)
         ==> ring_setadd (ring_of_integers k)
@@ -765,16 +763,16 @@ let NUMBER_FIELD_POLY_DISCRIMINANT_INDEX_COPRIME = prove
 let NUMBER_FIELD_POWER_BASIS_DUAL = prove
  (`!(k:A ring) a f m d b.
         number_field k /\ a IN ring_carrier k /\
-        f = minimal_polynomial (subfield_generated k {ring_0 k},k) I a /\
-        m = extension_degree (subfield_generated k {ring_0 k},k) I /\
-        poly_deg (subfield_generated k {ring_0 k}) f = m /\
-        d = poly_extend (subfield_generated k {ring_0 k},k) I (\v. a)
-              (poly_deriv (subfield_generated k {ring_0 k}) f) /\
+        f = minimal_polynomial (subfield_generated k {},k) I a /\
+        m = extension_degree (subfield_generated k {},k) I /\
+        poly_deg (subfield_generated k {}) f = m /\
+        d = poly_extend (subfield_generated k {},k) I (\v. a)
+              (poly_deriv (subfield_generated k {}) f) /\
         b IN ring_carrier(poly_ring k (:1)) /\
         f = poly_mul k (poly_sub k (poly_var k one) (poly_const k a)) b
         ==> ~(d = ring_0 k) /\
             !i j. i < m /\ j < m
-                  ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+                  ==> algebra_trace (subfield_generated k {},k) I
                         (ring_mul k (ring_inv k d)
                            (ring_mul k (ring_pow k a i) (coeff j b))) =
                       if j = i then ring_1 k else ring_0 k`,
@@ -792,7 +790,7 @@ let NUMBER_FIELD_POWER_BASIS_DUAL = prove
   SUBGOAL_THEN `ring_polynomial k (b:(1->num)->A)` ASSUME_TAC THENL
    [ASM_REWRITE_TAC[RING_POLYNOMIAL]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `ring_polynomial (subfield_generated k {ring_0 k}) (f:(1->num)->A)`
+   `ring_polynomial (subfield_generated k {}) (f:(1->num)->A)`
   ASSUME_TAC THENL
    [EXPAND_TAC "f" THEN
     ASM_SIMP_TAC[RING_POLYNOMIAL; MINIMAL_POLYNOMIAL_IN_CARRIER;
@@ -911,7 +909,7 @@ let NUMBER_FIELD_POWER_BASIS_DUAL = prove
      [REWRITE_TAC[FUN_EQ_THM; o_THM] THEN X_GEN_TAC `u:1->num` THEN
       FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
       UNDISCH_TAC
-       `ring_polynomial (subfield_generated k {ring_0 k}) (f:(1->num)->A)` THEN
+       `ring_polynomial (subfield_generated k {}) (f:(1->num)->A)` THEN
       SIMP_TAC[ring_polynomial; ring_powerseries];
       ALL_TAC] THEN
     FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
@@ -999,14 +997,14 @@ let NUMBER_FIELD_POWER_BASIS_DUAL = prove
 let NUMBER_FIELD_TRACE_DUAL_LATTICE = prove
  (`!k:A ring n w w'.
         number_field k /\
-        free_basis (subfield_generated k {ring_0 k},k) I n w /\
+        free_basis (subfield_generated k {},k) I n w /\
         (!j. j < n ==> w' j IN ring_carrier k) /\
         (!i j. i < n /\ j < n
-               ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+               ==> algebra_trace (subfield_generated k {},k) I
                      (ring_mul k (w i) (w' j)) =
                    if i = j then ring_1 k else ring_0 k)
         ==> {x | x IN ring_carrier k /\
-                 !c. algebra_trace (subfield_generated k {ring_0 k},k) I
+                 !c. algebra_trace (subfield_generated k {},k) I
                        (ring_mul k x
                           (ring_sum k {i | i < n}
                              (\i. ring_mul k (ring_of_int k (c i)) (w i)))) IN
@@ -1020,13 +1018,13 @@ let NUMBER_FIELD_TRACE_DUAL_LATTICE = prove
   SUBGOAL_THEN
    `!x (c:num->int).
         x IN ring_carrier k
-        ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+        ==> algebra_trace (subfield_generated k {},k) I
               (ring_mul k x
                  (ring_sum k {i | i < n}
                     (\i. ring_mul k (ring_of_int k (c i)) ((w:num->A) i)))) =
             ring_sum k {i | i < n}
               (\i. ring_mul k (ring_of_int k (c i))
-                     (algebra_trace (subfield_generated k {ring_0 k},k) I
+                     (algebra_trace (subfield_generated k {},k) I
                         (ring_mul k x (w i))))`
   (LABEL_TAC "lin") THENL
    [REPEAT STRIP_TAC THEN MATCH_MP_TAC NUMBER_FIELD_TRACE_MUL_LINCOMB THEN
@@ -1035,7 +1033,7 @@ let NUMBER_FIELD_TRACE_DUAL_LATTICE = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!c i. i < n
-          ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+          ==> algebra_trace (subfield_generated k {},k) I
                 (ring_mul k
                    (ring_sum k {j | j < n}
                       (\j. ring_mul k (ring_of_int k (c j)) ((w':num->A) j)))
@@ -1072,7 +1070,7 @@ let NUMBER_FIELD_TRACE_DUAL_LATTICE = prove
    [STRIP_TAC THEN
     SUBGOAL_THEN
      `!i. i < n
-          ==> ?m. algebra_trace (subfield_generated k {ring_0 k},k) I
+          ==> ?m. algebra_trace (subfield_generated k {},k) I
                     (ring_mul k x ((w:num->A) i)) = ring_of_int k m`
     MP_TAC THENL
      [X_GEN_TAC `i:num` THEN DISCH_TAC THEN
@@ -1349,16 +1347,16 @@ let SUBRING_GENERATED_HORNER_SPAN = prove
 let NUMBER_FIELD_MINIMAL_POLYNOMIAL_DERIV_SUBRING = prove
  (`!(k:A ring) a.
         number_field k /\ a IN ring_carrier(ring_of_integers k)
-        ==> poly_extend (subfield_generated k {ring_0 k},k) I (\v. a)
-              (poly_deriv (subfield_generated k {ring_0 k})
-                 (minimal_polynomial (subfield_generated k {ring_0 k},k) I a))
+        ==> poly_extend (subfield_generated k {},k) I (\v. a)
+              (poly_deriv (subfield_generated k {})
+                 (minimal_polynomial (subfield_generated k {},k) I a))
             IN ring_carrier(subring_generated k {a})`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   SUBGOAL_THEN `(a:A) IN ring_carrier k` ASSUME_TAC THENL
    [ASM_MESON_TAC[RING_OF_INTEGERS_SUBSET; SUBSET]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `!i. ?n. coeff i (minimal_polynomial (subfield_generated k {ring_0 k},k) I
+   `!i. ?n. coeff i (minimal_polynomial (subfield_generated k {},k) I
                        (a:A)) = ring_of_int k n`
   ASSUME_TAC THENL
    [MP_TAC(ISPECL [`k:A ring`; `a:A`]
@@ -1366,17 +1364,17 @@ let NUMBER_FIELD_MINIMAL_POLYNOMIAL_DERIV_SUBRING = prove
     ASM_REWRITE_TAC[];
     ALL_TAC] THEN
   ABBREV_TAC
-   `f = minimal_polynomial (subfield_generated k {ring_0 k},k) I (a:A)` THEN
+   `f = minimal_polynomial (subfield_generated k {},k) I (a:A)` THEN
   SUBGOAL_THEN
    `(f:(1->num)->A) IN
-    ring_carrier(poly_ring (subfield_generated k {ring_0 k}) (:1))`
+    ring_carrier(poly_ring (subfield_generated k {}) (:1))`
   ASSUME_TAC THENL
    [EXPAND_TAC "f" THEN MATCH_MP_TAC MINIMAL_POLYNOMIAL_IN_CARRIER THEN
     ASM_SIMP_TAC[NUMBER_FIELD_ALGEBRAIC; FIELD_EXTENSION_SUBFIELD_GENERATED];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `k:A ring`; `I:A->A`;
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`; `I:A->A`;
                  `(\v. a):1->A`;
-                 `poly_deriv (subfield_generated k {ring_0 k:A}) f`]
+                 `poly_deriv (subfield_generated (k:A ring) {}) f`]
     POLY_EXTEND_UNIVARIATE) THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION; POLY_DERIV_IN_CARRIER] THEN
   DISCH_THEN SUBST1_TAC THEN

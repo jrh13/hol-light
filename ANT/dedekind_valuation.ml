@@ -52,6 +52,19 @@
 (* IDEAL_GENERATED_RING_LOCALIZATION and IDEAL_VALUATION_LOCALIZATION of     *)
 (* ANT/dedekind_local.ml.                                                    *)
 (*                                                                           *)
+(* Supplements at the end of the file: the valuation of a DVR R with field   *)
+(* of fractions K at its maximal ideal (p), p irreducible: it is 1 at p, and *)
+(* R is the set of elements of valuation >= 0 together with 0                *)
+(* (DVR_UNIFORMIZER_VALUATION), and an element of valuation n >= 0 is a unit *)
+(* of R times p^n (DVR_VALUATION_UNIT_POW). The valuation of a finite        *)
+(* product of nonzero elements at a prime of a Dedekind domain is the sum of *)
+(* the valuations (DEDEKIND_VALUATION_RING_PRODUCT); for elements of         *)
+(* valuation v it is CARD s * v (DEDEKIND_VALUATION_RING_PRODUCT_CONST).     *)
+(*                                                                           *)
+(* A further supplement: every nonzero prime P of r has a uniformizer in r,  *)
+(* an element whose image has valuation 1 at P                               *)
+(* (DEDEKIND_VALUATION_UNIFORMIZER).                                         *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml (field_of_fractions, monomials,               *)
 (* localization), ANT/ideal_arith.ml, ANT/dedekind.ml,                       *)
 (* ANT/dedekind_struct.ml (DVR, DEDEKIND_WEAK_APPROXIMATION) and             *)
@@ -1626,3 +1639,198 @@ let FREE_BASIS_FRACTION_FIELD_MAP = prove
     REMOVE_THEN "a0" (fun th ->
       REWRITE_TAC[MATCH_MP th (ASSUME `i:num < n`)]) THEN
     ASM_SIMP_TAC[INTEGRAL_DOMAIN_MUL_EQ_0; RING_0]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The valuation of a DVR R with field of fractions K at its maximal ideal   *)
+(* (p), p irreducible: it is 1 at p, and R is the set of elements of         *)
+(* valuation >= 0 together with 0 (DVR_UNIFORMIZER_VALUATION), and an        *)
+(* element of valuation n >= 0 is a unit of R times p^n                      *)
+(* (DVR_VALUATION_UNIT_POW). The valuation of a finite product of nonzero    *)
+(* elements at a prime of a Dedekind domain is the sum of the valuations     *)
+(* (DEDEKIND_VALUATION_RING_PRODUCT); for elements of valuation v it is      *)
+(* CARD s * v (DEDEKIND_VALUATION_RING_PRODUCT_CONST).                       *)
+(* ------------------------------------------------------------------------- *)
+
+let DVR_UNIFORMIZER_VALUATION = prove
+ (`!(R:B ring) (K:A ring) h p.
+        DVR R /\ field_of_fractions (R,K) h /\ ring_irreducible R p
+        ==> dedekind_domain R /\
+            maximal_ideal R (ideal_generated R {p}) /\
+            prime_ideal R (ideal_generated R {p}) /\
+            ~(ideal_generated R {p} = {ring_0 R}) /\
+            dedekind_valuation (R,K) h (ideal_generated R {p}) (h p) = &1 /\
+            (!x. x IN ring_carrier K
+                 ==> (x IN IMAGE h (ring_carrier R) <=>
+                      x = ring_0 K \/
+                      &0 <= dedekind_valuation (R,K) h
+                              (ideal_generated R {p}) x)) /\
+            (!x. x IN ring_carrier K
+                 ==> (x IN IMAGE h {u | ring_unit R u} <=>
+                      ~(x = ring_0 K) /\
+                      dedekind_valuation (R,K) h
+                        (ideal_generated R {p}) x = &0))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `dedekind_domain(R:B ring)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[DVR_IMP_DEDEKIND]; ASM_REWRITE_TAC[]] THEN
+  SUBGOAL_THEN `maximal_ideal R (ideal_generated R {p:B})` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_IRREDUCIBLE_EQ_MAXIMAL_IDEAL; DVR];
+    ASM_REWRITE_TAC[]] THEN
+  SUBGOAL_THEN `prime_ideal R (ideal_generated R {p:B})` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[MAXIMAL_IMP_PRIME_IDEAL]; ASM_REWRITE_TAC[]] THEN
+  SUBGOAL_THEN `~(ideal_generated R {p:B} = {ring_0 R})` ASSUME_TAC THENL
+   [DISCH_THEN(MP_TAC o AP_TERM `\s:B->bool. (p:B) IN s`) THEN
+    REWRITE_TAC[IN_SING] THEN
+    FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [ring_irreducible]) THEN
+    ASM_SIMP_TAC[IDEAL_GENERATED_INC_GEN; IN_SING];
+    ASM_REWRITE_TAC[]] THEN
+  MP_TAC(ISPECL [`R:B ring`; `K:A ring`; `h:B->A`;
+                 `ideal_generated R {p:B}`] DVR_DEDEKIND_VALUATION) THEN
+  ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN STRIP_TAC THEN
+  REPEAT CONJ_TAC THENL
+   [FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [ring_irreducible]) THEN
+    MP_TAC(ISPECL [`R:B ring`; `K:A ring`; `h:B->A`;
+                   `ideal_generated R {p:B}`; `p:B`]
+      DEDEKIND_VALUATION_IMAGE) THEN
+    ASM_SIMP_TAC[FIELD_OF_FRACTIONS_IMP_MONOMORPHISM] THEN
+    DISCH_THEN SUBST1_TAC THEN
+    ASM_SIMP_TAC[IDEAL_VALUATION_PRIME] THEN CONV_TAC INT_REDUCE_CONV;
+    ASM_MESON_TAC[];
+    ASM_MESON_TAC[]]);;
+
+let DVR_VALUATION_UNIT_POW = prove
+ (`!(R:B ring) (K:A ring) h p x n.
+        DVR R /\ field_of_fractions (R,K) h /\ ring_irreducible R p /\
+        x IN ring_carrier K /\ ~(x = ring_0 K) /\
+        dedekind_valuation (R,K) h (ideal_generated R {p}) x = &n
+        ==> ?u. ring_unit R u /\ x = ring_mul K (h u) (ring_pow K (h p) n)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`R:B ring`; `K:A ring`; `h:B->A`; `p:B`]
+    DVR_UNIFORMIZER_VALUATION) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+    (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2
+      (LABEL_TAC "int") (LABEL_TAC "unit"))))))) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o
+    MATCH_MP FIELD_OF_FRACTIONS_IMP_MONOMORPHISM) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [ring_irreducible]) THEN
+  SUBGOAL_THEN
+   `(h:B->A) p IN ring_carrier K /\ ~(h p = ring_0 K) /\
+    ring_pow K (h p) n IN ring_carrier K /\
+    ~(ring_pow K (h p) n = ring_0 K)`
+  STRIP_ASSUME_TAC THENL
+   [SUBGOAL_THEN `(h:B->A) p IN ring_carrier K /\ ~(h p = ring_0 K)`
+    STRIP_ASSUME_TAC THENL
+     [ASM_MESON_TAC[RING_MONOMORPHISM_EQ_0; RING_HOMOMORPHISM_IN_CARRIER];
+      ASM_SIMP_TAC[RING_POW; INTEGRAL_DOMAIN_POW_EQ_0;
+                   FIELD_IMP_INTEGRAL_DOMAIN]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `ring_div K x (ring_pow K ((h:B->A) p) n) IN ring_carrier K`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[RING_DIV]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ring_div K x (ring_pow K ((h:B->A) p) n) IN
+    IMAGE h {u | ring_unit R u}`
+  MP_TAC THENL
+   [USE_THEN "unit" (fun th -> REWRITE_TAC[MP
+      (SPEC `ring_div K x (ring_pow K ((h:B->A) p) n)` th)
+      (ASSUME `ring_div K x (ring_pow K ((h:B->A) p) n) IN
+               ring_carrier K`)]) THEN
+    ASM_SIMP_TAC[FIELD_DIV_EQ_0; DEDEKIND_VALUATION_DIV;
+                 DEDEKIND_VALUATION_POW] THEN
+    INT_ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `u:B` THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  MP_TAC(SPECL [`K:A ring`; `x:A`; `ring_pow K ((h:B->A) p) n`] (prove
+   (`!f a b:A. field f /\ a IN ring_carrier f /\ b IN ring_carrier f /\
+               ~(b = ring_0 f) ==> a = ring_mul f (ring_div f a b) b`,
+    FIELD_TAC))) THEN
+  ASM_REWRITE_TAC[]);;
+
+let DEDEKIND_VALUATION_RING_PRODUCT = prove
+ (`!r k (h:A->B) P (f:C->B) s.
+        dedekind_domain r /\ field_of_fractions (r,k) h /\
+        prime_ideal r P /\ ~(P = {ring_0 r}) /\ FINITE s /\
+        (!i. i IN s ==> f i IN ring_carrier k /\ ~(f i = ring_0 k))
+        ==> ~(ring_product k s f = ring_0 k) /\
+            dedekind_valuation (r,k) h P (ring_product k s f) =
+            isum s (\i. dedekind_valuation (r,k) h P (f i))`,
+  REPLICATE_TAC 5 GEN_TAC THEN
+  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
+  SUBGOAL_THEN `field(k:B ring)` ASSUME_TAC THENL
+   [ASM_SMT_TAC[field_of_fractions]; ALL_TAC] THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[RING_PRODUCT_CLAUSES; ISUM_CLAUSES; FORALL_IN_INSERT;
+           NOT_IN_EMPTY] THEN
+  CONJ_TAC THENL
+   [ASM_SIMP_TAC[FIELD_NONTRIVIAL] THEN MATCH_MP_TAC DEDEKIND_VALUATION_1 THEN
+    ASM_SMT_TAC[field_of_fractions];
+    MAP_EVERY X_GEN_TAC [`i:C`; `t:C->bool`] THEN
+    DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[FIELD_MUL_EQ_0; RING_PRODUCT; DEDEKIND_VALUATION_MUL]]);;
+
+let DEDEKIND_VALUATION_RING_PRODUCT_CONST = prove
+ (`!r k (h:A->B) P (s:K->bool) f v.
+        dedekind_domain r /\ field_of_fractions (r,k) h /\
+        prime_ideal r P /\ ~(P = {ring_0 r}) /\ FINITE s /\
+        (!i. i IN s
+             ==> f i IN ring_carrier k /\ ~(f i = ring_0 k) /\
+                 dedekind_valuation (r,k) h P (f i) = v)
+        ==> ring_product k s f IN ring_carrier k /\
+            ~(ring_product k s f = ring_0 k) /\
+            dedekind_valuation (r,k) h P (ring_product k s f) = &(CARD s) * v`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  REPLICATE_TAC 4 DISCH_TAC THEN
+  SUBGOAL_THEN `field(k:B ring) /\ ring_monomorphism(r:A ring,k) h`
+    STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[field_of_fractions]; ALL_TAC] THEN
+  SPEC_TAC(`s:K->bool`,`s:K->bool`) THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[RING_PRODUCT_CLAUSES; CARD_CLAUSES; RING_1; FORALL_IN_INSERT] THEN
+  CONJ_TAC THENL
+   [DISCH_TAC THEN ASM_SIMP_TAC[DEDEKIND_VALUATION_1; INT_MUL_LZERO] THEN
+    ASM_MESON_TAC[FIELD_NONTRIVIAL];
+    ALL_TAC] THEN
+  MAP_EVERY X_GEN_TAC [`x:K`; `t:K->bool`] THEN STRIP_TAC THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o check (fun th -> is_imp(concl th))) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_SIMP_TAC[RING_MUL] THEN
+  ASM_SIMP_TAC[FIELD_MUL_EQ_0; DEDEKIND_VALUATION_MUL] THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_SUC] THEN INT_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Every nonzero prime P of r has a uniformizer in r, an element whose image *)
+(* has valuation 1 at P (DEDEKIND_VALUATION_UNIFORMIZER, the elements of P   *)
+(* outside P^2: DEDEKIND_PRIME_IDEAL_UNIFORMIZER and                         *)
+(* DEDEKIND_IN_IDEAL_POW_VALUATION of ANT/dedekind.ml).                      *)
+(* ------------------------------------------------------------------------- *)
+
+let DEDEKIND_VALUATION_UNIFORMIZER = prove
+ (`!r k (h:A->B) P.
+        dedekind_domain r /\ ring_monomorphism(r,k) h /\
+        prime_ideal r P /\ ~(P = {ring_0 r})
+        ==> ?t. t IN ring_carrier r /\ ~(t = ring_0 r) /\
+                dedekind_valuation (r,k) h P (h t) = &1`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `P:A->bool`]
+    DEDEKIND_PRIME_IDEAL_UNIFORMIZER) THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  X_GEN_TAC `t:A` THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PRIME_IMP_RING_IDEAL) THEN
+  SUBGOAL_THEN `(t:A) IN ring_carrier r` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_IDEAL_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
+  SUBGOAL_THEN `~(t:A = ring_0 r)` ASSUME_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN
+    UNDISCH_TAC `~(ring_0 r IN ideal_pow r (P:A->bool) 2)` THEN
+    REWRITE_TAC[] THEN MATCH_MP_TAC IN_RING_IDEAL_0 THEN
+    ASM_SIMP_TAC[RING_IDEAL_IDEAL_POW];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[DEDEKIND_VALUATION_IMAGE; INT_OF_NUM_EQ] THEN
+  MP_TAC(ISPECL [`r:A ring`; `P:A->bool`; `t:A`]
+    DEDEKIND_IN_IDEAL_POW_VALUATION) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(fun th -> MP_TAC(SPEC `1` th) THEN MP_TAC(SPEC `2` th)) THEN
+  ASM_SIMP_TAC[IDEAL_POW_1] THEN ARITH_TAC);;

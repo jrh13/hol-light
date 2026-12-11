@@ -2589,3 +2589,19 @@ let CARD_SUSLIN_EQ = prove
   MATCH_MP_TAC MONO_AND THEN REWRITE_TAC[CARD_SUSLIN_LE] THEN
   MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ_ALT] CARD_LE_TRANS) THEN
   MATCH_MP_TAC CARD_LE_SUBSET THEN REWRITE_TAC[SUSLIN_SUPERSET]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The companion of REAL_DIV_SQRT (x / sqrt x = sqrt x) with the square root *)
+(* in the numerator.                                                         *)
+(* ------------------------------------------------------------------------- *)
+
+let REAL_SQRT_DIV = prove
+ (`!x. &0 <= x ==> sqrt x / x = inv(sqrt x)`,
+  GEN_TAC THEN DISCH_TAC THEN ASM_CASES_TAC `x:real = &0` THENL
+   [ASM_REWRITE_TAC[SQRT_0; real_div; REAL_MUL_LZERO; REAL_INV_0];
+    ALL_TAC] THEN
+  MP_TAC(SPEC `x:real` SQRT_POW_2) THEN
+  MP_TAC(SPEC `x:real` SQRT_POS_LT) THEN
+  ASM_REWRITE_TAC[REAL_LT_LE] THEN
+  SPEC_TAC(`sqrt x`,`s:real`) THEN GEN_TAC THEN
+  POP_ASSUM_LIST(K ALL_TAC) THEN CONV_TAC REAL_FIELD);;

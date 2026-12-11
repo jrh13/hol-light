@@ -27,6 +27,13 @@
 (* at a maximal ideal above it would put an element outside that ideal into  *)
 (* it (LOCALLY_DVR_IMP_INTEGRALLY_CLOSED).                                   *)
 (*                                                                           *)
+(* Supplements at the end of the file: for an integral domain whose          *)
+(* localizations at all maximal ideals are DVRs, the zero ideal is not       *)
+(* maximal and every nonzero prime ideal is maximal                          *)
+(* (DOMAIN_DVR_LOCALIZATIONS_ZERO_NOT_MAXIMAL,                               *)
+(* DOMAIN_DVR_LOCALIZATIONS_PRIME_MAXIMAL; compare                           *)
+(* LOCALLY_DVR_PRIME_IMP_MAXIMAL, which assumes it for all nonzero primes).  *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, ANT/integral.ml (INTEGRALLY_CLOSED_ALT),     *)
 (* ANT/ideal_arith.ml, ANT/dedekind.ml, ANT/dedekind_struct.ml (DVR,         *)
 (* DEDEKIND_WEAK_APPROXIMATION), ANT/dedekind_local.ml (DVR_LOCALIZATION)    *)
@@ -862,3 +869,108 @@ let DEDEKIND_EQ_LOCALIZATIONS_DVR = prove
     ASM_SIMP_TAC[LOCALLY_DVR_IMP_INTEGRALLY_CLOSED] THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC LOCALLY_DVR_PRIME_IMP_MAXIMAL THEN
     ASM_REWRITE_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* For an integral domain whose localizations at all maximal ideals are      *)
+(* DVRs, the zero ideal is not maximal and every nonzero prime ideal is      *)
+(* maximal (DOMAIN_DVR_LOCALIZATIONS_ZERO_NOT_MAXIMAL,                       *)
+(* DOMAIN_DVR_LOCALIZATIONS_PRIME_MAXIMAL; compare                           *)
+(* LOCALLY_DVR_PRIME_IMP_MAXIMAL, which assumes it for all nonzero primes).  *)
+(* ------------------------------------------------------------------------- *)
+
+let DOMAIN_DVR_LOCALIZATIONS_ZERO_NOT_MAXIMAL = prove
+ (`!s:A ring.
+        integral_domain s /\
+        (!m. maximal_ideal s m
+             ==> DVR(ring_localization s (ring_carrier s DIFF m)))
+        ==> ~maximal_ideal s {ring_0 s}`,
+  REPEAT STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `{ring_0 (s:A ring)}`) THEN
+  ASM_REWRITE_TAC[DVR] THEN
+  SUBGOAL_THEN
+   `{a | ring_regular (s:A ring) a} = ring_carrier s DIFF {ring_0 s}`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_DIFF; IN_SING] THEN
+    ASM_SIMP_TAC[INTEGRAL_DOMAIN_REGULAR];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `s:A ring` FIELD_OF_FRACTIONS_FRACTION_RING) THEN
+  ASM_REWRITE_TAC[fraction_ring; field_of_fractions] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[]);;
+
+let DOMAIN_DVR_LOCALIZATIONS_PRIME_MAXIMAL = prove
+ (`!s:A ring.
+        integral_domain s /\
+        (!m. maximal_ideal s m
+             ==> DVR (ring_localization s (ring_carrier s DIFF m)))
+        ==> !p. prime_ideal s p /\ ~(p = {ring_0 s}) ==> maximal_ideal s p`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP MAXIMAL_SUPERIDEAL_EXISTS o
+    MATCH_MP PRIME_IMP_PROPER_IDEAL) THEN
+  DISCH_THEN(X_CHOOSE_THEN `m:A->bool` STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN `p:A->bool = m` (fun th -> ASM_REWRITE_TAC[th]) THEN
+  SUBGOAL_THEN `prime_ideal (s:A ring) m` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[MAXIMAL_IMP_PRIME_IDEAL]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`s:A ring`; `m:A->bool`]
+    RING_LOCALIZATION_AT_PRIME_IDEAL_BIJ) THEN
+  ASM_REWRITE_TAC[BIJ; INJ; SURJ; IN_ELIM_THM] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (CONJUNCTS_THEN2 (LABEL_TAC "into")
+    (LABEL_TAC "inj")) (K ALL_TAC)) THEN
+  REMOVE_THEN "inj" MATCH_MP_TAC THEN ASM_REWRITE_TAC[SUBSET_REFL] THEN
+  ABBREV_TAC `S = ring_carrier (s:A ring) DIFF m` THEN
+  ABBREV_TAC `L = ring_localization (s:A ring) S` THEN
+  SUBGOAL_THEN `ring_multsys (s:A ring) S` ASSUME_TAC THENL
+   [EXPAND_TAC "S" THEN ASM_SIMP_TAC[RING_MULTSYS_NONPRIME]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `prime_ideal L {ring_localequiv (s:A ring) S (a,b) | a,b |
+                   a IN p /\ b IN S} /\
+    prime_ideal L {ring_localequiv (s:A ring) S (a,b) | a,b |
+                   a IN m /\ b IN S}`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THEN USE_THEN "into" MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[SUBSET_REFL];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `maximal_ideal L {ring_localequiv (s:A ring) S (a,b) | a,b |
+                     a IN p /\ b IN S}`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL THEN
+    ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC DVR_IMP_DEDEKIND THEN MAP_EVERY EXPAND_TAC ["L"; "S"] THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `?a:A. a IN p /\ ~(a = ring_0 s)` STRIP_ASSUME_TAC THENL
+     [SUBGOAL_THEN `ring_0 s IN (p:A->bool)` MP_TAC THENL
+       [ASM_SIMP_TAC[IN_RING_IDEAL_0; PRIME_IMP_RING_IDEAL]; ALL_TAC] THEN
+      UNDISCH_TAC `~(p:A->bool = {ring_0 s})` THEN SET_TAC[];
+      ALL_TAC] THEN
+    MATCH_MP_TAC(SET_RULE `!x:B. x IN t /\ ~(x = c) ==> ~(t = {c})`) THEN
+    EXISTS_TAC `ring_fractionate (s:A ring) S a` THEN CONJ_TAC THENL
+     [REWRITE_TAC[IN_ELIM_THM] THEN
+      MAP_EVERY EXISTS_TAC [`a:A`; `ring_1 s:A`] THEN
+      ASM_REWRITE_TAC[ring_fractionate] THEN
+      UNDISCH_TAC `ring_multsys (s:A ring) S` THEN SIMP_TAC[ring_multsys];
+      EXPAND_TAC "L" THEN
+      SUBGOAL_THEN `(a:A) IN ring_carrier s` ASSUME_TAC THENL
+       [MP_TAC(MATCH_MP PRIME_IDEAL_IMP_SUBSET
+         (ASSUME `prime_ideal (s:A ring) p`)) THEN ASM SET_TAC[];
+        ALL_TAC] THEN
+      ASM_SIMP_TAC[RING_FRACTIONATE_EQ_0_GEN] THEN
+      REWRITE_TAC[NOT_EXISTS_THM] THEN X_GEN_TAC `c:A` THEN STRIP_TAC THEN
+      UNDISCH_TAC `(c:A) IN S` THEN EXPAND_TAC "S" THEN
+      REWRITE_TAC[IN_DIFF] THEN STRIP_TAC THEN
+      SUBGOAL_THEN `~(c:A = ring_0 s)` ASSUME_TAC THENL
+       [DISCH_TAC THEN UNDISCH_TAC `~((c:A) IN m)` THEN ASM_REWRITE_TAC[] THEN
+        MATCH_MP_TAC IN_RING_IDEAL_0 THEN ASM_SIMP_TAC[MAXIMAL_IMP_RING_IDEAL];
+        ALL_TAC] THEN
+      UNDISCH_TAC `ring_mul s (c:A) a = ring_0 s` THEN
+      ASM_SIMP_TAC[INTEGRAL_DOMAIN_MUL_EQ_0]];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [maximal_ideal]) THEN
+  REWRITE_TAC[NOT_EXISTS_THM] THEN
+  DISCH_THEN(MP_TAC o SPEC
+   `{ring_localequiv (s:A ring) S (a,b) | a,b | a IN m /\ b IN S}` o
+   CONJUNCT2) THEN
+  ASM_SIMP_TAC[PRIME_IMP_PROPER_IDEAL; PSUBSET] THEN
+  MATCH_MP_TAC(TAUT `p ==> ~(p /\ ~q) ==> q`) THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  ASM SET_TAC[]);;

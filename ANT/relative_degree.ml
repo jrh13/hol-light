@@ -33,6 +33,18 @@
 (* The identity follows from the factorization of pO_l and N(P) =            *)
 (* N(p)^f(P|p).                                                              *)
 (*                                                                           *)
+(* Supplements at the end of the file: a prime P above p is the only prime   *)
+(* above p iff e(P|p) f(P|p) = [l:k] (NUMBER_FIELD_PRIME_IDEALS_ABOVE_SING); *)
+(* so f(P|p) = [l:k] iff P is the only prime above p and e(P|p) = 1, and     *)
+(* e(P|p) = [l:k] iff P is the only prime above p and f(P|p) = 1             *)
+(* (NUMBER_FIELD_RESIDUE_DEGREE_EQ_EXTENSION_DEGREE,                         *)
+(* NUMBER_FIELD_RAMIFICATION_INDEX_EQ_EXTENSION_DEGREE). For [l:k] = 2 there *)
+(* are two primes above p, with e = f = 1, or one prime, with e = 1 and f =  *)
+(* 2 or with e = 2 and f = 1 (NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE, by  *)
+(* NSUM_EQ_2 of ANT/algmisc.ml), and two different primes above p are all    *)
+(* the primes above p, with e = f = 1                                        *)
+(* (NUMBER_FIELD_QUADRATIC_SPLIT_PRIME_IDEALS_ABOVE).                        *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml (ring_independent,    *)
 (* extension_degree, FREE_BASIS_FIELD, FREE_BASIS_INDEPENDENT_EQ,            *)
 (* FREE_BASIS_EXISTS), Library/products.ml (EXP_NSUM, NPRODUCT_EQ),          *)
@@ -639,3 +651,262 @@ let NUMBER_FIELD_CARD_PRIME_IDEALS_ABOVE = prove
     NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS) THEN
   ASM_REWRITE_TAC[] THEN
   REWRITE_TAC[ARITH_RULE `1 <= n <=> ~(n = 0)`; MULT_EQ_0] THEN ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Further consequences of the fundamental identity: when a prime above p is *)
+(* the only one, and the primes above p in an extension of degree 2.         *)
+(* ------------------------------------------------------------------------- *)
+
+(* A prime P above p is the only prime above p iff e(P|p) f(P|p) = [l:k]; so *)
+(* f(P|p) = [l:k] iff P is the only prime above p and e(P|p) = 1, and        *)
+(* e(P|p) = [l:k] iff P is the only prime above p and f(P|p) = 1.            *)
+let NUMBER_FIELD_PRIME_IDEALS_ABOVE_SING = prove
+ (`!k:A ring l:B ring h p P.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k}) /\
+        prime_ideal (ring_of_integers l) P /\ IMAGE h p SUBSET P
+        ==> ({Q | prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q} =
+             {P} <=>
+             ramification_index
+               (ring_of_integers k,ring_of_integers l) h P *
+             residue_degree
+               (ring_of_integers k,ring_of_integers l) h P =
+             extension_degree(k,l) h)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!Q. Q IN {Q | prime_ideal (ring_of_integers l) Q /\
+                  IMAGE (h:A->B) p SUBSET Q}
+        ==> ~(ramification_index
+                (ring_of_integers (k:A ring),ring_of_integers (l:B ring))
+                h Q *
+              residue_degree
+                (ring_of_integers k,ring_of_integers l) h Q = 0)`
+  MP_TAC THENL
+   [REWRITE_TAC[IN_ELIM_THM] THEN X_GEN_TAC `Q:B->bool` THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`; `Q:B->bool`]
+      NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS) THEN
+    ASM_REWRITE_TAC[] THEN
+    SIMP_TAC[MULT_EQ_0; ARITH_RULE `1 <= n <=> ~(n = 0)`];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(P:B->bool) IN {Q | prime_ideal (ring_of_integers l) Q /\
+                         IMAGE (h:A->B) p SUBSET Q}`
+  MP_TAC THENL [ASM_REWRITE_TAC[IN_ELIM_THM]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`]
+    NUMBER_FIELD_FUNDAMENTAL_IDENTITY) THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`]
+    NUMBER_FIELD_PRIME_IDEALS_ABOVE) THEN
+  ASM_REWRITE_TAC[] THEN
+  ABBREV_TAC
+   `s = {Q:B->bool | prime_ideal (ring_of_integers l) Q /\
+                     IMAGE (h:A->B) p SUBSET Q}` THEN
+  DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN REPEAT DISCH_TAC THEN
+  MP_TAC(ISPECL
+   [`\Q:B->bool.
+        ramification_index
+          (ring_of_integers (k:A ring),ring_of_integers (l:B ring))
+          (h:A->B) Q *
+        residue_degree (ring_of_integers k,ring_of_integers l) h Q`;
+    `s:(B->bool)->bool`; `P:B->bool`] NSUM_DELETE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  REWRITE_TAC[ARITH_RULE `a = a + b <=> b = 0`] THEN
+  ASM_SIMP_TAC[NSUM_EQ_0_IFF; FINITE_DELETE; IN_DELETE] THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM SUBSET_ANTISYM_EQ] THEN
+  ASM_REWRITE_TAC[SING_SUBSET] THEN
+  REWRITE_TAC[SUBSET; IN_SING; TAUT `~(a /\ ~b) <=> (a ==> b)`]);;
+
+let NUMBER_FIELD_RESIDUE_DEGREE_EQ_EXTENSION_DEGREE = prove
+ (`!k:A ring l:B ring h p P.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k}) /\
+        prime_ideal (ring_of_integers l) P /\ IMAGE h p SUBSET P
+        ==> (residue_degree (ring_of_integers k,ring_of_integers l) h P =
+             extension_degree(k,l) h <=>
+             {Q | prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q} =
+             {P} /\
+             ramification_index
+               (ring_of_integers k,ring_of_integers l) h P = 1)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`; `P:B->bool`]
+    NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS) THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`; `P:B->bool`]
+    NUMBER_FIELD_PRIME_IDEALS_ABOVE_SING) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  SPEC_TAC(`extension_degree(k:A ring,l:B ring) h`,`n:num`) THEN
+  SPEC_TAC(`residue_degree
+              (ring_of_integers (k:A ring),ring_of_integers (l:B ring))
+              (h:A->B) P`,`f:num`) THEN
+  SPEC_TAC(`ramification_index
+              (ring_of_integers (k:A ring),ring_of_integers (l:B ring))
+              (h:A->B) P`,`e:num`) THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN
+    MP_TAC(SPECL [`e:num`; `1`; `n:num`] LE_MULT_RCANCEL) THEN
+    ASM_REWRITE_TAC[MULT_CLAUSES] THEN DISCH_TAC THEN
+    SUBGOAL_THEN `e = 1` SUBST_ALL_TAC THENL
+     [MATCH_MP_TAC(ARITH_RULE
+       `(e <= 1 \/ n = 0) /\ 1 <= e /\ 1 <= n ==> e = 1`) THEN
+      ASM_REWRITE_TAC[];
+      REWRITE_TAC[MULT_CLAUSES]];
+    STRIP_TAC THEN UNDISCH_TAC `e * f:num = n` THEN
+    ASM_REWRITE_TAC[MULT_CLAUSES]]);;
+
+let NUMBER_FIELD_RAMIFICATION_INDEX_EQ_EXTENSION_DEGREE = prove
+ (`!k:A ring l:B ring h p P.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k}) /\
+        prime_ideal (ring_of_integers l) P /\ IMAGE h p SUBSET P
+        ==> (ramification_index
+               (ring_of_integers k,ring_of_integers l) h P =
+             extension_degree(k,l) h <=>
+             {Q | prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q} =
+             {P} /\
+             residue_degree (ring_of_integers k,ring_of_integers l) h P = 1)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`; `P:B->bool`]
+    NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS) THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`; `P:B->bool`]
+    NUMBER_FIELD_PRIME_IDEALS_ABOVE_SING) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  SPEC_TAC(`extension_degree(k:A ring,l:B ring) h`,`n:num`) THEN
+  SPEC_TAC(`residue_degree
+              (ring_of_integers (k:A ring),ring_of_integers (l:B ring))
+              (h:A->B) P`,`f:num`) THEN
+  SPEC_TAC(`ramification_index
+              (ring_of_integers (k:A ring),ring_of_integers (l:B ring))
+              (h:A->B) P`,`e:num`) THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN
+    MP_TAC(SPECL [`n:num`; `f:num`; `1`] LE_MULT_LCANCEL) THEN
+    ASM_REWRITE_TAC[MULT_CLAUSES] THEN DISCH_TAC THEN
+    SUBGOAL_THEN `f = 1` SUBST_ALL_TAC THENL
+     [MATCH_MP_TAC(ARITH_RULE
+       `(n = 0 \/ f <= 1) /\ 1 <= f /\ 1 <= n ==> f = 1`) THEN
+      ASM_REWRITE_TAC[];
+      REWRITE_TAC[MULT_CLAUSES]];
+    STRIP_TAC THEN UNDISCH_TAC `e * f:num = n` THEN
+    ASM_REWRITE_TAC[MULT_CLAUSES]]);;
+
+(* In an extension of degree 2 there are two primes above p, with e = f = 1, *)
+(* or one prime, with e = 1 and f = 2 or with e = 2 and f = 1; two different *)
+(* primes above p are all the primes above p, with e = f = 1.                *)
+let NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE = prove
+ (`!k:A ring l:B ring h p.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        extension_degree(k,l) h = 2 /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k})
+        ==> (?P P'. ~(P = P') /\
+                    {Q | prime_ideal (ring_of_integers l) Q /\
+                         IMAGE h p SUBSET Q} = {P,P'} /\
+                    ramification_index
+                      (ring_of_integers k,ring_of_integers l) h P = 1 /\
+                    residue_degree
+                      (ring_of_integers k,ring_of_integers l) h P = 1 /\
+                    ramification_index
+                      (ring_of_integers k,ring_of_integers l) h P' = 1 /\
+                    residue_degree
+                      (ring_of_integers k,ring_of_integers l) h P' = 1) \/
+            (?P. {Q | prime_ideal (ring_of_integers l) Q /\
+                      IMAGE h p SUBSET Q} = {P} /\
+                 ramification_index
+                   (ring_of_integers k,ring_of_integers l) h P = 1 /\
+                 residue_degree
+                   (ring_of_integers k,ring_of_integers l) h P = 2) \/
+            (?P. {Q | prime_ideal (ring_of_integers l) Q /\
+                      IMAGE h p SUBSET Q} = {P} /\
+                 ramification_index
+                   (ring_of_integers k,ring_of_integers l) h P = 2 /\
+                 residue_degree
+                   (ring_of_integers k,ring_of_integers l) h P = 1)`,
+  let lemma = prove
+   (`!m n:num. m * n = 2 <=> m = 1 /\ n = 2 \/ m = 2 /\ n = 1`,
+    REPEAT GEN_TAC THEN EQ_TAC THENL
+     [DISCH_TAC THEN
+      SUBGOAL_THEN `m = 1 \/ m = 2` MP_TAC THENL
+       [MP_TAC PRIME_2 THEN REWRITE_TAC[prime] THEN
+        DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
+        REWRITE_TAC[divides] THEN ASM_MESON_TAC[];
+        DISCH_THEN(DISJ_CASES_THEN SUBST_ALL_TAC) THEN ASM_ARITH_TAC];
+      STRIP_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC]) in
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`]
+    NUMBER_FIELD_FUNDAMENTAL_IDENTITY) THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL
+   [`\Q:B->bool.
+        ramification_index
+          (ring_of_integers (k:A ring),ring_of_integers (l:B ring))
+          (h:A->B) Q *
+        residue_degree (ring_of_integers k,ring_of_integers l) h Q`;
+    `{Q:B->bool | prime_ideal (ring_of_integers l) Q /\
+                  IMAGE (h:A->B) p SUBSET Q}`]
+   NSUM_EQ_2) THEN
+  REWRITE_TAC[IN_ELIM_THM] THEN ANTS_TAC THENL
+   [X_GEN_TAC `Q:B->bool` THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`; `Q:B->bool`]
+      NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS) THEN
+    ASM_REWRITE_TAC[] THEN
+    SIMP_TAC[MULT_EQ_0; ARITH_RULE `1 <= n <=> ~(n = 0)`];
+    DISCH_THEN SUBST1_TAC] THEN
+  REWRITE_TAC[lemma; MULT_EQ_1] THEN
+  DISCH_THEN(DISJ_CASES_THEN MP_TAC) THENL
+   [DISCH_THEN(X_CHOOSE_THEN `P:B->bool` STRIP_ASSUME_TAC) THENL
+     [DISJ2_TAC THEN DISJ1_TAC; DISJ2_TAC THEN DISJ2_TAC] THEN
+    EXISTS_TAC `P:B->bool` THEN ASM_REWRITE_TAC[];
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`P:B->bool`; `P':B->bool`] THEN STRIP_TAC THEN
+    DISJ1_TAC THEN MAP_EVERY EXISTS_TAC [`P:B->bool`; `P':B->bool`] THEN
+    ASM_REWRITE_TAC[]]);;
+
+let NUMBER_FIELD_QUADRATIC_SPLIT_PRIME_IDEALS_ABOVE = prove
+ (`!k:A ring l:B ring h p P P'.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        extension_degree(k,l) h = 2 /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k}) /\
+        prime_ideal (ring_of_integers l) P /\ IMAGE h p SUBSET P /\
+        prime_ideal (ring_of_integers l) P' /\ IMAGE h p SUBSET P' /\
+        ~(P = P')
+        ==> {Q | prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q} =
+            {P,P'} /\
+            ramification_index
+              (ring_of_integers k,ring_of_integers l) h P = 1 /\
+            residue_degree (ring_of_integers k,ring_of_integers l) h P = 1 /\
+            ramification_index
+              (ring_of_integers k,ring_of_integers l) h P' = 1 /\
+            residue_degree (ring_of_integers k,ring_of_integers l) h P' = 1`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`]
+    NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE) THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN
+   `(P:B->bool) IN {Q | prime_ideal (ring_of_integers l) Q /\
+                         IMAGE (h:A->B) p SUBSET Q} /\
+    P' IN {Q | prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q}`
+  MP_TAC THENL [ASM_REWRITE_TAC[IN_ELIM_THM]; ALL_TAC] THEN
+  ABBREV_TAC
+   `s = {Q:B->bool | prime_ideal (ring_of_integers l) Q /\
+                     IMAGE (h:A->B) p SUBSET Q}` THEN
+  STRIP_TAC THEN DISCH_THEN(REPEAT_TCL DISJ_CASES_THEN MP_TAC) THENL
+   [REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`a:B->bool`; `b:B->bool`] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 SUBST_ALL_TAC STRIP_ASSUME_TAC)) THEN
+    MAP_EVERY UNDISCH_TAC
+     [`(P:B->bool) IN {a,b}`; `(P':B->bool) IN {a,b}`;
+      `~(P:B->bool = P')`] THEN
+    REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY] THEN
+    MATCH_MP_TAC(MESON[]
+     `((x:C) = a /\ y = b ==> r) /\ (x = b /\ y = a ==> r)
+      ==> ~(x = y) ==> (y = a \/ y = b) ==> (x = a \/ x = b) ==> r`) THEN
+    CONJ_TAC THEN DISCH_THEN(CONJUNCTS_THEN SUBST_ALL_TAC) THEN
+    ASM_REWRITE_TAC[] THEN MATCH_ACCEPT_TAC INSERT_COMM;
+    ALL_TAC;
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `a:B->bool`
+   (CONJUNCTS_THEN2 SUBST_ALL_TAC (K ALL_TAC))) THEN
+  MAP_EVERY UNDISCH_TAC
+   [`(P:B->bool) IN {a}`; `(P':B->bool) IN {a}`; `~(P:B->bool = P')`] THEN
+  REWRITE_TAC[IN_SING] THEN DISCH_TAC THEN
+  DISCH_THEN SUBST_ALL_TAC THEN DISCH_THEN SUBST_ALL_TAC THEN
+  FIRST_X_ASSUM(CONTR_TAC o MATCH_MP (MESON[] `~((x:C) = x) ==> F`)));;

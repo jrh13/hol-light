@@ -588,17 +588,17 @@ let CYCLOTOMIC_CHARACTER_EPIMORPHISM_EQ = prove
 let CYCLOTOMIC_CHARACTER_EPIMORPHISM = prove
  (`!(l:A ring) n z.
         ring_char l = 0 /\
-        normal_extension(subfield_generated l {ring_0 l},l) I /\
+        normal_extension(subfield_generated l {},l) I /\
         z IN ring_carrier l /\ ring_order l z = n /\ ~(n = 0)
         ==> group_epimorphism
-             (galois_group(subfield_generated l {ring_0 l},l) I,
+             (galois_group(subfield_generated l {},l) I,
               unit_group(integer_mod_ring n))
              (cyclotomic_character l n)`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NORMAL_IMP_FIELD_EXTENSION) THEN
   SUBGOAL_THEN `field(l:A ring)` ASSUME_TAC THENL
    [ASM_MESON_TAC[field_extension]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated l {ring_0 l}:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated l {}:A ring`;
                  `l:A ring`; `n:num`; `z:A`]
     CYCLOTOMIC_CHARACTER_EPIMORPHISM_EQ) THEN
   ASM_REWRITE_TAC[SUBFIELD_GENERATED_INSERT_PRIME_SUBFIELD] THEN
@@ -623,19 +623,19 @@ let CYCLOTOMIC_CHARACTER_EPIMORPHISM = prove
 let ALGEBRAIC_CLOSURE_CYCLOTOMIC_CHARACTER = prove
  (`!(k:A ring) n.
         algebraically_closed_field k /\ ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\ ~(n = 0)
+        algebraic_extension(subfield_generated k {},k) I /\ ~(n = 0)
         ==> group_epimorphism
-             (galois_group(subfield_generated k {ring_0 k},k) I,
+             (galois_group(subfield_generated k {},k) I,
               unit_group(integer_mod_ring n))
              (cyclotomic_character k n) /\
             continuous_map
              (pointwise_topology
                (group_carrier
-                 (galois_group(subfield_generated k {ring_0 k},k) I)),
+                 (galois_group(subfield_generated k {},k) I)),
               discrete_topology(group_carrier(unit_group(integer_mod_ring n))))
              (cyclotomic_character k n) /\
             !f x. f IN group_carrier
-                        (galois_group(subfield_generated k {ring_0 k},k) I) /\
+                        (galois_group(subfield_generated k {},k) I) /\
                   x IN ring_carrier k /\ ring_pow k x n = ring_1 k
                   ==> f x = ring_pow k x
                     (num_of_int(cyclotomic_character k n f))`,

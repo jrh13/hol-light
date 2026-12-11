@@ -743,6 +743,31 @@ let RATIONAL_BETWEEN = prove
   ANTS_TAC THENL [ALL_TAC; MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC[]] THEN
   ASM_REAL_ARITH_TAC);;
 
+let REAL_INT_FRACTION_BETWEEN = prove
+ (`!a b. a < b
+         ==> ?e q. ~(q = 0) /\
+                   a < real_of_int e / &q /\ real_of_int e / &q < b`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(X_CHOOSE_THEN `r:real` MP_TAC o MATCH_MP RATIONAL_BETWEEN) THEN
+  REWRITE_TAC[rational; IMP_CONJ; LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`m:real`; `n:real`] THEN
+  DISCH_THEN(X_CHOOSE_THEN `e1:int` SUBST1_TAC o
+    MATCH_MP (MESON[int_tybij] `integer x ==> ?e. x = real_of_int e`)) THEN
+  DISCH_THEN(X_CHOOSE_THEN `e2:int` SUBST1_TAC o
+    MATCH_MP (MESON[int_tybij] `integer x ==> ?e. x = real_of_int e`)) THEN
+  DISCH_TAC THEN DISCH_THEN SUBST1_TAC THEN REPEAT DISCH_TAC THEN
+  DISJ_CASES_THEN (X_CHOOSE_THEN `c:num` SUBST_ALL_TAC)
+   (SPEC `e2:int` INT_IMAGE) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[int_of_num_th; int_neg_th; REAL_NEG_EQ_0;
+                              REAL_OF_NUM_EQ]) THENL
+   [MAP_EVERY EXISTS_TAC [`e1:int`; `c:num`];
+    MAP_EVERY EXISTS_TAC [`--e1:int`; `c:num`]] THEN
+  ASM_REWRITE_TAC[int_neg_th] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[real_div; REAL_INV_NEG; REAL_MUL_LNEG;
+                              REAL_MUL_RNEG]) THEN
+  REWRITE_TAC[real_div; REAL_INV_NEG; REAL_MUL_LNEG; REAL_MUL_RNEG] THEN
+  ASM_REAL_ARITH_TAC);;
+
 let RATIONAL_BETWEEN_EQ = prove
  (`!a b. (?q. rational q /\ a < q /\ q < b) <=> a < b`,
   MESON_TAC[RATIONAL_BETWEEN; REAL_LT_TRANS]);;
@@ -892,3 +917,22 @@ let (REAL_INTEGER_TAC:tactic) =
       (tac ORELSE
        (CONV_TAC(RAND_CONV REAL_POLY_CONV) THEN tac)) (asl,w)
     | _ -> failwith "REAL_INTEGER_TAC: Goal not of expected form");;
+
+(* ========================================================================= *)
+(* A function with period a has every integer multiple of a as a period.     *)
+(* ========================================================================= *)
+
+let REAL_PERIODIC_INTEGER_MULTIPLE = prove
+ (`!(f:real->A) a.
+        (!x. f(x + a) = f x) <=> (!x n. integer n ==> f(x + n * a) = f x)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [ALL_TAC; MESON_TAC[INTEGER_CLOSED; REAL_MUL_LID]] THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN `!x n. f(x + &n * a) = (f:real->A) x` ASSUME_TAC THENL
+   [GEN_TAC THEN INDUCT_TAC THEN
+    ASM_REWRITE_TAC[REAL_MUL_LZERO; REAL_ADD_RID] THEN
+    ASM_REWRITE_TAC[GSYM REAL_OF_NUM_SUC; REAL_ADD_RDISTRIB;
+                    REAL_ADD_ASSOC; REAL_MUL_LID];
+    REWRITE_TAC[INTEGER_CASES] THEN REPEAT STRIP_TAC THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_MESON_TAC[REAL_ARITH `((x:real) + -- &n * a) + &n * a = x`]]);;

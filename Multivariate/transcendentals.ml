@@ -7574,3 +7574,320 @@ let FUBINI_TONELLI_POLAR = prove
       REWRITE_TAC[IN_INTERVAL_1; LIFT_DROP; DROP_VEC] THEN
       COND_CASES_TAC THEN ASM_REWRITE_TAC[NORM_0; LIFT_NUM] THEN
       ASM_REWRITE_TAC[NORM_MUL; LIFT_CMUL; real_abs]]]);;
+
+(* ========================================================================= *)
+(* The complex exponential of a continuous map, and the bound |sin(n x)| <=  *)
+(* n |sin x|.                                                                *)
+(* ========================================================================= *)
+
+let CONTINUOUS_MAP_CEXP = prove
+ (`!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. cexp(f x))`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `(\x. cexp((f:A->complex) x)) = cexp o f` SUBST1_TAC THENL
+   [REWRITE_TAC[o_DEF]; ALL_TAC] THEN
+  MATCH_MP_TAC CONTINUOUS_MAP_COMPOSE THEN
+  EXISTS_TAC `euclidean:complex topology` THEN
+  ASM_REWRITE_TAC[CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN; CONTINUOUS_ON_CEXP]);;
+
+let REAL_ABS_SIN_MULTIPLE_LE = prove
+ (`!n x. abs(sin(&n * x)) <= &n * abs(sin x)`,
+  INDUCT_TAC THEN GEN_TAC THEN
+  REWRITE_TAC[REAL_MUL_LZERO; SIN_0; REAL_ABS_NUM; REAL_LE_REFL] THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_SUC; REAL_ADD_RDISTRIB; REAL_MUL_LID;
+              SIN_ADD] THEN
+  MATCH_MP_TAC(REAL_ARITH
+   `abs(a:real) <= p /\ abs(b) <= q ==> abs(a + b) <= p + q`) THEN
+  REWRITE_TAC[REAL_ABS_MUL] THEN CONJ_TAC THENL
+   [GEN_REWRITE_TAC RAND_CONV [GSYM REAL_MUL_RID] THEN
+    MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_REWRITE_TAC[REAL_ABS_POS; COS_BOUND];
+    GEN_REWRITE_TAC RAND_CONV [GSYM REAL_MUL_LID] THEN
+    MATCH_MP_TAC REAL_LE_MUL2 THEN
+    REWRITE_TAC[REAL_ABS_POS; COS_BOUND; REAL_LE_REFL]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The argument of -z.                                                       *)
+(* ------------------------------------------------------------------------- *)
+
+let ARG_NEG = prove
+ (`!z:complex.
+        ~(z = Cx(&0))
+        ==> Arg(--z) = if Arg z < pi then Arg z + pi else Arg z - pi`,
+  GEN_TAC THEN DISCH_TAC THEN MATCH_MP_TAC ARG_UNIQUE THEN
+  EXISTS_TAC `norm(z:complex)` THEN ASM_REWRITE_TAC[COMPLEX_NORM_NZ] THEN
+  MP_TAC(SPEC `z:complex` ARG) THEN
+  ABBREV_TAC `a = Arg z` THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `cexp(ii * Cx(if a < pi then a + pi else a - pi)) = --cexp(ii * Cx a)`
+  SUBST1_TAC THENL
+   [COND_CASES_TAC THEN
+    REWRITE_TAC[CX_ADD; CX_SUB; COMPLEX_ADD_LDISTRIB; COMPLEX_SUB_LDISTRIB;
+                CEXP_ADD; CEXP_SUB; CEXP_II_PI; complex_div;
+                COMPLEX_INV_NEG; COMPLEX_INV_1] THEN
+    CONV_TAC COMPLEX_RING;
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [th]) THEN
+    CONV_TAC COMPLEX_RING;
+    MP_TAC PI_POS THEN COND_CASES_TAC THEN ASM_REAL_ARITH_TAC]);;
+
+(* ------------------------------------------------------------------------- *)
+(* For x > 0 and c between a and b the power x^c is at most the larger of    *)
+(* x^a and x^b, hence at most x^a + x^b; and powers of exp(r) as complex     *)
+(* exponentials.                                                             *)
+(* ------------------------------------------------------------------------- *)
+
+let RPOW_LE_MAX = prove
+ (`!y a lo hi. &0 < y /\ lo <= a /\ a <= hi
+        ==> y rpow a <= max (y rpow lo) (y rpow hi)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[REAL_LE_MAX] THEN
+  ASM_CASES_TAC `&1 <= (y:real)` THENL
+   [DISJ2_TAC THEN MATCH_MP_TAC RPOW_MONO_LE THEN ASM_REWRITE_TAC[];
+    DISJ1_TAC THEN MATCH_MP_TAC RPOW_MONO_INV THEN ASM_REAL_ARITH_TAC]);;
+
+let RPOW_BETWEEN = prove
+ (`!y a lo hi. &0 < y /\ lo <= a /\ a <= hi
+        ==> y rpow a <= y rpow lo + y rpow hi`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP RPOW_LE_MAX) THEN
+  MP_TAC(SPECL [`y:real`; `lo:real`] RPOW_POS_LE) THEN
+  MP_TAC(SPECL [`y:real`; `hi:real`] RPOW_POS_LE) THEN
+  ASM_SIMP_TAC[REAL_LT_IMP_LE] THEN REAL_ARITH_TAC);;
+
+let CX_EXP_CPOW = prove
+ (`!(r:real) (z:complex). Cx(exp r) cpow z = cexp(z * Cx r)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[cpow; CX_INJ; REAL_EXP_NZ] THEN
+  SIMP_TAC[GSYM CX_LOG; REAL_EXP_POS_LT; LOG_EXP]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The sum of the powers z^k, k < n, of an n-th root of unity z is n if z =  *)
+(* 1 and 0 otherwise; in particular for z = exp(2 pi i j / n).               *)
+(* ------------------------------------------------------------------------- *)
+
+let VSUM_ROOT_UNITY_POWERS = prove
+ (`!n z. z pow n = Cx(&1)
+         ==> vsum {k | k < n} (\k. z pow k) =
+             if z = Cx(&1) then Cx(&n) else Cx(&0)`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `n = 0` THENL
+   [ASM_REWRITE_TAC[LT; EMPTY_GSPEC; VSUM_CLAUSES; COMPLEX_VEC_0; COND_ID];
+    ALL_TAC] THEN
+  DISCH_TAC THEN ASM_SIMP_TAC[NUMSEG_LT; VSUM_GP; LT] THEN
+  ASM_SIMP_TAC[ARITH_RULE
+   `~(n = 0) ==> (n - 1 + 1) - 0 = n /\ SUC(n - 1) = n`] THEN
+  COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[complex_pow; COMPLEX_SUB_REFL; complex_div;
+                  COMPLEX_MUL_LZERO]);;
+
+let VSUM_COMPLEX_ROOT_UNITY = prove
+ (`!n j. vsum {k | k < n}
+              (\k. cexp(Cx(&2) * Cx pi * ii * Cx(&j / &n)) pow k) =
+         if n divides j then Cx(&n) else Cx(&0)`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `n = 0` THENL
+   [ASM_REWRITE_TAC[LT; EMPTY_GSPEC; VSUM_CLAUSES; COMPLEX_VEC_0; COND_ID];
+    ASM_SIMP_TAC[VSUM_ROOT_UNITY_POWERS; COMPLEX_ROOT_UNITY;
+                 COMPLEX_ROOT_UNITY_EQ_1]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The function z |-> w cpow (--z) is holomorphic and continuous everywhere; *)
+(* for nonnegative c and s, s rpow c <= c rpow c * exp(s - c) (the function  *)
+(* s rpow c * exp(--s) is largest at s = c), hence s rpow c <= c rpow c *    *)
+(* exp s; and rpow with an integer exponent is zpow.                         *)
+(* ------------------------------------------------------------------------- *)
+
+let HOLOMORPHIC_ON_CPOW_NEG = prove
+ (`!w s. (\z. w cpow (--z)) holomorphic_on s`,
+  REPEAT GEN_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_CPOW_RIGHT THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM ETA_AX] THEN
+  SIMP_TAC[HOLOMORPHIC_ON_NEG; HOLOMORPHIC_ON_ID]);;
+
+let CONTINUOUS_ON_CPOW_NEG = prove
+ (`!w s. (\z. w cpow (--z)) continuous_on s`,
+  SIMP_TAC[HOLOMORPHIC_ON_IMP_CONTINUOUS_ON; HOLOMORPHIC_ON_CPOW_NEG]);;
+
+let RPOW_LE_EXP_STRONG = prove
+ (`!c s. &0 <= c /\ &0 <= s ==> s rpow c <= c rpow c * exp(s - c)`,
+  REPEAT STRIP_TAC THEN ASM_CASES_TAC `c = &0` THENL
+   [ASM_REWRITE_TAC[RPOW_0; REAL_MUL_LID; REAL_SUB_RZERO] THEN
+    MP_TAC(SPEC `s:real` REAL_EXP_LE_X) THEN ASM_REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `&0 < c` ASSUME_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  TRANS_TAC REAL_LE_TRANS `(c * exp(s / c - &1)) rpow c` THEN CONJ_TAC THENL
+   [MATCH_MP_TAC RPOW_LE2 THEN ASM_REWRITE_TAC[] THEN
+    TRANS_TAC REAL_LE_TRANS `c * (&1 + (s / c - &1))` THEN CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_EQ_IMP_LE THEN
+      UNDISCH_TAC `~(c = &0)` THEN CONV_TAC REAL_FIELD;
+      MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REWRITE_TAC[REAL_EXP_LE_X]];
+    REWRITE_TAC[RPOW_MUL] THEN MATCH_MP_TAC REAL_EQ_IMP_LE THEN
+    AP_TERM_TAC THEN REWRITE_TAC[rpow; REAL_EXP_POS_LT; LOG_EXP] THEN
+    AP_TERM_TAC THEN UNDISCH_TAC `~(c = &0)` THEN CONV_TAC REAL_FIELD]);;
+
+let RPOW_LE_EXP = prove
+ (`!c s. &0 <= c /\ &0 <= s ==> s rpow c <= c rpow c * exp s`,
+  REPEAT STRIP_TAC THEN
+  TRANS_TAC REAL_LE_TRANS `c rpow c * exp(s - c)` THEN
+  ASM_SIMP_TAC[RPOW_LE_EXP_STRONG] THEN MATCH_MP_TAC REAL_LE_LMUL THEN
+  ASM_SIMP_TAC[RPOW_POS_LE; REAL_EXP_MONO_LE] THEN ASM_REAL_ARITH_TAC);;
+
+let RPOW_ZPOW = prove
+ (`!x k. x rpow (real_of_int k) = x zpow k`,
+  GEN_TAC THEN
+  REWRITE_TAC[FORALL_INT_CASES; int_neg_th; int_of_num_th; REAL_ZPOW_POW;
+              RPOW_NEG; RPOW_POW]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The square root of a real product over any set, and a Gaussian decays     *)
+(* faster than every power, with an explicit constant (the decay of order 2  *)
+(* is GAUSSIAN_DECAY of Multivariate/poisson_summation.ml).                  *)
+(* ------------------------------------------------------------------------- *)
+
+let SQRT_PRODUCT_GEN = prove
+ (`!(f:A->real) s. sqrt(product s f) = product s (\i. sqrt(f i))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[product] THEN
+  ONCE_REWRITE_TAC[ITERATE_EXPAND_CASES] THEN
+  SUBGOAL_THEN
+   `support ( * ) (\i:A. sqrt(f i)) s = support ( * ) f s`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[support; NEUTRAL_REAL_MUL; SQRT_EQ_1]; ALL_TAC] THEN
+  COND_CASES_TAC THEN REWRITE_TAC[NEUTRAL_REAL_MUL; SQRT_1] THEN
+  ASM_SIMP_TAC[GSYM product; SQRT_PRODUCT]);;
+
+let GAUSSIAN_DECAY_POW = prove
+ (`!c n x. &0 < c
+           ==> exp(--(c * x pow 2)) <=
+               exp(&n pow 2 / (&4 * c)) / (&1 + abs x) pow n`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `&0 < (&1 + abs(x:real)) pow n` ASSUME_TAC THENL
+   [MATCH_MP_TAC REAL_POW_LT THEN REAL_ARITH_TAC; ALL_TAC] THEN
+  ASM_SIMP_TAC[REAL_LE_RDIV_EQ] THEN
+  TRANS_TAC REAL_LE_TRANS `exp(--(c * x pow 2)) * exp(abs x) pow n` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC[REAL_EXP_POS_LE] THEN
+    MATCH_MP_TAC REAL_POW_LE2 THEN REWRITE_TAC[REAL_EXP_LE_X] THEN
+    REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM REAL_EXP_N; GSYM REAL_EXP_ADD; REAL_EXP_MONO_LE] THEN
+  ASM_SIMP_TAC[REAL_LE_RDIV_EQ;
+               REAL_ARITH `&0 < c ==> &0 < &4 * (c:real)`] THEN
+  SUBGOAL_THEN `(x:real) pow 2 = abs x pow 2` SUBST1_TAC THENL
+   [REWRITE_TAC[REAL_POW2_ABS]; ALL_TAC] THEN
+  SPEC_TAC(`abs(x:real)`,`y:real`) THEN GEN_TAC THEN
+  MP_TAC(SPEC `&2 * c * (y:real) - &n` REAL_LE_POW_2) THEN REAL_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Complex powers: conjugation, a bound for the norm when the base lies in   *)
+(* the right half-plane, and powers of real numbers: of an inverse, of a     *)
+(* square, and with the exponents -1/2 and -3/2. The exponential dominates   *)
+(* every power, and a finite product of terms 1 + f(i) is at most the        *)
+(* exponential of the sum of the f(i).                                       *)
+(* ------------------------------------------------------------------------- *)
+
+let CNJ_CPOW = prove
+ (`!w z. (Im w = &0 ==> &0 < Re w) ==> cnj(w cpow z) = cnj w cpow cnj z`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `~(w = Cx(&0))` ASSUME_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN POP_ASSUM MP_TAC THEN
+    REWRITE_TAC[IM_CX; RE_CX; REAL_LT_REFL];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[cpow; CNJ_EQ_0; CNJ_CEXP; CNJ_MUL; CNJ_CLOG]);;
+
+let NORM_CPOW_RE_POS = prove
+ (`!w z. &0 < Re w
+         ==> norm(w cpow z) <=
+             exp(pi / &2 * abs(Im z)) * norm(w) rpow (Re z)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `~(w = Cx(&0))` ASSUME_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN POP_ASSUM MP_TAC THEN
+    REWRITE_TAC[RE_CX; REAL_LT_REFL];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[cpow; NORM_CEXP; complex_mul; RE] THEN
+  ASM_SIMP_TAC[RE_CLOG; rpow; COMPLEX_NORM_NZ] THEN
+  REWRITE_TAC[GSYM REAL_EXP_ADD; REAL_EXP_MONO_LE] THEN
+  MP_TAC(SPEC `w:complex` RE_CLOG_POS_LT) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_TAC THEN
+  MATCH_MP_TAC(REAL_ARITH
+   `abs(i * c) <= p * abs i ==> x - i * c <= p * abs i + x`) THEN
+  REWRITE_TAC[REAL_ABS_MUL] THEN
+  GEN_REWRITE_TAC LAND_CONV [REAL_MUL_SYM] THEN
+  MATCH_MP_TAC REAL_LE_RMUL THEN
+  ASM_SIMP_TAC[REAL_LT_IMP_LE; REAL_ABS_POS]);;
+
+let CPOW_CX_INV = prove
+ (`!t w. &0 <= t ==> Cx(inv t) cpow w = inv(Cx t cpow w)`,
+  REPEAT STRIP_TAC THEN ASM_CASES_TAC `t = &0` THEN
+  ASM_REWRITE_TAC[REAL_INV_0; CPOW_0; COMPLEX_INV_0] THEN
+  MATCH_MP_TAC(COMPLEX_FIELD `a * b = Cx(&1) ==> b = inv a`) THEN
+  MP_TAC(SPECL [`Cx t`; `Cx(inv t)`; `w:complex`] CPOW_MUL_REAL) THEN
+  ASM_SIMP_TAC[REAL_CX; RE_CX; REAL_LE_INV_EQ] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  ASM_SIMP_TAC[GSYM CX_MUL; REAL_MUL_RINV; CPOW_1]);;
+
+let CPOW_CX_POW_2 = prove
+ (`!x u. &0 < x ==> Cx(x pow 2) cpow u = Cx x cpow (Cx(&2) * u)`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[cpow; CX_INJ; REAL_POW_EQ_0; REAL_LT_IMP_NZ] THEN
+  AP_TERM_TAC THEN
+  ASM_SIMP_TAC[GSYM CX_LOG; REAL_POW_LT; LOG_POW; CX_MUL] THEN
+  REWRITE_TAC[COMPLEX_MUL_AC]);;
+
+let CPOW_NEG_HALF = prove
+ (`!t. &0 < t ==> Cx t cpow (--Cx(&1 / &2)) = Cx(inv(sqrt t))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[CPOW_NEG; CX_INV] THEN AP_TERM_TAC THEN
+  ASM_SIMP_TAC[GSYM CX_RPOW; RPOW_SQRT; REAL_LT_IMP_LE]);;
+
+let CPOW_NEG_THREE_HALVES = prove
+ (`!t. &0 < t ==> Cx t cpow (--Cx(&3 / &2)) = Cx(inv(t * sqrt t))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[CPOW_NEG; CX_INV] THEN AP_TERM_TAC THEN
+  ASM_SIMP_TAC[GSYM CX_RPOW] THEN AP_TERM_TAC THEN
+  SUBGOAL_THEN `&3 / &2 = &1 + &1 / &2` SUBST1_TAC THENL
+   [REAL_ARITH_TAC; ALL_TAC] THEN
+  ASM_SIMP_TAC[RPOW_ADD; RPOW_SQRT; REAL_LT_IMP_LE; RPOW_POW;
+               REAL_POW_1]);;
+
+let REAL_EXP_DOMINATES_POW = prove
+ (`!k c. ?W0. !W. W0 <= W ==> c * W pow k <= exp W`,
+  REPEAT GEN_TAC THEN
+  EXISTS_TAC `abs c * &(k + 1) pow (k + 1)` THEN
+  X_GEN_TAC `W:real` THEN DISCH_TAC THEN
+  SUBGOAL_THEN `&0 < &(k + 1) pow (k + 1)` ASSUME_TAC THENL
+   [MATCH_MP_TAC REAL_POW_LT THEN REWRITE_TAC[REAL_OF_NUM_LT] THEN ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `&0 <= W` ASSUME_TAC THENL
+   [MATCH_MP_TAC REAL_LE_TRANS THEN
+    EXISTS_TAC `abs c * &(k + 1) pow (k + 1)` THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC REAL_LE_MUL THEN
+    ASM_SIMP_TAC[REAL_ABS_POS; REAL_LT_IMP_LE];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `exp W = exp(W / &(k + 1)) pow (k + 1)` SUBST1_TAC THENL
+   [REWRITE_TAC[GSYM REAL_EXP_N] THEN AP_TERM_TAC THEN
+    SUBGOAL_THEN `~(&(k + 1) = &0)` MP_TAC THENL
+     [REWRITE_TAC[REAL_OF_NUM_EQ] THEN ARITH_TAC; CONV_TAC REAL_FIELD];
+    ALL_TAC] THEN
+  MATCH_MP_TAC REAL_LE_TRANS THEN
+  EXISTS_TAC `(W / &(k + 1)) pow (k + 1)` THEN CONJ_TAC THENL
+   [SUBGOAL_THEN
+     `(W / &(k + 1)) pow (k + 1) =
+      W pow k * (W / &(k + 1) pow (k + 1))`
+    SUBST1_TAC THENL
+     [REWRITE_TAC[REAL_POW_DIV; REAL_POW_ADD; REAL_POW_1] THEN
+      REWRITE_TAC[real_div] THEN REAL_ARITH_TAC;
+      ALL_TAC] THEN
+    GEN_REWRITE_TAC LAND_CONV [REAL_MUL_SYM] THEN
+    MATCH_MP_TAC REAL_LE_LMUL THEN ASM_SIMP_TAC[REAL_POW_LE] THEN
+    ASM_SIMP_TAC[REAL_LE_RDIV_EQ] THEN
+    MATCH_MP_TAC REAL_LE_TRANS THEN
+    EXISTS_TAC `abs c * &(k + 1) pow (k + 1)` THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC REAL_LE_RMUL THEN ASM_SIMP_TAC[REAL_LT_IMP_LE] THEN
+    REAL_ARITH_TAC;
+    MATCH_MP_TAC REAL_POW_LE2 THEN CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_LE_DIV THEN ASM_REWRITE_TAC[REAL_POS];
+      MP_TAC(SPEC `W / &(k + 1)` REAL_EXP_LE_X) THEN REAL_ARITH_TAC]]);;
+
+let PRODUCT_ADD_1_LE_EXP = prove
+ (`!f:A->real s.
+        FINITE s /\ (!i. i IN s ==> -- &1 <= f i)
+        ==> product s (\i. &1 + f i) <= exp(sum s f)`,
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[REAL_EXP_SUM] THEN
+  MATCH_MP_TAC PRODUCT_LE THEN ASM_SIMP_TAC[REAL_EXP_LE_X] THEN
+  REPEAT STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `x:A`) THEN
+  ASM_REWRITE_TAC[] THEN REAL_ARITH_TAC);;

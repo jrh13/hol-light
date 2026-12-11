@@ -21870,6 +21870,17 @@ let SERIES_NEG = prove
  (`!x x0 s. (x sums x0) s ==> ((\n. --(x n)) sums (--x0)) s`,
   SIMP_TAC[sums; FINITE_INTER_NUMSEG; VSUM_NEG; LIM_NEG]);;
 
+let SERIES_VSUM_FINITE = prove
+ (`!f:A->num->real^N l k s.
+        FINITE s /\ (!a. a IN s ==> ((f a) sums (l a)) k)
+        ==> ((\n. vsum s (\a. f a n)) sums vsum s l) k`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  SPEC_TAC(`s:A->bool`,`s:A->bool`) THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[VSUM_CLAUSES; SERIES_0; IN_INSERT] THEN
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC SERIES_ADD THEN
+  ASM_SIMP_TAC[ETA_AX]);;
+
 let SUMS_IFF = prove
  (`!f g k. (!x. x IN k ==> f x = g x) ==> ((f sums l) k <=> (g sums l) k)`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[sums] THEN
@@ -36000,3 +36011,179 @@ let SUBORDINATE_PARTITION_OF_UNITY = prove
     REWRITE_TAC[SUBSET; IN_ELIM_THM; NOT_FORALL_THM;
       NOT_IMP; GSYM MEMBER_NOT_EMPTY; IN_INTER] THEN
     ASM SET_TAC[]]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The product of two open intervals (compare PCROSS_INTERVAL), and Borel    *)
+(* measurability of a pair of Borel measurable maps.                         *)
+(* ------------------------------------------------------------------------- *)
+
+let PCROSS_INTERVAL_OPEN = prove
+ (`!a b:real^M c d:real^N.
+        interval(a,b) PCROSS interval(c,d) =
+        interval(pastecart a c,pastecart b d)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[PCROSS] THEN
+  REWRITE_TAC[EXTENSION; FORALL_PASTECART; IN_ELIM_PASTECART_THM] THEN
+  SIMP_TAC[IN_INTERVAL; pastecart; LAMBDA_BETA; DIMINDEX_FINITE_SUM] THEN
+  MAP_EVERY X_GEN_TAC [`x:real^M`; `y:real^N`] THEN
+  EQ_TAC THEN STRIP_TAC THENL
+   [X_GEN_TAC `i:num` THEN STRIP_TAC THEN
+    COND_CASES_TAC THEN ASM_SIMP_TAC[] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    CONJ_TAC THEN X_GEN_TAC `i:num` THEN STRIP_TAC THENL
+     [FIRST_X_ASSUM(MP_TAC o SPEC `i:num`) THEN ASM_REWRITE_TAC[] THEN
+      DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC;
+      FIRST_X_ASSUM(MP_TAC o SPEC `i + dimindex(:M)`) THEN
+      COND_CASES_TAC THEN ASM_REWRITE_TAC[ADD_SUB] THENL
+       [ASM_ARITH_TAC;
+        DISCH_THEN MATCH_MP_TAC THEN ASM_ARITH_TAC]]]);;
+
+let BOREL_MEASURABLE_MAP_PASTECART = prove
+ (`!(top:A topology) (f:A->real^M) (g:A->real^N).
+       borel_measurable_map (top,euclidean) f /\
+       borel_measurable_map (top,euclidean) g
+       ==> borel_measurable_map (top,euclidean) (\x. pastecart (f x) (g x))`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[BOREL_MEASURABLE_MAP_OPEN_IN; TOPSPACE_EUCLIDEAN; IN_UNIV;
+              GSYM OPEN_IN] THEN
+  STRIP_TAC THEN X_GEN_TAC `u:real^(M,N)finite_sum->bool` THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o MATCH_MP OPEN_COUNTABLE_UNION_OPEN_INTERVALS) THEN
+  DISCH_THEN(X_CHOOSE_THEN `D:(real^(M,N)finite_sum->bool)->bool`
+    STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN
+   `{x | x IN topspace top /\
+         pastecart ((f:A->real^M) x) ((g:A->real^N) x) IN u} =
+    UNIONS (IMAGE (\i:real^(M,N)finite_sum->bool.
+                     {x | x IN topspace top /\ pastecart (f x) (g x) IN i})
+           D)`
+  SUBST1_TAC THENL
+   [FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+    REWRITE_TAC[UNIONS_IMAGE] THEN
+    REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_UNIONS] THEN
+    MESON_TAC[];
+    ALL_TAC] THEN
+  MATCH_MP_TAC BOREL_IN_UNIONS THEN
+  ASM_SIMP_TAC[COUNTABLE_IMAGE; FORALL_IN_IMAGE] THEN
+  X_GEN_TAC `i:real^(M,N)finite_sum->bool` THEN DISCH_TAC THEN
+  SUBGOAL_THEN `?a b. i = interval(a:real^(M,N)finite_sum,b)` MP_TAC THENL
+   [ASM_MESON_TAC[]; REWRITE_TAC[LEFT_IMP_EXISTS_THM]] THEN
+  MAP_EVERY X_GEN_TAC [`a:real^(M,N)finite_sum`;
+                       `b:real^(M,N)finite_sum`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  SUBGOAL_THEN
+   `interval(a:real^(M,N)finite_sum,b) =
+    interval(fstcart a,fstcart b) PCROSS interval(sndcart a,sndcart b)`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[PCROSS_INTERVAL_OPEN; PASTECART_FST_SND]; ALL_TAC] THEN
+  REWRITE_TAC[PASTECART_IN_PCROSS] THEN
+  ONCE_REWRITE_TAC[SET_RULE
+   `{x:A | P x /\ Q x /\ R x} = {x | P x /\ Q x} INTER {x | P x /\ R x}`] THEN
+  MATCH_MP_TAC BOREL_IN_INTER THEN ASM_SIMP_TAC[OPEN_INTERVAL]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A series whose terms vanish off the multiples of d sums to l iff the      *)
+(* series of its terms at the multiples does.                                *)
+(* ------------------------------------------------------------------------- *)
+
+let SERIES_DILATION = prove
+ (`!(f:num->real^N) l d.
+        ~(d = 0)
+        ==> (((\m. if d divides m then f(m DIV d) else vec 0) sums l)
+             (from 0) <=>
+             (f sums l) (from 0))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[sums; FROM_INTER_NUMSEG] THEN
+  ASM_SIMP_TAC[VSUM_DILATION] THEN REWRITE_TAC[LIM_SEQUENTIALLY] THEN
+  EQ_TAC THEN DISCH_TAC THEN X_GEN_TAC `e:real` THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(X_CHOOSE_TAC `N:num` o
+    C MATCH_MP (ASSUME `&0 < (e:real)`)) THENL
+   [EXISTS_TAC `N:num` THEN X_GEN_TAC `j:num` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `d * j:num`) THEN ASM_SIMP_TAC[DIV_MULT] THEN
+    DISCH_THEN MATCH_MP_TAC THEN MATCH_MP_TAC LE_TRANS THEN
+    EXISTS_TAC `j:num` THEN ASM_REWRITE_TAC[] THEN
+    GEN_REWRITE_TAC LAND_CONV [ARITH_RULE `j = 1 * j`] THEN
+    REWRITE_TAC[LE_MULT_RCANCEL] THEN ASM_ARITH_TAC;
+    EXISTS_TAC `d * N:num` THEN X_GEN_TAC `m:num` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[LE_RDIV_EQ]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Functions that are eventually bounded along a net: a function with a      *)
+(* limit is eventually bounded, and the eventually bounded functions are     *)
+(* closed under the vector operations and finite sums.                       *)
+(* ------------------------------------------------------------------------- *)
+
+let LIM_IMP_EVENTUALLY_BOUNDED = prove
+ (`!net:(A)net (f:A->real^N) l.
+        (f --> l) net ==> ?B. eventually (\x. norm(f x) <= B) net`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[tendsto] THEN
+  DISCH_THEN(MP_TAC o SPEC `&1:real`) THEN REWRITE_TAC[REAL_LT_01] THEN
+  DISCH_TAC THEN EXISTS_TAC `norm(l:real^N) + &1` THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ_ALT] EVENTUALLY_MONO)) THEN
+  REWRITE_TAC[] THEN GEN_TAC THEN CONV_TAC NORM_ARITH);;
+
+let EVENTUALLY_BOUNDED_CONST = prove
+ (`!net:(A)net c:real^N. ?B. eventually (\x. norm(c) <= B) net`,
+  REPEAT GEN_TAC THEN EXISTS_TAC `norm(c:real^N)` THEN
+  REWRITE_TAC[REAL_LE_REFL; EVENTUALLY_TRUE]);;
+
+let EVENTUALLY_BOUNDED_EQ = prove
+ (`!net:(A)net (f:A->real^N) g.
+        eventually (\x. f x = g x) net
+        ==> ((?B. eventually (\x. norm(f x) <= B) net) <=>
+             (?B. eventually (\x. norm(g x) <= B) net))`,
+  REPEAT STRIP_TAC THEN AP_TERM_TAC THEN ABS_TAC THEN EQ_TAC THEN
+  POP_ASSUM MP_TAC THEN REWRITE_TAC[IMP_IMP; GSYM EVENTUALLY_AND] THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] EVENTUALLY_MONO) THEN
+  REWRITE_TAC[] THEN MESON_TAC[]);;
+
+let EVENTUALLY_BOUNDED_ADD = prove
+ (`!net:(A)net (f:A->real^N) g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\
+        (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x + g x) <= B) net`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (X_CHOOSE_TAC `B1:real`) (X_CHOOSE_TAC `B2:real`)) THEN
+  EXISTS_TAC `B1 + B2:real` THEN POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN
+  REWRITE_TAC[IMP_IMP; GSYM EVENTUALLY_AND] THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] EVENTUALLY_MONO) THEN
+  REWRITE_TAC[] THEN GEN_TAC THEN CONV_TAC NORM_ARITH);;
+
+let EVENTUALLY_BOUNDED_SUB = prove
+ (`!net:(A)net (f:A->real^N) g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\
+        (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x - g x) <= B) net`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (X_CHOOSE_TAC `B1:real`) (X_CHOOSE_TAC `B2:real`)) THEN
+  EXISTS_TAC `B1 + B2:real` THEN POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN
+  REWRITE_TAC[IMP_IMP; GSYM EVENTUALLY_AND] THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] EVENTUALLY_MONO) THEN
+  REWRITE_TAC[] THEN GEN_TAC THEN CONV_TAC NORM_ARITH);;
+
+let EVENTUALLY_BOUNDED_NEG = prove
+ (`!net:(A)net (f:A->real^N).
+        (?B. eventually (\x. norm(f x) <= B) net)
+        ==> ?B. eventually (\x. norm(--(f x)) <= B) net`,
+  REWRITE_TAC[NORM_NEG]);;
+
+let EVENTUALLY_BOUNDED_CMUL = prove
+ (`!net:(A)net (f:A->real^N) c.
+        (?B. eventually (\x. norm(f x) <= B) net)
+        ==> ?B. eventually (\x. norm(c % f x) <= B) net`,
+  REPEAT GEN_TAC THEN DISCH_THEN(X_CHOOSE_TAC `B:real`) THEN
+  EXISTS_TAC `abs c * B` THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ_ALT] EVENTUALLY_MONO)) THEN
+  SIMP_TAC[NORM_MUL; REAL_LE_LMUL; REAL_ABS_POS]);;
+
+let EVENTUALLY_BOUNDED_VSUM = prove
+ (`!net:(A)net (f:B->A->real^N) s.
+        FINITE s /\
+        (!i. i IN s ==> ?B. eventually (\x. norm(f i x) <= B) net)
+        ==> ?B. eventually (\x. norm(vsum s (\i. f i x)) <= B) net`,
+  GEN_TAC THEN GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[VSUM_CLAUSES; FORALL_IN_INSERT; EVENTUALLY_BOUNDED_CONST] THEN
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC EVENTUALLY_BOUNDED_ADD THEN
+  ASM_SIMP_TAC[] THEN ASM_MESON_TAC[]);;

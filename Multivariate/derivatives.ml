@@ -5750,3 +5750,38 @@ let CONVEX_ON_SECANT_DERIVATIVE = prove
   MATCH_MP_TAC(REWRITE_RULE[RIGHT_FORALL_IMP_THM] LINEAR_NEG) THEN
   REWRITE_TAC[GSYM o_DEF] THEN
   REWRITE_TAC[GSYM I_DEF; I_O_ID] THEN ASM_MESON_TAC[has_derivative]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The chain rule for the vector derivative of a path followed by a function *)
+(* with a Frechet derivative (VECTOR_DIFF_CHAIN_WITHIN and                   *)
+(* VECTOR_DIFF_CHAIN_AT are the case where the outer function is itself a    *)
+(* path).                                                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_WITHIN = prove
+ (`!(f:real^M->real^N) f' (g:real^1->real^M) g' x s.
+        (g has_vector_derivative g') (at x within s) /\
+        (f has_derivative f') (at (g x) within IMAGE g s)
+        ==> ((f o g) has_vector_derivative f' g') (at x within s)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[has_vector_derivative] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `(\x:real^1. drop x % (f':real^M->real^N) g') = f' o (\x. drop x % g')`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM; o_THM] THEN GEN_TAC THEN
+    CONV_TAC SYM_CONV THEN MATCH_MP_TAC LINEAR_CMUL THEN
+    ASM_MESON_TAC[has_derivative];
+    MATCH_MP_TAC DIFF_CHAIN_WITHIN THEN ASM_REWRITE_TAC[]]);;
+
+let HAS_VECTOR_DERIVATIVE_DIFF_CHAIN_AT = prove
+ (`!(f:real^M->real^N) f' (g:real^1->real^M) g' x.
+        (g has_vector_derivative g') (at x) /\
+        (f has_derivative f') (at (g x))
+        ==> ((f o g) has_vector_derivative f' g') (at x)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[has_vector_derivative] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `(\x:real^1. drop x % (f':real^M->real^N) g') = f' o (\x. drop x % g')`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM; o_THM] THEN GEN_TAC THEN
+    CONV_TAC SYM_CONV THEN MATCH_MP_TAC LINEAR_CMUL THEN
+    ASM_MESON_TAC[has_derivative];
+    MATCH_MP_TAC DIFF_CHAIN_AT THEN ASM_REWRITE_TAC[]]);;

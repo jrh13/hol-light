@@ -453,7 +453,7 @@ let CN_CYCLO_GALOIS = prove
       REWRITE_TAC[SING_SUBSET; BRIDGE_NF_GEN_IN]];
     ALL_TAC] THEN
   EXISTS_TAC
-   `group_carrier(galois_group(subfield_generated k {ring_0 k},
+   `group_carrier(galois_group(subfield_generated k {},
                                k:complex ring) I)` THEN
   CONJ_TAC THENL
    [X_GEN_TAC `f:complex->complex` THEN DISCH_TAC THEN CONJ_TAC THENL

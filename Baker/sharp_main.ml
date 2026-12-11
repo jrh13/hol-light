@@ -234,7 +234,7 @@ let SHARP_BAKER_NUMBER_FIELD = prove
                            Cx b * clog x)`,
   REPEAT STRIP_TAC THEN
   ABBREV_TAC
-   `D = extension_degree (subfield_generated complex_ring {Cx(&0)},
+   `D = extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I` THEN
   SUBGOAL_THEN
    `?dd (aa:num->num->real) HH.

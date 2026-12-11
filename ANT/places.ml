@@ -4,7 +4,7 @@
 (* Ostrowski theorem for the prime subfield of a field of characteristic 0,  *)
 (* for any field of characteristic 0 that is its own prime subfield and for  *)
 (* the rational field (the prime subfield of the reals,                      *)
-(* subfield_generated real_ring {&0}), and the product formula for the       *)
+(* subfield_generated real_ring {}), and the product formula for the         *)
 (* rationals over all of their places.                                       *)
 (*                                                                           *)
 (* Main results, with O = ring_of_integers k and                             *)
@@ -35,8 +35,8 @@
 (*      (RATIONAL_PRODUCT_FORMULA)                                           *)
 (*                                                                           *)
 (* The archimedean absolute values of a number field (equivalent to the      *)
-(* norm(g x) for the embeddings g into C) are not treated here: they need    *)
-(* completions or the norm topology of k (x) R.                              *)
+(* norm(g x) for the embeddings g into C) are not treated here; they are in  *)
+(* ANT/number_field_places.ml, by an argument without completions.           *)
 (*                                                                           *)
 (* Routes. Number fields: an algebraic integer is integral over Z, on which  *)
 (* a nonarchimedean f is <= 1 (NONARCHIMEDEAN_ABSOLUTE_VALUE_INTEGRAL of     *)
@@ -417,14 +417,14 @@ let PRIME_SUBFIELD_IDEAL_GENERATED_PRIME_EQ = prove
  (`!k:A ring p q.
         field k /\ ring_char k = 0 /\ prime p /\ prime q
         ==> (ideal_generated
-              (ring_of_integers(subfield_generated k {ring_0 k}))
+              (ring_of_integers(subfield_generated k {}))
               {ring_of_num k p} =
              ideal_generated
-              (ring_of_integers(subfield_generated k {ring_0 k}))
+              (ring_of_integers(subfield_generated k {}))
               {ring_of_num k q} <=>
              p = q)`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-  ABBREV_TAC `O = ring_of_integers(subfield_generated k {ring_0 k:A})` THEN
+  ABBREV_TAC `O = ring_of_integers(subfield_generated (k:A ring) {})` THEN
   DISCH_THEN(LABEL_TAC "eq") THEN
   SUBGOAL_THEN `ring_of_num O = ring_of_num (k:A ring) /\
                 ring_of_int O = ring_of_int (k:A ring)`
@@ -455,30 +455,30 @@ let PRIME_SUBFIELD_IDEAL_GENERATED_PRIME_EQ = prove
 let OSTROWSKI_PRIME_SUBFIELD = prove
  (`!k (f:A->real).
         field k /\ ring_char k = 0 /\
-        absolute_value (subfield_generated k {ring_0 k}) f /\
-        (?x. x IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        absolute_value (subfield_generated k {}) f /\
+        (?x. x IN ring_carrier(subfield_generated k {}) /\
              ~(x = ring_0 k) /\ ~(f x = &1))
-        ==> (~nonarchimedean_absolute_value (subfield_generated k {ring_0 k}) f
+        ==> (~nonarchimedean_absolute_value (subfield_generated k {}) f
              ==> ?s. &0 < s /\ s <= &1 /\
                      !n. f(ring_of_num k n) = &n rpow s) /\
-            (nonarchimedean_absolute_value (subfield_generated k {ring_0 k}) f
+            (nonarchimedean_absolute_value (subfield_generated k {}) f
              ==> ?!p. prime p /\
                       ?c. &1 < c /\
                           !x. x IN
-                              ring_carrier(subfield_generated k {ring_0 k}) /\
+                              ring_carrier(subfield_generated k {}) /\
                               ~(x = ring_0 k)
                               ==> f x =
                                   c zpow
                                   --(dedekind_valuation
                                       (ring_of_integers
-                                        (subfield_generated k {ring_0 k}),
-                                       subfield_generated k {ring_0 k}) I
+                                        (subfield_generated k {}),
+                                       subfield_generated k {}) I
                                       (ideal_generated
                                         (ring_of_integers
-                                          (subfield_generated k {ring_0 k}))
+                                          (subfield_generated k {}))
                                         {ring_of_num k p}) x))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  ABBREV_TAC `Q = subfield_generated k {ring_0 k:A}` THEN
+  ABBREV_TAC `Q = subfield_generated (k:A ring) {}` THEN
   SUBGOAL_THEN
    `ring_0 Q:A = ring_0 k /\ ring_1 Q = ring_1 k /\
     ring_neg Q = ring_neg k /\ ring_add Q = ring_add k /\
@@ -571,7 +571,7 @@ let OSTROWSKI_PRIME_SUBFIELD = prove
 let OSTROWSKI = prove
  (`!k (f:A->real).
         field k /\ ring_char k = 0 /\
-        ring_carrier(subfield_generated k {ring_0 k}) = ring_carrier k /\
+        ring_carrier(subfield_generated k {}) = ring_carrier k /\
         absolute_value k f /\
         (?x. x IN ring_carrier k /\ ~(x = ring_0 k) /\ ~(f x = &1))
         ==> (~nonarchimedean_absolute_value k f
@@ -590,7 +590,7 @@ let OSTROWSKI = prove
                                       (ideal_generated (ring_of_integers k)
                                         {ring_of_num k p}) x))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `subfield_generated k {ring_0 k} = (k:A ring)` ASSUME_TAC THENL
+  SUBGOAL_THEN `subfield_generated k {} = (k:A ring)` ASSUME_TAC THENL
    [ASM_REWRITE_TAC[RINGS_EQ; CONJUNCT2 SUBFIELD_GENERATED]; ALL_TAC] THEN
   MP_TAC(ISPECL [`k:A ring`; `f:A->real`] OSTROWSKI_PRIME_SUBFIELD) THEN
   ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
@@ -620,31 +620,31 @@ let OSTROWSKI = prove
   REWRITE_TAC[REAL_RING_OF_INT; REAL_ABS_DIV; RPOW_DIV]);;
 
 let OSTROWSKI_RATIONAL = prove
- (`!f. absolute_value (subfield_generated real_ring {&0}) f /\
-       (?x. x IN ring_carrier(subfield_generated real_ring {&0}) /\
+ (`!f. absolute_value (subfield_generated real_ring {}) f /\
+       (?x. x IN ring_carrier(subfield_generated real_ring {}) /\
             ~(x = &0) /\ ~(f x = &1))
-       ==> (~nonarchimedean_absolute_value (subfield_generated real_ring {&0}) f
+       ==> (~nonarchimedean_absolute_value (subfield_generated real_ring {}) f
             ==> ?s. &0 < s /\ s <= &1 /\
-                    !x. x IN ring_carrier(subfield_generated real_ring {&0})
+                    !x. x IN ring_carrier(subfield_generated real_ring {})
                         ==> f x = abs x rpow s) /\
-           (nonarchimedean_absolute_value (subfield_generated real_ring {&0}) f
+           (nonarchimedean_absolute_value (subfield_generated real_ring {}) f
             ==> ?!p. prime p /\
                      ?c. &1 < c /\
                          !x. x IN ring_carrier
-                                   (subfield_generated real_ring {&0}) /\
+                                   (subfield_generated real_ring {}) /\
                              ~(x = &0)
                              ==> f x =
                                  c zpow
                                  --(dedekind_valuation
                                      (ring_of_integers
-                                       (subfield_generated real_ring {&0}),
-                                      subfield_generated real_ring {&0}) I
+                                       (subfield_generated real_ring {}),
+                                      subfield_generated real_ring {}) I
                                      (ideal_generated
                                        (ring_of_integers
-                                         (subfield_generated real_ring {&0}))
+                                         (subfield_generated real_ring {}))
                                        {&p}) x))`,
   GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`subfield_generated real_ring {&0}`; `f:real->real`]
+  MP_TAC(ISPECL [`subfield_generated real_ring {}`; `f:real->real`]
     OSTROWSKI) THEN
   REWRITE_TAC[PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN
   REWRITE_TAC[RING_CHAR_SUBFIELD_GENERATED; CONJUNCT2 SUBFIELD_GENERATED;
@@ -665,11 +665,11 @@ let OSTROWSKI_RATIONAL = prove
 (* ------------------------------------------------------------------------- *)
 
 let RATIONAL_FIELD_COMPLEX_EMBEDDINGS = prove
- (`complex_embeddings(subfield_generated real_ring {&0}) HAS_SIZE 1 /\
-   !g x. g IN complex_embeddings(subfield_generated real_ring {&0}) /\
-         x IN ring_carrier(subfield_generated real_ring {&0})
+ (`complex_embeddings(subfield_generated real_ring {}) HAS_SIZE 1 /\
+   !g x. g IN complex_embeddings(subfield_generated real_ring {}) /\
+         x IN ring_carrier(subfield_generated real_ring {})
          ==> g x = Cx x`,
-  ABBREV_TAC `Q = subfield_generated real_ring {&0}` THEN
+  ABBREV_TAC `Q = subfield_generated real_ring {}` THEN
   SUBGOAL_THEN `number_field (Q:real ring) /\ field Q` STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "Q" THEN
     SIMP_TAC[NUMBER_FIELD_RATIONAL_FIELD; FIELD_SUBFIELD_GENERATED;
@@ -724,36 +724,36 @@ let RATIONAL_FIELD_COMPLEX_EMBEDDINGS = prove
   CONV_TAC COMPLEX_FIELD);;
 
 let RATIONAL_PRODUCT_FORMULA = prove
- (`!x. x IN ring_carrier(subfield_generated real_ring {&0}) /\ ~(x = &0)
+ (`!x. x IN ring_carrier(subfield_generated real_ring {}) /\ ~(x = &0)
        ==> FINITE {p | prime p /\
                        ~(dedekind_valuation
-                          (ring_of_integers(subfield_generated real_ring {&0}),
-                           subfield_generated real_ring {&0}) I
+                          (ring_of_integers(subfield_generated real_ring {}),
+                           subfield_generated real_ring {}) I
                           (ideal_generated
                             (ring_of_integers
-                              (subfield_generated real_ring {&0})) {&p})
+                              (subfield_generated real_ring {})) {&p})
                           x = &0)} /\
            product {p | prime p /\
                         ~(dedekind_valuation
                            (ring_of_integers
-                             (subfield_generated real_ring {&0}),
-                            subfield_generated real_ring {&0}) I
+                             (subfield_generated real_ring {}),
+                            subfield_generated real_ring {}) I
                            (ideal_generated
                              (ring_of_integers
-                               (subfield_generated real_ring {&0})) {&p})
+                               (subfield_generated real_ring {})) {&p})
                            x = &0)}
                    (\p. &p zpow
                         --(dedekind_valuation
                             (ring_of_integers
-                              (subfield_generated real_ring {&0}),
-                             subfield_generated real_ring {&0}) I
+                              (subfield_generated real_ring {}),
+                             subfield_generated real_ring {}) I
                             (ideal_generated
                               (ring_of_integers
-                                (subfield_generated real_ring {&0})) {&p})
+                                (subfield_generated real_ring {})) {&p})
                             x)) *
            abs x = &1`,
   GEN_TAC THEN STRIP_TAC THEN
-  ABBREV_TAC `Q = subfield_generated real_ring {&0}` THEN
+  ABBREV_TAC `Q = subfield_generated real_ring {}` THEN
   ABBREV_TAC `O = ring_of_integers(Q:real ring)` THEN
   SUBGOAL_THEN `number_field(Q:real ring) /\ ring_0 Q = &0`
   STRIP_ASSUME_TAC THENL

@@ -83,7 +83,8 @@ let POWSER_STRETCH_MUL = prove
     ASM_CASES_TAC `(d:num) divides a` THEN ASM_REWRITE_TAC[] THENL
      [SUBGOAL_THEN `~((d:num) divides (n - a))` (fun th -> REWRITE_TAC[th])
       THENL
-       [ASM_MESON_TAC[DIVIDES_ADD; ARITH_RULE `a <= n ==> a + (n - a) = n`];
+       [ASM_MESON_TAC[DIVIDES_ADD;
+                      ARITH_RULE `a <= n:num ==> a + (n - a) = n`];
         MATCH_MP_TAC RING_MUL_RZERO THEN
         ASM_MESON_TAC[RING_POWERSERIES_COEFF]];
       MATCH_MP_TAC RING_MUL_LZERO THEN
@@ -415,7 +416,7 @@ let HENSEL_LIFTING = prove
       ASM_SIMP_TAC[RING_MUL; POLY_RING_CLAUSES] THEN
       W(MP_TAC o PART_MATCH (lhand o rand) POLY_DEG_MUL_LE o lhand o snd) THEN
       ASM_SIMP_TAC[RING_POLYNOMIAL] THEN
-      MATCH_MP_TAC(ARITH_RULE `a + b <= n ==> x <= a + b ==> x <= n`) THEN
+      MATCH_MP_TAC(ARITH_RULE `a + b <= n:num ==> x <= a + b ==> x <= n`) THEN
       MATCH_MP_TAC LE_TRANS THEN
       EXISTS_TAC `poly_deg k (f0:(1->num)->A) +
                   poly_deg k (SND((H:num->((1->num)->A)#((1->num)->A))
@@ -474,7 +475,7 @@ let HENSEL_LIFTING = prove
   MP_TAC(ISPECL
    [`k:A ring`; `\j. SND((H:num->((1->num)->A)#((1->num)->A)) j)`;
     `N - poly_deg k (f0:(1->num)->A)`] POLY_OF_LAYERS) THEN
-  ASM_SIMP_TAC[ARITH_RULE `a + b <= N ==> b <= N - a`] THEN
+  ASM_SIMP_TAC[ARITH_RULE `a + b <= N:num ==> b <= N - a`] THEN
   ABBREV_TAC `f = \m n. coeff (m one)
                      (FST((H:num->((1->num)->A)#((1->num)->A)) (n one)))` THEN
   ABBREV_TAC `g = \m n. coeff (m one)
@@ -1024,8 +1025,8 @@ let NEWTON_RESCALE = prove
                                     RING_POLYNOMIAL]) THEN
   ASM_SIMP_TAC[RING_MUL_POW; RING_POW; RING_POW_POW; COEFF_IN_CARRIER_ALT;
                RING_POLYNOMIAL] THEN
-  SUBGOAL_THEN `e * r * n = e * (n - i) * r + (r * e) * i` SUBST1_TAC THENL
-   [UNDISCH_TAC `i <= n` THEN REWRITE_TAC[LE_EXISTS] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `e * r * n:num = e * (n - i) * r + (r * e) * i` SUBST1_TAC THENL
+   [UNDISCH_TAC `i <= n:num` THEN REWRITE_TAC[LE_EXISTS] THEN STRIP_TAC THEN
     ASM_REWRITE_TAC[ADD_SUB2] THEN ARITH_TAC;
     ASM_SIMP_TAC[RING_POW_ADD]] THEN
   REWRITE_TAC[MULT_ASSOC] THEN
@@ -1085,10 +1086,10 @@ let NEWTON_SLOPE = prove
     ALL_TAC] THEN
   MAP_EVERY X_GEN_TAC [`i:num`; `j:num`] THEN STRIP_TAC THEN
   ASM_CASES_TAC `i:num = n` THENL
-   [UNDISCH_TAC `j < (n - i) * r` THEN
+   [UNDISCH_TAC `j < (n - i) * r:num` THEN
     ASM_REWRITE_TAC[SUB_REFL; MULT_CLAUSES; LT];
     ALL_TAC] THEN
-  SUBGOAL_THEN `i < n` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `i < n:num` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
   REWRITE_TAC[COEFF_POWSER_STRETCH] THEN COND_CASES_TAC THEN REWRITE_TAC[] THEN
   FIRST_X_ASSUM(X_CHOOSE_THEN `j':num` SUBST_ALL_TAC o
     GEN_REWRITE_RULE I [divides]) THEN
@@ -1459,7 +1460,7 @@ let PUISEUX_COHERENT_LEVEL = prove
   MAP_EVERY X_GEN_TAC [`e:num`; `c:num`] THEN
   DISCH_THEN(X_CHOOSE_THEN `f:num` SUBST1_TAC o
     REWRITE_RULE[divides] o last o CONJUNCTS) THEN
-  SUBGOAL_THEN `c * d * f = d * (c * f)` SUBST1_TAC THENL
+  SUBGOAL_THEN `c * d * f = d * (c * f:num)` SUBST1_TAC THENL
    [ARITH_TAC; ASM_SIMP_TAC[DIV_MULT; LE_1]]);;
 
 let RING_HOMOMORPHISM_PUISEUX_PROJECTION = prove
@@ -1574,7 +1575,7 @@ let PUISEUX_EMBED_STRETCH = prove
   DISCH_THEN(X_CHOOSE_THEN `f:num` SUBST1_TAC o
     REWRITE_RULE[divides] o CONJUNCT2) THEN
   REWRITE_TAC[POWSER_STRETCH_STRETCH] THEN
-  SUBGOAL_THEN `(c * d) * f = d * (c * f)` (fun th ->
+  SUBGOAL_THEN `(c * d) * f = d * (c * f:num)` (fun th ->
     GEN_REWRITE_TAC (RAND_CONV o LAND_CONV o LAND_CONV) [th])
   THENL [ARITH_TAC; ALL_TAC] THEN
   ASM_SIMP_TAC[DIV_MULT; LE_1; MULT_EQ_0] THEN REWRITE_TAC[MULT_SYM]);;
@@ -1624,7 +1625,7 @@ let PUISEUX_EMBED_EXISTS = prove
   ASM_REWRITE_TAC[DIVIDES_REFL] THEN DISCH_THEN(ACCEPT_TAC o SYM));;
 
 let PUISEUX_EMBED_COMMON = prove
- (`!(k:A ring) n x.
+ (`!(k:A ring) (n:num) x.
         (!i. i <= n ==> x i IN ring_carrier(puiseux_powser k))
         ==> ?d y. 0 < d /\
                   !i. i <= n ==> y i IN ring_carrier(powser_ring k (:1)) /\
@@ -1708,7 +1709,8 @@ let PUISEUX_POWSER_MONIC_ROOT = prove
   MP_TAC(ISPECL [`R:((1->num)->A)ring`;
                  `\i. if i <= n then (y:num->(1->num)->A) i else ring_0 R`;
                  `n:num`] POLY_FROM_COEFFS) THEN
-  ASM_SIMP_TAC[LE_REFL; ARITH_RULE `n < i ==> ~(i <= n)`] THEN ANTS_TAC THENL
+  ASM_SIMP_TAC[LE_REFL; ARITH_RULE `n < i:num ==> ~(i <= n)`] THEN
+  ANTS_TAC THENL
    [GEN_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[RING_0];
     EXPAND_TAC "R" THEN
     ASM_SIMP_TAC[INTEGRAL_DOMAIN_NONTRIVIAL; INTEGRAL_DOMAIN_POWSER_RING;

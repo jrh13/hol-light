@@ -3,6 +3,7 @@
 (* ========================================================================= *)
 
 needs "Multivariate/cauchy.ml";;
+needs "Multivariate/zeta.ml";;
 needs "Library/pocklington.ml";;
 needs "Examples/mangoldt.ml";;
 
@@ -41,26 +42,26 @@ let PRIME_ATMOST_ALT = prove
   FIRST_ASSUM(MP_TAC o MATCH_MP PRIME_IMP_NZ) THEN ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)
-(* An auxiliary zeta function that's analytic in the right halfplane.        *)
+(* The zeta function is riemann_zeta of Multivariate/zeta.ml, defined on the *)
+(* whole plane. Two functions made from it are written out in the theorems   *)
+(* below. One is the tail of its series from n on,                           *)
+(*                                                                           *)
+(*   riemann_zeta s - vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)            *)
+(*                                                                           *)
+(* (theorems with GENZETA in their names). The other is an auxiliary         *)
+(* function that's analytic in the whole plane for n >= 1,                   *)
+(*                                                                           *)
+(*   (s - Cx(&1)) *                                                          *)
+(*   (riemann_zeta s - inv(s - Cx(&1)) -                                     *)
+(*    vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +                         *)
+(*   Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1))                              *)
+(*                                                                           *)
+(* (theorems with NEARZETA in their names): s - 1 times the tail minus       *)
+(* n^(1-s) for s other than 1, and for n >= 1 its value at s = 1 is 0, as    *)
+(* it should be, since riemann_zeta s - inv(s - Cx(&1)) is entire and        *)
+(* inv(Cx(&0)) = Cx(&0). For n = 1 it is                                     *)
+(* (s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))).                        *)
 (* ------------------------------------------------------------------------- *)
-
-let nearzeta = new_definition
- `nearzeta n s = infsum (from n)
-                        (\m. (s - Cx(&1)) / Cx(&m) cpow s -
-                              (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
-                               Cx(&1) / Cx(&(m+1)) cpow (s - Cx(&1))))`;;
-
-(* ------------------------------------------------------------------------- *)
-(* The actual zeta function, with analyticity of z_n(s) - 1/(s - 1)^{n-1}    *)
-(* ------------------------------------------------------------------------- *)
-
-let genzeta = new_definition
- `genzeta n s = if s = Cx(&1) then complex_derivative (nearzeta n) (Cx(&1))
-                else (nearzeta n s + Cx(&1) / Cx(&n) cpow (s - Cx(&1))) /
-                     (s - Cx(&1))`;;
-
-let zeta = new_definition
- `zeta s = genzeta 1 s`;;
 
 (* ------------------------------------------------------------------------- *)
 (* Lemmas about convergence and analyticity of the series.                   *)
@@ -154,145 +155,24 @@ let ZETATERM_BOUND = prove
   MATCH_MP_TAC REAL_LE_INV2 THEN
   ASM_SIMP_TAC[REAL_POW_LT; NORM_CPOW_LOWERBOUND; REAL_OF_NUM_LT; LT_NZ]);;
 
-let ZETA_CONVERGES_LEMMA = prove
- (`!n s. &2 <= Re s ==> summable (from n) (\m. Cx(&1) / Cx(&m) cpow s)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[summable] THEN
-  MATCH_MP_TAC SERIES_COMPARISON THEN
-  EXISTS_TAC `\n. inv(&n - &1) - inv(&(n + 1) - &1)` THEN CONJ_TAC THENL
-   [EXISTS_TAC `lift(inv(&n - &1))` THEN
-    MP_TAC(ISPECL [`\n. lift(inv(&n - &1))`; `n:num`] SERIES_DIFFS) THEN
-    REWRITE_TAC[o_DEF; LIFT_SUB] THEN DISCH_THEN MATCH_MP_TAC THEN
-    MATCH_MP_TAC SEQ_OFFSET_REV THEN EXISTS_TAC `1` THEN
-    REWRITE_TAC[GSYM REAL_OF_NUM_ADD; REAL_ARITH `(x + &1) - &1 = x`] THEN
-    REWRITE_TAC[SEQ_HARMONIC];
-    ALL_TAC] THEN
-  EXISTS_TAC `2` THEN REWRITE_TAC[GE; IN_FROM] THEN X_GEN_TAC `m:num` THEN
-  STRIP_TAC THEN ASM_SIMP_TAC[GSYM REAL_OF_NUM_ADD; REAL_OF_NUM_LE; REAL_FIELD
-   `&2 <= x ==> inv(x - &1) - inv((x + &1) - &1) = inv(x * (x - &1))`] THEN
-  REWRITE_TAC[COMPLEX_NORM_DIV; COMPLEX_NORM_CX; REAL_ABS_NUM] THEN
-  REWRITE_TAC[real_div; REAL_MUL_LID] THEN
-  MATCH_MP_TAC REAL_LE_INV2 THEN CONJ_TAC THENL
-   [MATCH_MP_TAC REAL_LT_MUL THEN REPEAT(POP_ASSUM MP_TAC) THEN
-    REWRITE_TAC[GSYM REAL_OF_NUM_LE] THEN REAL_ARITH_TAC;
-    ALL_TAC] THEN
-  MATCH_MP_TAC(REAL_ARITH `&n pow 2 <= x ==> &n * (&n - &1) <= x`) THEN
-  MATCH_MP_TAC NORM_CPOW_LOWERBOUND THEN ASM_REWRITE_TAC[] THEN
-  ASM_ARITH_TAC);;
-
-let ZETADIFF_CONVERGES = prove
- (`!n s. &0 < Re(s)
-         ==> ((\m. Cx(&1) / Cx(&m) cpow s - Cx(&1) / Cx(&(m + 1)) cpow s)
-              sums Cx(&1) / Cx(&n) cpow s) (from n)`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`\m. Cx(&1) / Cx(&m) cpow s`; `n:num`] SERIES_DIFFS) THEN
-  REWRITE_TAC[CPOW_1; COMPLEX_DIV_1] THEN DISCH_THEN MATCH_MP_TAC THEN
-  ONCE_REWRITE_TAC[LIM_NULL_NORM] THEN
-  REWRITE_TAC[COMPLEX_NORM_DIV; COMPLEX_NORM_CX; REAL_ABS_NUM] THEN
-  MATCH_MP_TAC LIM_TRANSFORM THEN
-  EXISTS_TAC `\n. lift(&1 / exp (Re s * log (&n)))` THEN CONJ_TAC THENL
-   [MATCH_MP_TAC LIM_EVENTUALLY THEN REWRITE_TAC[EVENTUALLY_SEQUENTIALLY] THEN
-    EXISTS_TAC `1` THEN REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC[NORM_CPOW_REAL; REAL_CX; RE_CX; REAL_OF_NUM_LT;
-                 VECTOR_SUB_REFL; LE_1];
-    ALL_TAC] THEN
-  MATCH_MP_TAC LIM_NULL_COMPARISON THEN
-  EXISTS_TAC `\n. &1 / (Re s * log(&n))` THEN CONJ_TAC THENL
-   [REWRITE_TAC[EVENTUALLY_SEQUENTIALLY] THEN EXISTS_TAC `2` THEN
-    REPEAT STRIP_TAC THEN REWRITE_TAC[NORM_LIFT] THEN
-    REWRITE_TAC[REAL_ABS_INV; REAL_ABS_EXP; real_div; REAL_MUL_LID] THEN
-    MATCH_MP_TAC REAL_LE_INV2 THEN MATCH_MP_TAC(REAL_ARITH
-     `&0 < x /\ (&0 <= x ==> &1 + u <= v) ==> &0 < x /\ u <= v`) THEN
-    REWRITE_TAC[REAL_EXP_LE_X] THEN
-    ASM_SIMP_TAC[LOG_POS_LT; REAL_LT_MUL; REAL_OF_NUM_LT;
-                 ARITH_RULE `2 <= n ==> 1 < n`];
-    ALL_TAC] THEN
-  REWRITE_TAC[LIM_SEQUENTIALLY] THEN X_GEN_TAC `e:real` THEN STRIP_TAC THEN
-  MP_TAC(SPEC `exp(inv(Re s * e))` (MATCH_MP REAL_ARCH REAL_LT_01)) THEN
-  REWRITE_TAC[REAL_MUL_RID] THEN DISCH_THEN(X_CHOOSE_TAC `N:num`) THEN
-  EXISTS_TAC `N + 2` THEN X_GEN_TAC `n:num` THEN STRIP_TAC THEN
-  REWRITE_TAC[dist; VECTOR_SUB_RZERO; NORM_LIFT] THEN
-  SUBGOAL_THEN `&0 < log(&n)` ASSUME_TAC THENL
-   [MATCH_MP_TAC LOG_POS_LT THEN REWRITE_TAC[REAL_OF_NUM_LT] THEN
-    UNDISCH_TAC `N + 2 <= n` THEN ARITH_TAC;
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[REAL_ABS_DIV; REAL_ABS_NUM; REAL_ABS_MUL;
-               REAL_ARITH `&0 < x ==> abs x = x`] THEN
-  REWRITE_TAC[real_div; REAL_INV_MUL] THEN REWRITE_TAC[GSYM real_div] THEN
-  ASM_SIMP_TAC[REAL_LT_LDIV_EQ; REAL_MUL_LID] THEN
-  ONCE_REWRITE_TAC[REAL_MUL_SYM] THEN
-  ASM_SIMP_TAC[GSYM REAL_LT_LDIV_EQ] THEN
-  ONCE_REWRITE_TAC[GSYM REAL_EXP_MONO_LT] THEN
-  ASM_REWRITE_TAC[real_div; GSYM REAL_INV_MUL] THEN
-  MATCH_MP_TAC REAL_LTE_TRANS THEN EXISTS_TAC `&N` THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC REAL_LE_TRANS THEN
-  EXISTS_TAC `&n` THEN ASM_SIMP_TAC[REAL_OF_NUM_LE] THEN
-  ASM_SIMP_TAC[ARITH_RULE `N + 2 <= n ==> N <= n`] THEN
-  MATCH_MP_TAC REAL_EQ_IMP_LE THEN CONV_TAC SYM_CONV THEN
-  MATCH_MP_TAC EXP_LOG THEN REWRITE_TAC[REAL_OF_NUM_LT] THEN
-  ASM_ARITH_TAC);;
-
-let NEARZETA_CONVERGES_LEMMA = prove
- (`!n s. &1 <= Re s
-         ==> ((\m. (s - Cx(&1)) / Cx(&m) cpow s -
-                   (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
-                    Cx(&1) / Cx(&(m + 1)) cpow (s - Cx(&1))))
-              sums nearzeta n s) (from n)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[nearzeta; SUMS_INFSUM] THEN
-  REWRITE_TAC[summable] THEN MATCH_MP_TAC SERIES_COMPARISON THEN
-  EXISTS_TAC `\m. norm(s * (s - Cx(&1)) / Cx(&m) cpow (s + Cx(&1)))` THEN
-  CONJ_TAC THENL
-   [ALL_TAC;
-    EXISTS_TAC `1` THEN
-    ASM_SIMP_TAC[IN_FROM; GE; LE_1; NEARZETA_BOUND_LEMMA;
-                 REAL_ARITH `&1 <= s ==> &0 <= s + &1`]] THEN
-  SUBGOAL_THEN
-   `summable (from n)
-     (\m. lift(((Cx (norm s) * Cx (norm (s - Cx (&1)))) *
-                Cx (&1) / Cx (&m) cpow Cx (Re s + &1))$1))`
-  MP_TAC THENL
-   [MATCH_MP_TAC SUMMABLE_COMPONENT THEN REWRITE_TAC[DIMINDEX_2; ARITH] THEN
-    MATCH_MP_TAC SUMMABLE_COMPLEX_LMUL THEN
-    MATCH_MP_TAC ZETA_CONVERGES_LEMMA THEN
-    REWRITE_TAC[RE_CX] THEN POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
-    ALL_TAC] THEN
-  REWRITE_TAC[GSYM summable] THEN MATCH_MP_TAC EQ_IMP THEN
-  MATCH_MP_TAC SUMMABLE_IFF_EVENTUALLY THEN EXISTS_TAC `1` THEN
-  X_GEN_TAC `m:num` THEN REWRITE_TAC[IN_FROM; o_THM] THEN DISCH_TAC THEN
-  AP_TERM_TAC THEN REWRITE_TAC[GSYM RE_DEF] THEN
-  REWRITE_TAC[GSYM COMPLEX_MUL_ASSOC; RE_MUL_CX; complex_div] THEN
-  REWRITE_TAC[COMPLEX_NORM_MUL; REAL_MUL_LID; COMPLEX_NORM_INV] THEN
-  AP_TERM_TAC THEN AP_TERM_TAC THEN
-  ASM_SIMP_TAC[NORM_CPOW_REAL; CPOW_REAL_REAL; REAL_CX; RE_CX; REAL_OF_NUM_LT;
-               LE_1] THEN
-  REWRITE_TAC[GSYM CX_INV; RE_CX; RE_ADD]);;
-
 let GENZETA_CONVERGES = prove
  (`!n s. &1 < Re s
-         ==> ((\m. Cx(&1) / Cx(&m) cpow s) sums genzeta n s) (from n)`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o SPEC `n:num` o MATCH_MP NEARZETA_CONVERGES_LEMMA o
-        MATCH_MP REAL_LT_IMP_LE) THEN
-  MP_TAC(SPECL [`n:num`; `s - Cx(&1)`] ZETADIFF_CONVERGES) THEN ANTS_TAC THENL
-   [REWRITE_TAC[RE_SUB; RE_CX] THEN POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
-    ALL_TAC] THEN
-  REWRITE_TAC[IMP_IMP] THEN DISCH_THEN(MP_TAC o MATCH_MP SERIES_ADD) THEN
-  REWRITE_TAC[COMPLEX_RING `a + (b - a) = b:complex`; genzeta] THEN
-  COND_CASES_TAC THENL
-   [UNDISCH_TAC `&1 < Re s` THEN ASM_REWRITE_TAC[RE_CX] THEN REAL_ARITH_TAC;
-    ALL_TAC] THEN
-  DISCH_THEN(MP_TAC o SPEC `inv(s - Cx(&1))` o
-     MATCH_MP SERIES_COMPLEX_LMUL) THEN
-  SUBGOAL_THEN `~(s - Cx(&1) = Cx(&0))` ASSUME_TAC THENL
-   [REWRITE_TAC[COMPLEX_SUB_0] THEN DISCH_THEN SUBST_ALL_TAC THEN
-    POP_ASSUM MP_TAC THEN REWRITE_TAC[RE_CX] THEN REAL_ARITH_TAC;
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[complex_div; COMPLEX_MUL_ASSOC; COMPLEX_MUL_LINV] THEN
-  REWRITE_TAC[COMPLEX_MUL_AC; COMPLEX_ADD_AC]);;
+         ==> ((\m. Cx(&1) / Cx(&m) cpow s) sums
+              riemann_zeta s -
+              vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) (from n)`,
+  REPEAT STRIP_TAC THEN ASM_CASES_TAC `n = 0` THENL
+   [MP_TAC(ISPECL [`\m. Cx(&1) / Cx(&m) cpow s`; `riemann_zeta s`; `1`; `0`]
+      SUMS_OFFSET_REV) THEN
+    ASM_SIMP_TAC[RIEMANN_ZETA_SUMS] THEN CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[VSUM_CLAUSES_NUMSEG; ARITH; CPOW_0; complex_div] THEN
+    REWRITE_TAC[COMPLEX_INV_0; COMPLEX_MUL_RZERO; COMPLEX_ADD_RID] THEN
+    REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_SUB_RZERO];
+    MATCH_MP_TAC SUMS_OFFSET THEN ASM_SIMP_TAC[RIEMANN_ZETA_SUMS; LE_1]]);;
 
 let ZETA_CONVERGES = prove
  (`!s. &1 < Re s
-       ==> ((\n. Cx(&1) / Cx(&n) cpow s) sums zeta(s)) (from 1)`,
-  REWRITE_TAC[zeta; GENZETA_CONVERGES]);;
+       ==> ((\n. Cx(&1) / Cx(&n) cpow s) sums riemann_zeta(s)) (from 1)`,
+  REWRITE_TAC[RIEMANN_ZETA_SUMS]);;
 
 (* ------------------------------------------------------------------------- *)
 (* We need the series for the derivative at one stage, so do this now.       *)
@@ -301,7 +181,7 @@ let ZETA_CONVERGES = prove
 let COMPLEX_DERIVATIVE_ZETA_CONVERGES = prove
  (`!s. &1 < Re s
        ==> ((\n. --clog(Cx(&n)) / Cx(&n) cpow s) sums
-            complex_derivative zeta s) (from 1)`,
+            complex_derivative riemann_zeta s) (from 1)`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL
    [`\n z. Cx(&1) / Cx(&n) cpow z`;
@@ -358,201 +238,146 @@ let COMPLEX_DERIVATIVE_ZETA_CONVERGES = prove
   REWRITE_TAC[RE_SUB] THEN ASM_NORM_ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)
-(* The zeta function is actually analytic on a larger set.                   *)
+(* The auxiliary function is the sum of a series for Re s > 0 and analytic   *)
+(* in the whole plane for n >= 1, and the zeta function is analytic away     *)
+(* from s = 1.                                                               *)
 (* ------------------------------------------------------------------------- *)
 
-let HOLOMORPHIC_NEARZETA_LEMMA = prove
- (`!n. 1 <= n
-       ==> ?g g'. !s. s IN {s | Re(s) > &0}
-                      ==> ((\m. (s - Cx(&1)) / Cx(&m) cpow s -
-                           (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
-                            Cx(&1) / Cx(&(m + 1)) cpow (s - Cx(&1))))
-                           sums g s) (from n) /\
-                           ((\m. (Cx(&1) - (s - Cx(&1)) * clog(Cx(&m))) /
-                                 Cx(&m) cpow s -
-                                 (clog(Cx(&(m + 1))) /
-                                  Cx(&(m + 1)) cpow (s - Cx(&1)) -
-                                  clog(Cx(&m)) /
-                                  Cx(&m) cpow (s - Cx(&1))))
-                            sums g' s) (from n) /\
-                       (g has_complex_derivative g' s) (at s)`,
-  GEN_TAC THEN DISCH_TAC THEN
-  MATCH_MP_TAC SERIES_AND_DERIVATIVE_COMPARISON_COMPLEX THEN
-  REWRITE_TAC[OPEN_HALFSPACE_RE_GT] THEN CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`m:num`; `s:complex`] THEN
-    REWRITE_TAC[IN_ELIM_THM; real_gt; from] THEN STRIP_TAC THEN
-    COMPLEX_DIFF_TAC THEN MATCH_MP_TAC(TAUT `a /\ (a ==> b) ==> a /\ b`) THEN
-    CONJ_TAC THENL [ALL_TAC; CONV_TAC COMPLEX_FIELD] THEN
-    ASM_REWRITE_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ] THEN ASM_ARITH_TAC;
-    ALL_TAC] THEN
-  X_GEN_TAC `s:complex` THEN REWRITE_TAC[IN_ELIM_THM; real_gt] THEN
-  DISCH_TAC THEN EXISTS_TAC `min (Re s / &2) (&1)` THEN
-  ASM_REWRITE_TAC[REAL_LT_MIN; REAL_LT_01; REAL_HALF] THEN
-  EXISTS_TAC `\n. Cx(norm(s) + &2) pow 2 /
-                  Cx(&n) cpow Cx((Re s / &2 + &1))` THEN
-  EXISTS_TAC `1` THEN CONJ_TAC THENL
-   [REWRITE_TAC[complex_div] THEN MATCH_MP_TAC SUMMABLE_COMPLEX_LMUL THEN
-    MP_TAC(SPECL [`n:num`; `Cx(Re s / &2 + &1)`] GENZETA_CONVERGES) THEN
-    REWRITE_TAC[RE_CX] THEN ANTS_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
-    REWRITE_TAC[complex_div; COMPLEX_MUL_LID] THEN MESON_TAC[summable];
-    ALL_TAC] THEN
-  CONJ_TAC THEN X_GEN_TAC `m:num` THEN REWRITE_TAC[from; IN_ELIM_THM] THENL
-   [DISCH_TAC THEN
-    SUBGOAL_THEN `1 <= m` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-    ASM_SIMP_TAC[CPOW_REAL_REAL; REAL_CX; RE_CX; REAL_OF_NUM_LT; LE_1;
-                 GSYM CX_DIV; GSYM CX_POW] THEN
-    MATCH_MP_TAC REAL_LE_DIV THEN REWRITE_TAC[REAL_EXP_POS_LE] THEN
-    MATCH_MP_TAC REAL_POW_LE THEN NORM_ARITH_TAC;
-    ALL_TAC] THEN
-  X_GEN_TAC `z:complex` THEN REWRITE_TAC[IN_BALL; dist] THEN STRIP_TAC THEN
-  W(MP_TAC o PART_MATCH (lhand o rand) NEARZETA_BOUND_LEMMA o lhand o snd) THEN
-  ANTS_TAC THENL
-   [CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-    MP_TAC(SPEC `s - z:complex` COMPLEX_NORM_GE_RE_IM) THEN
-    REWRITE_TAC[RE_SUB] THEN ASM_REAL_ARITH_TAC;
-    ALL_TAC] THEN
-  MATCH_MP_TAC(REAL_ARITH `a <= b ==> x <= a ==> x <= b`) THEN
-  REWRITE_TAC[complex_div; COMPLEX_MUL_ASSOC] THEN
-  ONCE_REWRITE_TAC[COMPLEX_NORM_MUL] THEN
-  MATCH_MP_TAC REAL_LE_MUL2 THEN REWRITE_TAC[NORM_POS_LE] THEN CONJ_TAC THENL
-   [REWRITE_TAC[COMPLEX_NORM_MUL; COMPLEX_POW_2] THEN
-    MATCH_MP_TAC REAL_LE_MUL2 THEN REWRITE_TAC[NORM_POS_LE] THEN
-    REWRITE_TAC[COMPLEX_NORM_CX] THEN
-    MATCH_MP_TAC(NORM_ARITH
-     `norm(w) = &1 /\ norm(z) <= x + &1
-      ==> norm z <= abs(x + &2) /\ norm(z - w) <=  abs(x + &2)`) THEN
-    REWRITE_TAC[COMPLEX_NORM_CX; REAL_ABS_NUM] THEN ASM_NORM_ARITH_TAC;
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[COMPLEX_NORM_INV; NORM_CPOW_REAL; REAL_CX; RE_CX;
-               REAL_OF_NUM_LT; LE_1] THEN
-  MATCH_MP_TAC REAL_LE_INV2 THEN REWRITE_TAC[REAL_EXP_POS_LT] THEN
-  REWRITE_TAC[REAL_EXP_MONO_LE] THEN MATCH_MP_TAC REAL_LE_RMUL THEN
-  ASM_SIMP_TAC[LOG_POS; REAL_OF_NUM_LE; RE_ADD; RE_CX] THEN
-  MP_TAC(SPEC `s - z:complex` COMPLEX_NORM_GE_RE_IM) THEN
-  REWRITE_TAC[RE_SUB] THEN ASM_REAL_ARITH_TAC);;
-
-let HOLOMORPHIC_NEARZETA_STRONG = prove
- (`!n s. 1 <= n /\ &0 < Re s
-         ==> ((\m. (s - Cx(&1)) / Cx(&m) cpow s -
-              (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
-               Cx(&1) / Cx(&(m + 1)) cpow (s - Cx(&1))))
-              sums (nearzeta n s)) (from n) /\
-              ((\m. (Cx(&1) - (s - Cx(&1)) * clog(Cx(&m))) /
-                    Cx(&m) cpow s -
-                    (clog(Cx(&(m + 1))) /
-                     Cx(&(m + 1)) cpow (s - Cx(&1)) -
-                     clog(Cx(&m)) /
-                     Cx(&m) cpow (s - Cx(&1))))
-               sums (complex_derivative(nearzeta n) s)) (from n) /\
-          ((nearzeta n) has_complex_derivative
-           complex_derivative(nearzeta n) s) (at s)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP HOLOMORPHIC_NEARZETA_LEMMA) THEN
-  REWRITE_TAC[IN_ELIM_THM; real_gt; LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`g:complex->complex`; `g':complex->complex`] THEN
-  GEN_REWRITE_TAC (LAND_CONV o TOP_DEPTH_CONV)
-   [FORALL_AND_THM; TAUT `a ==> b /\ c <=> (a ==> b) /\ (a ==> c)`] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!s. &0 < Re s
-        ==> ((\m. (s - Cx(&1)) / Cx(&m) cpow s -
-                   (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
-                    Cx(&1) / Cx(&(m + 1)) cpow (s - Cx(&1))))
-              sums nearzeta n s) (from n)`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN REWRITE_TAC[nearzeta; SUMS_INFSUM] THEN
-    ASM_MESON_TAC[summable];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `!z. &0 < Re z ==> nearzeta n z = g z` ASSUME_TAC THENL
-   [ASM_MESON_TAC[SERIES_UNIQUE]; ALL_TAC] THEN
-  ASM_SIMP_TAC[] THEN
-  SUBGOAL_THEN
-   `!z. &0 < Re z ==> ((nearzeta n) has_complex_derivative g' z) (at z)`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_AT THEN
-    MAP_EVERY EXISTS_TAC [`g:complex->complex`; `Re z`] THEN
-    ASM_SIMP_TAC[dist] THEN
-    X_GEN_TAC `w:complex` THEN DISCH_TAC THEN CONV_TAC SYM_CONV THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN
-    MP_TAC(SPEC `w - z:complex` COMPLEX_NORM_GE_RE_IM) THEN
-    REWRITE_TAC[RE_SUB] THEN ASM_REAL_ARITH_TAC;
-    ALL_TAC] THEN
-  ASM_MESON_TAC[HAS_COMPLEX_DERIVATIVE_DERIVATIVE]);;
+let NEARZETA_TERMS_SUM = prove
+ (`!N s. vsum(1..N) (\m. (s - Cx(&1)) / Cx(&m) cpow s -
+                         (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
+                          Cx(&1) / Cx(&(m + 1)) cpow (s - Cx(&1)))) =
+         (s - Cx(&1)) * vsum(1..N) (\k. Cx(&1) / Cx(&k) cpow s) -
+         (Cx(&1) - Cx(&1) / Cx(&(N + 1)) cpow (s - Cx(&1)))`,
+  INDUCT_TAC THEN GEN_TAC THEN
+  ASM_REWRITE_TAC[VSUM_CLAUSES_NUMSEG; ARITH_RULE `1 <= SUC n`] THENL
+   [REWRITE_TAC[ARITH; CPOW_1; COMPLEX_VEC_0] THEN CONV_TAC COMPLEX_FIELD;
+    REWRITE_TAC[ADD1; complex_div] THEN CONV_TAC COMPLEX_RING]);;
 
 let NEARZETA_CONVERGES = prove
  (`!n s. &0 < Re s
          ==> ((\m. (s - Cx(&1)) / Cx(&m) cpow s -
                    (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
                     Cx(&1) / Cx(&(m + 1)) cpow (s - Cx(&1))))
-              sums nearzeta n s) (from n)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[nearzeta; SUMS_INFSUM] THEN
-  MATCH_MP_TAC SUMMABLE_EQ_COFINITE THEN EXISTS_TAC `from(n + 1)` THEN
-  SUBGOAL_THEN
-   `from(n + 1) DIFF from n UNION from n DIFF from(n + 1) = {n}`
-   (fun th -> REWRITE_TAC[th; FINITE_INSERT; FINITE_RULES])
-  THENL
-   [SIMP_TAC[EXTENSION; IN_DIFF; IN_UNION; IN_FROM; IN_SING] THEN ARITH_TAC;
-    MP_TAC(SPECL [`n + 1`; `s:complex`] HOLOMORPHIC_NEARZETA_STRONG) THEN
-    ASM_REWRITE_TAC[summable] THEN ANTS_TAC THENL [ARITH_TAC; MESON_TAC[]]]);;
-
-let SUMS_COMPLEX_DERIVATIVE_NEARZETA = prove
- (`!n s. 1 <= n /\ &0 < Re s
-         ==> ((\m. (Cx(&1) - (s - Cx(&1)) * clog(Cx(&m))) / Cx(&m) cpow s -
-                    (clog(Cx(&(m + 1))) / Cx(&(m + 1)) cpow (s - Cx(&1)) -
-                     clog(Cx(&m)) / Cx(&m) cpow (s - Cx(&1)))) sums
-            (complex_derivative (nearzeta n) s)) (from n)`,
-  SIMP_TAC[HOLOMORPHIC_NEARZETA_STRONG]);;
+              sums (s - Cx(&1)) *
+                   (riemann_zeta s - inv(s - Cx(&1)) -
+                    vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+                   Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1))) (from n)`,
+  let lemma = prove
+   (`!s. &0 < Re s
+         ==> ((\m. (s - Cx(&1)) / Cx(&m) cpow s -
+                   (Cx(&1) / Cx(&m) cpow (s - Cx(&1)) -
+                    Cx(&1) / Cx(&(m + 1)) cpow (s - Cx(&1))))
+              sums (s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))))
+             (from 1)`,
+    REPEAT STRIP_TAC THEN ASM_CASES_TAC `s = Cx(&1)` THENL
+     [ASM_REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_MUL_LZERO] THEN
+      MATCH_MP_TAC SUMS_EQ THEN EXISTS_TAC `\n:num. (vec 0:complex)` THEN
+      REWRITE_TAC[SERIES_0; GSYM COMPLEX_VEC_0] THEN
+      REWRITE_TAC[COMPLEX_VEC_0; IN_FROM; complex_div] THEN
+      X_GEN_TAC `m:num` THEN DISCH_TAC THEN
+      SUBGOAL_THEN `~(m = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      ASM_SIMP_TAC[CPOW_N; CX_INJ; REAL_OF_NUM_EQ; ADD_EQ_0; ARITH_EQ] THEN
+      REWRITE_TAC[complex_pow] THEN CONV_TAC COMPLEX_RING;
+      ALL_TAC] THEN
+    REWRITE_TAC[sums; FROM_INTER_NUMSEG; NEARZETA_TERMS_SUM] THEN
+    MP_TAC(SPEC `s:complex` RIEMANN_ZETA_LIM) THEN ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o SPEC `1` o MATCH_MP SEQ_OFFSET) THEN
+    DISCH_THEN(MP_TAC o SPEC `s - Cx(&1)` o MATCH_MP LIM_COMPLEX_LMUL) THEN
+    MP_TAC(SPEC `s:complex` LIM_1_OVER_POWER) THEN ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o SPEC `1` o MATCH_MP SEQ_OFFSET) THEN
+    DISCH_THEN(MP_TAC o SPEC `s - Cx(&1)` o MATCH_MP LIM_COMPLEX_LMUL) THEN
+    REWRITE_TAC[IMP_IMP] THEN ONCE_REWRITE_TAC[CONJ_SYM] THEN
+    DISCH_THEN(MP_TAC o MATCH_MP LIM_SUB) THEN
+    DISCH_THEN(fun th -> MP_TAC(MATCH_MP LIM_SUB
+      (CONJ th (ISPECL [`sequentially`; `Cx(&1)`] LIM_CONST)))) THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN BINOP_TAC THENL
+     [REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `k:num` THEN
+      SIMP_TAC[VSUM_ADD_SPLIT; ARITH_RULE `1 <= k + 1`; VSUM_SING_NUMSEG] THEN
+      SUBGOAL_THEN
+       `Cx(&(k + 1)) cpow (Cx(&1) - s) =
+        Cx(&1) / Cx(&(k + 1)) cpow (s - Cx(&1))`
+      SUBST1_TAC THENL
+       [REWRITE_TAC[COMPLEX_RING `Cx(&1) - s = --(s - Cx(&1))`] THEN
+        REWRITE_TAC[CPOW_NEG; complex_div; COMPLEX_MUL_LID];
+        ALL_TAC] THEN
+      SPEC_TAC(`vsum(1..k) (\m. Cx(&1) / Cx(&m) cpow s)`,`v:complex`) THEN
+      SPEC_TAC(`Cx(&(k + 1)) cpow (s - Cx(&1))`,`c:complex`) THEN
+      SPEC_TAC(`Cx(&(k + 1)) cpow s`,`a:complex`) THEN
+      UNDISCH_TAC `~(s = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD;
+      UNDISCH_TAC `~(s = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD]) in
+  REPEAT STRIP_TAC THEN FIRST_ASSUM(ASSUME_TAC o MATCH_MP lemma) THEN
+  ASM_CASES_TAC `n = 0` THENL
+   [FIRST_ASSUM(MP_TAC o SPEC `0` o MATCH_MP (REWRITE_RULE[IMP_CONJ]
+      SUMS_OFFSET_REV)) THEN
+    ASM_REWRITE_TAC[] THEN CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[VSUM_CLAUSES_NUMSEG; ARITH; CPOW_0; CPOW_1] THEN
+    REWRITE_TAC[complex_div; COMPLEX_INV_0; COMPLEX_MUL_RZERO] THEN
+    REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_INV_1] THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+    CONV_TAC COMPLEX_RING;
+    FIRST_ASSUM(MP_TAC o SPEC `n:num` o MATCH_MP (REWRITE_RULE[IMP_CONJ]
+      SUMS_OFFSET)) THEN
+    ASM_SIMP_TAC[LE_1; NEARZETA_TERMS_SUM; SUB_ADD] THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+    SPEC_TAC(`vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)`,`v:complex`) THEN
+    GEN_TAC THEN CONV_TAC COMPLEX_RING]);;
 
 let HOLOMORPHIC_NEARZETA = prove
- (`!n. 1 <= n ==> (nearzeta n) holomorphic_on {s | Re(s) > &0}`,
-  SIMP_TAC[HOLOMORPHIC_ON_OPEN; OPEN_HALFSPACE_RE_GT; IN_ELIM_THM] THEN
-  REWRITE_TAC[real_gt] THEN MESON_TAC[HOLOMORPHIC_NEARZETA_STRONG]);;
+ (`!n t. 1 <= n
+         ==> (\s. (s - Cx(&1)) *
+                  (riemann_zeta s - inv(s - Cx(&1)) -
+                   vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+                  Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1)))
+             holomorphic_on t`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_ADD THEN CONJ_TAC THENL
+   [MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
+    SIMP_TAC[HOLOMORPHIC_ON_SUB; HOLOMORPHIC_ON_ID; HOLOMORPHIC_ON_CONST] THEN
+    MATCH_MP_TAC HOLOMORPHIC_ON_SUB THEN CONJ_TAC THENL
+     [MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN EXISTS_TAC `(:complex)` THEN
+      REWRITE_TAC[HOLOMORPHIC_ON_RIEMANN_ZETA_MINUS_POLE; SUBSET_UNIV];
+      MATCH_MP_TAC HOLOMORPHIC_ON_VSUM THEN
+      REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN REPEAT STRIP_TAC];
+    ALL_TAC] THEN
+  REWRITE_TAC[holomorphic_on; GSYM complex_differentiable] THEN
+  REPEAT STRIP_TAC THEN COMPLEX_DIFFERENTIABLE_TAC THEN
+  ASM_SIMP_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ; LE_1]);;
 
 let COMPLEX_DIFFERENTIABLE_NEARZETA = prove
- (`!n s. 1 <= n /\ &0 < Re s ==> (nearzeta n) complex_differentiable (at s)`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(MP_TAC o MATCH_MP HOLOMORPHIC_NEARZETA_STRONG) THEN
-  MESON_TAC[complex_differentiable]);;
+ (`!n s. 1 <= n
+         ==> (\s. (s - Cx(&1)) *
+                  (riemann_zeta s - inv(s - Cx(&1)) -
+                   vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+                  Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1)))
+             complex_differentiable (at s)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(MP_TAC o SPEC `(:complex)` o MATCH_MP HOLOMORPHIC_NEARZETA) THEN
+  SIMP_TAC[HOLOMORPHIC_ON_OPEN; OPEN_UNIV; IN_UNIV] THEN
+  SIMP_TAC[complex_differentiable]);;
 
-let NEARZETA_1 = prove
- (`!n. 1 <= n ==> nearzeta n (Cx(&1)) = Cx(&0)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[nearzeta; COMPLEX_SUB_REFL] THEN
-  MATCH_MP_TAC INFSUM_UNIQUE THEN
-  MATCH_MP_TAC SUMS_EQ THEN EXISTS_TAC `\n:num. (vec 0:complex)` THEN
-  REWRITE_TAC[SERIES_0; GSYM COMPLEX_VEC_0] THEN
-  REWRITE_TAC[COMPLEX_VEC_0; IN_FROM; complex_div] THEN X_GEN_TAC `m:num` THEN
-  DISCH_TAC THEN
-  SUBGOAL_THEN `~(m = 0)` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-  ASM_SIMP_TAC[CPOW_N; CX_INJ; REAL_OF_NUM_EQ; ADD_EQ_0; ARITH_EQ] THEN
-  REWRITE_TAC[complex_pow] THEN
-  CONV_TAC COMPLEX_RING);;
+let HOLOMORPHIC_NEARZETA_1 = prove
+ (`!t. (\s. (s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))))
+       holomorphic_on t`,
+  GEN_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
+  EXISTS_TAC `(:complex)` THEN REWRITE_TAC[SUBSET_UNIV] THEN
+  MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
+  REWRITE_TAC[HOLOMORPHIC_ON_RIEMANN_ZETA_MINUS_POLE] THEN
+  SIMP_TAC[HOLOMORPHIC_ON_SUB; HOLOMORPHIC_ON_ID; HOLOMORPHIC_ON_CONST]);;
+
+let COMPLEX_DIFFERENTIABLE_NEARZETA_1 = prove
+ (`!s. (\s. (s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))))
+       complex_differentiable (at s)`,
+  GEN_TAC THEN MP_TAC(SPEC `(:complex)` HOLOMORPHIC_NEARZETA_1) THEN
+  SIMP_TAC[HOLOMORPHIC_ON_OPEN; OPEN_UNIV; IN_UNIV] THEN
+  SIMP_TAC[complex_differentiable]);;
 
 let HOLOMORPHIC_ZETA = prove
- (`zeta holomorphic_on {s | Re(s) > &0 /\ ~(s = Cx(&1))}`,
-  GEN_REWRITE_TAC LAND_CONV [GSYM ETA_AX] THEN REWRITE_TAC[zeta; genzeta] THEN
-  MATCH_MP_TAC HOLOMORPHIC_TRANSFORM THEN
-  EXISTS_TAC `\z. (nearzeta 1 z + Cx(&1) / Cx(&1) cpow (z - Cx(&1))) /
-                  (z - Cx(&1))` THEN
-  SIMP_TAC[IN_ELIM_THM] THEN MATCH_MP_TAC HOLOMORPHIC_ON_DIV THEN
-  SIMP_TAC[IN_ELIM_THM; COMPLEX_SUB_0; HOLOMORPHIC_ON_SUB;
-           HOLOMORPHIC_ON_CONST; HOLOMORPHIC_ON_ID] THEN
-  MATCH_MP_TAC HOLOMORPHIC_ON_ADD THEN CONJ_TAC THENL
-   [MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN
-    EXISTS_TAC `{s | Re s > &0}` THEN
-    SIMP_TAC[HOLOMORPHIC_NEARZETA; LE_REFL; ETA_AX] THEN
-    REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN REAL_ARITH_TAC;
-    REWRITE_TAC[holomorphic_on; GSYM complex_differentiable] THEN
-    REPEAT STRIP_TAC THEN COMPLEX_DIFFERENTIABLE_TAC THEN
-    REWRITE_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ; ARITH_EQ]]);;
+ (`riemann_zeta holomorphic_on {s | ~(s = Cx(&1))}`,
+  MATCH_MP_TAC HOLOMORPHIC_ON_RIEMANN_ZETA THEN REWRITE_TAC[IN_ELIM_THM]);;
 
 let COMPLEX_DIFFERENTIABLE_AT_ZETA = prove
- (`!s. &0 < Re s /\ ~(s = Cx(&1))
-       ==> zeta complex_differentiable at s`,
-  MP_TAC HOLOMORPHIC_ZETA THEN
-  REWRITE_TAC[SET_RULE `{s | P s /\ ~(s = a)} = {s | P s} DELETE a`] THEN
-  SIMP_TAC[HOLOMORPHIC_ON_OPEN; OPEN_DELETE; OPEN_HALFSPACE_RE_GT] THEN
-  REWRITE_TAC[complex_differentiable; IN_ELIM_THM; IN_DELETE; real_gt]);;
+ (`!s. ~(s = Cx(&1)) ==> riemann_zeta complex_differentiable at s`,
+  SIMP_TAC[COMPLEX_DIFFERENTIABLE_AT_RIEMANN_ZETA]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Euler product formula. Nice proof from Ahlfors' book avoiding any         *)
@@ -586,7 +411,8 @@ let SERIES_DIVISORS_LEMMA = prove
 let EULER_PRODUCT_LEMMA = prove
  (`!s ps. &1 < Re s /\ FINITE ps /\ (!p. p IN ps ==> prime p)
           ==> ((\n. Cx(&1) / Cx(&n) cpow s) sums
-               (cproduct ps (\p. Cx(&1) - inv(Cx(&p) cpow s)) * zeta s))
+               (cproduct ps (\p. Cx(&1) - inv(Cx(&p) cpow s)) *
+                riemann_zeta s))
        {n | 1 <= n /\ !p. prime p /\ p divides n ==> ~(p IN ps)}`,
   let lemma = prove
    (`(x sums (k + l)) (s UNION t) /\ s INTER t = {}
@@ -641,7 +467,7 @@ let SUMMABLE_SUBZETA = prove
    [REWRITE_TAC[SUBSET; IN_FROM] THEN ASM_MESON_TAC[LE_1]; ALL_TAC] THEN
   MATCH_MP_TAC SERIES_COMPARISON_COMPLEX THEN
   EXISTS_TAC `\n. Cx(&1) / Cx(&n) cpow (Cx(Re s))` THEN REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[summable] THEN EXISTS_TAC `zeta (Cx(Re s))` THEN
+   [REWRITE_TAC[summable] THEN EXISTS_TAC `riemann_zeta (Cx(Re s))` THEN
     MATCH_MP_TAC ZETA_CONVERGES THEN ASM_REWRITE_TAC[RE_CX];
     SIMP_TAC[IN_FROM; LE_1; CPOW_REAL_REAL; REAL_CX; RE_CX; REAL_OF_NUM_LT;
              GSYM CX_DIV; REAL_LE_DIV; REAL_POS; REAL_EXP_POS_LE];
@@ -654,7 +480,7 @@ let SUMMABLE_SUBZETA = prove
 let EULER_PRODUCT_MULTIPLY = prove
  (`!s. &1 < Re s
        ==> ((\n. cproduct {p | prime p /\ p <= n}
-                          (\p. Cx(&1) - inv(Cx(&p) cpow s)) * zeta s)
+                          (\p. Cx(&1) - inv(Cx(&p) cpow s)) * riemann_zeta s)
             --> Cx(&1)) sequentially`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC LIM_TRANSFORM_EVENTUALLY THEN
   EXISTS_TAC
@@ -724,7 +550,7 @@ let EULER_PRODUCT_MULTIPLY = prove
   SIMP_TAC[REAL_INV; REAL_CX; GSYM CX_INV; RE_CX; REAL_LE_REFL]);;
 
 let ZETA_NONZERO_LEMMA = prove
- (`!s. &1 < Re s ==> ~(zeta s = Cx(&0))`,
+ (`!s. &1 < Re s ==> ~(riemann_zeta s = Cx(&0))`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP EULER_PRODUCT_MULTIPLY) THEN
   REWRITE_TAC[LIM_SEQUENTIALLY] THEN DISCH_THEN(MP_TAC o SPEC `&1 / &2`) THEN
@@ -738,14 +564,15 @@ let EULER_PRODUCT = prove
  (`!s. &1 < Re s
        ==> ((\n. cproduct {p | prime p /\ p <= n}
                           (\p. inv(Cx(&1) - inv(Cx(&p) cpow s))))
-            --> zeta(s)) sequentially`,
+            --> riemann_zeta(s)) sequentially`,
   REPEAT STRIP_TAC THEN
   GEN_REWRITE_TAC (PAT_CONV `\x. ((\n. x) --> x) sq`)
    [GSYM COMPLEX_INV_INV] THEN
   MATCH_MP_TAC LIM_COMPLEX_INV THEN
   ASM_SIMP_TAC[COMPLEX_INV_EQ_0; ZETA_NONZERO_LEMMA] THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP EULER_PRODUCT_MULTIPLY) THEN
-  DISCH_THEN(MP_TAC o SPEC `inv(zeta(s))` o MATCH_MP LIM_COMPLEX_RMUL) THEN
+  DISCH_THEN(MP_TAC o SPEC `inv(riemann_zeta(s))` o
+    MATCH_MP LIM_COMPLEX_RMUL) THEN
   REWRITE_TAC[COMPLEX_MUL_LID; GSYM COMPLEX_MUL_ASSOC] THEN
   ASM_SIMP_TAC[ZETA_NONZERO_LEMMA; COMPLEX_MUL_RINV; COMPLEX_MUL_RID] THEN
   ASM_SIMP_TAC[GSYM CPRODUCT_INV; FINITE_ATMOST; COMPLEX_INV_INV]);;
@@ -756,50 +583,28 @@ let EULER_PRODUCT = prove
 
 let SUMS_GAMMA = prove
  (`((\n. Cx(sum(1..n) (\i. &1 / &i - (log(&(i + 1)) - log(&i))))) -->
-    complex_derivative (nearzeta 1) (Cx(&1))) sequentially`,
-  MP_TAC(SPECL [`1`; `Cx(&1)`] SUMS_COMPLEX_DERIVATIVE_NEARZETA) THEN
-  SIMP_TAC[GSYM VSUM_CX; FINITE_NUMSEG; RE_CX; REAL_LT_01; LE_REFL] THEN
-  REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_MUL_LZERO; CPOW_N; sums] THEN
-  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] LIM_TRANSFORM_EVENTUALLY) THEN
-  MATCH_MP_TAC ALWAYS_EVENTUALLY THEN X_GEN_TAC `n:num` THEN
-  REWRITE_TAC[FROM_INTER_NUMSEG] THEN MATCH_MP_TAC VSUM_EQ THEN
-  SIMP_TAC[IN_NUMSEG; CX_INJ; REAL_OF_NUM_EQ; ADD_EQ_0; ARITH; REAL_OF_NUM_LT;
-           ARITH_RULE `1 <= i ==> 0 < i /\ ~(i = 0)`; GSYM CX_LOG;
-           ARITH_RULE `0 < i + 1`] THEN
-  REWRITE_TAC[complex_pow; COMPLEX_POW_1; COMPLEX_SUB_RZERO] THEN
-  REWRITE_TAC[GSYM CX_DIV; GSYM CX_SUB; REAL_DIV_1]);;
+    riemann_zeta(Cx(&1))) sequentially`,
+  REWRITE_TAC[RIEMANN_ZETA_1] THEN
+  MP_TAC(MATCH_MP REALLIM_SUB (CONJ
+   (SPEC `1` (MATCH_MP REAL_SEQ_OFFSET EULER_MASCHERONI))
+   (SPEC `1` (MATCH_MP REAL_SEQ_OFFSET REALLIM_1_OVER_N)))) THEN
+  REWRITE_TAC[REALLIM_COMPLEX; o_DEF; REAL_SUB_RZERO] THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+  REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `n:num` THEN AP_TERM_TAC THEN
+  REWRITE_TAC[SUM_SUB_NUMSEG; SUM_DIFFS_ALT; LOG_1; REAL_SUB_RZERO] THEN
+  SIMP_TAC[SUM_CLAUSES_RIGHT; ARITH_RULE `0 < n + 1 /\ 1 <= n + 1`] THEN
+  REWRITE_TAC[ADD_SUB; real_div; REAL_MUL_LID] THEN
+  COND_CASES_TAC THENL
+   [SPEC_TAC(`sum(1..n) (\i. inv(&i))`,`h:real`) THEN REAL_ARITH_TAC;
+    SUBGOAL_THEN `n = 0` SUBST1_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    REWRITE_TAC[LOG_1; SUM_CLAUSES_NUMSEG; ARITH] THEN REAL_ARITH_TAC]);;
 
 let ZETA_1_NZ = prove
- (`~(zeta(Cx(&1)) = Cx(&0))`,
-  REWRITE_TAC[zeta; genzeta] THEN DISCH_TAC THEN
-  SUBGOAL_THEN `&1 - log(&2) <= Re(complex_derivative (nearzeta 1) (Cx(&1)))`
-  MP_TAC THENL
-   [REWRITE_TAC[RE_DEF] THEN
-    MATCH_MP_TAC(ISPEC `sequentially` LIM_COMPONENT_LBOUND) THEN
-    EXISTS_TAC `\n. Cx(sum(1..n) (\i. &1 / &i - (log(&(i + 1)) - log(&i))))` THEN
-    REWRITE_TAC[SUMS_GAMMA; TRIVIAL_LIMIT_SEQUENTIALLY; DIMINDEX_2; ARITH] THEN
-    REWRITE_TAC[EVENTUALLY_SEQUENTIALLY] THEN
-    EXISTS_TAC `1` THEN X_GEN_TAC `n:num` THEN DISCH_TAC THEN
-    REWRITE_TAC[GSYM RE_DEF; RE_CX] THEN
-    ASM_SIMP_TAC[SUM_CLAUSES_LEFT; ARITH; REAL_DIV_1; LOG_1] THEN
-    REWRITE_TAC[REAL_ARITH `a - b <= a - (b - &0) + c <=> &0 <= c`] THEN
-    MATCH_MP_TAC SUM_POS_LE THEN REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN
-    SIMP_TAC[REAL_SUB_LE; GSYM LOG_DIV; REAL_OF_NUM_LT;
-             ARITH_RULE `2 <= x ==> 0 < x /\ 0 < x + 1`] THEN
-    REWRITE_TAC[GSYM REAL_OF_NUM_ADD] THEN
-    SIMP_TAC[REAL_FIELD `&0 < x ==> (x + &1) / x = &1 + &1 / x`;
-             REAL_OF_NUM_LT; ARITH_RULE `2 <= x ==> 0 < x`] THEN
-    SIMP_TAC[LOG_LE; REAL_LE_DIV; REAL_POS];
-    ASM_REWRITE_TAC[RE_CX; REAL_NOT_LE; REAL_SUB_LT] THEN
-    GEN_REWRITE_TAC I [GSYM REAL_EXP_MONO_LT] THEN
-    SIMP_TAC[EXP_LOG; REAL_OF_NUM_LT; ARITH] THEN
-    SUBGOAL_THEN `(&1 + &1 / &2) pow 2 <= exp(&1 / &2) pow 2` MP_TAC THENL
-     [MATCH_MP_TAC REAL_POW_LE2 THEN
-      CONJ_TAC THENL [CONV_TAC REAL_RAT_REDUCE_CONV; ALL_TAC] THEN
-      REWRITE_TAC[REAL_EXP_LE_X];
-      ALL_TAC] THEN
-    SIMP_TAC[GSYM REAL_EXP_N; REAL_DIV_LMUL; REAL_OF_NUM_EQ; ARITH] THEN
-    REAL_ARITH_TAC]);;
+ (`~(riemann_zeta(Cx(&1)) = Cx(&0))`,
+  REWRITE_TAC[RIEMANN_ZETA_1; CX_INJ] THEN
+  MP_TAC EULER_MASCHERONI_APPROX_32 THEN
+  CONV_TAC REAL_RAT_REDUCE_CONV THEN REAL_ARITH_TAC);;
 
 (* ------------------------------------------------------------------------- *)
 (* Lack of zeros on Re(s) >= 1. Nice proof from Bak & Newman.                *)
@@ -807,9 +612,9 @@ let ZETA_1_NZ = prove
 
 let ZETA_MULTIPLE_BOUND = prove
  (`!x y. real x /\ real y /\ &1 < Re x
-       ==> &1 <= norm(zeta(x) pow 3 *
-                      zeta(x + ii * y) pow 4 *
-                      zeta(x + Cx(&2) * ii * y) pow 2)`,
+       ==> &1 <= norm(riemann_zeta(x) pow 3 *
+                      riemann_zeta(x + ii * y) pow 4 *
+                      riemann_zeta(x + Cx(&2) * ii * y) pow 2)`,
   let lemma1 = prove
    (`&0 <= a /\ &0 <= b /\ &0 <= c /\
      c * (&2 * a + b) pow 3 / &27 <= x
@@ -950,7 +755,7 @@ let ZETA_MULTIPLE_BOUND = prove
    [ASM_SIMP_TAC[REAL_POW_LE]; REAL_ARITH_TAC]);;
 
 let ZETA_NONZERO = prove
- (`!s. &1 <= Re s ==> ~(zeta s = Cx(&0))`,
+ (`!s. &1 <= Re s ==> ~(riemann_zeta s = Cx(&0))`,
   REWRITE_TAC[REAL_ARITH `&1 <= x <=> &1 < x \/ x = &1`] THEN
   REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_SIMP_TAC[ZETA_NONZERO_LEMMA] THEN
   SUBST1_TAC(SPEC `s:complex` COMPLEX_EXPAND) THEN
@@ -958,16 +763,17 @@ let ZETA_NONZERO = prove
   ASM_REWRITE_TAC[COMPLEX_MUL_RZERO; COMPLEX_ADD_RID; ZETA_1_NZ] THEN
   DISCH_TAC THEN SUBGOAL_THEN
   `~(&1 <= norm((Cx(&0) *
-                complex_derivative (\x. zeta(x + ii * Cx y)) (Cx(&1)) pow 4) *
-                zeta (Cx(&1) + Cx (&2) * ii * Cx(y)) pow 2))`
+                complex_derivative (\x. riemann_zeta(x + ii * Cx y))
+                                   (Cx(&1)) pow 4) *
+                riemann_zeta (Cx(&1) + Cx (&2) * ii * Cx(y)) pow 2))`
   MP_TAC THENL
    [REWRITE_TAC[COMPLEX_NORM_CX; COMPLEX_MUL_LZERO] THEN REAL_ARITH_TAC;
     SIMP_TAC[]] THEN
   MATCH_MP_TAC(ISPEC `at (Cx(&1)) within {s | real s /\ &1 < Re s}`
    LIM_NORM_LBOUND) THEN
   EXISTS_TAC
-   `\x. zeta (x) pow 3 * zeta (x + ii * Cx(y)) pow 4 *
-        zeta (x + Cx (&2) * ii * Cx(y)) pow 2` THEN
+   `\x. riemann_zeta (x) pow 3 * riemann_zeta (x + ii * Cx(y)) pow 4 *
+        riemann_zeta (x + Cx (&2) * ii * Cx(y)) pow 2` THEN
   REWRITE_TAC[EVENTUALLY_WITHIN; TRIVIAL_LIMIT_WITHIN] THEN
   SUBGOAL_THEN `Cx(&1) limit_point_of {s | real s /\ &1 < Re s}`
   ASSUME_TAC THENL
@@ -997,8 +803,8 @@ let ZETA_NONZERO = prove
     ASM_REWRITE_TAC[COMPLEX_ENTIRE; II_NZ; CX_INJ; REAL_OF_NUM_EQ; ARITH] THEN
     REAL_ARITH_TAC] THEN
   MATCH_MP_TAC LIM_TRANSFORM THEN
-  EXISTS_TAC `\x. (zeta x pow 3 * (x - Cx(&1)) pow 4) *
-                  (zeta(x + ii * Cx y) / (x - Cx(&1))) pow 4` THEN
+  EXISTS_TAC `\x. (riemann_zeta x pow 3 * (x - Cx(&1)) pow 4) *
+                  (riemann_zeta(x + ii * Cx y) / (x - Cx(&1))) pow 4` THEN
   REWRITE_TAC[] THEN CONJ_TAC THENL
    [SIMP_TAC[LIM_WITHIN; GSYM DIST_NZ; COMPLEX_SUB_0; COMPLEX_FIELD
      `~(x = Cx(&0))
@@ -1009,9 +815,10 @@ let ZETA_NONZERO = prove
   MATCH_MP_TAC LIM_COMPLEX_MUL THEN CONJ_TAC THENL
    [ALL_TAC;
     MATCH_MP_TAC LIM_COMPLEX_POW THEN
-    SUBGOAL_THEN `((\x. zeta (x + ii * Cx y)) has_complex_derivative
-                   complex_derivative (\x. zeta (x + ii * Cx y)) (Cx (&1)))
-                  (at (Cx (&1)) within {s | real s /\ &1 < Re s})`
+    SUBGOAL_THEN
+     `((\x. riemann_zeta (x + ii * Cx y)) has_complex_derivative
+       complex_derivative (\x. riemann_zeta (x + ii * Cx y)) (Cx (&1)))
+      (at (Cx (&1)) within {s | real s /\ &1 < Re s})`
     MP_TAC THENL
      [ALL_TAC;
       ASM_REWRITE_TAC[HAS_COMPLEX_DERIVATIVE_WITHIN; COMPLEX_SUB_RZERO]] THEN
@@ -1025,35 +832,26 @@ let ZETA_NONZERO = prove
     ASM_REWRITE_TAC[RE_ADD; RE_MUL_II; COMPLEX_RING `x + y = x <=> y = Cx(&0)`;
                     IM_CX; COMPLEX_ENTIRE; II_NZ; RE_CX; CX_INJ] THEN
     REAL_ARITH_TAC] THEN
-  MATCH_MP_TAC LIM_TRANSFORM THEN
-  EXISTS_TAC `\x. (nearzeta 1 (x) + Cx(&1)) pow 3 * (x - Cx(&1))` THEN
-  CONJ_TAC THENL
-   [SIMP_TAC[LIM_WITHIN; CPOW_1; GSYM DIST_NZ; zeta; genzeta; COMPLEX_DIV_1;
-    COMPLEX_FIELD
-    `~(x:complex = a)
-     ==> b * (x - a) - (c / (x - a)) pow 3 * (x - a) pow 4 =
-         (b - c pow 3) * (x - a)`] THEN
-    REWRITE_TAC[dist; VECTOR_SUB_RZERO; VECTOR_SUB_REFL] THEN
-    SIMP_TAC[COMPLEX_VEC_0; COMPLEX_MUL_LZERO; COMPLEX_NORM_0] THEN
-    MESON_TAC[REAL_LT_01];
-    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(\x. riemann_zeta x pow 3 * (x - Cx(&1)) pow 4) =
+    (\x. ((x - Cx(&1)) * riemann_zeta x) pow 3 * (x - Cx(&1)))`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM] THEN CONV_TAC COMPLEX_RING; ALL_TAC] THEN
   MATCH_MP_TAC LIM_AT_WITHIN THEN SUBST1_TAC(COMPLEX_RING
-   `Cx(&0) = (nearzeta 1 (Cx(&1)) + Cx(&1)) pow 3 * (Cx(&1) - Cx(&1))`) THEN
+   `Cx(&0) = Cx(&1) pow 3 * (Cx(&1) - Cx(&1))`) THEN
   MATCH_MP_TAC LIM_COMPLEX_MUL THEN
   SIMP_TAC[LIM_SUB; LIM_CONST; LIM_AT_ID] THEN
-  MATCH_MP_TAC LIM_COMPLEX_POW THEN MATCH_MP_TAC LIM_ADD THEN
-  REWRITE_TAC[LIM_CONST] THEN REWRITE_TAC[GSYM CONTINUOUS_AT] THEN
-  MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT THEN
-  ASM_SIMP_TAC[ETA_AX; COMPLEX_DIFFERENTIABLE_NEARZETA;
-               RE_CX; REAL_OF_NUM_LT; ARITH]);;
+  MATCH_MP_TAC LIM_COMPLEX_POW THEN REWRITE_TAC[RIEMANN_ZETA_POLE]);;
 
 let NEARZETA_NONZERO = prove
- (`!s. &1 <= Re s ==> ~(nearzeta 1 s + Cx (&1) = Cx(&0))`,
-  REPEAT GEN_TAC THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP ZETA_NONZERO) THEN
-  REWRITE_TAC[zeta; genzeta] THEN COND_CASES_TAC THEN
-  ASM_SIMP_TAC[NEARZETA_1; ARITH; CPOW_1] THEN
-  REPEAT(POP_ASSUM MP_TAC) THEN CONV_TAC COMPLEX_FIELD);;
+ (`!s. &1 <= Re s
+       ==> ~((s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))) + Cx(&1) =
+             Cx(&0))`,
+  GEN_TAC THEN DISCH_THEN(MP_TAC o MATCH_MP ZETA_NONZERO) THEN
+  ASM_CASES_TAC `s = Cx(&1)` THENL
+   [ASM_REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_MUL_LZERO; COMPLEX_ADD_LID] THEN
+    REWRITE_TAC[CX_INJ; REAL_OF_NUM_EQ; ARITH_EQ];
+    POP_ASSUM MP_TAC THEN CONV_TAC COMPLEX_FIELD]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The logarithmic derivative of the zeta function.                          *)
@@ -1131,7 +929,7 @@ let LOGZETA_EXISTS = prove
     SIMP_TAC[SUBSET; IN_ELIM_THM; IN_FROM; PRIME_GE_2;
              ARITH_RULE `2 <= p ==> 1 <= p`] THEN
     REWRITE_TAC[summable] THEN
-    EXISTS_TAC `zeta(Cx(&1 + (Re s - &1) / &2))` THEN
+    EXISTS_TAC `riemann_zeta(Cx(&1 + (Re s - &1) / &2))` THEN
     ONCE_REWRITE_TAC[COMPLEX_RING `inv(x) = Cx(&1) * inv x`] THEN
     REWRITE_TAC[GSYM complex_div] THEN MATCH_MP_TAC ZETA_CONVERGES THEN
     REWRITE_TAC[RE_CX] THEN POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
@@ -1145,7 +943,7 @@ let LOGZETA_EXISTS = prove
    `summable (from 1) (\n. Cx (&1) / Cx (&n) cpow (Cx(&1 + (Re s - &1) / &2)))`
   MP_TAC THENL
    [REWRITE_TAC[summable] THEN
-    EXISTS_TAC `zeta(Cx(&1 + (Re s - &1) / &2))` THEN
+    EXISTS_TAC `riemann_zeta(Cx(&1 + (Re s - &1) / &2))` THEN
     MATCH_MP_TAC ZETA_CONVERGES THEN
     REWRITE_TAC[RE_CX] THEN POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
     ALL_TAC] THEN
@@ -1179,7 +977,7 @@ let [LOGZETA_CONVERGES; LOGZETA'_CONVERGES; HAS_COMPLEX_DERIVATIVE_LOGZETA] =
                           LOGZETA_PROPERTIES);;
 
 let CEXP_LOGZETA = prove
- (`!s. &1 < Re s ==> cexp(--(logzeta s)) = zeta s`,
+ (`!s. &1 < Re s ==> cexp(--(logzeta s)) = riemann_zeta s`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC(ISPEC `sequentially` LIM_UNIQUE) THEN
   EXISTS_TAC
    `\n. cexp(vsum({p | prime p} INTER (0..n))
@@ -1213,8 +1011,8 @@ let CEXP_LOGZETA = prove
     REWRITE_TAC[REAL_OF_NUM_LT] THEN ARITH_TAC]);;
 
 let HAS_COMPLEX_DERIVATIVE_ZETA = prove
- (`!s. &1 < Re s ==> (zeta has_complex_derivative
-                      (--(logzeta'(s)) * zeta(s))) (at s)`,
+ (`!s. &1 < Re s ==> (riemann_zeta has_complex_derivative
+                      (--(logzeta'(s)) * riemann_zeta(s))) (at s)`,
   REPEAT STRIP_TAC THEN
   MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_AT THEN
   EXISTS_TAC `\s. cexp(--(logzeta s))` THEN EXISTS_TAC `Re s - &1` THEN
@@ -1233,16 +1031,19 @@ let HAS_COMPLEX_DERIVATIVE_ZETA = prove
 
 let COMPLEX_DERIVATIVE_ZETA = prove
  (`!s. &1 < Re s
-       ==> complex_derivative zeta s = --(logzeta'(s)) * zeta(s)`,
+       ==> complex_derivative riemann_zeta s =
+           --(logzeta'(s)) * riemann_zeta(s)`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_DERIVATIVE THEN
   ASM_SIMP_TAC[HAS_COMPLEX_DERIVATIVE_ZETA]);;
 
 let CONVERGES_LOGZETA'' = prove
  (`!s. &1 < Re s
        ==> ((\p. Cx(log(&p)) / (Cx(&p) cpow s - Cx(&1))) sums
-            (--(complex_derivative zeta s / zeta s))) {p | prime p}`,
+            (--(complex_derivative riemann_zeta s / riemann_zeta s)))
+           {p | prime p}`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `--(complex_derivative zeta s / zeta s) = logzeta'(s)`
+  SUBGOAL_THEN
+   `--(complex_derivative riemann_zeta s / riemann_zeta s) = logzeta'(s)`
   SUBST1_TAC THENL
    [ASM_SIMP_TAC[ZETA_NONZERO_LEMMA; COMPLEX_DERIVATIVE_ZETA; COMPLEX_FIELD
      `~(b = Cx(&0)) ==> (--(a / b) = c <=> a = --c * b)`];
@@ -2669,7 +2470,7 @@ let NEWMAN_INGHAM_THEOREM_STRONG = prove
   ASM_MESON_TAC[REAL_ARITH `x <= b ==> x <= abs b + &1`]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Newman's analytic function "f", re-using our "nearzeta" stuff.            *)
+(* Newman's analytic function "f", re-using the auxiliary function above.    *)
 (* ------------------------------------------------------------------------- *)
 
 let GENZETA_BOUND_LEMMA = prove
@@ -2750,7 +2551,8 @@ let GENZETA_BOUND_LEMMA = prove
 
 let GENZETA_BOUND = prove
  (`!n s. ~(n = 0) /\ &1 < Re s
-         ==> norm(genzeta n s) <=
+         ==> norm(riemann_zeta s -
+                  vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) <=
                 (&1 / &n + &1 / (Re s - &1)) * exp((&1 - Re s) * log(&n))`,
   REPEAT STRIP_TAC THEN
   MATCH_MP_TAC(ISPEC `sequentially` LIM_NORM_UBOUND) THEN
@@ -2766,7 +2568,10 @@ let GENZETA_BOUND = prove
 
 let NEARZETA_BOUND_SHARP = prove
  (`!n s. ~(n = 0) /\ &0 < Re s
-         ==> norm(nearzeta n s) <=
+         ==> norm((s - Cx(&1)) *
+                  (riemann_zeta s - inv(s - Cx(&1)) -
+                   vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+                  Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1))) <=
                   norm(s * (s - Cx(&1))) *
                   (&1 / &n + &1 / Re s) / exp(Re s * log(&n))`,
   REPEAT STRIP_TAC THEN
@@ -2803,7 +2608,10 @@ let NEARZETA_BOUND_SHARP = prove
 
 let NEARZETA_BOUND = prove
  (`!n s. ~(n = 0) /\ &0 < Re s
-         ==> norm(nearzeta n s)
+         ==> norm((s - Cx(&1)) *
+                  (riemann_zeta s - inv(s - Cx(&1)) -
+                   vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+                  Cx(&1) - Cx(&1) / Cx(&n) cpow (s - Cx(&1)))
                   <= ((norm(s) + &1) pow 3 / Re s) / exp (Re s * log (&n))`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP NEARZETA_BOUND_SHARP) THEN
@@ -2832,8 +2640,13 @@ let NEARZETA_BOUND = prove
 
 let NEARNEWMAN_EXISTS = prove
  (`?f. !s. s IN {s | Re(s) > &1 / &2}
-           ==> ((\p. clog(Cx(&p)) / Cx(&p) * nearzeta p s -
-                     clog(Cx(&p)) / (Cx(&p) cpow s * (Cx(&p) cpow s - Cx(&1))))
+           ==> ((\p. clog(Cx(&p)) / Cx(&p) *
+                     ((s - Cx(&1)) *
+                      (riemann_zeta s - inv(s - Cx(&1)) -
+                       vsum(1..p - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+                      Cx(&1) - Cx(&1) / Cx(&p) cpow (s - Cx(&1))) -
+                     clog(Cx(&p)) /
+                     (Cx(&p) cpow s * (Cx(&p) cpow s - Cx(&1))))
                 sums (f s)) {p | prime p} /\
                f complex_differentiable (at s)`,
   MATCH_MP_TAC SERIES_DIFFERENTIABLE_COMPARISON_COMPLEX THEN
@@ -2845,7 +2658,6 @@ let NEARNEWMAN_EXISTS = prove
        [ALL_TAC;
         REWRITE_TAC[ETA_AX] THEN
         MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_NEARZETA THEN
-        CONJ_TAC THENL [ALL_TAC; ASM_REAL_ARITH_TAC] THEN
         FIRST_ASSUM(MP_TAC o MATCH_MP PRIME_IMP_NZ) THEN ARITH_TAC];
       ALL_TAC] THEN
     COMPLEX_DIFFERENTIABLE_TAC THEN
@@ -2869,7 +2681,8 @@ let NEARNEWMAN_EXISTS = prove
              REAL_LE_DIV; REAL_EXP_POS_LE] THEN
     REWRITE_TAC[summable] THEN
     EXISTS_TAC
-     `--(complex_derivative zeta (Cx(&1 + (Re s - &1 / &2) / &4)))` THEN
+     `--(complex_derivative riemann_zeta
+          (Cx(&1 + (Re s - &1 / &2) / &4)))` THEN
     GEN_REWRITE_TAC (RATOR_CONV o LAND_CONV o ABS_CONV)
      [GSYM COMPLEX_NEG_NEG] THEN
     MATCH_MP_TAC SERIES_NEG THEN
@@ -2890,6 +2703,13 @@ let NEARNEWMAN_EXISTS = prove
     ALL_TAC] THEN
   X_GEN_TAC `z:complex` THEN
   REWRITE_TAC[IN_BALL; REAL_LT_MIN; dist] THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`p:num`; `z:complex`] NEARZETA_BOUND) THEN
+  ABBREV_TAC
+   `nz = (z - Cx(&1)) *
+         (riemann_zeta z - inv(z - Cx(&1)) -
+          vsum(1..p - 1) (\m. Cx(&1) / Cx(&m) cpow z)) +
+         Cx(&1) - Cx(&1) / Cx(&p) cpow (z - Cx(&1))` THEN
+  DISCH_TAC THEN
   REWRITE_TAC[COMPLEX_NORM_MUL; COMPLEX_NORM_CX] THEN
   MATCH_MP_TAC(REAL_ARITH
    `x <= a * b /\ a * b <= abs a * b ==> x <= abs a * b`) THEN
@@ -2905,7 +2725,7 @@ let NEARNEWMAN_EXISTS = prove
     REWRITE_TAC[COMPLEX_POW_1; real_div] THEN
     ONCE_REWRITE_TAC[AC REAL_MUL_AC `x * a * b:real = a * x * b`] THEN
     MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC[NORM_POS_LE] THEN
-    W(MP_TAC o PART_MATCH (lhand o rand) NEARZETA_BOUND o lhand o snd) THEN
+    FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
     ASM_SIMP_TAC[PRIME_IMP_NZ] THEN
     MATCH_MP_TAC(TAUT `a /\ (a ==> b ==> c) ==> (a ==> b) ==> c`) THEN
     CONJ_TAC THENL
@@ -2993,7 +2813,8 @@ let [CONVERGES_NEARNEWMAN; COMPLEX_DIFFERENTIABLE_NEARNEWMAN] =
                 nearnewman);;
 
 let newman = new_definition
- `newman(s) = (nearnewman(s) - (complex_derivative zeta s / zeta s)) /
+ `newman(s) = (nearnewman(s) -
+               (complex_derivative riemann_zeta s / riemann_zeta s)) /
               (s - Cx(&1))`;;
 
 (* ------------------------------------------------------------------------- *)
@@ -3001,23 +2822,29 @@ let newman = new_definition
 (* ------------------------------------------------------------------------- *)
 
 let COMPLEX_DERIVATIVE_ZETA = prove
- (`!s. &0 < Re s /\ ~(s = Cx(&1))
-       ==> complex_derivative zeta s =
-                complex_derivative (nearzeta 1) s / (s - Cx(&1)) -
-                (nearzeta 1 s + Cx(&1)) / (s - Cx(&1)) pow 2`,
+ (`!s. ~(s = Cx(&1))
+       ==> complex_derivative riemann_zeta s =
+           complex_derivative
+            (\z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1)))) s /
+           (s - Cx(&1)) -
+           ((s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))) + Cx(&1)) /
+           (s - Cx(&1)) pow 2`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_DERIVATIVE THEN
-  REWRITE_TAC[REWRITE_RULE[GSYM FUN_EQ_THM; ETA_AX] (GEN_ALL zeta);
-              REWRITE_RULE[GSYM FUN_EQ_THM; ETA_AX] (GEN_ALL genzeta)] THEN
-  REWRITE_TAC[CPOW_1; complex_div; COMPLEX_MUL_LID; COMPLEX_INV_1] THEN
+  REWRITE_TAC[complex_div] THEN
   MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_AT THEN
-  EXISTS_TAC `\s. (nearzeta 1 s + Cx(&1)) * inv(s - Cx(&1))` THEN
+  EXISTS_TAC
+   `\s. ((s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))) + Cx(&1)) *
+        inv(s - Cx(&1))` THEN
   EXISTS_TAC `dist(Cx(&1),s)` THEN ASM_SIMP_TAC[DIST_POS_LT] THEN
   CONJ_TAC THENL
-   [X_GEN_TAC `w:complex` THEN COND_CASES_TAC THEN
-    ASM_REWRITE_TAC[REAL_LT_REFL];
+   [X_GEN_TAC `w:complex` THEN ASM_CASES_TAC `w = Cx(&1)` THEN
+    ASM_REWRITE_TAC[REAL_LT_REFL] THEN DISCH_THEN(K ALL_TAC) THEN
+    POP_ASSUM MP_TAC THEN CONV_TAC COMPLEX_FIELD;
     ALL_TAC] THEN
   MP_TAC(SPECL
-   [`\z. nearzeta 1 z + Cx(&1)`; `complex_derivative(nearzeta 1) s`;
+   [`\z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1))) + Cx(&1)`;
+    `complex_derivative
+      (\z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1)))) s`;
     `\z. inv(z - Cx(&1))`;
     `--Cx(&1) / (s - Cx(&1)) pow 2`;
     `s:complex`]
@@ -3033,35 +2860,52 @@ let COMPLEX_DERIVATIVE_ZETA = prove
   GEN_REWRITE_TAC LAND_CONV [GSYM COMPLEX_ADD_RID] THEN
   MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_ADD THEN
   REWRITE_TAC[HAS_COMPLEX_DERIVATIVE_CONST] THEN
-  REWRITE_TAC[HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE; ETA_AX] THEN
-  MP_TAC(SPEC `1` HOLOMORPHIC_NEARZETA) THEN
-  SIMP_TAC[ARITH; HOLOMORPHIC_ON_OPEN; OPEN_HALFSPACE_RE_GT] THEN
-  ASM_SIMP_TAC[IN_ELIM_THM; GSYM complex_differentiable; real_gt]);;
+  REWRITE_TAC[HAS_COMPLEX_DERIVATIVE_DIFFERENTIABLE;
+              COMPLEX_DIFFERENTIABLE_NEARZETA_1]);;
 
 let ANALYTIC_ZETA_DERIVDIFF = prove
  (`?a. (\z. if z = Cx(&1) then a
-            else (z - Cx(&1)) * complex_derivative zeta z -
-                 complex_derivative zeta z / zeta z)
+            else (z - Cx(&1)) * complex_derivative riemann_zeta z -
+                 complex_derivative riemann_zeta z / riemann_zeta z)
        analytic_on {s | Re(s) >= &1}`,
+  ABBREV_TAC
+   `nz = \z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1)))` THEN
+  SUBGOAL_THEN
+   `nz holomorphic_on {s | Re s > &0} /\
+    (!z. &1 <= Re z ==> ~(nz z + Cx(&1) = Cx(&0))) /\
+    (!z. &0 < Re z /\ ~(z = Cx(&1))
+         ==> complex_derivative riemann_zeta z =
+             complex_derivative nz z / (z - Cx(&1)) -
+             (nz z + Cx(&1)) / (z - Cx(&1)) pow 2) /\
+    nz(Cx(&1)) = Cx(&0) /\
+    (!z. ~(z = Cx(&1))
+         ==> riemann_zeta z = (nz z + Cx(&1)) / (z - Cx(&1)))`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "nz" THEN
+    SIMP_TAC[HOLOMORPHIC_NEARZETA_1; NEARZETA_NONZERO;
+             COMPLEX_DERIVATIVE_ZETA] THEN
+    REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_MUL_LZERO] THEN
+    CONV_TAC COMPLEX_FIELD;
+    ALL_TAC] THEN
   EXISTS_TAC
    `complex_derivative
-     (\z. (Cx(&1) - inv(nearzeta 1 z + Cx(&1))) *
-          ((z - Cx(&1)) * complex_derivative (nearzeta 1) z -
-           (nearzeta 1 z + Cx(&1)))) (Cx(&1))` THEN
+     (\z. (Cx(&1) - inv(nz z + Cx(&1))) *
+          ((z - Cx(&1)) * complex_derivative nz z -
+           (nz z + Cx(&1)))) (Cx(&1))` THEN
   MATCH_MP_TAC POLE_THEOREM_ANALYTIC_0 THEN
   MAP_EVERY EXISTS_TAC
-   [`\z. (Cx(&1) - inv(nearzeta 1 z + Cx(&1))) *
-         ((z - Cx(&1)) * complex_derivative (nearzeta 1) z -
-          (nearzeta 1 z + Cx(&1)))`;
+   [`\z. (Cx(&1) - inv(nz z + Cx(&1))) *
+         ((z - Cx(&1)) * complex_derivative nz z -
+          (nz z + Cx(&1)))`;
     `Cx(&1)`] THEN
-  SIMP_TAC[NEARZETA_1; ARITH] THEN
+  ASM_REWRITE_TAC[] THEN
   REWRITE_TAC[COMPLEX_ADD_LID; COMPLEX_INV_1; COMPLEX_SUB_REFL;
               COMPLEX_MUL_LZERO] THEN
   CONJ_TAC THENL
    [MATCH_MP_TAC ANALYTIC_ON_MUL THEN CONJ_TAC THENL
      [MATCH_MP_TAC ANALYTIC_ON_SUB THEN REWRITE_TAC[ANALYTIC_ON_CONST] THEN
       MATCH_MP_TAC ANALYTIC_ON_INV THEN
-      ASM_SIMP_TAC[IN_ELIM_THM; real_ge; NEARZETA_NONZERO] THEN
+      ASM_SIMP_TAC[IN_ELIM_THM; real_ge] THEN
       MATCH_MP_TAC ANALYTIC_ON_ADD THEN REWRITE_TAC[ANALYTIC_ON_CONST; ETA_AX];
       MATCH_MP_TAC ANALYTIC_ON_SUB THEN CONJ_TAC THENL
        [MATCH_MP_TAC ANALYTIC_ON_MUL THEN
@@ -3071,19 +2915,22 @@ let ANALYTIC_ZETA_DERIVDIFF = prove
         REWRITE_TAC[ANALYTIC_ON_CONST; ETA_AX]]] THEN
     MATCH_MP_TAC ANALYTIC_ON_SUBSET THEN EXISTS_TAC `{s | Re(s) > &0}` THEN
     REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN
-    SIMP_TAC[ETA_AX; ANALYTIC_ON_OPEN; OPEN_HALFSPACE_RE_GT;
-             HOLOMORPHIC_NEARZETA; LE_REFL] THEN REAL_ARITH_TAC;
+    ASM_SIMP_TAC[ETA_AX; ANALYTIC_ON_OPEN; OPEN_HALFSPACE_RE_GT] THEN
+    REAL_ARITH_TAC;
     X_GEN_TAC `z:complex` THEN REWRITE_TAC[IN_ELIM_THM; real_ge] THEN
-    DISCH_TAC THEN FIRST_ASSUM(ASSUME_TAC o MATCH_MP NEARZETA_NONZERO) THEN
-    MP_TAC(ISPECL [`\z. nearzeta 1 z + Cx(&1)`; `z:complex`; `Cx(&0)`]
+    DISCH_TAC THEN
+    SUBGOAL_THEN `~(nz(z:complex) + Cx(&1) = Cx(&0))` ASSUME_TAC THENL
+     [ASM_SIMP_TAC[]; ALL_TAC] THEN
+    MP_TAC(ISPECL [`\z. (nz:complex->complex) z + Cx(&1)`; `z:complex`;
+                   `Cx(&0)`]
                 CONTINUOUS_AT_AVOID) THEN
     ANTS_TAC THENL
      [ASM_REWRITE_TAC[] THEN
       MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT THEN
       MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_ADD THEN
       REWRITE_TAC[COMPLEX_DIFFERENTIABLE_CONST; ETA_AX] THEN
-      MP_TAC(SPEC `1` HOLOMORPHIC_NEARZETA) THEN
-      SIMP_TAC[ARITH; HOLOMORPHIC_ON_OPEN; OPEN_HALFSPACE_RE_GT] THEN
+      UNDISCH_TAC `nz holomorphic_on {s | Re s > &0}` THEN
+      SIMP_TAC[HOLOMORPHIC_ON_OPEN; OPEN_HALFSPACE_RE_GT] THEN
       REWRITE_TAC[complex_differentiable; IN_ELIM_THM] THEN
       DISCH_THEN MATCH_MP_TAC THEN ASM_REAL_ARITH_TAC;
       ALL_TAC] THEN
@@ -3095,36 +2942,47 @@ let ANALYTIC_ZETA_DERIVDIFF = prove
      [MP_TAC(SPEC `z - w:complex` COMPLEX_NORM_GE_RE_IM) THEN
       REWRITE_TAC[RE_SUB] THEN ASM_NORM_ARITH_TAC;
       ALL_TAC] THEN
-    ASM_SIMP_TAC[COMPLEX_DERIVATIVE_ZETA] THEN
-    ASM_REWRITE_TAC[REWRITE_RULE[GSYM FUN_EQ_THM] zeta; genzeta] THEN
-    REWRITE_TAC[CPOW_1; COMPLEX_DIV_1] THEN
+    ASM_SIMP_TAC[] THEN
     FIRST_X_ASSUM(MP_TAC o SPEC `w:complex`) THEN ASM_REWRITE_TAC[] THEN
     UNDISCH_TAC `~(w = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD]);;
 
 let ANALYTIC_NEWMAN_VARIANT = prove
  (`?c a. (\z. if z = Cx(&1) then a
-              else newman z + complex_derivative zeta z + c * zeta z)
+              else newman z + complex_derivative riemann_zeta z +
+                   c * riemann_zeta z)
          analytic_on {s | Re(s) >= &1}`,
   X_CHOOSE_TAC `c:complex` ANALYTIC_ZETA_DERIVDIFF THEN
+  ABBREV_TAC
+   `nz = \z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1)))` THEN
+  SUBGOAL_THEN
+   `nz holomorphic_on {s | Re s > &0} /\
+    nz(Cx(&1)) = Cx(&0) /\
+    (!z. ~(z = Cx(&1))
+         ==> riemann_zeta z = (nz z + Cx(&1)) / (z - Cx(&1)))`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "nz" THEN REWRITE_TAC[HOLOMORPHIC_NEARZETA_1] THEN
+    REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_MUL_LZERO] THEN
+    CONV_TAC COMPLEX_FIELD;
+    ALL_TAC] THEN
   EXISTS_TAC `--(c + nearnewman(Cx(&1)))` THEN
   EXISTS_TAC
    `complex_derivative
      (\z. nearnewman z +
           (if z = Cx(&1)
            then c
-           else (z - Cx(&1)) * complex_derivative zeta z -
-                complex_derivative zeta z / zeta z) +
-           --(c + nearnewman (Cx(&1))) * (nearzeta 1 z + Cx(&1)))
+           else (z - Cx(&1)) * complex_derivative riemann_zeta z -
+                complex_derivative riemann_zeta z / riemann_zeta z) +
+           --(c + nearnewman (Cx(&1))) * (nz z + Cx(&1)))
      (Cx(&1))` THEN
   MATCH_MP_TAC POLE_THEOREM_ANALYTIC_0 THEN
   MAP_EVERY EXISTS_TAC
    [`\z. nearnewman z +
          (if z = Cx(&1) then c
-          else (z - Cx(&1)) * complex_derivative zeta z -
-               complex_derivative zeta z / zeta z) +
-          --(c + nearnewman(Cx(&1))) * (nearzeta 1 z + Cx(&1))`;
+          else (z - Cx(&1)) * complex_derivative riemann_zeta z -
+               complex_derivative riemann_zeta z / riemann_zeta z) +
+          --(c + nearnewman(Cx(&1))) * (nz z + Cx(&1))`;
     `Cx(&1)`] THEN
-  SIMP_TAC[NEARZETA_1; LE_REFL] THEN REPEAT CONJ_TAC THENL
+  ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
    [MATCH_MP_TAC ANALYTIC_ON_ADD THEN CONJ_TAC THENL
      [MATCH_MP_TAC ANALYTIC_ON_SUBSET THEN
       EXISTS_TAC `{s | Re(s) > &1 / &2}` THEN
@@ -3137,12 +2995,11 @@ let ANALYTIC_NEWMAN_VARIANT = prove
       MATCH_MP_TAC ANALYTIC_ON_ADD THEN REWRITE_TAC[ANALYTIC_ON_CONST] THEN
       MATCH_MP_TAC ANALYTIC_ON_SUBSET THEN EXISTS_TAC `{s | Re(s) > &0}` THEN
       REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN
-      SIMP_TAC[ETA_AX; ANALYTIC_ON_OPEN; OPEN_HALFSPACE_RE_GT;
-               HOLOMORPHIC_NEARZETA; LE_REFL] THEN REAL_ARITH_TAC];
+      ASM_SIMP_TAC[ETA_AX; ANALYTIC_ON_OPEN; OPEN_HALFSPACE_RE_GT] THEN
+      REAL_ARITH_TAC];
     REPEAT STRIP_TAC THEN EXISTS_TAC `&1` THEN REWRITE_TAC[REAL_LT_01] THEN
     X_GEN_TAC `w:complex` THEN STRIP_TAC THEN REWRITE_TAC[newman] THEN
-    GEN_REWRITE_TAC (funpow 4 RAND_CONV o ONCE_DEPTH_CONV) [zeta] THEN
-    ASM_REWRITE_TAC[genzeta; CPOW_1; COMPLEX_DIV_1] THEN
+    ASM_SIMP_TAC[] THEN
     UNDISCH_TAC `~(w = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD;
     SIMPLE_COMPLEX_ARITH_TAC]);;
 
@@ -3152,11 +3009,24 @@ let ANALYTIC_NEWMAN_VARIANT = prove
 
 let CONVERGES_NEWMAN_PRIME = prove
  (`!s. &1 < Re s
-       ==> ((\p. clog(Cx(&p)) / Cx(&p) * genzeta p s) sums newman(s))
-           {p | prime p}`,
+       ==> ((\p. clog(Cx(&p)) / Cx(&p) *
+                 (riemann_zeta s -
+                  vsum(1..p - 1) (\m. Cx(&1) / Cx(&m) cpow s)))
+            sums newman(s)) {p | prime p}`,
   X_GEN_TAC `s:complex` THEN ASM_CASES_TAC `s = Cx(&1)` THEN
-  ASM_REWRITE_TAC[RE_CX; REAL_LT_REFL; genzeta; newman] THEN
-  DISCH_TAC THEN REWRITE_TAC[complex_div; COMPLEX_MUL_ASSOC] THEN
+  ASM_REWRITE_TAC[RE_CX; REAL_LT_REFL; newman] THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `!p. riemann_zeta s - vsum(1..p - 1) (\m. Cx(&1) / Cx(&m) cpow s) =
+        (((s - Cx(&1)) *
+          (riemann_zeta s - inv(s - Cx(&1)) -
+           vsum(1..p - 1) (\m. Cx(&1) / Cx(&m) cpow s)) +
+          Cx(&1) - Cx(&1) / Cx(&p) cpow (s - Cx(&1))) +
+         Cx(&1) / Cx(&p) cpow (s - Cx(&1))) / (s - Cx(&1))`
+   (fun th -> REWRITE_TAC[th])
+  THENL
+   [GEN_TAC THEN UNDISCH_TAC `~(s = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD;
+    ALL_TAC] THEN
+  REWRITE_TAC[complex_div; COMPLEX_MUL_ASSOC] THEN
   MATCH_MP_TAC SERIES_COMPLEX_RMUL THEN REWRITE_TAC[GSYM complex_div] THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP CONVERGES_LOGZETA'') THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP CONVERGES_NEARNEWMAN o MATCH_MP
@@ -3183,18 +3053,6 @@ let CONVERGES_NEWMAN_PRIME = prove
 (* Now swap the order of summation in the series.                            *)
 (* ------------------------------------------------------------------------- *)
 
-let GENZETA_OFFSET = prove
- (`!m n s. &1 < Re s /\ m <= n
-           ==> genzeta m s - vsum(m..n) (\k. Cx(&1) / Cx(&k) cpow s) =
-               genzeta (n + 1) s`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC SERIES_UNIQUE THEN
-  MAP_EVERY EXISTS_TAC [`\k. Cx(&1) / Cx(&k) cpow s`; `from(n + 1)`] THEN
-  ASM_SIMP_TAC[GENZETA_CONVERGES] THEN
-  GEN_REWRITE_TAC (PAT_CONV `\n. (f sums (a - vsum(m..n) s)) k`)
-   [ARITH_RULE `n = (n + 1) - 1`] THEN
-  MATCH_MP_TAC SUMS_OFFSET THEN ASM_SIMP_TAC[GENZETA_CONVERGES] THEN
-  ASM_ARITH_TAC);;
-
 let NEWMAN_CONVERGES = prove
  (`!s. &1 < Re s
        ==> ((\n. vsum {p | prime p /\ p <= n} (\p. clog(Cx(&p)) / Cx(&p)) /
@@ -3213,7 +3071,28 @@ let NEWMAN_CONVERGES = prove
   REPEAT STRIP_TAC THEN
   REWRITE_TAC[sums; FROM_INTER_NUMSEG; LIM_SEQUENTIALLY] THEN
   X_GEN_TAC `e:real` THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP CONVERGES_NEWMAN_PRIME) THEN
+  ABBREV_TAC
+   `gz = \p. riemann_zeta s -
+             vsum(1..p - 1) (\m. Cx(&1) / Cx(&m) cpow s)` THEN
+  SUBGOAL_THEN
+   `(!n. ~(n = 0)
+         ==> norm((gz:num->complex) n) <=
+             (&1 / &n + &1 / (Re s - &1)) * exp((&1 - Re s) * log(&n))) /\
+    (!p n. prime p /\ p <= n
+           ==> gz p - vsum(p..n) (\m. Cx(&1) / Cx(&m) cpow s) =
+               gz(n + 1)) /\
+    ((\p. clog(Cx(&p)) / Cx(&p) * gz p) sums newman s) {p | prime p}`
+   (CONJUNCTS_THEN2 (LABEL_TAC "bound") (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC))
+  THENL
+   [EXPAND_TAC "gz" THEN
+    ASM_SIMP_TAC[GENZETA_BOUND; CONVERGES_NEWMAN_PRIME; ADD_SUB] THEN
+    MAP_EVERY X_GEN_TAC [`p:num`; `n:num`] THEN STRIP_TAC THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP PRIME_IMP_NZ) THEN
+    MP_TAC(ISPECL [`\m. Cx(&1) / Cx(&m) cpow s`; `1`; `p - 1`; `n:num`]
+      VSUM_COMBINE_R) THEN
+    ASM_SIMP_TAC[SUB_ADD; LE_1; ARITH_RULE `p <= n ==> p - 1 <= n`] THEN
+    CONV_TAC COMPLEX_RING;
+    ALL_TAC] THEN
   GEN_REWRITE_TAC LAND_CONV [sums] THEN
   SUBGOAL_THEN `!n. {p | prime p} INTER (0..n) = {p | prime p /\ p <= n}`
    (fun th -> REWRITE_TAC[th])
@@ -3254,10 +3133,10 @@ let NEWMAN_CONVERGES = prove
   MATCH_MP_TAC REAL_LE_TRANS THEN
   EXISTS_TAC
    `norm(vsum {p | prime p /\ p <= n}
-              (\p. clog(Cx(&p)) / Cx(&p) * genzeta (n + 1) s))` THEN
+              (\p. clog(Cx(&p)) / Cx(&p) * gz(n + 1)))` THEN
   CONJ_TAC THENL
    [MATCH_MP_TAC REAL_EQ_IMP_LE THEN AP_TERM_TAC THEN
-    MATCH_MP_TAC VSUM_EQ THEN ASM_SIMP_TAC[IN_ELIM_THM; GENZETA_OFFSET];
+    MATCH_MP_TAC VSUM_EQ THEN ASM_SIMP_TAC[IN_ELIM_THM];
     ALL_TAC] THEN
   SIMP_TAC[VSUM_COMPLEX_RMUL; FINITE_ATMOST] THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `n:num`) THEN
@@ -3287,8 +3166,8 @@ let NEWMAN_CONVERGES = prove
       REWRITE_TAC[GSYM CX_ADD; COMPLEX_NORM_CX] THEN
       MATCH_MP_TAC(REAL_ARITH `&0 <= x ==> abs x = x`) THEN
       ASM_SIMP_TAC[REAL_LE_ADD; REAL_POS; LOG_POS; REAL_OF_NUM_LE; LE_1]];
-    MP_TAC(SPECL [`n + 1`; `s:complex`] GENZETA_BOUND) THEN
-    ASM_REWRITE_TAC[ADD_EQ_0; ARITH] THEN
+    USE_THEN "bound" (MP_TAC o SPEC `n + 1`) THEN
+    REWRITE_TAC[ADD_EQ_0; ARITH] THEN
     MATCH_MP_TAC(REAL_ARITH `a <= b ==> x <= a ==> x <= b`) THEN
     REWRITE_TAC[complex_div; COMPLEX_NORM_MUL] THEN
     MATCH_MP_TAC REAL_LE_MUL2 THEN
@@ -3322,7 +3201,8 @@ let MAIN_RESULT = prove
   MAP_EVERY X_GEN_TAC [`c:complex`; `singval:complex`] THEN DISCH_TAC THEN
   EXISTS_TAC `c:complex` THEN MP_TAC(SPECL
    [`\z. if z = Cx(&1) then singval
-         else newman z + complex_derivative zeta z + c * zeta z`;
+         else newman z + complex_derivative riemann_zeta z +
+              c * riemann_zeta z`;
     `\n. vsum {p | prime p /\ p <= n} (\p. clog(Cx(&p)) / Cx(&p)) -
          clog(Cx(&n)) + c`;
     `&24 + norm(c:complex)`]

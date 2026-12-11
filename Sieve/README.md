@@ -137,6 +137,25 @@ q a prime or a product of two distinct primes.
   using Siegel-Walfisz; the dense-subset proof uses the prime number
   theorem and residue pigeonholing for its density.
 
+## Quadratic characters and Bernoulli numbers
+
+`jacobi_character k n` is the Jacobi symbol (n/k) as a complex number, a
+Dirichlet character modulo k for every k (`DIRICHLET_CHARACTER_JACOBI`),
+nonprincipal unless k is a square or twice a square
+(`JACOBI_CHARACTER_NONPRINCIPAL`, `jacobi_character.ml`).
+
+- `POLYA_VINOGRADOV` (`polya_vinogradov.ml`): for a nonprincipal character
+  c modulo d the sums of c over all intervals are at most
+  2 sqrt(d) (1 + log d); for a primitive character modulo q they are at
+  most sqrt(q) (1 + log q) (`POLYA_VINOGRADOV_PRIMITIVE`).
+- `bernoulli_primorial.ml`: Bernoulli numbers and polynomials scaled by
+  the primorial: primorial (k + 1) B_i is an integer for i <= k
+  (`INTEGER_PRIMORIAL_MUL_BERNOULLI`), primorial (k + 1) m^k B_k(x / m) is
+  an integer for integers x and m > 0
+  (`INTEGER_PRIMORIAL_MUL_POW_MUL_BERNOULLI`), and the power sums along an
+  arithmetic progression modulo the square of the number of terms
+  (`BERNOULLI_PROGRESSION_SECOND_ORDER`).
+
 ## Files
 
 | Files | Contents |
@@ -158,6 +177,8 @@ q a prime or a product of two distinct primes.
 | `gt_density.ml` | a density estimate for W-tricked primes in a fixed residue class |
 | `gt_dense_model.ml`, `gt_hypergraph.ml`, `gt_counting.ml`, `gt_transfer.ml` | the transference and the relative Szemeredi theorem |
 | `gt_green_tao.ml` | the Green-Tao theorem |
+| `jacobi_character.ml`, `polya_vinogradov.ml` | the Jacobi symbol as a Dirichlet character, the Polya-Vinogradov inequality |
+| `bernoulli_primorial.ml` | Bernoulli numbers and polynomials scaled by the primorial |
 
 Every file starts with a banner describing its results and methods and
 lists the files it needs.  Most topic-specific constants carry prefixes

@@ -16,8 +16,9 @@
 (*   COMPLEX_POLYFUN_DISTINCT_DEGREES, COMPLEX_POLYFUN_DISTINCT_DEGREES_FUN; *)
 (*   COMPLEX_POLYFUN_SHIFT1.                                                 *)
 (*                                                                           *)
-(* Uses: Baker/lemmas.ml (COMPLEX_BINOMIAL_THEOREM, COMPLEX_POLYFUN_SHIFT,   *)
-(*   COMPLEX_POLYFUN_AT_0, COMPLEX_POLYFUN_TRUNCATE).                        *)
+(* Uses: Multivariate/complex_ring.ml (COMPLEX_BINOMIAL_THEOREM),            *)
+(*   Baker/lemmas.ml (COMPLEX_POLYFUN_SHIFT, COMPLEX_POLYFUN_AT_0,           *)
+(*   COMPLEX_POLYFUN_TRUNCATE).                                              *)
 (* ========================================================================= *)
 
 needs "Baker/lemmas.ml";;

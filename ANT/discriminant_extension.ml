@@ -1077,9 +1077,9 @@ let NUMBER_FIELD_DISCRIMINANT_TOWER_Q = prove
   DISCH_THEN(ASSUME_TAC o MATCH_MP FINITE_IMP_FIELD_EXTENSION o CONJUNCT1) THEN
   SUBGOAL_THEN
    `ideal_norm (ring_of_integers l)
-      (number_field_different (subfield_generated l {ring_0 l},l) (I:B->B)) =
+      (number_field_different (subfield_generated l {},l) (I:B->B)) =
     ideal_norm (ring_of_integers k)
-      (number_field_different (subfield_generated k {ring_0 k},k) (I:A->A))
+      (number_field_different (subfield_generated k {},k) (I:A->A))
     EXP extension_degree(k,l) (h:A->B) *
     ideal_norm (ring_of_integers k)
       (number_field_ideal_norm (k,l) h (number_field_different (k,l) h))`
@@ -1090,13 +1090,13 @@ let NUMBER_FIELD_DISCRIMINANT_TOWER_Q = prove
     REWRITE_TAC[GSYM INT_OF_NUM_MUL; GSYM INT_OF_NUM_POW] THEN
     SIMP_TAC[INT_OF_NUM_OF_INT; INT_ABS_POS]] THEN
   SUBGOAL_THEN
-   `number_field_different (subfield_generated l {ring_0 l},l) (I:B->B) =
-    number_field_different (subfield_generated k {ring_0 k},l)
+   `number_field_different (subfield_generated l {},l) (I:B->B) =
+    number_field_different (subfield_generated k {},l)
       ((h:A->B) o I)`
   SUBST1_TAC THENL
    [CONV_TAC SYM_CONV THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`;
-                   `subfield_generated l {ring_0 l:B}`; `l:B ring`;
+    MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`;
+                   `subfield_generated (l:B ring) {}`; `l:B ring`;
                    `(h:A->B) o I`; `I:B->B`]
       NUMBER_FIELD_CODIFFERENT_EQ_IMAGE) THEN
     ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
@@ -1110,15 +1110,15 @@ let NUMBER_FIELD_DISCRIMINANT_TOWER_Q = prove
       MATCH_MP_TAC PRIME_SUBFIELD_MONOMORPHIC_IMAGE THEN
       ASM_MESON_TAC[field_extension]];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `k:A ring`; `l:B ring`;
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`; `l:B ring`;
                  `I:A->A`; `h:A->B`] NUMBER_FIELD_DIFFERENT_TOWER) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED;
                RING_HOMOMORPHISM_SUBFIELD_INCLUSION] THEN
   DISCH_THEN SUBST1_TAC THEN
   SUBGOAL_THEN
    `ring_ideal (ring_of_integers k)
-      (number_field_different (subfield_generated k {ring_0 k},k) (I:A->A)) /\
-    ~(number_field_different (subfield_generated k {ring_0 k},k) (I:A->A) =
+      (number_field_different (subfield_generated k {},k) (I:A->A)) /\
+    ~(number_field_different (subfield_generated k {},k) (I:A->A) =
       {ring_0 k}) /\
     ring_ideal (ring_of_integers l) (number_field_different (k,l) (h:A->B)) /\
     ~(number_field_different (k,l) (h:A->B) = {ring_0 l})`
@@ -1129,14 +1129,14 @@ let NUMBER_FIELD_DISCRIMINANT_TOWER_Q = prove
                  RING_HOMOMORPHISM_SUBFIELD_INCLUSION];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`;
-                 `number_field_different (subfield_generated k {ring_0 k},k)
+                 `number_field_different (subfield_generated k {},k)
                     (I:A->A)`] RING_OF_INTEGERS_IDEAL_EXTENSION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`l:B ring`; `number_field_different (k,l) (h:A->B)`;
                  `ideal_generated (ring_of_integers l)
                    (IMAGE (h:A->B)
                      (number_field_different
-                       (subfield_generated k {ring_0 k},k) I))`]
+                       (subfield_generated k {},k) I))`]
     NUMBER_FIELD_IDEAL_NORM_MUL_Q) THEN
   ASM_REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN DISCH_THEN SUBST1_TAC THEN
   ASM_SIMP_TAC[NUMBER_FIELD_IDEAL_NORM_EXTENSION_Q;

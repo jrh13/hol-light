@@ -58,10 +58,7 @@ let REAL_RING_DET = prove
   REWRITE_TAC[ring_det; ring_sign; sign; REAL_RING_CLAUSES; REAL_RING_SUM;
               REAL_RING_PRODUCT]);;
 
-let TL_RING_HOMOMORPHISM_CX = prove
- (`ring_homomorphism(real_ring,complex_ring) Cx`,
-  REWRITE_TAC[ring_homomorphism; REAL_RING_CLAUSES; COMPLEX_RING_CLAUSES;
-              SUBSET_UNIV; IN_UNIV; CX_NEG; CX_ADD; CX_MUL]);;
+let TL_RING_HOMOMORPHISM_CX = RING_HOMOMORPHISM_CX;;
 
 (* ------------------------------------------------------------------------- *)
 (* Algebraic lemmas, from ring_det.                                          *)

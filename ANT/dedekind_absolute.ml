@@ -29,7 +29,13 @@
 (* of core int.ml are monotone in the exponent for bases >= 1                *)
 (* (REAL_ZPOW_MONO, REAL_ZPOW_MONO_LT).                                      *)
 (*                                                                           *)
-(* Nonarchimedean absolute values: f(n) <= 1 for the integers n              *)
+(* Nonarchimedean absolute values: the ultrametric inequality for sums,      *)
+(* differences and finite sums (NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_LE,        *)
+(* NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_LE,                                     *)
+(* NONARCHIMEDEAN_ABSOLUTE_VALUE_RING_SUM_LE,                                *)
+(* NONARCHIMEDEAN_ABSOLUTE_VALUE_RING_SUM_LT) and its strict case f(x + y) = *)
+(* f x for f y < f x (NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_STRICT,              *)
+(* NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_STRICT); f(n) <= 1 for the integers n   *)
 (* (NONARCHIMEDEAN_ABSOLUTE_VALUE_RING_OF_NUM,                               *)
 (* NONARCHIMEDEAN_ABSOLUTE_VALUE_RING_OF_INT), and conversely, on any ring,  *)
 (* f is nonarchimedean iff f(n) <= 1 for all integers n iff f is bounded on  *)
@@ -43,6 +49,21 @@
 (* (NONARCHIMEDEAN_ABSOLUTE_VALUE_INTEGRAL). The real helper: a power t^n    *)
 (* with t > 1 exceeds a n + b for all large n                                *)
 (* (REAL_POW_EVENTUALLY_GT_LINEAR).                                          *)
+(*                                                                           *)
+(* Supplements at the end of the file: bounds for products, sums and         *)
+(* differences from bounds for the terms (ABSOLUTE_VALUE_MUL_BOUND,          *)
+(* NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_BOUND,                                  *)
+(* NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_BOUND), the absolute value of a finite  *)
+(* product (ABSOLUTE_VALUE_RING_PRODUCT), on a field the values of the       *)
+(* nonzero elements are closed under integer powers                          *)
+(* (ABSOLUTE_VALUE_ZPOW_EXISTS), and the step between consecutive values     *)
+(* when the nonzero values are integer powers of one real q < 1: f x < q     *)
+(* zpow n iff f x <= q zpow (n + 1) (ABSOLUTE_VALUE_DISCRETE_STEP, by the    *)
+(* lemmas on integer powers of a base below 1 in ANT/algmisc.ml, which       *)
+(* ANT/dedekind.ml loads); an absolute value of a ring is one of each of its *)
+(* generated subfields, nonarchimedean there iff it is on the whole ring     *)
+(* (ABSOLUTE_VALUE_SUBFIELD_GENERATED,                                       *)
+(* NONARCHIMEDEAN_ABSOLUTE_VALUE_SUBFIELD_GENERATED).                        *)
 (*                                                                           *)
 (* Routes: the nonarchimedean criterion by the binomial expansion            *)
 (* (RING_BINOMIAL_THEOREM), f(x + y)^m <= (m + 1) c max(f x, f y)^m, against *)
@@ -321,6 +342,91 @@ let ABSOLUTE_VALUE_NONTRIVIAL = prove
       ASM_SIMP_TAC[ABSOLUTE_VALUE_0] THEN REAL_ARITH_TAC;
       ASM_REAL_ARITH_TAC];
     MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC[] THEN REAL_ARITH_TAC]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The ultrametric inequality for sums, differences and finite sums, and its *)
+(* strict case: f(x + y) = f x when f y < f x.                               *)
+(* ------------------------------------------------------------------------- *)
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_LE = prove
+ (`!k (f:A->real) x y.
+        nonarchimedean_absolute_value k f /\
+        x IN ring_carrier k /\ y IN ring_carrier k
+        ==> f(ring_add k x y) <= max (f x) (f y)`,
+  SIMP_TAC[nonarchimedean_absolute_value]);;
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_LE = prove
+ (`!k (f:A->real) x y.
+        nonarchimedean_absolute_value k f /\
+        x IN ring_carrier k /\ y IN ring_carrier k
+        ==> f(ring_sub k x y) <= max (f x) (f y)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[ring_sub] THEN
+  MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `x:A`; `ring_neg k y:A`]
+    NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_LE) THEN
+  ASM_SIMP_TAC[RING_NEG; ABSOLUTE_VALUE_NEG;
+               NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE]);;
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_STRICT = prove
+ (`!k (f:A->real) x y.
+        nonarchimedean_absolute_value k f /\
+        x IN ring_carrier k /\ y IN ring_carrier k /\ f y < f x
+        ==> f(ring_add k x y) = f x`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `x:A`; `y:A`]
+    NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_LE) THEN
+  MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `ring_add k x y:A`; `y:A`]
+    NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_LE) THEN
+  ASM_SIMP_TAC[RING_ADD; RING_RULE
+   `ring_sub k (ring_add k x y) y = (x:A)`] THEN
+  ASM_REAL_ARITH_TAC);;
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_STRICT = prove
+ (`!k (f:A->real) x y.
+        nonarchimedean_absolute_value k f /\
+        x IN ring_carrier k /\ y IN ring_carrier k /\ f y < f x
+        ==> f(ring_sub k x y) = f x`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[ring_sub] THEN
+  MATCH_MP_TAC NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_STRICT THEN
+  ASM_SIMP_TAC[RING_NEG; ABSOLUTE_VALUE_NEG;
+               NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE]);;
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_RING_SUM_LE = prove
+ (`!(k:A ring) f s (a:K->A) b.
+        nonarchimedean_absolute_value k f /\ FINITE s /\ &0 <= b /\
+        (!i. i IN s ==> a i IN ring_carrier k /\ f(a i) <= b)
+        ==> f(ring_sum k s a) <= b`,
+  REPEAT GEN_TAC THEN
+  ASM_CASES_TAC `nonarchimedean_absolute_value k (f:A->real)` THEN
+  ASM_REWRITE_TAC[] THEN
+  ASM_CASES_TAC `&0 <= (b:real)` THEN ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[IMP_CONJ] THEN SPEC_TAC(`s:K->bool`,`s:K->bool`) THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[RING_SUM_CLAUSES; FORALL_IN_INSERT] THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_0; NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE] THEN
+  REPEAT STRIP_TAC THEN
+  TRANS_TAC REAL_LE_TRANS
+   `max ((f:A->real)((a:K->A) x)) (f(ring_sum k s a))` THEN
+  ASM_SIMP_TAC[NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_LE; RING_SUM;
+               REAL_MAX_LE]);;
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_RING_SUM_LT = prove
+ (`!(k:A ring) f s (a:K->A) b.
+        nonarchimedean_absolute_value k f /\ FINITE s /\ &0 < b /\
+        (!i. i IN s ==> a i IN ring_carrier k /\ f(a i) < b)
+        ==> f(ring_sum k s a) < b`,
+  REPEAT GEN_TAC THEN
+  ASM_CASES_TAC `nonarchimedean_absolute_value k (f:A->real)` THEN
+  ASM_REWRITE_TAC[] THEN
+  ASM_CASES_TAC `&0 < (b:real)` THEN ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[IMP_CONJ] THEN SPEC_TAC(`s:K->bool`,`s:K->bool`) THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[RING_SUM_CLAUSES; FORALL_IN_INSERT] THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_0; NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE] THEN
+  REPEAT STRIP_TAC THEN
+  TRANS_TAC REAL_LET_TRANS
+   `max ((f:A->real)((a:K->A) x)) (f(ring_sum k s a))` THEN
+  ASM_SIMP_TAC[NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_LE; RING_SUM;
+               REAL_MAX_LT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Nonarchimedean absolute values: bounded on the integers, their unit balls *)
@@ -806,3 +912,122 @@ let DEDEKIND_VALUATION_NORMALIZED_ABSOLUTE_VALUE = prove
   REWRITE_TAC[REAL_ZPOW_POW; GSYM REAL_OF_NUM_POW] THEN
   MATCH_MP_TAC REAL_MUL_LINV THEN
   REWRITE_TAC[REAL_POW_EQ_0; REAL_OF_NUM_EQ] THEN ASM_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Bounds for products, sums and differences from bounds for the terms, the  *)
+(* absolute value of a finite product, integer powers of the values on a     *)
+(* field, the step between consecutive values of a discrete absolute value,  *)
+(* two elements are in a closed ball about 0 iff their product and their sum *)
+(* are small, and absolute values on generated subfields.                    *)
+(* ------------------------------------------------------------------------- *)
+
+(* A bound for the absolute value of a product from bounds for the factors.  *)
+let ABSOLUTE_VALUE_MUL_BOUND = prove
+ (`!k (f:A->real) x y a b.
+        absolute_value k f /\ x IN ring_carrier k /\ y IN ring_carrier k /\
+        f x <= a /\ f y <= b
+        ==> f(ring_mul k x y) <= a * b`,
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[ABSOLUTE_VALUE_MUL] THEN
+  MATCH_MP_TAC REAL_LE_MUL2 THEN ASM_MESON_TAC[ABSOLUTE_VALUE_POS]);;
+
+(* The absolute value of a finite product is the product of the absolute     *)
+(* values (the companion of ABSOLUTE_VALUE_RING_SUM).                        *)
+let ABSOLUTE_VALUE_RING_PRODUCT = prove
+ (`!(k:A ring) f (a:K->A) s.
+        absolute_value k f /\ ~(ring_1 k = ring_0 k) /\ FINITE s /\
+        (!i. i IN s ==> a i IN ring_carrier k)
+        ==> f(ring_product k s a) = product s (\i. f(a i))`,
+  REPLICATE_TAC 3 GEN_TAC THEN
+  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
+  DISCH_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
+   [ASM_SIMP_TAC[RING_PRODUCT_CLAUSES; PRODUCT_CLAUSES; ABSOLUTE_VALUE_1];
+    ALL_TAC] THEN
+  REWRITE_TAC[FORALL_IN_INSERT] THEN REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[RING_PRODUCT_CLAUSES; PRODUCT_CLAUSES; ABSOLUTE_VALUE_MUL;
+               RING_PRODUCT]);;
+
+(* On a field the values of the nonzero elements are closed under integer    *)
+(* powers.                                                                   *)
+let ABSOLUTE_VALUE_ZPOW_EXISTS = prove
+ (`!k (f:A->real) x n.
+        field k /\ absolute_value k f /\
+        x IN ring_carrier k /\ ~(x = ring_0 k)
+        ==> ?y. y IN ring_carrier k /\ ~(y = ring_0 k) /\ f y = f x zpow n`,
+  REPLICATE_TAC 3 GEN_TAC THEN
+  REWRITE_TAC[FORALL_INT_CASES; REAL_ZPOW_POW] THEN
+  CONJ_TAC THEN X_GEN_TAC `m:num` THEN STRIP_TAC THEN
+  (SUBGOAL_THEN `~(ring_1 k:A = ring_0 k) /\ &0 < (f:A->real) x`
+   STRIP_ASSUME_TAC THENL
+    [ASM_MESON_TAC[FIELD_NONTRIVIAL; ABSOLUTE_VALUE_POS_LT]; ALL_TAC]) THENL
+   [EXISTS_TAC `ring_pow k (x:A) m`;
+    EXISTS_TAC `ring_pow k (ring_inv k (x:A)) m`] THEN
+  ASM_SIMP_TAC[RING_POW; RING_INV; ABSOLUTE_VALUE_POW; ABSOLUTE_VALUE_INV;
+               REAL_INV_POW] THEN
+  DISCH_THEN(MP_TAC o AP_TERM `f:A->real`) THEN
+  ASM_SIMP_TAC[RING_POW; RING_INV; ABSOLUTE_VALUE_POW; ABSOLUTE_VALUE_INV;
+               ABSOLUTE_VALUE_0] THEN
+  MATCH_MP_TAC REAL_LT_IMP_NZ THEN
+  ASM_SIMP_TAC[REAL_POW_LT; REAL_LT_INV_EQ]);;
+
+(* An absolute value whose nonzero values are integer powers of a real q     *)
+(* between 0 and 1: a value below q zpow n is at most q zpow (n + 1).        *)
+let ABSOLUTE_VALUE_DISCRETE_STEP = prove
+ (`!k (f:A->real) q x n.
+        absolute_value k f /\ &0 < q /\ q < &1 /\
+        (!y. y IN ring_carrier k /\ ~(y = ring_0 k) ==> ?m. f y = q zpow m) /\
+        x IN ring_carrier k
+        ==> (f x < q zpow n <=> f x <= q zpow (n + &1))`,
+  REPEAT STRIP_TAC THEN ASM_CASES_TAC `x:A = ring_0 k` THENL
+   [ASM_SIMP_TAC[ABSOLUTE_VALUE_0; REAL_ZPOW_LT; REAL_LT_IMP_LE];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `x:A`) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `m:int` SUBST1_TAC) THEN
+  ASM_SIMP_TAC[REAL_ZPOW_MONO_INV_LE_EQ; REAL_ZPOW_MONO_INV_LT_EQ] THEN
+  INT_ARITH_TAC);;
+
+(* The ultrametric inequality with a bound: the closed balls about 0 are     *)
+(* closed under addition and subtraction.                                    *)
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_BOUND = prove
+ (`!k (f:A->real) x y b.
+        nonarchimedean_absolute_value k f /\
+        x IN ring_carrier k /\ y IN ring_carrier k /\ f x <= b /\ f y <= b
+        ==> f(ring_add k x y) <= b`,
+  REPEAT STRIP_TAC THEN
+  TRANS_TAC REAL_LE_TRANS `max ((f:A->real) x) (f y)` THEN
+  ASM_SIMP_TAC[NONARCHIMEDEAN_ABSOLUTE_VALUE_ADD_LE; REAL_MAX_LE]);;
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_BOUND = prove
+ (`!k (f:A->real) x y b.
+        nonarchimedean_absolute_value k f /\
+        x IN ring_carrier k /\ y IN ring_carrier k /\ f x <= b /\ f y <= b
+        ==> f(ring_sub k x y) <= b`,
+  REPEAT STRIP_TAC THEN
+  TRANS_TAC REAL_LE_TRANS `max ((f:A->real) x) (f y)` THEN
+  ASM_SIMP_TAC[NONARCHIMEDEAN_ABSOLUTE_VALUE_SUB_LE; REAL_MAX_LE]);;
+
+(* An absolute value of a ring is one of each of its generated subfields.    *)
+let ABSOLUTE_VALUE_SUBFIELD_GENERATED = prove
+ (`!k (f:A->real) s.
+        absolute_value k f ==> absolute_value (subfield_generated k s) f`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[absolute_value; CONJUNCT2 SUBFIELD_GENERATED] THEN
+  MP_TAC(ISPECL [`k:A ring`; `s:A->bool`]
+    RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
+  REWRITE_TAC[SUBSET] THEN MESON_TAC[]);;
+
+(* It is nonarchimedean on such a subfield iff it is on the whole ring.      *)
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_SUBFIELD_GENERATED = prove
+ (`!k (f:A->real) s.
+        absolute_value k f
+        ==> (nonarchimedean_absolute_value (subfield_generated k s) f <=>
+             nonarchimedean_absolute_value k f)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o SPEC `s:A->bool` o
+    MATCH_MP ABSOLUTE_VALUE_SUBFIELD_GENERATED) THEN
+  MP_TAC(ISPECL [`subfield_generated k (s:A->bool)`; `f:A->real`]
+    NONARCHIMEDEAN_ABSOLUTE_VALUE_BOUNDED) THEN
+  MP_TAC(ISPECL [`k:A ring`; `f:A->real`]
+    NONARCHIMEDEAN_ABSOLUTE_VALUE_BOUNDED) THEN
+  ASM_REWRITE_TAC[RING_OF_INT_SUBFIELD_GENERATED] THEN
+  SMT_TAC[]);;

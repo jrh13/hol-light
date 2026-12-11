@@ -1981,6 +1981,13 @@ let CPRODUCT_SING = prove
  (`!f x. cproduct {x} f = f(x)`,
   SIMP_TAC[CPRODUCT_CLAUSES; FINITE_RULES; NOT_IN_EMPTY; COMPLEX_MUL_RID]);;
 
+let CPRODUCT_DELTA = prove
+ (`!(s:A->bool) a b.
+        cproduct s (\x. if x = a then b else Cx(&1)) =
+        (if a IN s then b else Cx(&1))`,
+  REWRITE_TAC[cproduct; GSYM NEUTRAL_COMPLEX_MUL] THEN
+  SIMP_TAC[ITERATE_DELTA; MONOIDAL_COMPLEX_MUL]);;
+
 let CPRODUCT_CLAUSES_NUMSEG = prove
  (`(!m. cproduct(m..0) f = if m = 0 then f(0) else Cx(&1)) /\
    (!m n. cproduct(m..SUC n) f = if m <= SUC n then cproduct(m..n) f * f(SUC n)
@@ -2065,3 +2072,359 @@ let th = prove
   REPEAT STRIP_TAC THEN MATCH_MP_TAC CPRODUCT_EQ THEN
   ASM_SIMP_TAC[IN_ELIM_THM; IN_NUMSEG]) in
   extend_basic_congs (map SPEC_ALL (CONJUNCTS th));;
+
+(* ------------------------------------------------------------------------- *)
+(* A complex product regrouped along a function (compare PRODUCT_IMAGE_GEN), *)
+(* and the bound max(1,|b_0| + ... + |b_(n-1)|) for the roots of a monic     *)
+(* polynomial.                                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let CPRODUCT_IMAGE_GEN = prove
+ (`!(f:B->C) (g:B->complex) s.
+        FINITE s
+        ==> cproduct s g =
+            cproduct (IMAGE f s) (\y. cproduct {x | x IN s /\ f x = y} g)`,
+  REWRITE_TAC[cproduct] THEN MATCH_MP_TAC ITERATE_IMAGE_GEN THEN
+  REWRITE_TAC[MONOIDAL_COMPLEX_MUL]);;
+
+let COMPLEX_MONIC_ROOT_BOUND = prove
+ (`!n (b:num->complex) (w:complex).
+       w pow n + vsum {k | k < n} (\k. b k * w pow k) = Cx(&0)
+       ==> norm w <= max (&1) (sum {k | k < n} (\k. norm(b k)))`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  ASM_CASES_TAC `norm(w:complex) <= &1` THENL
+   [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  MATCH_MP_TAC(REAL_ARITH `(x:real) <= s ==> x <= max (&1) s`) THEN
+  SUBGOAL_THEN `~((n:num) = 0)` ASSUME_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN
+    UNDISCH_TAC
+     `(w:complex) pow 0 +
+      vsum {k:num | k < 0} (\k. (b:num->complex) k * w pow k) = Cx(&0)` THEN
+    REWRITE_TAC[complex_pow; LT; EMPTY_GSPEC; VSUM_CLAUSES; COMPLEX_VEC_0;
+                COMPLEX_ADD_RID; CX_INJ] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `norm(w:complex) pow n <=
+    sum {k | k < n} (\k. norm((b:num->complex) k)) * norm w pow (n - 1)`
+  MP_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o MATCH_MP (COMPLEX_RING
+      `(a:complex) + b = Cx(&0) ==> a = --b`) o
+      check (is_eq o concl)) THEN
+    DISCH_THEN(MP_TAC o AP_TERM `norm:complex->real`) THEN
+    REWRITE_TAC[NORM_NEG; COMPLEX_NORM_POW] THEN
+    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[GSYM SUM_RMUL] THEN
+    MATCH_MP_TAC VSUM_NORM_LE THEN
+    REWRITE_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM] THEN
+    X_GEN_TAC `k:num` THEN DISCH_TAC THEN
+    REWRITE_TAC[COMPLEX_NORM_MUL; COMPLEX_NORM_POW] THEN
+    MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC[NORM_POS_LE] THEN
+    MATCH_MP_TAC REAL_POW_MONO THEN
+    CONJ_TAC THENL [ASM_REAL_ARITH_TAC; ASM_ARITH_TAC];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `n = SUC(n - 1)`
+   (fun th -> GEN_REWRITE_TAC (LAND_CONV o LAND_CONV o RAND_CONV) [th]) THENL
+   [ASM_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[real_pow] THEN
+  SUBGOAL_THEN `&0 < norm(w:complex) pow (n - 1)` ASSUME_TAC THENL
+   [MATCH_MP_TAC REAL_POW_LT THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  ASM_SIMP_TAC[REAL_LE_RMUL_EQ]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Integer powers of complex numbers. The constant complex_zpow is the       *)
+(* complex analogue of real_zpow of the core. It is not made an instance of  *)
+(* the overloaded infix "zpow", so that the parsing of existing terms with   *)
+(* "zpow" does not change. (Continuity and holomorphy are in                 *)
+(* Multivariate/canal.ml.)                                                   *)
+(* ------------------------------------------------------------------------- *)
+
+let complex_zpow = new_definition
+ `complex_zpow (z:complex) (i:int) =
+        if &0 <= i then z pow (num_of_int i)
+        else inv(z pow (num_of_int(--i)))`;;
+
+let COMPLEX_POW_ZPOW = prove
+ (`!z n. z pow n = complex_zpow z (&n)`,
+  REWRITE_TAC[complex_zpow; INT_POS; NUM_OF_INT_OF_NUM]);;
+
+let COMPLEX_ZPOW_NUM = prove
+ (`!z n. complex_zpow z (&n) = z pow n`,
+  REWRITE_TAC[complex_zpow; INT_POS; NUM_OF_INT_OF_NUM]);;
+
+let COMPLEX_ZPOW_0 = prove
+ (`!z. complex_zpow z (&0) = Cx(&1)`,
+  REWRITE_TAC[COMPLEX_ZPOW_NUM; complex_pow]);;
+
+let COMPLEX_ZPOW_1 = prove
+ (`!z. complex_zpow z (&1) = z`,
+  REWRITE_TAC[COMPLEX_ZPOW_NUM; COMPLEX_POW_1]);;
+
+let COMPLEX_ZPOW_2 = prove
+ (`!z. complex_zpow z (&2) = z * z`,
+  REWRITE_TAC[COMPLEX_ZPOW_NUM; COMPLEX_POW_2]);;
+
+let COMPLEX_ZPOW_ONE = prove
+ (`!n. complex_zpow (Cx(&1)) n = Cx(&1)`,
+  REWRITE_TAC[complex_zpow; COMPLEX_POW_ONE; COMPLEX_INV_1; COND_ID]);;
+
+let COMPLEX_ZPOW_NEG = prove
+ (`!z n. complex_zpow z (--n) = inv(complex_zpow z n)`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `n:int = &0` THEN
+  ASM_REWRITE_TAC[INT_NEG_0; COMPLEX_ZPOW_0; COMPLEX_INV_1] THEN
+  ASM_SIMP_TAC[complex_zpow; COND_SWAP; INT_NEG_NEG; INT_ARITH
+   `~(n:int = &0) ==> (&0 <= --n <=> ~(&0 <= n))`] THEN
+  MESON_TAC[COMPLEX_INV_INV]);;
+
+let COMPLEX_ZPOW_MINUS1 = prove
+ (`!z. complex_zpow z (-- &1) = inv z`,
+  REWRITE_TAC[COMPLEX_ZPOW_NEG; COMPLEX_ZPOW_1]);;
+
+let COMPLEX_ZPOW_POW = prove
+ (`(!z n. complex_zpow z (&n) = z pow n) /\
+   (!z n. complex_zpow z (-- &n) = inv(z pow n))`,
+  REWRITE_TAC[COMPLEX_ZPOW_NEG; COMPLEX_ZPOW_NUM]);;
+
+let COMPLEX_ZPOW_ZERO = prove
+ (`!n. complex_zpow (Cx(&0)) n = if n = &0 then Cx(&1) else Cx(&0)`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW] THEN
+  REWRITE_TAC[COMPLEX_POW_ZERO; INT_NEG_EQ_0; INT_OF_NUM_EQ] THEN
+  MESON_TAC[COMPLEX_INV_0; COMPLEX_INV_1]);;
+
+let COMPLEX_INV_ZPOW = prove
+ (`!z n. inv(complex_zpow z n) = complex_zpow (inv z) n`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW] THEN
+  REWRITE_TAC[COMPLEX_POW_INV; COMPLEX_INV_INV]);;
+
+let COMPLEX_ZPOW_INV = prove
+ (`!z n. complex_zpow (inv z) n = inv(complex_zpow z n)`,
+  REWRITE_TAC[COMPLEX_INV_ZPOW]);;
+
+let COMPLEX_ZPOW_ZPOW = prove
+ (`!z m n. complex_zpow (complex_zpow z m) n = complex_zpow z (m * n)`,
+  REWRITE_TAC[FORALL_INT_CASES; INT_MUL_LNEG; INT_MUL_RNEG; INT_NEG_NEG] THEN
+  REWRITE_TAC[COMPLEX_ZPOW_POW; COMPLEX_POW_INV; INT_OF_NUM_MUL;
+              COMPLEX_INV_INV] THEN
+  REWRITE_TAC[COMPLEX_POW_POW]);;
+
+let COMPLEX_ZPOW_MUL = prove
+ (`!w z n. complex_zpow (w * z) n = complex_zpow w n * complex_zpow z n`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW; COMPLEX_POW_MUL;
+              COMPLEX_INV_MUL]);;
+
+let COMPLEX_ZPOW_DIV = prove
+ (`!w z n. complex_zpow (w / z) n = complex_zpow w n / complex_zpow z n`,
+  REWRITE_TAC[complex_div; COMPLEX_INV_ZPOW; COMPLEX_ZPOW_MUL]);;
+
+let COMPLEX_ZPOW_EQ_0 = prove
+ (`!z n. complex_zpow z n = Cx(&0) <=> z = Cx(&0) /\ ~(n = &0)`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW; COMPLEX_INV_EQ_0] THEN
+  REWRITE_TAC[INT_NEG_EQ_0; COMPLEX_POW_EQ_0; INT_OF_NUM_EQ]);;
+
+let COMPLEX_ZPOW_ADD = prove
+ (`!z m n.
+        ~(z = Cx(&0))
+        ==> complex_zpow z (m + n) = complex_zpow z m * complex_zpow z n`,
+  REWRITE_TAC[FORALL_INT_CASES; GSYM INT_NEG_ADD; INT_OF_NUM_ADD] THEN
+  REWRITE_TAC[COMPLEX_ZPOW_POW; COMPLEX_POW_ADD; COMPLEX_INV_MUL] THEN
+  X_GEN_TAC `z:complex` THEN GEN_REWRITE_TAC LAND_CONV [SWAP_FORALL_THM] THEN
+  GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
+    [COMPLEX_MUL_SYM; INT_ADD_SYM] THEN
+  REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN DISCH_TAC THEN
+  MATCH_MP_TAC WLOG_LE THEN CONJ_TAC THENL
+   [REPEAT GEN_TAC THEN
+    GEN_REWRITE_TAC LAND_CONV [GSYM COMPLEX_EQ_INV2] THEN
+    REWRITE_TAC[COMPLEX_INV_MUL; COMPLEX_INV_INV; GSYM COMPLEX_ZPOW_NEG] THEN
+    REWRITE_TAC[INT_ARITH `--(--x + y):int = --y + x`] THEN
+    REWRITE_TAC[COMPLEX_MUL_AC];
+    MAP_EVERY X_GEN_TAC [`n:num`; `p:num`] THEN
+    REWRITE_TAC[LE_EXISTS; LEFT_IMP_EXISTS_THM] THEN
+    SIMP_TAC[GSYM INT_OF_NUM_ADD; INT_ARITH `--n + (n + m):int = m`] THEN
+    REWRITE_TAC[COMPLEX_POW_ADD; COMPLEX_ZPOW_NUM; COMPLEX_MUL_ASSOC] THEN
+    ASM_SIMP_TAC[COMPLEX_MUL_LINV; COMPLEX_POW_EQ_0; COMPLEX_MUL_LID]]);;
+
+let COMPLEX_ZPOW_SUB = prove
+ (`!z m n.
+        ~(z = Cx(&0))
+        ==> complex_zpow z (m - n) = complex_zpow z m / complex_zpow z n`,
+  SIMP_TAC[INT_SUB; COMPLEX_ZPOW_ADD; COMPLEX_ZPOW_NEG; complex_div]);;
+
+let COMPLEX_NORM_ZPOW = prove
+ (`!z n. norm(complex_zpow z n) = norm(z) zpow n`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW; REAL_ZPOW_POW;
+              COMPLEX_NORM_INV; COMPLEX_NORM_POW]);;
+
+let CX_ZPOW = prove
+ (`!x n. Cx(x zpow n) = complex_zpow (Cx x) n`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW; REAL_ZPOW_POW;
+              CX_INV; CX_POW]);;
+
+let CNJ_ZPOW = prove
+ (`!z n. cnj(complex_zpow z n) = complex_zpow (cnj z) n`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW; CNJ_INV; CNJ_POW]);;
+
+let COMPLEX_ZPOW_MINUS_ONE = prove
+ (`!n. complex_zpow (--Cx(&1)) n =
+       if (&2:int) divides n then Cx(&1) else --Cx(&1)`,
+  REWRITE_TAC[FORALL_INT_CASES; COMPLEX_ZPOW_POW;
+              INTEGER_RULE `(d:int) divides --x <=> d divides x`] THEN
+  REWRITE_TAC[GSYM num_divides; divides; GSYM EVEN_EXISTS; COMPLEX_POW_NEG;
+              COMPLEX_POW_ONE] THEN
+  GEN_TAC THEN COND_CASES_TAC THEN
+  REWRITE_TAC[COMPLEX_INV_1; COMPLEX_INV_NEG]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Complex products over a set on which the function has finite support,     *)
+(* i.e. is Cx(&1) outside a finite subset (the "_GEN" forms, as              *)
+(* PRODUCT_MUL_GEN for real products; CPRODUCT_DIFF is the case of a finite  *)
+(* set), and Cx of a real product over any set. Then the unimodular          *)
+(* multiplier that makes a complex number real and nonnegative.              *)
+(* ------------------------------------------------------------------------- *)
+
+let CPRODUCT_SUPPORT = prove
+ (`!(f:A->complex) s. cproduct (support ( * ) f s) f = cproduct s f`,
+  REWRITE_TAC[cproduct; ITERATE_SUPPORT]);;
+
+let CPRODUCT_CLOSED = prove
+ (`!P (f:A->complex) s.
+        P(Cx(&1)) /\ (!x y. P x /\ P y ==> P(x * y)) /\
+        (!a. a IN s ==> P(f a))
+        ==> P(cproduct s f)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(MATCH_MP ITERATE_CLOSED MONOIDAL_COMPLEX_MUL) THEN
+  DISCH_THEN(MP_TAC o SPEC `P:complex->bool`) THEN
+  ASM_SIMP_TAC[NEUTRAL_COMPLEX_MUL; GSYM cproduct]);;
+
+let CPRODUCT_MUL_GEN = prove
+ (`!(f:A->complex) g s.
+        FINITE {x | x IN s /\ ~(f x = Cx(&1))} /\
+        FINITE {x | x IN s /\ ~(g x = Cx(&1))}
+        ==> cproduct s (\x. f x * g x) = cproduct s f * cproduct s g`,
+  REWRITE_TAC[GSYM NEUTRAL_COMPLEX_MUL; GSYM support; cproduct] THEN
+  MATCH_MP_TAC ITERATE_OP_GEN THEN ACCEPT_TAC MONOIDAL_COMPLEX_MUL);;
+
+let CPRODUCT_DIFF_GEN = prove
+ (`!(f:A->complex) s t.
+        FINITE {x | x IN s /\ ~(f x = Cx(&1))} /\ t SUBSET s
+        ==> cproduct (s DIFF t) f * cproduct t f = cproduct s f`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[cproduct] THEN
+  MATCH_MP_TAC(MATCH_MP ITERATE_DIFF_GEN MONOIDAL_COMPLEX_MUL) THEN
+  ASM_REWRITE_TAC[support; NEUTRAL_COMPLEX_MUL] THEN ASM SET_TAC[]);;
+
+let CPRODUCT_DIFF = prove
+ (`!(f:A->complex) s t.
+        FINITE s /\ t SUBSET s
+        ==> cproduct (s DIFF t) f * cproduct t f = cproduct s f`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC CPRODUCT_DIFF_GEN THEN
+  ASM_SIMP_TAC[FINITE_RESTRICT]);;
+
+let CPRODUCT_DELETE_GEN = prove
+ (`!(f:A->complex) s a.
+        FINITE {x | x IN s /\ ~(f x = Cx(&1))} /\ a IN s
+        ==> f a * cproduct (s DELETE a) f = cproduct s f`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`f:A->complex`; `s:A->bool`; `{a:A}`] CPRODUCT_DIFF_GEN) THEN
+  ASM_REWRITE_TAC[SING_SUBSET; CPRODUCT_SING] THEN
+  REWRITE_TAC[SET_RULE `s DIFF {a:A} = s DELETE a`; COMPLEX_MUL_SYM]);;
+
+let CPRODUCT_EQ_0_GEN = prove
+ (`!(f:A->complex) s.
+        FINITE {x | x IN s /\ ~(f x = Cx(&1))}
+        ==> (cproduct s f = Cx(&0) <=> ?x. x IN s /\ f x = Cx(&0))`,
+  REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC[GSYM CPRODUCT_SUPPORT] THEN
+  REWRITE_TAC[support; NEUTRAL_COMPLEX_MUL] THEN
+  ASM_SIMP_TAC[CPRODUCT_EQ_0; IN_ELIM_THM] THEN
+  MESON_TAC[CX_INJ; REAL_ARITH `~(&0:real = &1)`]);;
+
+(* A product of values Cx(&1) and Cx(&0), almost all of them Cx(&1).         *)
+
+let CPRODUCT_INDICATOR = prove
+ (`!P (s:A->bool).
+        FINITE {x | x IN s /\ ~P x}
+        ==> cproduct s (\x. if P x then Cx(&1) else Cx(&0)) =
+            if !x. x IN s ==> P x then Cx(&1) else Cx(&0)`,
+  REPEAT STRIP_TAC THEN COND_CASES_TAC THENL
+   [MATCH_MP_TAC CPRODUCT_EQ_1 THEN ASM_SIMP_TAC[];
+    W(MP_TAC o PART_MATCH (lhand o rand) CPRODUCT_EQ_0_GEN o snd) THEN
+    REWRITE_TAC[] THEN ANTS_TAC THENL
+     [FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ]
+        FINITE_SUBSET)) THEN
+      REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN MESON_TAC[];
+      DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC[CX_INJ;
+        REAL_ARITH `~(&1:real = &0)`]]]);;
+
+let CX_PRODUCT_GEN = prove
+ (`!(f:A->real) s. Cx(product s f) = cproduct s (\x. Cx(f x))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[product; cproduct] THEN
+  ONCE_REWRITE_TAC[ITERATE_EXPAND_CASES] THEN
+  SUBGOAL_THEN
+   `support ( * ) (\x:A. Cx(f x)) s = support ( * ) f s`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[support; NEUTRAL_COMPLEX_MUL; NEUTRAL_REAL_MUL; CX_INJ];
+    ALL_TAC] THEN
+  COND_CASES_TAC THEN
+  REWRITE_TAC[NEUTRAL_COMPLEX_MUL; NEUTRAL_REAL_MUL] THEN
+  ASM_SIMP_TAC[GSYM product; GSYM cproduct; CX_PRODUCT]);;
+
+(* Every complex number is turned onto the nonnegative real axis by a        *)
+(* multiplier of norm 1.                                                     *)
+
+let COMPLEX_PHASE_EXISTS = prove
+ (`!z:complex. ?w. norm w = &1 /\ w * z = Cx(norm z)`,
+  GEN_TAC THEN ASM_CASES_TAC `z = Cx(&0)` THENL
+   [EXISTS_TAC `Cx(&1)` THEN
+    ASM_REWRITE_TAC[COMPLEX_NORM_CX; COMPLEX_MUL_RZERO; COMPLEX_NORM_0;
+                    REAL_ABS_NUM];
+    EXISTS_TAC `Cx(norm(z:complex)) / z` THEN
+    ASM_SIMP_TAC[COMPLEX_DIV_RMUL; COMPLEX_NORM_DIV; COMPLEX_NORM_CX;
+                 REAL_ABS_NORM; REAL_DIV_REFL; COMPLEX_NORM_ZERO]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A complex root of X^2 + X + 1, that is, a primitive cube root of unity,   *)
+(* is not real.                                                              *)
+(* ------------------------------------------------------------------------- *)
+
+let COMPLEX_PRIMITIVE_CUBE_ROOT_OF_UNITY_NOT_REAL = prove
+ (`!w. w pow 2 + w + Cx(&1) = Cx(&0) ==> ~real w`,
+  GEN_TAC THEN REWRITE_TAC[REAL] THEN DISCH_TAC THEN
+  DISCH_THEN(SUBST_ALL_TAC o SYM) THEN POP_ASSUM MP_TAC THEN
+  REWRITE_TAC[GSYM CX_POW; GSYM CX_ADD; CX_INJ] THEN
+  MP_TAC(SPEC `&2 * Re w + &1` REAL_LE_SQUARE) THEN REAL_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* A complex product over a single number, and the bound                     *)
+(*   |prod (1 + f(i)) - 1| <= prod (1 + |f(i)|) - 1   for finite products.   *)
+(* ------------------------------------------------------------------------- *)
+
+let CPRODUCT_SING_NUMSEG = prove
+ (`!f n. cproduct(n..n) f = f n`,
+  SIMP_TAC[NUMSEG_SING; CPRODUCT_CLAUSES; FINITE_EMPTY; NOT_IN_EMPTY;
+           COMPLEX_MUL_RID]);;
+
+let NORM_CPRODUCT_SUB_1_LE = prove
+ (`!f:A->complex s.
+        FINITE s
+        ==> norm(cproduct s (\i. Cx(&1) + f i) - Cx(&1)) <=
+            product s (\i. &1 + norm(f i)) - &1`,
+  GEN_TAC THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[CPRODUCT_CLAUSES; PRODUCT_CLAUSES] THEN
+  REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_NORM_0; REAL_SUB_REFL;
+              REAL_LE_REFL] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `s:A->bool`] THEN STRIP_TAC THEN
+  ABBREV_TAC `p = cproduct s (\i. Cx(&1) + (f:A->complex) i)` THEN
+  ABBREV_TAC `q = product s (\i. &1 + norm((f:A->complex) i))` THEN
+  REWRITE_TAC[COMPLEX_RING
+   `(Cx(&1) + w) * p - Cx(&1) = (Cx(&1) + w) * (p - Cx(&1)) + w`] THEN
+  MATCH_MP_TAC REAL_LE_TRANS THEN
+  EXISTS_TAC `(&1 + norm((f:A->complex) a)) * norm(p - Cx(&1)) +
+              norm((f:A->complex) a)` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC(NORM_ARITH
+     `norm(x:complex) <= a ==> norm(x + y) <= a + norm y`) THEN
+    REWRITE_TAC[COMPLEX_NORM_MUL] THEN MATCH_MP_TAC REAL_LE_RMUL THEN
+    REWRITE_TAC[NORM_POS_LE] THEN
+    MP_TAC(ISPECL [`Cx(&1)`; `(f:A->complex) a`] NORM_TRIANGLE) THEN
+    REWRITE_TAC[COMPLEX_NORM_CX; REAL_ABS_NUM];
+    MATCH_MP_TAC(REAL_ARITH
+     `(&1 + x) * u <= (&1 + x) * (q - &1)
+      ==> (&1 + x) * u + x <= (&1 + x) * (q:real) - &1`) THEN
+    MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REWRITE_TAC[] THEN
+    MP_TAC(ISPEC `(f:A->complex) a` NORM_POS_LE) THEN REAL_ARITH_TAC]);;

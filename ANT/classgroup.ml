@@ -507,7 +507,7 @@ let NUMBER_FIELD_IDEAL_CLASS_BOUND = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   MP_TAC(ISPECL
    [`\p. abs(mul_matrix (integer_ring,ring_of_integers k)
                (ring_of_int k) n w ((w:num->A)(FST p)) (SND(SND p))

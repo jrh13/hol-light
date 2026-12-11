@@ -47,11 +47,12 @@
 (* SHARP_NFBOUND_INV_ROOT, SHARP_NFBOUND_MUL, SHARP_NFBOUND_DEN,             *)
 (* COMPLEX_SUBFIELD_ELEMENT_POLY, COMPLEX_SUBFIELD_GENERATED_DEGREE),        *)
 (* Baker/simple.ml (ALGEBRAIC_ROOT_LOWER_BOUND), Baker/bridge.ml             *)
-(* (EXPLICIT_IMP_ALGEBRAIC_NUMBER), Baker/lemmas.ml                          *)
-(* (COMPLEX_BINOMIAL_THEOREM, REAL_LE_1_MUL), Baker/ant_bridge_complex.ml    *)
-(* (BRIDGE_NF_SUBFIELD_RATIONAL, BRIDGE_NF_SUBRING_INTEGER), Baker/kummer.ml *)
-(* (COMPLEX_SUBFIELD_CLOSED), Library/binomial.ml (REAL_BINOMIAL_THEOREM,    *)
-(* BINOM_LT), Library/fieldtheory.ml (SUBFIELD_GENERATED_MINIMAL,            *)
+(* (EXPLICIT_IMP_ALGEBRAIC_NUMBER), Multivariate/complex_ring.ml             *)
+(* (COMPLEX_BINOMIAL_THEOREM), Baker/lemmas.ml (REAL_LE_1_MUL),              *)
+(* Baker/ant_bridge_complex.ml (BRIDGE_NF_SUBFIELD_RATIONAL,                 *)
+(* BRIDGE_NF_SUBRING_INTEGER), Baker/kummer.ml (COMPLEX_SUBFIELD_CLOSED),    *)
+(* Library/binomial.ml (REAL_BINOMIAL_THEOREM, BINOM_LT),                    *)
+(* Library/fieldtheory.ml (SUBFIELD_GENERATED_MINIMAL,                       *)
 (* SUBFIELD_GENERATED_INC_GEN, SUBFIELD_SUBFIELD_GENERATED,                  *)
 (* SUBRING_SUBFIELD_GENERATED).                                              *)
 (* ========================================================================= *)
@@ -231,7 +232,7 @@ let SHARPC_QUOTIENT_ARITH = prove
 let SHARPC_QUOTIENT_POLY = prove
  (`!s x y (ax:num->real) dx (ay:num->real) dy B d E.
         FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-        extension_degree (subfield_generated complex_ring {Cx(&0)},
+        extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I <= E /\
         x IN ring_carrier(subfield_generated complex_ring s) /\
         y IN ring_carrier(subfield_generated complex_ring s) /\
@@ -424,7 +425,7 @@ let SHARPC_DESCENT_STEP = prove
     (bb:num->complex) (ab:num->num->real) (db:num->num) A B g0 pr
     (jj:num->num) g.
         1 <= n /\ 1 <= D /\ FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-        extension_degree (subfield_generated complex_ring {Cx(&0)},
+        extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I <= D /\
         (!r. r IN 1..n+1
              ==> cexp(lg r) IN
@@ -742,7 +743,7 @@ let SHARPC_DESCENT_EXT = prove
               !s (lg:num->complex) (a:num->num->real) (dd:num->num)
                (bb:num->complex) (ab:num->num->real) (db:num->num) A B g0.
                 FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-                extension_degree (subfield_generated complex_ring {Cx(&0)},
+                extension_degree (subfield_generated complex_ring {},
                                   subfield_generated complex_ring s) I <= D /\
                 lg 1 = ii * Cx pi /\ &1 <= g0 /\ exp(&1) <= A /\ &2 <= B /\
                 sharp_algdata (n+1) lg a dd
@@ -812,7 +813,7 @@ let SHARPC_DESCENT_EXT = prove
      (bb:num->complex) (ab:num->num->real) (db:num->num) A B g0.
       log A <= &N /\
       FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-      extension_degree (subfield_generated complex_ring {Cx(&0)},
+      extension_degree (subfield_generated complex_ring {},
                         subfield_generated complex_ring s) I <= D /\
       lg 1 = ii * Cx pi /\ &1 <= g0 /\ exp(&1) <= A /\ &2 <= B /\
       sharp_algdata (n+1) lg a dd (\r. if r = n + 1 then A else exp g0) /\
@@ -1048,7 +1049,7 @@ let SHARPC_FIELD_DEGREE = prove
         sharp_algdata n lg a dd H /\ sharpc_coefdata n bb ab db B /\
         (!r. r IN 1..n ==> dd r <= d /\ db r <= d)
         ==> FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-            extension_degree (subfield_generated complex_ring {Cx(&0)},
+            extension_degree (subfield_generated complex_ring {},
                               subfield_generated complex_ring s) I
             <= d EXP (2 * n) /\
             (!r. r IN 1..n

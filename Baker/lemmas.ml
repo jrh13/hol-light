@@ -22,9 +22,8 @@
 (*   and log: CEXP_LOG_RATIO, CEXP_2PI_II, UNITY_ROOT_CEXP,                  *)
 (*   COMPLEX_ONE_PLUS_NZ, CLOG_ONE_PLUS_NZ, CLOG_ONE_PLUS_SMALL,             *)
 (*   IM_CLOG_ABS_LE_PI, CLOG_MUL_CPRODUCT_POW; sums and polynomials:         *)
-(*   CPRODUCT_POW_NSUM, VSUM_CROSS, VSUM_DELTA_FUN,                          *)
-(*   COMPLEX_BINOMIAL_THEOREM, COMPLEX_POLYFUN_SHIFT (the shift x |-> x +    *)
-(*   beta of a polynomial function), COMPLEX_POLYFUN_AT_0,                   *)
+(*   CPRODUCT_POW_NSUM, VSUM_DELTA_FUN, COMPLEX_POLYFUN_SHIFT (the shift x   *)
+(*   |-> x + beta of a polynomial function), COMPLEX_POLYFUN_AT_0,           *)
 (*   COMPLEX_POLYFUN_TRUNCATE, VSUM_DEGREE_1_ROOT, VSUM_POLY_SHIFT,          *)
 (*   COMPLEX_POLYFUN_POLY (a polynomial function vsum(0..n) (\k. c k * z pow *)
 (*   k) as the value of a univariate polynomial over complex_ring of degree  *)
@@ -477,16 +476,6 @@ let CPRODUCT_POW_NSUM = prove
   MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
   SIMP_TAC[CPRODUCT_CLAUSES; NSUM_CLAUSES; complex_pow; COMPLEX_POW_ADD]);;
 
-let VSUM_CROSS = prove
- (`!s t (f:A#B->complex).
-        FINITE s /\ FINITE t
-        ==> vsum (s CROSS t) f = vsum s (\i. vsum t (\j. f(i,j)))`,
-  REPEAT STRIP_TAC THEN
-  W(MP_TAC o PART_MATCH (lhand o rand) VSUM_VSUM_PRODUCT o rand o snd) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-  REWRITE_TAC[CROSS] THEN AP_TERM_TAC THEN
-  REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM]);;
-
 let VSUM_DELTA_FUN = prove
  (`!s (f:A->complex) a.
         vsum s (\x. if x = a then f x else Cx(&0)) =
@@ -497,16 +486,6 @@ let VSUM_DELTA_FUN = prove
    [REWRITE_TAC[FUN_EQ_THM; COMPLEX_VEC_0] THEN GEN_TAC THEN
     COND_CASES_TAC THEN ASM_REWRITE_TAC[];
     REWRITE_TAC[VSUM_DELTA; COMPLEX_VEC_0]]);;
-
-let COMPLEX_BINOMIAL_THEOREM = prove
- (`!n x y.
-     (x + y) pow n =
-     vsum(0..n) (\k. Cx(&(binom(n,k))) * x pow k * y pow (n - k))`,
-  REPEAT GEN_TAC THEN
-  MP_TAC(ISPECL [`complex_ring`; `n:num`; `x:complex`; `y:complex`]
-    RING_BINOMIAL_THEOREM) THEN
-  REWRITE_TAC[complex_field_clauses; IN_UNIV] THEN
-  SIMP_TAC[COMPLEX_RING_SUM; FINITE_NUMSEG]);;
 
 let COMPLEX_POLYFUN_SHIFT = prove
  (`!m (c:num->complex) beta x.

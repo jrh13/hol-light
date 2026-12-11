@@ -68,3 +68,12 @@ needs "Sieve/gt_majorant.ml";;
 needs "Sieve/gt_density.ml";;
 needs "Sieve/gt_transfer.ml";;
 needs "Sieve/gt_green_tao.ml";;
+
+(* ------------------------------------------------------------------------- *)
+(* The Jacobi symbol as a Dirichlet character and the Polya-Vinogradov       *)
+(* inequality; Bernoulli numbers scaled by the primorial.                    *)
+(* ------------------------------------------------------------------------- *)
+
+needs "Sieve/jacobi_character.ml";;
+needs "Sieve/polya_vinogradov.ml";;
+needs "Sieve/bernoulli_primorial.ml";;

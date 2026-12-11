@@ -4,7 +4,7 @@
 (* the theorem of Minkowski that Q has no unramified extension other than Q. *)
 (*                                                                           *)
 (* For a field k with [k:Q] = 1, that is extension_degree                    *)
-(* (subfield_generated k {ring_0 k},k) I = 1, a number field l and           *)
+(* (subfield_generated k {},k) I = 1, a number field l and                   *)
 (* ring_homomorphism(k,l) h:                                                 *)
 (*                                                                           *)
 (*   every nonzero prime of O_k is unramified in l ==> [l:k] = 1             *)
@@ -45,7 +45,7 @@ needs "ANT/decomposition_field.ml";;
 let NUMBER_FIELD_RATIONAL_RAMIFICATION_INDEX = prove
  (`!k:A ring p.
         number_field k /\
-        extension_degree(subfield_generated k {ring_0 k},k) I = 1 /\
+        extension_degree(subfield_generated k {},k) I = 1 /\
         prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k})
         ==> ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) p = 1`,
@@ -54,12 +54,12 @@ let NUMBER_FIELD_RATIONAL_RAMIFICATION_INDEX = prove
   MP_TAC(ISPECL [`k:A ring`; `p:A->bool`] RAMIFICATION_INDEX_PRIME_SUBFIELD)
     THEN
   ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0(k:A ring)}`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`;
                  `I:A->A`; `p:A->bool`] RING_OF_INTEGERS_PRIME_IDEAL_BELOW) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
                EXISTS_UNIQUE_THM] THEN
   DISCH_THEN(X_CHOOSE_THEN `q:A->bool` STRIP_ASSUME_TAC o CONJUNCT1) THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0(k:A ring)}`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`;
                  `I:A->A`; `q:A->bool`; `p:A->bool`]
     NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_HOMOMORPHISM_SUBFIELD_INCLUSION]
@@ -70,10 +70,10 @@ let NUMBER_FIELD_RATIONAL_RAMIFICATION_INDEX = prove
   MATCH_MP_TAC LE_TRANS THEN
   EXISTS_TAC
    `ramification_index
-     (ring_of_integers(subfield_generated k {ring_0 k}),ring_of_integers k)
+     (ring_of_integers(subfield_generated k {}),ring_of_integers k)
      (I:A->A) p *
     residue_degree
-     (ring_of_integers(subfield_generated k {ring_0 k}),ring_of_integers k)
+     (ring_of_integers(subfield_generated k {}),ring_of_integers k)
      I p` THEN
   ASM_REWRITE_TAC[] THEN
   GEN_REWRITE_TAC LAND_CONV [ARITH_RULE `e:num = e * 1`] THEN
@@ -82,7 +82,7 @@ let NUMBER_FIELD_RATIONAL_RAMIFICATION_INDEX = prove
 let NUMBER_FIELD_UNRAMIFIED_RATIONAL = prove
  (`!(h:A->B) k l.
         field k /\ number_field l /\ ring_homomorphism(k,l) h /\
-        extension_degree(subfield_generated k {ring_0 k},k) I = 1 /\
+        extension_degree(subfield_generated k {},k) I = 1 /\
         (!p. prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k})
              ==> unramified (ring_of_integers k,ring_of_integers l) h p)
         ==> extension_degree(k,l) h = 1`,
@@ -123,7 +123,7 @@ let NUMBER_FIELD_UNRAMIFIED_RATIONAL = prove
 let NUMBER_FIELD_INERTIA_GROUPS_GENERATE = prove
  (`!(h:A->B) k l.
         number_field l /\ galois_extension(k,l) h /\
-        extension_degree(subfield_generated k {ring_0 k},k) I = 1
+        extension_degree(subfield_generated k {},k) I = 1
         ==> subgroup_generated (galois_group(k,l) h)
               (UNIONS {group_carrier
                         (inertia_group(k,l) h (ring_of_integers l) Q) |

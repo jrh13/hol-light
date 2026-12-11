@@ -50,6 +50,28 @@
 (* so the image of O_k there has N(p) elements (IDEAL_NORM_RESIDUE_IMAGE,    *)
 (* from RESIDUE_DEGREE_QUOTIENT_RING).                                       *)
 (*                                                                           *)
+(* Supplements at the end of the file: the automorphisms in a Galois group   *)
+(* map units of the ring of integers to units                                *)
+(* (GALOIS_GROUP_RING_OF_INTEGERS_UNIT) and preserve valuations of ideals:   *)
+(* the valuation of f(J) at f(Q) is that of J at Q                           *)
+(* (NUMBER_FIELD_IDEAL_VALUATION_CONJUGATE).                                 *)
+(*                                                                           *)
+(* Further supplements at the end of the file: a unit of the ring of         *)
+(* integers of l that is fixed by the Galois group of a Galois extension l   *)
+(* of k is the image of a unit of the ring of integers of k                  *)
+(* (NUMBER_FIELD_GALOIS_FIXED_UNIT).                                         *)
+(*                                                                           *)
+(* Still further supplements at the end of the file: for a number field k    *)
+(* that is Galois over its prime subfield and a prime Q of its integers over *)
+(* the rational prime p, unramified, the Frobenius element at Q is the one   *)
+(* automorphism f with f(x) == x^p (mod Q) for all integers x                *)
+(* (NUMBER_FIELD_FROBENIUS_ELEMENT_Q).                                       *)
+(*                                                                           *)
+(* A last supplement at the end of the file: an extension of number fields   *)
+(* of degree 2 is a Galois extension with a Galois group of two elements     *)
+(* (NUMBER_FIELD_QUADRATIC_IMP_GALOIS_EXTENSION, from                        *)
+(* QUADRATIC_IMP_GALOIS_EXTENSION of Library/galois.ml).                     *)
+(*                                                                           *)
 (* Uses: ANT/ideal_arith.ml, ANT/dedekind.ml (DEDEKIND_IDEAL_INDUCT),        *)
 (* ANT/decomposition.ml, ANT/numfield.ml, ANT/ring_of_integers.ml,           *)
 (* ANT/ideal_norm.ml, ANT/norm_index.ml (NUMBER_FIELD_IDEAL_NORM_MUL_Q),     *)
@@ -1475,3 +1497,232 @@ let NUMBER_FIELD_FROBENIUS_CONJUGATE_PRIME = prove
     DISCH_THEN SUBST1_TAC THEN SIMP_TAC[IN_ELIM_THM];
     DISCH_TAC THEN MATCH_MP_TAC SUBGROUP_GENERATED_MINIMAL THEN
     ASM_REWRITE_TAC[SING_SUBSET]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The automorphisms in a Galois group map units of the ring of integers to  *)
+(* units (GALOIS_GROUP_RING_OF_INTEGERS_UNIT) and preserve valuations of     *)
+(* ideals: the valuation of f(J) at f(Q) is that of J at Q                   *)
+(* (NUMBER_FIELD_IDEAL_VALUATION_CONJUGATE).                                 *)
+(* ------------------------------------------------------------------------- *)
+
+let GALOIS_GROUP_RING_OF_INTEGERS_UNIT = prove
+ (`!(h:A->B) k l f x.
+        f IN group_carrier(galois_group (k,l) h) /\
+        ring_unit (ring_of_integers l) x
+        ==> ring_unit (ring_of_integers l) (f x)`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_UNIT_HOMOMORPHIC_IMAGE THEN
+  EXISTS_TAC `ring_of_integers l:B ring` THEN ASM_REWRITE_TAC[] THEN
+  ASM_MESON_TAC[GALOIS_GROUP_RING_OF_INTEGERS_AUTOMORPHISM;
+                RING_ISOMORPHISM_IMP_HOMOMORPHISM]);;
+
+let NUMBER_FIELD_IDEAL_VALUATION_CONJUGATE = prove
+ (`!(h:A->B) k l f Q J.
+        number_field l /\ f IN group_carrier(galois_group (k,l) h) /\
+        prime_ideal (ring_of_integers l) Q /\ ~(Q = {ring_0 l}) /\
+        ring_ideal (ring_of_integers l) J /\ ~(J = {ring_0 l})
+        ==> ideal_valuation (ring_of_integers l) (IMAGE f Q) (IMAGE f J) =
+            ideal_valuation (ring_of_integers l) Q J`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `ring_monomorphism (ring_of_integers l,ring_of_integers l) (f:B->B)`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC RING_MONOMORPHISM_RING_OF_INTEGERS THEN
+    ASM_MESON_TAC[GALOIS_GROUP_RING_AUTOMORPHISM; ring_automorphism;
+                  RING_ISOMORPHISM_IMP_MONOMORPHISM];
+    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_GROUP_PERMUTES o check (fun th ->
+    concl th = `f IN group_carrier(galois_group(k,l) (h:A->B))`)) THEN
+  SUBGOAL_THEN `(Q:B->bool) SUBSET ring_carrier(ring_of_integers l) /\
+                ring_carrier(ring_of_integers l) SUBSET ring_carrier l`
+  STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[PRIME_IDEAL_IMP_SUBSET; RING_OF_INTEGERS_SUBSET];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `{y | y IN ring_carrier(ring_of_integers l) /\ (f:B->B) y IN IMAGE f Q} = Q`
+  ASSUME_TAC THENL
+   [FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP PERMUTES_INVERSES) THEN
+    REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_IMAGE] THEN ASM SET_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `f:B->B`; `Q:B->bool`]
+    GALOIS_GROUP_RING_OF_INTEGERS_IDEAL) THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `f:B->B`; `J:B->bool`]
+    GALOIS_GROUP_RING_OF_INTEGERS_IDEAL) THEN
+  ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL] THEN REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `dedekind_domain(ring_of_integers(l:B ring))` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[DEDEKIND_RING_OF_INTEGERS]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ramification_index (ring_of_integers l,ring_of_integers l) (f:B->B)
+      (IMAGE f Q) = 1`
+  ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[ramification_index] THEN
+    ASM_SIMP_TAC[IDEAL_GENERATED_RING_IDEAL] THEN
+    MP_TAC(ISPECL [`ring_of_integers l:B ring`; `IMAGE (f:B->B) Q`;
+                   `IMAGE (f:B->B) Q`] IDEAL_VALUATION_PRIME) THEN
+    ASM_REWRITE_TAC[RING_OF_INTEGERS];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`ring_of_integers l:B ring`; `ring_of_integers l:B ring`;
+                 `f:B->B`; `IMAGE (f:B->B) Q`; `J:B->bool`]
+    IDEAL_VALUATION_HOMOMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[IDEAL_GENERATED_RING_IDEAL; MULT_CLAUSES; RING_OF_INTEGERS]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A unit of the ring of integers of l that is fixed by the Galois group of  *)
+(* a Galois extension l of k is the image of a unit of the ring of integers  *)
+(* of k (NUMBER_FIELD_GALOIS_FIXED_UNIT).                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let NUMBER_FIELD_GALOIS_FIXED_UNIT = prove
+ (`!(h:A->B) k l x.
+        galois_extension (k,l) h /\
+        ring_unit (ring_of_integers l) x /\
+        (!f. f IN group_carrier (galois_group (k,l) h) ==> f x = x)
+        ==> ?y. ring_unit (ring_of_integers k) y /\ x = h y`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[field_extension] o
+    MATCH_MP GALOIS_IMP_FIELD_EXTENSION) THEN
+  SUBGOAL_THEN `ring_homomorphism (k,l) (h:A->B)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[RING_MONOMORPHISM_IMP_HOMOMORPHISM]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!z:B. z IN ring_carrier l /\
+          (!f. f IN group_carrier (galois_group (k,l) h) ==> f z = z)
+          ==> ?y. y IN ring_carrier k /\ z = (h:A->B) y`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`]
+      FIXED_FIELD_GALOIS_GROUP) THEN
+    ASM_REWRITE_TAC[] THEN
+    REWRITE_TAC[EXTENSION; fixed_field; IN_ELIM_THM; IN_IMAGE] THEN
+    DISCH_THEN(MP_TAC o SPEC `z:B`) THEN ASM_REWRITE_TAC[] THEN
+    MESON_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!y:A. y IN ring_carrier k /\
+          (h:A->B) y IN ring_carrier(ring_of_integers l)
+          ==> y IN ring_carrier(ring_of_integers k)`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`]
+      RING_OF_INTEGERS_MONOMORPHIC_PREIMAGE_EQ) THEN
+    ASM_REWRITE_TAC[] THEN SET_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(x:B) IN ring_carrier(ring_of_integers l) /\ x IN ring_carrier l /\
+    ring_inv l x IN ring_carrier(ring_of_integers l) /\
+    ring_inv l x IN ring_carrier l /\
+    ring_mul l x (ring_inv l x) = ring_1 l`
+  STRIP_ASSUME_TAC THENL
+   [FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_OF_INTEGERS_UNIT_INV) THEN
+    FIRST_ASSUM(MP_TAC o MATCH_MP RING_MUL_RINV o check (fun th ->
+      concl th = `ring_unit (ring_of_integers l) (x:B)`)) THEN
+    ASM_REWRITE_TAC[RING_OF_INTEGERS] THEN DISCH_TAC THEN
+    ASM_SIMP_TAC[] THEN
+    MP_TAC(ISPEC `l:B ring` RING_OF_INTEGERS_SUBSET) THEN
+    REWRITE_TAC[SUBSET] THEN
+    ASM_MESON_TAC[RING_UNIT_IN_CARRIER; RING_INV];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(fun th ->
+    MP_TAC(SPEC `x:B` th) THEN MP_TAC(SPEC `ring_inv l (x:B)` th)) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN X_GEN_TAC `f:B->B` THEN DISCH_TAC THEN
+    MP_TAC(ISPECL [`l:B ring`; `l:B ring`; `f:B->B`]
+      FIELD_HOMOMORPHISM_INV) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN
+      ASM_MESON_TAC[GALOIS_GROUP_RING_AUTOMORPHISM; ring_automorphism;
+                    RING_ISOMORPHISM_IMP_HOMOMORPHISM];
+      ASM_SIMP_TAC[]];
+    DISCH_THEN(X_CHOOSE_THEN `y':A` STRIP_ASSUME_TAC)] THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `y:A` STRIP_ASSUME_TAC) THEN
+  EXISTS_TAC `y:A` THEN ASM_REWRITE_TAC[ring_unit] THEN
+  SUBGOAL_THEN
+   `(y:A) IN ring_carrier(ring_of_integers k) /\
+    (y':A) IN ring_carrier(ring_of_integers k)`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_MESON_TAC[];
+    ASM_REWRITE_TAC[]] THEN
+  EXISTS_TAC `y':A` THEN ASM_REWRITE_TAC[RING_OF_INTEGERS] THEN
+  UNDISCH_TAC `ring_monomorphism (k,l) (h:A->B)` THEN
+  REWRITE_TAC[ring_monomorphism] THEN
+  DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
+  ASM_SIMP_TAC[RING_MUL; RING_1] THEN
+  ASM_MESON_TAC[RING_HOMOMORPHISM_MUL; RING_HOMOMORPHISM_1]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Still further supplements: the Frobenius element over the rational        *)
+(* numbers. For a number field k that is Galois over its prime subfield and  *)
+(* a prime Q of its ring of integers that contains the rational prime p and  *)
+(* is unramified, frobenius_element at Q is the one element f of the Galois  *)
+(* group with f(x) == x^p (mod Q) for all integers x                         *)
+(* (NUMBER_FIELD_FROBENIUS_ELEMENT_Q: NUMBER_FIELD_FROBENIUS_ELEMENT with    *)
+(* the norm p of the prime of the prime subfield below Q written out).       *)
+(* ------------------------------------------------------------------------- *)
+
+let NUMBER_FIELD_FROBENIUS_ELEMENT_Q = prove
+ (`!(k:A ring) Q p.
+        number_field k /\ galois_extension(subfield_generated k {},k) I /\
+        prime p /\ prime_ideal (ring_of_integers k) Q /\
+        ring_of_num k p IN Q /\
+        ramification_index (integer_ring,ring_of_integers k)
+          (ring_of_int k) Q = 1
+        ==> !f. f IN group_carrier
+                      (galois_group(subfield_generated k {},k) I) /\
+                (!x. x IN ring_carrier(ring_of_integers k)
+                     ==> ring_sub k (f x) (ring_pow k x p) IN Q) <=>
+                f = frobenius_element(subfield_generated k {},k) I
+                      (ring_of_integers k) Q`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
+  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [number_field]) THEN
+  MP_TAC(ISPECL [`k:A ring`; `&p:int`]
+    PRIME_SUBFIELD_IDEAL_NORM_INTEGER) THEN
+  ASM_SIMP_TAC[RING_OF_INT_OF_NUM; INT_OF_NUM_EQ; PRIME_IMP_NZ; INT_ABS_NUM;
+               NUM_OF_INT_OF_NUM] THEN
+  MP_TAC(ISPECL [`k:A ring`; `p:num`]
+    RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL) THEN
+  ASM_REWRITE_TAC[] THEN
+  ABBREV_TAC
+   `P0 = ideal_generated
+          (ring_of_integers(subfield_generated (k:A ring) {}))
+           {ring_of_num k p}` THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "P0im"))) THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN `IMAGE I P0 SUBSET (Q:A->bool)` ASSUME_TAC THENL
+   [USE_THEN "P0im" (MP_TAC o SPEC `Q:A->bool`) THEN
+    ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `ring_0(subfield_generated (k:A ring) {}) = ring_0 k`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[SUBFIELD_GENERATED]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ramification_index (ring_of_integers(subfield_generated k {}),
+      ring_of_integers k) (I:A->A) Q = 1`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[RAMIFICATION_INDEX_PRIME_SUBFIELD; PRIME_IMP_RING_IDEAL];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {}:A ring`;
+                 `k:A ring`; `P0:A->bool`; `Q:A->bool`]
+    NUMBER_FIELD_FROBENIUS_ELEMENT) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(ACCEPT_TAC o CONJUNCT1 o CONJUNCT2));;
+
+(* ------------------------------------------------------------------------- *)
+(* An extension of number fields of degree 2 is a Galois extension, with a   *)
+(* Galois group of two elements.                                             *)
+(* ------------------------------------------------------------------------- *)
+
+let NUMBER_FIELD_QUADRATIC_IMP_GALOIS_EXTENSION = prove
+ (`!k:A ring l:B ring h.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        extension_degree(k,l) h = 2
+        ==> galois_extension(k,l) h /\
+            group_carrier(galois_group(k,l) h) HAS_SIZE 2`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`] NUMBER_FIELD_TOWER_LAW) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  MATCH_MP_TAC QUADRATIC_IMP_GALOIS_EXTENSION THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC SEPARABLE_EXTENSION_CHAR0 THEN
+  ASM_SIMP_TAC[FINITE_IMP_ALGEBRAIC_EXTENSION] THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`]
+    NUMBER_FIELD_HOMOMORPHIC_PREIMAGE) THEN
+  ASM_REWRITE_TAC[] THEN SIMP_TAC[number_field]);;
