@@ -3,7 +3,7 @@
 (* of Q. No new constant.                                                    *)
 (*                                                                           *)
 (* For a field k normal over its prime subfield Q = subfield_generated k     *)
-(* {ring_0 k} (for example Q-bar, or a Galois number field) and an embedding *)
+(* {} (for example Q-bar, or a Galois number field) and an embedding         *)
 (* e of k into the complex numbers, complex conjugation restricts to an      *)
 (* automorphism c of k: e(c x) = cnj(e x), c c = 1, and c = 1 iff e(k) is    *)
 (* real (GALOIS_GROUP_COMPLEX_CONJUGATION). When c is not 1, the elements x  *)
@@ -46,16 +46,16 @@ needs "Multivariate/complex_field.ml";;
 
 let GALOIS_GROUP_COMPLEX_CONJUGATION = prove
  (`!(k:A ring) e.
-        normal_extension(subfield_generated k {ring_0 k},k) I /\
+        normal_extension(subfield_generated k {},k) I /\
         ring_homomorphism(k,complex_ring) e
         ==> ?c. c IN group_carrier
-                      (galois_group(subfield_generated k {ring_0 k},k) I) /\
+                      (galois_group(subfield_generated k {},k) I) /\
                 (!x. x IN ring_carrier k ==> e(c x) = cnj(e x)) /\
-                group_mul (galois_group(subfield_generated k {ring_0 k},k) I)
+                group_mul (galois_group(subfield_generated k {},k) I)
                           c c =
-                group_id(galois_group(subfield_generated k {ring_0 k},k) I) /\
+                group_id(galois_group(subfield_generated k {},k) I) /\
                 (c = group_id
-                       (galois_group(subfield_generated k {ring_0 k},k) I) <=>
+                       (galois_group(subfield_generated k {},k) I) <=>
                  !x. x IN ring_carrier k ==> real(e x))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   SUBGOAL_THEN `field(k:A ring)` ASSUME_TAC THENL
@@ -77,7 +77,7 @@ let GALOIS_GROUP_COMPLEX_CONJUGATION = prove
     ASM_REWRITE_TAC[RING_HOMOMORPHISM_CNJ];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `!y:A. y IN ring_carrier(subfield_generated k {ring_0 k})
+   `!y:A. y IN ring_carrier(subfield_generated k {})
           ==> cnj((e:A->complex) y) = e y`
   ASSUME_TAC THENL
    [MP_TAC(ISPECL [`k:A ring`; `complex_ring`; `e:A->complex`;
@@ -93,7 +93,7 @@ let GALOIS_GROUP_COMPLEX_CONJUGATION = prove
   ASSUME_TAC THENL
    [MATCH_MP_TAC NORMAL_EXTENSION_IMAGES_EQ THEN
     MAP_EVERY EXISTS_TAC
-     [`I:A->A`; `subfield_generated k {ring_0 (k:A ring)}`; `complex_ring`] THEN
+     [`I:A->A`; `subfield_generated (k:A ring) {}`; `complex_ring`] THEN
     ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN; FIELD_COMPLEX_RING; I_THM; o_THM];
     ALL_TAC] THEN
   ABBREV_TAC
@@ -170,7 +170,7 @@ let GALOIS_GROUP_COMPLEX_CONJUGATION = prove
 let COMPLEX_CONJUGATION_REAL_SUBFIELD = prove
  (`!(k:A ring) e c.
         field k /\ ring_homomorphism(k,complex_ring) e /\
-        c IN group_carrier(galois_group(subfield_generated k {ring_0 k},k) I) /\
+        c IN group_carrier(galois_group(subfield_generated k {},k) I) /\
         (!x. x IN ring_carrier k ==> e(c x) = cnj(e x)) /\ ~(c = I)
         ==> {x | x IN ring_carrier k /\ real(e x)} subfield_of k /\
             finite_extension
@@ -245,12 +245,12 @@ let COMPLEX_CONJUGATION_REAL_SUBFIELD = prove
 let ALGEBRAIC_CLOSURE_COMPLEX_CONJUGATION = prove
  (`!k:A ring.
         algebraically_closed_field k /\ ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I
+        algebraic_extension(subfield_generated k {},k) I
         ==> ?e c. ring_monomorphism(k,complex_ring) e /\
                   c IN group_carrier
-                        (galois_group(subfield_generated k {ring_0 k},k) I) /\
+                        (galois_group(subfield_generated k {},k) I) /\
                   group_element_order
-                   (galois_group(subfield_generated k {ring_0 k},k) I) c = 2 /\
+                   (galois_group(subfield_generated k {},k) I) c = 2 /\
                   (!x. x IN ring_carrier k ==> e(c x) = cnj(e x)) /\
                   extension_degree
                    (subfield_generated k
@@ -261,7 +261,7 @@ let ALGEBRAIC_CLOSURE_COMPLEX_CONJUGATION = prove
     PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
   ASM_REWRITE_TAC[FIELD_COMPLEX_RING; RING_CHAR_COMPLEX_RING] THEN
   DISCH_THEN(X_CHOOSE_TAC `h0:A->complex`) THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 (k:A ring)}`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`;
                  `complex_ring`; `I:A->A`; `h0:A->complex`]
     ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM) THEN
   ASM_REWRITE_TAC[ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING; I_THM] THEN
@@ -283,7 +283,7 @@ let ALGEBRAIC_CLOSURE_COMPLEX_CONJUGATION = prove
    (CONJUNCTS_THEN2 ASSUME_TAC
      (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "iff"))))) THEN
   SUBGOAL_THEN
-   `~(c = group_id(galois_group(subfield_generated k {ring_0 k},k)
+   `~(c = group_id(galois_group(subfield_generated k {},k)
                                (I:A->A)))`
   ASSUME_TAC THENL
    [REMOVE_THEN "iff" SUBST1_TAC THEN
@@ -312,7 +312,7 @@ let ALGEBRAIC_CLOSURE_COMPLEX_CONJUGATION = prove
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN
     UNDISCH_TAC
-     `~(c = group_id(galois_group(subfield_generated k {ring_0 k},k)
+     `~(c = group_id(galois_group(subfield_generated k {},k)
                                  (I:A->A)))` THEN
     REWRITE_TAC[GALOIS_GROUP];
     STRIP_TAC] THEN

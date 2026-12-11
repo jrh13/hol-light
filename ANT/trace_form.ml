@@ -314,8 +314,8 @@ let NUMBER_FIELD_ISOMORPHIC_IMAGE = prove
  (`!(k:A ring) (l:B ring) f.
         number_field k /\ ring_isomorphism(k,l) f
         ==> number_field l /\
-            extension_degree(subfield_generated l {ring_0 l},l) I =
-            extension_degree(subfield_generated k {ring_0 k},k) I /\
+            extension_degree(subfield_generated l {},l) I =
+            extension_degree(subfield_generated k {},k) I /\
             number_field_discriminant l = number_field_discriminant k`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -331,7 +331,7 @@ let NUMBER_FIELD_ISOMORPHIC_IMAGE = prove
   ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPEC `k:A ring` RING_OF_INTEGERS_FREE) THEN ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   DISCH_THEN(X_CHOOSE_TAC `w:num->A`) THEN
   SUBGOAL_THEN
    `ring_isomorphism(ring_of_integers k,ring_of_integers l) (f:A->B)`

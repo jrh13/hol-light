@@ -42,18 +42,18 @@ let NUMBER_FIELD_ROOT_OF_UNITY_PHI_DIVIDES = prove
         number_field k /\ z IN ring_carrier k /\
         ring_order k z = m /\ ~(m = 0)
         ==> phi m divides
-            extension_degree (subfield_generated k {ring_0 k},k) I`,
+            extension_degree (subfield_generated k {},k) I`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `z:A`; `m:num`]
     CYCLOTOMIC_POLY_MINIMAL_POLYNOMIAL) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `z:A`] MINIMAL_POLYNOMIAL_DEG_DIVIDES_EXTENSION_DEGREE) THEN
   ANTS_TAC THENL [ASM_MESON_TAC[number_field]; ALL_TAC] THEN
   ASM_REWRITE_TAC[CYCLOTOMIC_POLY_DEG] THEN
   SUBGOAL_THEN
-   `~(ring_1 (subfield_generated k {ring_0 k}) =
-      ring_0 (subfield_generated k {ring_0 (k:A ring)}))`
+   `~(ring_1 (subfield_generated k {}) =
+      ring_0 (subfield_generated (k:A ring) {}))`
   (fun th -> REWRITE_TAC[th]) THEN
   REWRITE_TAC[SUBFIELD_GENERATED] THEN
   ASM_MESON_TAC[NUMBER_FIELD_IMP_FIELD; FIELD_NONTRIVIAL]);;
@@ -65,7 +65,7 @@ let NUMBER_FIELD_ROOTS_OF_UNITY_CARD = prove
                      ?n. 1 <= n /\ ring_pow k x n = ring_1 k} HAS_SIZE w /\
                 EVEN w /\
                 phi w divides
-                extension_degree (subfield_generated k {ring_0 k},k) I`,
+                extension_degree (subfield_generated k {},k) I`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   FIRST_ASSUM(X_CHOOSE_THEN `z:A` (CONJUNCTS_THEN2 ASSUME_TAC

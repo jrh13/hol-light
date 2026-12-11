@@ -1188,7 +1188,7 @@ let NUMBER_FIELD_NONPRIME_NORM_SERIES = prove
                     else CARD {p | p IN S /\
                                    ideal_norm (ring_of_integers k) p = m}) /
                   &m rpow s)
-            <= &2 * &(extension_degree (subfield_generated k {ring_0 k},k) I)`,
+            <= &2 * &(extension_degree (subfield_generated k {},k) I)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   ABBREV_TAC
    `f = \m. &(if prime m then 0
@@ -1201,7 +1201,7 @@ let NUMBER_FIELD_NONPRIME_NORM_SERIES = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!N. sum(1..N) f <=
-        &2 * &(extension_degree (subfield_generated k {ring_0 k},k) (I:A->A))`
+        &2 * &(extension_degree (subfield_generated k {},k) (I:A->A))`
   ASSUME_TAC THENL
    [X_GEN_TAC `N:num` THEN
     MATCH_MP_TAC REAL_LE_TRANS THEN
@@ -1250,7 +1250,7 @@ let NUMBER_FIELD_NONPRIME_NORM_SERIES = prove
       REWRITE_TAC[IN_ELIM_THM] THEN ASM_MESON_TAC[]];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`f:num->real`; `1`;
-    `(&2:real) * &(extension_degree (subfield_generated k {ring_0 k},k)
+    `(&2:real) * &(extension_degree (subfield_generated k {},k)
                  (I:A->A))`]
     REAL_SUMMABLE_POS_PARTIAL_BOUND) THEN
   ASM_SIMP_TAC[] THEN STRIP_TAC THEN
@@ -1291,7 +1291,7 @@ let NUMBER_FIELD_NONPRIME_NORM_LOG = prove
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
     (X_CHOOSE_TAC `C:real`))) THEN
   EXISTS_TAC
-   `(C:real) + &2 * &(extension_degree (subfield_generated k {ring_0 k},k)
+   `(C:real) + &2 * &(extension_degree (subfield_generated k {},k)
                                        (I:A->A))` THEN
   X_GEN_TAC `s:real` THEN STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `s:real`) THEN ASM_REWRITE_TAC[] THEN

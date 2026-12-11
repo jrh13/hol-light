@@ -152,7 +152,7 @@ let CYCLOTOMIC_SUBFIELD_DEGREE = prove
         ring_order l z = n /\ ~(n = 0)
         ==> number_field(subfield_generated l {z}) /\
             extension_degree
-              (subfield_generated l {ring_0 l},subfield_generated l {z}) I =
+              (subfield_generated l {},subfield_generated l {z}) I =
             phi n`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
@@ -221,7 +221,7 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
   SUBGOAL_THEN
    `!x:A. x IN ring_carrier l
           ==> ring_carrier(subfield_generated l {x}) subfield_of l /\
-              ring_carrier(subfield_generated l {ring_0 l}) SUBSET
+              ring_carrier(subfield_generated l {}) SUBSET
               ring_carrier(subfield_generated l {x})`
   ASSUME_TAC THENL
    [REPEAT STRIP_TAC THEN
@@ -252,9 +252,9 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
   MP_TAC(ISPECL [`l:A ring`; `v:A`; `N:num`] CYCLOTOMIC_SUBFIELD_DEGREE) THEN
   ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
   SUBGOAL_THEN
-   `finite_extension(subfield_generated l {ring_0 l},
+   `finite_extension(subfield_generated l {},
                      subfield_generated l {z:A}) I /\
-    galois_extension(subfield_generated l {ring_0 l},
+    galois_extension(subfield_generated l {},
                      subfield_generated l {z:A}) I`
   STRIP_ASSUME_TAC THENL
    [MP_TAC(ISPECL [`subfield_generated l {z:A}`; `z:A`; `m:num`]
@@ -265,7 +265,7 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
     ASM_SIMP_TAC[RING_ORDER_SUBFIELD_GENERATED; SUBFIELD_GENERATED_INC;
                  SING_SUBSET; IN_SING];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated l {ring_0 l:A}`; `l:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (l:A ring) {}`; `l:A ring`;
                  `ring_carrier(subfield_generated l {z:A})`;
                  `ring_carrier(subfield_generated l {w:A})`]
     GALOIS_COMPOSITUM_DEGREE) THEN
@@ -276,7 +276,7 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
   SUBGOAL_THEN
    `ring_carrier(subfield_generated l {w:A}) SUBSET
     ring_carrier(subfield_generated l {v}) /\
-    ring_carrier(subfield_generated l {ring_0 l}) SUBSET J /\
+    ring_carrier(subfield_generated l {}) SUBSET J /\
     J SUBSET ring_carrier(subfield_generated l {z:A})`
   STRIP_ASSUME_TAC THENL
    [REPEAT CONJ_TAC THENL
@@ -286,14 +286,14 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
       EXPAND_TAC "J" THEN REWRITE_TAC[SUBSET_INTER] THEN ASM_SIMP_TAC[];
       EXPAND_TAC "J" THEN SET_TAC[]];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated l {ring_0 l:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated (l:A ring) {}`;
                  `subfield_generated l {w:A}`; `subfield_generated l {v:A}`]
     EXTENSION_DEGREE_TOWER_LAW) THEN
-  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated l {ring_0 l:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated (l:A ring) {}`;
                  `subfield_generated l (J:A->bool)`;
                  `subfield_generated l {z:A}`]
     EXTENSION_DEGREE_TOWER_LAW) THEN
-  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated l {ring_0 l:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated (l:A ring) {}`;
                  `subfield_generated l {u:A}`;
                  `subfield_generated l (J:A->bool)`]
     EXTENSION_DEGREE_TOWER_LAW) THEN
@@ -337,14 +337,14 @@ let CYCLOTOMIC_FIELD_SUBFIELD_UNIQUE = prove
         ~(n = 0) /\ subfield_generated k {z} = k /\
         cyclic_group(modmul_group n) /\
         s subfield_of k /\ t subfield_of k /\
-        extension_degree (subfield_generated k {ring_0 k},
+        extension_degree (subfield_generated k {},
                           subfield_generated k s) I =
-        extension_degree (subfield_generated k {ring_0 k},
+        extension_degree (subfield_generated k {},
                           subfield_generated k t) I
         ==> s = t`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC GALOIS_CYCLIC_INTERMEDIATE_UNIQUE THEN
   MAP_EVERY EXISTS_TAC
-   [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`] THEN
+   [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`] THEN
   ASM_SIMP_TAC[IMAGE_I; PRIME_SUBFIELD_MINIMAL] THEN
   REPEAT CONJ_TAC THENL
    [ASM_MESON_TAC[number_field];
@@ -354,7 +354,7 @@ let CYCLOTOMIC_FIELD_SUBFIELD_UNIQUE = prove
       CYCLOTOMIC_FIELD_GALOIS_GROUP_MODMUL) THEN
     ASM_REWRITE_TAC[] THEN
     DISCH_THEN(X_CHOOSE_THEN `e:(A->A)->num` (ASSUME_TAC o CONJUNCT1)) THEN
-    MP_TAC(ISPECL [`galois_group(subfield_generated k {ring_0 k},k) (I:A->A)`;
+    MP_TAC(ISPECL [`galois_group(subfield_generated k {},k) (I:A->A)`;
                    `modmul_group n`] ISOMORPHIC_GROUP_CYCLICITY) THEN
     ASM_REWRITE_TAC[isomorphic_group] THEN
     ANTS_TAC THENL [ASM_MESON_TAC[]; SIMP_TAC[]]]);;
@@ -368,7 +368,7 @@ let CYCLOTOMIC_FIELD_INVERSION_EXISTS = prove
         number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
         ~(n = 0) /\ subfield_generated k {z} = k
         ==> ?c. c IN group_carrier
-                  (galois_group (subfield_generated k {ring_0 k},k) I) /\
+                  (galois_group (subfield_generated k {},k) I) /\
                 c z = ring_inv k z`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `z:A`; `n:num`; `n - 1`]
@@ -390,7 +390,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
         number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
         2 < n /\ subfield_generated k {z} = k /\
         c IN group_carrier
-               (galois_group (subfield_generated k {ring_0 k},k) I) /\
+               (galois_group (subfield_generated k {},k) I) /\
         c z = ring_inv k z
         ==> ~(c = I) /\
             group_carrier(galois_group
@@ -401,7 +401,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
             extension_degree
               (subfield_generated k {ring_add k z (ring_inv k z)},k) I = 2 /\
             2 * extension_degree
-                  (subfield_generated k {ring_0 k},
+                  (subfield_generated k {},
                    subfield_generated k {ring_add k z (ring_inv k z)}) I =
             phi n`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
@@ -436,7 +436,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
   ASSUME_TAC THENL [ASM_SIMP_TAC[RING_ADD]; ALL_TAC] THEN
   SUBGOAL_THEN
    `!g. g IN group_carrier
-              (galois_group (subfield_generated k {ring_0 k},k) I)
+              (galois_group (subfield_generated k {},k) I)
         ==> g(ring_add k z (ring_inv k z)) =
             ring_add k (g z) (ring_inv k (g z)) /\
             g z IN ring_carrier k /\ ~(g z = ring_0 (k:A ring))`
@@ -484,13 +484,11 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
      [STRIP_TAC THEN
       SUBGOAL_THEN
        `f IN group_carrier
-              (galois_group (subfield_generated k {ring_0 k},k) (I:A->A))`
+              (galois_group (subfield_generated k {},k) (I:A->A))`
       ASSUME_TAC THENL
        [REWRITE_TAC[MATCH_MP IN_GALOIS_GROUP_SUBFIELD_GENERATED
-          (ASSUME `field(k:A ring)`); IN_SING; FORALL_UNWIND_THM2] THEN
-        ASM_REWRITE_TAC[] THEN MATCH_MP_TAC RING_HOMOMORPHISM_0 THEN
-        UNDISCH_TAC `ring_automorphism k (f:A->A)` THEN
-        SIMP_TAC[ring_automorphism; RING_ISOMORPHISM_IMP_HOMOMORPHISM];
+          (ASSUME `field(k:A ring)`); NOT_IN_EMPTY] THEN
+        ASM_REWRITE_TAC[];
         ALL_TAC] THEN
       REMOVE_THEN "conj" (MP_TAC o SPEC `f:A->A`) THEN
       ANTS_TAC THENL [FIRST_ASSUM ACCEPT_TAC; STRIP_TAC] THEN
@@ -511,11 +509,11 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
       CONJ_TAC THENL
        [MATCH_MP_TAC GALOIS_GROUP_PERMUTES THEN
         MAP_EVERY EXISTS_TAC
-         [`I:A->A`; `subfield_generated k {ring_0 k:A}`] THEN
+         [`I:A->A`; `subfield_generated (k:A ring) {}`] THEN
         ASM_REWRITE_TAC[];
         MATCH_MP_TAC GALOIS_GROUP_RING_AUTOMORPHISM THEN
         MAP_EVERY EXISTS_TAC
-         [`I:A->A`; `subfield_generated k {ring_0 k:A}`] THEN
+         [`I:A->A`; `subfield_generated (k:A ring) {}`] THEN
         ASM_REWRITE_TAC[]]];
     ALL_TAC] THEN
   SUBGOAL_THEN
@@ -525,7 +523,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
   ASSUME_TAC THENL
    [ASM_REWRITE_TAC[EXTENSION; IN_INSERT; NOT_IN_EMPTY]; ALL_TAC] THEN
   ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`]
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`]
     FUNDAMENTAL_THEOREM_OF_GALOIS_THEORY) THEN
   ANTS_TAC THENL
    [CONJ_TAC THENL

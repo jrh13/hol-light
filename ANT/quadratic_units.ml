@@ -468,9 +468,9 @@ let QUADRATIC_FIELD_REAL_EMBEDDINGS =
   prove
    (`!k (x:A) d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d
         ==> (real_embeddings k = complex_embeddings k <=> &0 < d) /\
             (real_embeddings k = {} <=> d < &0)`,
@@ -497,7 +497,7 @@ let QUADRATIC_FIELD_REAL_EMBEDDINGS =
       DISCH_THEN SUBST_ALL_TAC THEN
       UNDISCH_TAC
        `~(ring_0 k IN
-          ring_carrier(subfield_generated k {ring_0 (k:A ring)}))` THEN
+          ring_carrier(subfield_generated (k:A ring) {}))` THEN
       REWRITE_TAC[] THEN
       MESON_TAC[SUBFIELD_GENERATED; RING_0];
       ALL_TAC] THEN
@@ -549,14 +549,14 @@ ASM_CASES_TAC `&0 < (d:int)` THENL
 let QUADRATIC_FIELD_CONJUGATE_EMBEDDING = prove
  (`!k x (g:A->complex).
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
-        ring_pow k x 2 IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
+        ring_pow k x 2 IN ring_carrier(subfield_generated k {}) /\
         g IN complex_embeddings k
         ==> ?h. h IN complex_embeddings k /\ ~(h = g) /\
                 complex_embeddings k = {g,h} /\ h x = --(g x) /\
-                !a. a IN ring_carrier(subfield_generated k {ring_0 k})
+                !a. a IN ring_carrier(subfield_generated k {})
                     ==> h a = g a`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -577,18 +577,13 @@ let QUADRATIC_FIELD_CONJUGATE_EMBEDDING = prove
   UNDISCH_THEN `complex_embeddings k = {g1:A->complex, g2}` (K ALL_TAC) THEN
   EXISTS_TAC `h:A->complex` THEN ASM_REWRITE_TAC[] THEN
   SUBGOAL_THEN
-   `!a. a IN ring_carrier(subfield_generated k {ring_0 k})
+   `!a. a IN ring_carrier(subfield_generated k {})
         ==> (h:A->complex) a = g a`
   ASSUME_TAC THENL
    [MATCH_MP_TAC RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED THEN
     EXISTS_TAC `complex_ring` THEN
     RULE_ASSUM_TAC(REWRITE_RULE[complex_embeddings; IN_ELIM_THM]) THEN
-    ASM_REWRITE_TAC[IN_SING] THEN REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`k:A ring`; `complex_ring`; `h:A->complex`]
-      RING_HOMOMORPHISM_0) THEN
-    MP_TAC(ISPECL [`k:A ring`; `complex_ring`; `g:A->complex`]
-      RING_HOMOMORPHISM_0) THEN
-    ASM_REWRITE_TAC[] THEN SIMP_TAC[];
+    ASM_REWRITE_TAC[NOT_IN_EMPTY];
     ASM_REWRITE_TAC[]] THEN
   SUBGOAL_THEN `(h:A->complex) x pow 2 = g x pow 2` MP_TAC THENL
    [FIRST_ASSUM(MP_TAC o SPEC `ring_pow k (x:A) 2`) THEN
@@ -636,9 +631,9 @@ let QUADRATIC_FIELD_CONJUGATE_EMBEDDING = prove
 let QUADRATIC_FIELD_INFINITE_PLACES = prove
  (`!k (x:A) d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d
         ==> (&0 < d ==> CARD(infinite_places k) = 2) /\
             (d < &0 ==> CARD(infinite_places k) = 1)`,
@@ -659,9 +654,9 @@ let QUADRATIC_FIELD_INFINITE_PLACES = prove
 let QUADRATIC_FIELD_UNITS_IMAGINARY_ROOTS_OF_UNITY = prove
  (`!k (x:A) d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d /\ d < &0
         ==> {u | ring_unit (ring_of_integers k) u} =
             {z | z IN ring_carrier k /\
@@ -705,7 +700,7 @@ let QUADRATIC_FIELD_UNIT_IMAGINARY =
   prove
    (`!k (x:A) d z.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ d < &0
         ==> (ring_unit (ring_of_integers k) z <=>
@@ -718,7 +713,7 @@ let QUADRATIC_FIELD_UNIT_IMAGINARY =
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
     SUBGOAL_THEN `~(d:int = &1)` ASSUME_TAC THENL
      [ASM_INT_ARITH_TAC; ALL_TAC] THEN
-    SUBGOAL_THEN `~((x:A) IN ring_carrier(subfield_generated k {ring_0 k}))`
+    SUBGOAL_THEN `~((x:A) IN ring_carrier(subfield_generated k {}))`
     ASSUME_TAC THENL
      [MATCH_MP_TAC SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD THEN
       EXISTS_TAC `d:int` THEN ASM_MESON_TAC[number_field];
@@ -860,7 +855,7 @@ let QUADRATIC_FIELD_UNIT_IMAGINARY =
 let QUADRATIC_FIELD_UNITS_IMAGINARY = prove
  (`!k (x:A) d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ d < &0
         ==> {u | ring_unit (ring_of_integers k) u} =
@@ -880,7 +875,7 @@ let QUADRATIC_FIELD_UNITS_IMAGINARY = prove
                 ==> a = a' /\ b = b')`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-  SUBGOAL_THEN `~((x:A) IN ring_carrier(subfield_generated k {ring_0 k}))`
+  SUBGOAL_THEN `~((x:A) IN ring_carrier(subfield_generated k {}))`
   ASSUME_TAC THENL
    [MATCH_MP_TAC SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD THEN
     EXISTS_TAC `d:int` THEN ASM_MESON_TAC[number_field; INT_ARITH
@@ -950,7 +945,7 @@ let QUADRATIC_FIELD_UNITS_IMAGINARY = prove
 let QUADRATIC_FIELD_UNITS_IMAGINARY_CARD = prove
  (`!k (x:A) d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ d < &0
         ==> {u | ring_unit (ring_of_integers k) u} HAS_SIZE
@@ -1003,7 +998,7 @@ let QUADRATIC_FIELD_UNITS_IMAGINARY_CARD = prove
 let QUADRATIC_FIELD_UNITS_IMAGINARY_GENERIC = prove
  (`!k (x:A) d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ d < &0 /\
         ~(d = -- &1) /\ ~(d = -- &3)
@@ -1045,9 +1040,9 @@ let QUADRATIC_FIELD_UNITS_IMAGINARY_GENERIC = prove
 let QUADRATIC_FIELD_FUNDAMENTAL_UNIT = prove
  (`!k (x:A) d (g:A->complex).
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d /\ &0 < d /\
         g IN complex_embeddings k
         ==> ?e. ring_unit (ring_of_integers k) e /\ &1 < Re(g e) /\
@@ -1126,7 +1121,7 @@ let QUADRATIC_FIELD_PELL_UNIT = prove
 let QUADRATIC_FIELD_UNIT_POW_IN_ORDER = prove
  (`!k (x:A) d c e.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ ~(c = &0) /\
         ring_unit (ring_of_integers k) e
@@ -1249,13 +1244,13 @@ let QUADRATIC_FIELD_UNIT_POW_IN_ORDER = prove
 let QUADRATIC_FIELD_PELL_SOLUTION = prove
  (`!k (x:A) d c.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ &0 < d /\ ~(d = &1) /\ ~(c = &0)
         ==> ?a b. a pow 2 - (d * c pow 2) * b pow 2 = &1 /\ ~(b = &0)`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-  SUBGOAL_THEN `~((x:A) IN ring_carrier(subfield_generated k {ring_0 k}))`
+  SUBGOAL_THEN `~((x:A) IN ring_carrier(subfield_generated k {}))`
   ASSUME_TAC THENL
    [MATCH_MP_TAC SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD THEN
     EXISTS_TAC `d:int` THEN ASM_MESON_TAC[number_field];

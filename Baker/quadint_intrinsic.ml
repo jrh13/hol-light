@@ -83,7 +83,7 @@ let QDISC_IN_NINE = prove
 let IMAGINARY_QUADRATIC_FIELD_ISOMORPHIC = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         number_field_discriminant k < &0
         ==> ?d. squarefree d /\ number_field_discriminant k = qdisc d /\
                 k isomorphic_ring
@@ -118,7 +118,7 @@ let IMAGINARY_QUADRATIC_FIELD_ISOMORPHIC = prove
 let IMAGINARY_QUADRATIC_CLASS_NUMBER_ONE = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         number_field_discriminant k < &0
         ==> (class_number(ring_of_integers k) = 1 <=>
              number_field_discriminant k IN
@@ -138,7 +138,7 @@ let IMAGINARY_QUADRATIC_CLASS_NUMBER_ONE = prove
 let IMAGINARY_QUADRATIC_CLASS_NUMBER_ONE_PID = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         number_field_discriminant k < &0
         ==> (PID(ring_of_integers k) <=>
              number_field_discriminant k IN
@@ -150,7 +150,7 @@ let IMAGINARY_QUADRATIC_CLASS_NUMBER_ONE_PID = prove
 let IMAGINARY_QUADRATIC_CLASS_NUMBER_ONE_UFD = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         number_field_discriminant k < &0
         ==> (UFD(ring_of_integers k) <=>
              number_field_discriminant k IN

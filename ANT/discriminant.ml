@@ -131,12 +131,12 @@ let NUMBER_FIELD_DISCRIMINANT_BASIS_FIELD = prove
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w
         ==> ring_of_int k (number_field_discriminant k) =
-            basis_discriminant (subfield_generated k {ring_0 k},k) I n w`,
+            basis_discriminant (subfield_generated k {},k) I n w`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `n:num`; `w:num->A`]
     NUMBER_FIELD_DISCRIMINANT_BASIS) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-  MP_TAC(ISPEC `subfield_generated k {ring_0 k}:A ring`
+  MP_TAC(ISPEC `subfield_generated k {}:A ring`
     RING_HOMOMORPHISM_INTEGER_RING_OF_INT) THEN
   REWRITE_TAC[RING_OF_INT_SUBFIELD_GENERATED] THEN DISCH_TAC THEN
   MP_TAC(ISPECL [`ring_of_int k:int->A`; `integer_ring`;
@@ -145,7 +145,7 @@ let NUMBER_FIELD_DISCRIMINANT_BASIS_FIELD = prove
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   REWRITE_TAC[basis_discriminant] THEN
   MP_TAC(ISPECL
-   [`integer_ring`; `subfield_generated k {ring_0 k}:A ring`;
+   [`integer_ring`; `subfield_generated k {}:A ring`;
     `ring_of_int k:int->A`; `{i:num | i < n}`;
     `\i j. algebra_trace (integer_ring,ring_of_integers k) (ring_of_int k)
              (ring_mul (ring_of_integers k) ((w:num->A) i) (w j))`]
@@ -165,14 +165,14 @@ let NUMBER_FIELD_DISCRIMINANT_NONZERO = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   MP_TAC(ISPECL [`k:A ring`; `n:num`; `w:num->A`]
     NUMBER_FIELD_DISCRIMINANT_BASIS_FIELD) THEN
   MP_TAC(ISPECL [`k:A ring`; `n:num`; `w:num->A`]
     RING_OF_INTEGERS_FREE_BASIS_FIELD) THEN
   ASM_REWRITE_TAC[RING_OF_INT_0] THEN STRIP_TAC THEN
   CONV_TAC(RAND_CONV SYM_CONV) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k}:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {}:A ring`;
                  `k:A ring`; `n:num`; `w:num->A`]
     BASIS_DISCRIMINANT_NONZERO) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -566,7 +566,7 @@ let FREE_BASIS_INTEGER_RING_SPAN_COPRIME = prove
 let NUMBER_FIELD_DISCRIMINANT_CHANGE_OF_BASIS = prove
  (`!k:A ring n g.
         number_field k /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        free_basis (subfield_generated k {},k) I n g /\
         (!i. i < n ==> g i IN ring_carrier(ring_of_integers k))
         ==> ?w C. free_basis (integer_ring,ring_of_integers k) (ring_of_int k)
                     n w /\
@@ -575,7 +575,7 @@ let NUMBER_FIELD_DISCRIMINANT_CHANGE_OF_BASIS = prove
                                    (\j. ring_mul k (ring_of_int k (C i j))
                                                    (w j))) /\
                   ~(ring_det integer_ring {i | i < n} C = &0) /\
-                  basis_discriminant (subfield_generated k {ring_0 k},k)
+                  basis_discriminant (subfield_generated k {},k)
                                          I n g =
                   ring_of_int k (ring_det integer_ring {i | i < n} C pow 2 *
                                  number_field_discriminant k)`,
@@ -627,7 +627,7 @@ let NUMBER_FIELD_DISCRIMINANT_CHANGE_OF_BASIS = prove
   MATCH_MP_TAC(TAUT `p /\ r /\ (r ==> q) ==> p /\ q /\ r`) THEN
   REPEAT CONJ_TAC THENL
    [USE_THEN "gO" ACCEPT_TAC;
-    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k}:A ring`;
+    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {}:A ring`;
                    `k:A ring`; `n:num`; `w:num->A`; `g:num->A`;
                    `\i j. ring_of_int k
                           (basis_coordinates (integer_ring,ring_of_integers k)
@@ -643,11 +643,11 @@ let NUMBER_FIELD_DISCRIMINANT_CHANGE_OF_BASIS = prove
      [ASM_REWRITE_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION; I_THM;
                       RING_OF_INT_IN_SUBFIELD_GENERATED];
       DISCH_THEN SUBST1_TAC] THEN
-    MP_TAC(ISPEC `subfield_generated k {ring_0 k}:A ring`
+    MP_TAC(ISPEC `subfield_generated k {}:A ring`
       RING_HOMOMORPHISM_INTEGER_RING_OF_INT) THEN
     REWRITE_TAC[RING_OF_INT_SUBFIELD_GENERATED] THEN DISCH_TAC THEN
     MP_TAC(ISPECL
-     [`integer_ring`; `subfield_generated k {ring_0 k}:A ring`;
+     [`integer_ring`; `subfield_generated k {}:A ring`;
       `ring_of_int k:int->A`; `{i:num | i < n}`;
       `\i j. basis_coordinates (integer_ring,ring_of_integers k)
                (ring_of_int k) n w ((g:num->A) i) j`]
@@ -666,7 +666,7 @@ let NUMBER_FIELD_DISCRIMINANT_CHANGE_OF_BASIS = prove
       FIRST_ASSUM(MP_TAC o MATCH_MP NUMBER_FIELD_DEGREE_POS) THEN
       ASM_REWRITE_TAC[] THEN ARITH_TAC;
       ALL_TAC] THEN
-    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k}:A ring`;
+    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {}:A ring`;
                    `k:A ring`; `n:num`; `g:num->A`]
       BASIS_DISCRIMINANT_NONZERO) THEN
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -681,10 +681,10 @@ let NUMBER_FIELD_DISCRIMINANT_CHANGE_OF_BASIS = prove
 let NUMBER_FIELD_INDEX_DETERMINANT = prove
  (`!k:A ring n g.
         number_field k /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        free_basis (subfield_generated k {},k) I n g /\
         (!i. i < n ==> g i IN ring_carrier(ring_of_integers k))
         ==> ?d. ~(d = &0) /\
-                basis_discriminant (subfield_generated k {ring_0 k},k) I
+                basis_discriminant (subfield_generated k {},k) I
                                        n g =
                 ring_of_int k (d pow 2 * number_field_discriminant k) /\
                 {ring_coset (ring_of_integers k)
@@ -735,14 +735,14 @@ let NUMBER_FIELD_INDEX_DETERMINANT = prove
 let NUMBER_FIELD_DISCRIMINANT_INDEX = prove
  (`!k:A ring n g M.
         number_field k /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        free_basis (subfield_generated k {},k) I n g /\
         (!i. i < n ==> g i IN ring_carrier(ring_of_integers k)) /\
         M = {ring_sum k {i | i < n}
                      (\i. ring_mul k (ring_of_int k (c i)) (g i)) |
              c IN (:num->int)}
         ==> ?N. {ring_coset (ring_of_integers k) M x |
                  x | x IN ring_carrier(ring_of_integers k)} HAS_SIZE N /\
-                basis_discriminant (subfield_generated k {ring_0 k},k) I
+                basis_discriminant (subfield_generated k {},k) I
                                        n g =
                 ring_of_int k (&N pow 2 * number_field_discriminant k)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN FIRST_X_ASSUM SUBST_ALL_TAC THEN
@@ -755,11 +755,11 @@ let NUMBER_FIELD_DISCRIMINANT_INDEX = prove
 let NUMBER_FIELD_INTEGRAL_BASIS_DISCRIMINANT = prove
  (`!k:A ring n g.
         number_field k /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        free_basis (subfield_generated k {},k) I n g /\
         (!i. i < n ==> g i IN ring_carrier(ring_of_integers k))
         ==> (free_basis (integer_ring,ring_of_integers k) (ring_of_int k)
                         n g <=>
-             basis_discriminant (subfield_generated k {ring_0 k},k) I n g =
+             basis_discriminant (subfield_generated k {},k) I n g =
              ring_of_int k (number_field_discriminant k))`,
   let lemma = prove
    (`!r M:A->bool.
@@ -856,7 +856,7 @@ let NUMBER_FIELD_INTEGRAL_BASIS_DISCRIMINANT = prove
 let NUMBER_FIELD_INDEX_COPRIME = prove
  (`!k:A ring n g M p N.
         number_field k /\ prime p /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        free_basis (subfield_generated k {},k) I n g /\
         (!i. i < n ==> g i IN ring_carrier(ring_of_integers k)) /\
         M = {ring_sum k {i | i < n}
                      (\i. ring_mul k (ring_of_int k (c i)) (g i)) |
@@ -879,12 +879,12 @@ let NUMBER_FIELD_INDEX_COPRIME = prove
 let NUMBER_FIELD_INDEX_COPRIME_DISCRIMINANT = prove
  (`!k:A ring n g M p D.
         number_field k /\ prime p /\
-        free_basis (subfield_generated k {ring_0 k},k) I n g /\
+        free_basis (subfield_generated k {},k) I n g /\
         (!i. i < n ==> g i IN ring_carrier(ring_of_integers k)) /\
         M = {ring_sum k {i | i < n}
                      (\i. ring_mul k (ring_of_int k (c i)) (g i)) |
              c IN (:num->int)} /\
-        basis_discriminant (subfield_generated k {ring_0 k},k) I n g =
+        basis_discriminant (subfield_generated k {},k) I n g =
         ring_of_int k D /\
         ~(&p pow 2 divides D)
         ==> ring_setadd (ring_of_integers k) M
@@ -934,15 +934,15 @@ let NUMBER_FIELD_IDEAL_INTEGRAL_BASIS = prove
  (`!k j:A->bool.
         number_field k /\ ring_ideal (ring_of_integers k) j /\
         ~(j = {ring_0 k})
-        ==> ?w. free_basis (subfield_generated k {ring_0 k},k) I
-                  (extension_degree (subfield_generated k {ring_0 k},k) I) w /\
+        ==> ?w. free_basis (subfield_generated k {},k) I
+                  (extension_degree (subfield_generated k {},k) I) w /\
                 {ring_sum k
                    {i | i < extension_degree
-                              (subfield_generated k {ring_0 k},k) I}
+                              (subfield_generated k {},k) I}
                    (\i. ring_mul k (ring_of_int k (c i)) (w i)) |
                  c IN (:num->int)} = j`,
   REPEAT STRIP_TAC THEN
-  ABBREV_TAC `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I`
+  ABBREV_TAC `n = extension_degree (subfield_generated k {},k:A ring) I`
   THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_IDEAL_IMP_SUBSET) THEN
@@ -977,7 +977,7 @@ let NUMBER_FIELD_IDEAL_INTEGRAL_BASIS = prove
                  `j:A->bool`; `m:int`] NUMBER_FIELD_INT_LINCOMB_SANDWICH) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
-     [MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `k:A ring`;
+     [MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`;
                      `I:A->A`; `n:num`; `v:num->A`;
                      `\i:num. ring_of_int k m:A`] FREE_BASIS_SCALE) THEN
       ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED;
@@ -1036,10 +1036,10 @@ let NUMBER_FIELD_IDEAL_INTEGRAL_BASIS = prove
 let NUMBER_FIELD_IDEAL_DISCRIMINANT = prove
  (`!k j:A->bool n w.
         number_field k /\ ring_ideal (ring_of_integers k) j /\
-        free_basis (subfield_generated k {ring_0 k},k) I n w /\
+        free_basis (subfield_generated k {},k) I n w /\
         {ring_sum k {i | i < n} (\i. ring_mul k (ring_of_int k (c i)) (w i)) |
          c IN (:num->int)} = j
-        ==> basis_discriminant (subfield_generated k {ring_0 k},k) I n w =
+        ==> basis_discriminant (subfield_generated k {},k) I n w =
             ring_of_int k (&(ideal_norm (ring_of_integers k) j) pow 2 *
                            number_field_discriminant k)`,
   REPEAT STRIP_TAC THEN
@@ -1075,12 +1075,12 @@ let NUMBER_FIELD_IDEAL_INTEGRAL_BASIS_DISCRIMINANT = prove
  (`!k j:A->bool n w.
         number_field k /\ ring_ideal (ring_of_integers k) j /\
         ~(j = {ring_0 k}) /\
-        free_basis (subfield_generated k {ring_0 k},k) I n w /\
+        free_basis (subfield_generated k {},k) I n w /\
         (!i. i < n ==> w i IN j)
         ==> ({ring_sum k {i | i < n}
                 (\i. ring_mul k (ring_of_int k (c i)) (w i)) |
               c IN (:num->int)} = j <=>
-             basis_discriminant (subfield_generated k {ring_0 k},k) I n w =
+             basis_discriminant (subfield_generated k {},k) I n w =
              ring_of_int k (&(ideal_norm (ring_of_integers k) j) pow 2 *
                             number_field_discriminant k))`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL

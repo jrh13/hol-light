@@ -227,10 +227,10 @@ let NUMBER_FIELD_GALOIS_PRODUCT_PRIME = prove
 let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
  (`!k:A ring j.
         number_field k /\
-        galois_extension (subfield_generated k {ring_0 k},k) I /\
+        galois_extension (subfield_generated k {},k) I /\
         ring_ideal (ring_of_integers k) j /\ ~(j = {ring_0 k})
         ==> ideal_product (ring_of_integers k)
-              (group_carrier(galois_group(subfield_generated k {ring_0 k},k) I))
+              (group_carrier(galois_group(subfield_generated k {},k) I))
               (\f. IMAGE f j) =
             ideal_generated (ring_of_integers k)
               {ring_of_num k (ideal_norm (ring_of_integers k) j)}`,
@@ -239,7 +239,7 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   SUBGOAL_THEN
    `FINITE(group_carrier(galois_group
-      (subfield_generated k {ring_0 k},k) (I:A->A)))`
+      (subfield_generated k {},k) (I:A->A)))`
   ASSUME_TAC THENL
    [MATCH_MP_TAC FINITE_GALOIS_GROUP THEN
     FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [number_field]) THEN SIMP_TAC[];
@@ -248,7 +248,7 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
    `!q. prime_ideal (ring_of_integers (k:A ring)) q /\ ~(q = {ring_0 k})
         ==> ideal_product (ring_of_integers k)
               (group_carrier(galois_group
-                 (subfield_generated k {ring_0 k},k) I))
+                 (subfield_generated k {},k) I))
               (\f. IMAGE f q) =
             ideal_generated (ring_of_integers k)
               {ring_of_num k (ideal_norm (ring_of_integers k) q)}`
@@ -265,8 +265,8 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
       RESIDUE_DEGREE_PRIME_SUBFIELD) THEN
     ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
     SUBGOAL_THEN
-     `ring_homomorphism(subfield_generated k {ring_0 k},k) (I:A->A) /\
-      ring_homomorphism(ring_of_integers(subfield_generated k {ring_0 k}),
+     `ring_homomorphism(subfield_generated k {},k) (I:A->A) /\
+      ring_homomorphism(ring_of_integers(subfield_generated k {}),
                         ring_of_integers k) (I:A->A)`
     STRIP_ASSUME_TAC THENL
      [REWRITE_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION] THEN
@@ -275,15 +275,15 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
       ALL_TAC] THEN
     SUBGOAL_THEN
      `ring_of_num k p IN
-      ring_carrier(ring_of_integers(subfield_generated k {ring_0 k:A}))`
+      ring_carrier(ring_of_integers(subfield_generated (k:A ring) {}))`
     ASSUME_TAC THENL
-     [MP_TAC(ISPECL [`ring_of_integers(subfield_generated k {ring_0 k:A})`;
+     [MP_TAC(ISPECL [`ring_of_integers(subfield_generated (k:A ring) {})`;
                      `p:num`] RING_OF_NUM) THEN
       REWRITE_TAC[RING_OF_INTEGERS; RING_OF_NUM_SUBFIELD_GENERATED];
       ALL_TAC] THEN
     MP_TAC(ISPECL
-     [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
-      `ideal_generated (ring_of_integers(subfield_generated k {ring_0 k}))
+     [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
+      `ideal_generated (ring_of_integers(subfield_generated k {}))
                        {ring_of_num k p:A}`; `q:A->bool`]
       NUMBER_FIELD_GALOIS_PRODUCT_PRIME) THEN
     ANTS_TAC THENL
@@ -293,7 +293,7 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
       ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL];
       DISCH_THEN SUBST1_TAC] THEN
     MP_TAC(ISPECL
-     [`ring_of_integers(subfield_generated k {ring_0 k}):A ring`;
+     [`ring_of_integers(subfield_generated k {}):A ring`;
       `ring_of_integers k:A ring`; `I:A->A`; `{ring_of_num k p:A}`]
      IDEAL_GENERATED_IMAGE_IDEAL_GENERATED) THEN
     ASM_REWRITE_TAC[SING_SUBSET; IMAGE_I] THEN DISCH_THEN SUBST1_TAC THEN
@@ -307,7 +307,7 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
         ~(j = {ring_0(ring_of_integers k)})
         ==> ideal_product (ring_of_integers k)
               (group_carrier(galois_group
-                 (subfield_generated k {ring_0 k},k) I))
+                 (subfield_generated k {},k) I))
               (\f. IMAGE f j) =
             ideal_generated (ring_of_integers k)
               {ring_of_num k (ideal_norm (ring_of_integers k) j)}`
@@ -328,7 +328,7 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
     SUBGOAL_THEN
      `ideal_product (ring_of_integers k)
         (group_carrier(galois_group
-           (subfield_generated k {ring_0 k},k) (I:A->A)))
+           (subfield_generated k {},k) (I:A->A)))
         (\f. ring_carrier(ring_of_integers k)) =
       ring_carrier(ring_of_integers k)`
     ASSUME_TAC THENL
@@ -336,14 +336,14 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
         [SYM th] THEN GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
       MP_TAC(ISPECL [`ring_of_integers k:A ring`;
                      `group_carrier(galois_group
-                        (subfield_generated k {ring_0 k},k) (I:A->A))`;
+                        (subfield_generated k {},k) (I:A->A))`;
                      `\f:A->A. ring_1 k:A`] IDEAL_PRODUCT_PRINCIPAL) THEN
       MP_TAC(ISPEC `ring_of_integers k:A ring` RING_1) THEN
       REWRITE_TAC[RING_OF_INTEGERS] THEN DISCH_TAC THEN
       ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
       MP_TAC(ISPECL [`ring_of_integers k:A ring`;
                      `group_carrier(galois_group
-                        (subfield_generated k {ring_0 k},k) (I:A->A))`]
+                        (subfield_generated k {},k) (I:A->A))`]
         RING_PRODUCT_1) THEN
       REWRITE_TAC[RING_OF_INTEGERS] THEN DISCH_THEN SUBST1_TAC THEN
       REFL_TAC;
@@ -352,7 +352,7 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
     FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
     MATCH_MP_TAC IDEAL_PRODUCT_EQ THEN X_GEN_TAC `f:A->A` THEN
     DISCH_TAC THEN REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+    MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                    `f:A->A`] GALOIS_GROUP_RING_OF_INTEGERS_AUTOMORPHISM) THEN
     ASM_SIMP_TAC[];
     ALL_TAC] THEN
@@ -360,12 +360,12 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
   TRANS_TAC EQ_TRANS
    `ideal_product (ring_of_integers k)
       (group_carrier(galois_group
-         (subfield_generated k {ring_0 k},k) (I:A->A)))
+         (subfield_generated k {},k) (I:A->A)))
       (\f. ideal_prod (ring_of_integers k) (IMAGE f q) (IMAGE f i))` THEN
   CONJ_TAC THENL
    [MATCH_MP_TAC IDEAL_PRODUCT_EQ THEN X_GEN_TAC `f:A->A` THEN DISCH_TAC THEN
     REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+    MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                    `f:A->A`; `q:A->bool`]
       GALOIS_GROUP_RING_OF_INTEGERS_IDEAL) THEN
     ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL; RING_IDEAL_IMP_SUBSET];
@@ -373,10 +373,10 @@ let NUMBER_FIELD_GALOIS_PRODUCT_IDEAL = prove
   W(MP_TAC o PART_MATCH (lhand o rand) IDEAL_PRODUCT_MUL o lhand o snd) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN X_GEN_TAC `f:A->A` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+    MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                    `f:A->A`; `q:A->bool`]
       GALOIS_GROUP_RING_OF_INTEGERS_IDEAL) THEN
-    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+    MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                    `f:A->A`; `i:A->bool`]
       GALOIS_GROUP_RING_OF_INTEGERS_IDEAL) THEN
     ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL];

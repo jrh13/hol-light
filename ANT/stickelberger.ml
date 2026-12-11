@@ -70,9 +70,9 @@ let RING_DET_PERMANENT_MOD_4 = prove
     MP_TAC(ISPEC `k:A ring` RING_OF_INTEGERS_PRIME_SUBFIELD) THEN
     ASM_REWRITE_TAC[EXTENSION; IN_INTER; IN_ELIM_THM; IN_UNIV] THEN
     DISCH_THEN(fun th -> REWRITE_TAC[GSYM th]) THEN ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`] SUBFIELD_SUBFIELD_GENERATED) THEN
+    MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`] SUBFIELD_SUBFIELD_GENERATED) THEN
     ASM_REWRITE_TAC[] THEN
-    SPEC_TAC(`ring_carrier(subfield_generated k {ring_0 k:A})`,
+    SPEC_TAC(`ring_carrier(subfield_generated (k:A ring) {})`,
              `u:A->bool`) THEN
     REPEAT STRIP_TAC THEN
     MP_TAC(ISPECL [`k:A ring`; `u:A->bool`; `ring_of_int k c:A`]
@@ -280,7 +280,7 @@ let NUMBER_FIELD_DISCRIMINANT_MOD_4 = prove
     EXISTS_TAC `(a:int) pow 2` THEN
     ASM_REWRITE_TAC[] THEN FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN INTEGER_TAC) in
   REPEAT STRIP_TAC THEN
-  ABBREV_TAC `n = extension_degree (subfield_generated k {ring_0 k:A},k) I` THEN
+  ABBREV_TAC `n = extension_degree (subfield_generated (k:A ring) {},k) I` THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
   ASM_REWRITE_TAC[] THEN

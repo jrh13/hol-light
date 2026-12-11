@@ -153,8 +153,8 @@ let NUMBER_FIELD_TOWER_LAW = prove
  (`!k:A ring l:B ring h.
         field k /\ number_field l /\ ring_homomorphism(k,l) h
         ==> finite_extension(k,l) h /\
-            extension_degree(subfield_generated l {ring_0 l},l) I =
-            extension_degree(subfield_generated k {ring_0 k},k) I *
+            extension_degree(subfield_generated l {},l) I =
+            extension_degree(subfield_generated k {},k) I *
             extension_degree(k,l) h`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`]
@@ -175,11 +175,11 @@ let NUMBER_FIELD_SUBFIELD_DEGREE_POS = prove
   MP_TAC(ISPEC `subfield_generated m (t:A->bool)` NUMBER_FIELD_DEGREE_POS) THEN
   ASM_SIMP_TAC[NUMBER_FIELD_SUBFIELD_GENERATED;
                PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN
-  MP_TAC(ISPECL [`m:A ring`; `{ring_0 m:A}`; `s:A->bool`; `t:A->bool`]
+  MP_TAC(ISPECL [`m:A ring`; `{}:A->bool`; `s:A->bool`; `t:A->bool`]
     EXTENSION_DEGREE_SUBFIELD_TOWER) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN
-    ASM_SIMP_TAC[SUBFIELD_SUBFIELD_GENERATED; SING_SUBSET] THEN
+    ASM_SIMP_TAC[SUBFIELD_SUBFIELD_GENERATED; SING_SUBSET; EMPTY_SUBSET] THEN
     ASM_MESON_TAC[RING_0; SUBFIELD_GENERATED; SUBSET];
     DISCH_THEN SUBST1_TAC] THEN
   REWRITE_TAC[ARITH_RULE `1 <= n <=> ~(n:num = 0)`; MULT_EQ_0;
@@ -190,9 +190,9 @@ let NUMBER_FIELD_SUBFIELD_HOMOMORPHIC_IMAGE = prove
  (`!(k:A ring) (m:B ring) j X.
         number_field k /\ field m /\ ring_homomorphism(k,m) j /\
         X SUBSET ring_carrier k
-        ==> extension_degree(subfield_generated m {ring_0 m},
+        ==> extension_degree(subfield_generated m {},
                              subfield_generated m (IMAGE j X)) I =
-            extension_degree(subfield_generated k {ring_0 k},
+            extension_degree(subfield_generated k {},
                              subfield_generated k X) I /\
             number_field_discriminant(subfield_generated m (IMAGE j X)) =
             number_field_discriminant(subfield_generated k X)`,
@@ -2566,7 +2566,7 @@ let DEDEKIND_EXTENSION_DIGITS = prove
 let RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER = prove
  (`!k:A ring.
         field k
-        ==> ring_carrier(ring_of_integers(subfield_generated k {ring_0 k})) =
+        ==> ring_carrier(ring_of_integers(subfield_generated k {})) =
             {ring_of_int k n | n IN (:int)}`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
    [ALL_TAC;
@@ -2577,7 +2577,7 @@ let RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER = prove
     MATCH_MP FIELD_IMP_INTEGRAL_DOMAIN) THENL
    [ALL_TAC;
     TRANS_TAC SUBSET_TRANS
-     `ring_carrier(subfield_generated k {ring_0 k:A})` THEN
+     `ring_carrier(subfield_generated (k:A ring) {})` THEN
     ASM_SIMP_TAC[RING_OF_INTEGERS_SUBSET; PRIME_SUBFIELD_EQ_SUBRING;
                  SUBSET_REFL]] THEN
   MP_TAC(ISPEC `k:A ring` RING_OF_INTEGERS_PRIME_SUBFIELD) THEN
@@ -2586,7 +2586,7 @@ let RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER = prove
   GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV)
    [GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
   MP_TAC(ISPECL [`integer_ring`; `k:A ring`; `ring_of_int k:int->A`;
-                 `ring_carrier(subfield_generated k {ring_0 k:A})`]
+                 `ring_carrier(subfield_generated (k:A ring) {})`]
     INTEGRAL_ELEMENT_SUBRING_GENERATED) THEN
   REWRITE_TAC[RING_HOMOMORPHISM_INTEGER_RING_OF_INT;
               SUBRING_SUBFIELD_GENERATED; SUBSET; FORALL_IN_IMAGE;
@@ -2597,7 +2597,7 @@ let RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER = prove
 (* reals) is the integers (RING_OF_INTEGERS_RATIONAL_FIELD).                 *)
 let RING_OF_INTEGERS_RATIONAL_FIELD = prove
  (`!x. x IN ring_carrier
-             (ring_of_integers(subfield_generated real_ring {&0})) <=>
+             (ring_of_integers(subfield_generated real_ring {})) <=>
        integer x`,
   MP_TAC(ISPEC `real_ring` RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER) THEN
   REWRITE_TAC[FIELD_REAL_RING; REAL_RING_CLAUSES] THEN
@@ -2608,23 +2608,23 @@ let RING_OF_INTEGERS_RATIONAL_FIELD = prove
 let RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL = prove
  (`!k:A ring P.
         field k /\ ring_char k = 0
-        ==> (prime_ideal (ring_of_integers(subfield_generated k {ring_0 k}))
+        ==> (prime_ideal (ring_of_integers(subfield_generated k {}))
                          P /\
              ~(P = {ring_0 k}) <=>
              ?p. prime p /\
                  P = ideal_generated
-                       (ring_of_integers(subfield_generated k {ring_0 k}))
+                       (ring_of_integers(subfield_generated k {}))
                        {ring_of_num k p})`,
   let lemma = prove
    (`!k:A ring P p.
         field k /\
-        prime_ideal (ring_of_integers(subfield_generated k {ring_0 k})) P /\
+        prime_ideal (ring_of_integers(subfield_generated k {})) P /\
         prime p /\ ring_of_num k p IN P
         ==> P = ideal_generated
-                  (ring_of_integers(subfield_generated k {ring_0 k}))
+                  (ring_of_integers(subfield_generated k {}))
                   {ring_of_num k p}`,
     REPEAT STRIP_TAC THEN
-    ABBREV_TAC `O = ring_of_integers(subfield_generated k {ring_0 k:A})` THEN
+    ABBREV_TAC `O = ring_of_integers(subfield_generated (k:A ring) {})` THEN
     SUBGOAL_THEN `ring_of_int (O:A ring) = ring_of_int k /\
                   ring_of_num O = ring_of_num k /\ ring_mul O = ring_mul k`
     STRIP_ASSUME_TAC THENL
@@ -2656,14 +2656,14 @@ let RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
   EQ_TAC THENL
    [STRIP_TAC THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `P:A->bool`]
+    MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `P:A->bool`]
       RING_OF_INTEGERS_PRIME_IDEAL_ABOVE) THEN
     ASM_REWRITE_TAC[SUBFIELD_GENERATED; RING_OF_NUM_SUBFIELD_GENERATED;
                     EXISTS_UNIQUE_THM] THEN
     DISCH_THEN(MP_TAC o CONJUNCT1) THEN MATCH_MP_TAC MONO_EXISTS THEN
     ASM_MESON_TAC[lemma];
     DISCH_THEN(X_CHOOSE_THEN `p:num` STRIP_ASSUME_TAC)] THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `p:num`]
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `p:num`]
     NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q) THEN
   ASM_REWRITE_TAC[RING_OF_NUM_SUBFIELD_GENERATED; GSYM MEMBER_NOT_EMPTY;
                   IN_ELIM_THM] THEN
@@ -2679,29 +2679,29 @@ let RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL = prove
 let RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL = prove
  (`!(k:A ring) p.
         number_field k /\ prime p
-        ==> prime_ideal (ring_of_integers(subfield_generated k {ring_0 k}))
+        ==> prime_ideal (ring_of_integers(subfield_generated k {}))
               (ideal_generated
-                 (ring_of_integers(subfield_generated k {ring_0 k}))
+                 (ring_of_integers(subfield_generated k {}))
                  {ring_of_num k p}) /\
             ~(ideal_generated
-                (ring_of_integers(subfield_generated k {ring_0 k}))
+                (ring_of_integers(subfield_generated k {}))
                 {ring_of_num k p} = {ring_0 k}) /\
             (!P. ring_ideal (ring_of_integers k) P
                  ==> (IMAGE I
                        (ideal_generated
-                         (ring_of_integers(subfield_generated k {ring_0 k}))
+                         (ring_of_integers(subfield_generated k {}))
                          {ring_of_num k p}) SUBSET P <=>
                       ring_of_num k p IN P))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-  ABBREV_TAC `q = ring_of_integers(subfield_generated k {ring_0 k:A})` THEN
+  ABBREV_TAC `q = ring_of_integers(subfield_generated (k:A ring) {})` THEN
   SUBGOAL_THEN
    `ring_homomorphism(q,ring_of_integers k) (I:A->A) /\
     ring_of_num k p IN ring_carrier q`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "q" THEN
     REWRITE_TAC[REWRITE_RULE[RING_OF_INTEGERS; RING_OF_NUM_SUBFIELD_GENERATED]
-     (ISPEC `ring_of_integers(subfield_generated k {ring_0 k:A})`
+     (ISPEC `ring_of_integers(subfield_generated (k:A ring) {})`
       RING_OF_NUM)] THEN
     MATCH_MP_TAC RING_HOMOMORPHISM_RING_OF_INTEGERS THEN
     REWRITE_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION];
@@ -2735,7 +2735,7 @@ let RAMIFICATION_INDEX_PRIME_SUBFIELD = prove
  (`!k:A ring P.
         field k /\ ring_ideal (ring_of_integers k) P
         ==> ramification_index
-              (ring_of_integers(subfield_generated k {ring_0 k}),
+              (ring_of_integers(subfield_generated k {}),
                ring_of_integers k) I P =
             ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P`,
@@ -2749,7 +2749,7 @@ let RESIDUE_DEGREE_PRIME_SUBFIELD = prove
         number_field k /\ prime_ideal (ring_of_integers k) P /\
         ~(P = {ring_0 k})
         ==> residue_degree
-              (ring_of_integers(subfield_generated k {ring_0 k}),
+              (ring_of_integers(subfield_generated k {}),
                ring_of_integers k) I P =
             residue_degree (integer_ring,ring_of_integers k) (ring_of_int k) P`,
   REPEAT STRIP_TAC THEN
@@ -2776,7 +2776,7 @@ let NUMBER_FIELD_RAMIFICATION_INDEX_TOWER_Q = prove
             ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) p`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                  `l:B ring`; `I:A->A`; `h:A->B`; `p:A->bool`; `P:B->bool`]
     NUMBER_FIELD_RAMIFICATION_INDEX_TOWER) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
@@ -2798,7 +2798,7 @@ let NUMBER_FIELD_RESIDUE_DEGREE_TOWER_Q = prove
               (ring_of_integers k,ring_of_integers l) h P *
             residue_degree (integer_ring,ring_of_integers k) (ring_of_int k) p`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                  `l:B ring`; `I:A->A`; `h:A->B`; `p:A->bool`; `P:B->bool`]
     NUMBER_FIELD_RESIDUE_DEGREE_TOWER) THEN
   MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`]

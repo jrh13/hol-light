@@ -231,7 +231,7 @@ let SHARPC_QUOTIENT_ARITH = prove
 let SHARPC_QUOTIENT_POLY = prove
  (`!s x y (ax:num->real) dx (ay:num->real) dy B d E.
         FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-        extension_degree (subfield_generated complex_ring {Cx(&0)},
+        extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I <= E /\
         x IN ring_carrier(subfield_generated complex_ring s) /\
         y IN ring_carrier(subfield_generated complex_ring s) /\
@@ -424,7 +424,7 @@ let SHARPC_DESCENT_STEP = prove
     (bb:num->complex) (ab:num->num->real) (db:num->num) A B g0 pr
     (jj:num->num) g.
         1 <= n /\ 1 <= D /\ FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-        extension_degree (subfield_generated complex_ring {Cx(&0)},
+        extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I <= D /\
         (!r. r IN 1..n+1
              ==> cexp(lg r) IN
@@ -742,7 +742,7 @@ let SHARPC_DESCENT_EXT = prove
               !s (lg:num->complex) (a:num->num->real) (dd:num->num)
                (bb:num->complex) (ab:num->num->real) (db:num->num) A B g0.
                 FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-                extension_degree (subfield_generated complex_ring {Cx(&0)},
+                extension_degree (subfield_generated complex_ring {},
                                   subfield_generated complex_ring s) I <= D /\
                 lg 1 = ii * Cx pi /\ &1 <= g0 /\ exp(&1) <= A /\ &2 <= B /\
                 sharp_algdata (n+1) lg a dd
@@ -812,7 +812,7 @@ let SHARPC_DESCENT_EXT = prove
      (bb:num->complex) (ab:num->num->real) (db:num->num) A B g0.
       log A <= &N /\
       FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-      extension_degree (subfield_generated complex_ring {Cx(&0)},
+      extension_degree (subfield_generated complex_ring {},
                         subfield_generated complex_ring s) I <= D /\
       lg 1 = ii * Cx pi /\ &1 <= g0 /\ exp(&1) <= A /\ &2 <= B /\
       sharp_algdata (n+1) lg a dd (\r. if r = n + 1 then A else exp g0) /\
@@ -1048,7 +1048,7 @@ let SHARPC_FIELD_DEGREE = prove
         sharp_algdata n lg a dd H /\ sharpc_coefdata n bb ab db B /\
         (!r. r IN 1..n ==> dd r <= d /\ db r <= d)
         ==> FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-            extension_degree (subfield_generated complex_ring {Cx(&0)},
+            extension_degree (subfield_generated complex_ring {},
                               subfield_generated complex_ring s) I
             <= d EXP (2 * n) /\
             (!r. r IN 1..n

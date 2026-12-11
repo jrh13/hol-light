@@ -484,7 +484,7 @@ let NUMBER_FIELD_IDEAL_MINKOWSKI_LINEAR_FORMS =
     FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
     FIRST_ASSUM(MP_TAC o MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
     ABBREV_TAC
-     `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+     `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
     DISCH_THEN(MP_TAC o MATCH_MP HAS_SIZE_INDEX) THEN
     REWRITE_TAC[EXISTS_UNIQUE_THM] THEN
     DISCH_THEN(X_CHOOSE_THEN `e:num->A->complex` STRIP_ASSUME_TAC) THEN
@@ -580,7 +580,7 @@ let NUMBER_FIELD_IDEAL_MINKOWSKI_NORM = prove
   FIRST_ASSUM(MP_TAC o MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP NUMBER_FIELD_DEGREE_POS) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   REWRITE_TAC[HAS_SIZE] THEN REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `&0:real < C` ASSUME_TAC THENL
    [EXPAND_TAC "C" THEN MATCH_MP_TAC REAL_LT_MUL THEN CONJ_TAC THENL
@@ -840,7 +840,7 @@ let NUMBER_FIELD_PID_MINKOWSKI = prove
 let NUMBER_FIELD_DISCRIMINANT_DEGREE_1 = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 1
+        extension_degree (subfield_generated k {},k) I = 1
         ==> number_field_discriminant k = &1`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [number_field]) THEN
@@ -939,11 +939,11 @@ let NUMBER_FIELD_DISCRIMINANT_ABS_GT_1 =
   prove
    (`!k:A ring.
           number_field k /\
-          ~(extension_degree (subfield_generated k {ring_0 k},k) I = 1)
+          ~(extension_degree (subfield_generated k {},k) I = 1)
           ==> &1 < abs(number_field_discriminant k)`,
     REPEAT STRIP_TAC THEN
     ASM_CASES_TAC
-     `extension_degree (subfield_generated k {ring_0 k},k) (I:A->A) = 2`
+     `extension_degree (subfield_generated k {},k) (I:A->A) = 2`
     THENL
      [MP_TAC(ISPEC `k:A ring` QUADRATIC_FIELD_SQRT) THEN
       ASM_REWRITE_TAC[EXISTS_UNIQUE_THM] THEN
@@ -971,7 +971,7 @@ let NUMBER_FIELD_DISCRIMINANT_ABS_GT_1 =
     FIRST_ASSUM(MP_TAC o MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
     FIRST_ASSUM(MP_TAC o MATCH_MP NUMBER_FIELD_DEGREE_POS) THEN
     ABBREV_TAC
-     `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+     `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
     REWRITE_TAC[HAS_SIZE] THEN REPEAT STRIP_TAC THEN
     ABBREV_TAC
      `P = \g:A->complex.
@@ -1122,7 +1122,7 @@ let NUMBER_FIELD_DISCRIMINANT_ABS_GT_1 =
 let NUMBER_FIELD_RAMIFIED_PRIME_EXISTS = prove
  (`!k:A ring.
         number_field k /\
-        ~(extension_degree (subfield_generated k {ring_0 k},k) I = 1)
+        ~(extension_degree (subfield_generated k {},k) I = 1)
         ==> ?p P. prime p /\ prime_ideal (ring_of_integers k) P /\
                   ring_of_num k p IN P /\
                   1 < ramification_index (integer_ring,ring_of_integers k)

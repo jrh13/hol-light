@@ -209,10 +209,10 @@ let FINITE_FIELD_HOMOMORPHISM_EXISTS = prove
     PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `j:A->B`) THEN
   SUBGOAL_THEN
-   `field(subfield_generated k {ring_0 k:A}) /\
-    FINITE(ring_carrier(subfield_generated k {ring_0 k:A})) /\
-    field_extension(subfield_generated k {ring_0 k},k) (I:A->A) /\
-    field_extension(subfield_generated k {ring_0 k},l) (j:A->B)`
+   `field(subfield_generated k {}) /\
+    FINITE(ring_carrier(subfield_generated k {})) /\
+    field_extension(subfield_generated k {},k) (I:A->A) /\
+    field_extension(subfield_generated k {},l) (j:A->B)`
   STRIP_ASSUME_TAC THENL
    [ASM_REWRITE_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED] THEN
     ASM_SIMP_TAC[field_extension; FIELD_SUBFIELD_GENERATED] THEN
@@ -220,7 +220,7 @@ let FINITE_FIELD_HOMOMORPHISM_EXISTS = prove
      [ASM_MESON_TAC[FINITE_SUBSET; RING_CARRIER_SUBFIELD_GENERATED_SUBSET];
       MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
       ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; FIELD_IMP_NONTRIVIAL_RING]];
-    ABBREV_TAC `k0 = subfield_generated k {ring_0 k:A}`] THEN
+    ABBREV_TAC `k0 = subfield_generated (k:A ring) {}`] THEN
   MP_TAC(ISPECL [`I:A->A`; `k0:A ring`; `k:A ring`] CARD_EXTENSION_DEGREE) THEN
   MP_TAC(ISPECL [`j:A->B`; `k0:A ring`; `l:B ring`] CARD_EXTENSION_DEGREE) THEN
   ASM_REWRITE_TAC[] THEN

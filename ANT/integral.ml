@@ -1337,13 +1337,14 @@ let INTEGRALLY_CLOSED_INTEGER_RING = prove
 let INTEGRAL_ELEMENT_PRIME_SUBFIELD = prove
  (`!k:A ring x.
         field k /\ ring_char k = 0 /\
-        x IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        x IN ring_carrier(subfield_generated k {}) /\
         integral_element (integer_ring,k) (ring_of_int k) x
         ==> ?n. x = ring_of_int k n`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`; `x:A`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`; `x:A`]
     SUBFIELD_GENERATED_QUOTIENTS) THEN
-  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_CARRIER_SUBRING_GENERATED_0] THEN
+  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED;
+               RING_CARRIER_SUBRING_GENERATED_EMPTY] THEN
   REWRITE_TAC[IN_ELIM_THM; IN_UNIV] THEN
   REWRITE_TAC[LEFT_AND_EXISTS_THM; RIGHT_AND_EXISTS_THM;
               LEFT_IMP_EXISTS_THM] THEN

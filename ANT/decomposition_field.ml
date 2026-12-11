@@ -297,10 +297,10 @@ let NUMBER_FIELD_SUBFIELD_PRIME_IDEALS_ABOVE = prove
                PRIME_SUBFIELD_SUBFIELD_GENERATED;
                RING_OF_NUM_SUBFIELD_GENERATED] THEN
   ABBREV_TAC
-   `p0 = ideal_generated (ring_of_integers(subfield_generated k {ring_0 k}))
+   `p0 = ideal_generated (ring_of_integers(subfield_generated k {}))
                          {ring_of_num k p:A}` THEN
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `ring_carrier(subfield_generated k (s:A->bool))`;
                  `p0:A->bool`] NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_HOMOMORPHISM_SUBFIELD_INCLUSION;

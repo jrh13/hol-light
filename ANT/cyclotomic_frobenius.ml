@@ -23,11 +23,11 @@ let NUMBER_FIELD_RESIDUE_PRIME_FIELD_CARD = prove
         ring_ideal (ring_of_integers k) P /\
         (!m. ring_of_int k m IN P <=> &p divides m)
         ==> CARD {ring_coset (ring_of_integers k) P (I a) | a |
-                  a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+                  a IN ring_carrier(subfield_generated k {}) /\
                   I a IN ring_carrier(ring_of_integers k)} = p`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[I_THM] THEN
   SUBGOAL_THEN
-   `!a. a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+   `!a. a IN ring_carrier(subfield_generated k {}) /\
         a IN ring_carrier(ring_of_integers k) <=>
         ?n. a = ring_of_int (k:A ring) n`
   ASSUME_TAC THENL
@@ -50,7 +50,7 @@ let NUMBER_FIELD_RESIDUE_PRIME_FIELD_CARD = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `{ring_coset (ring_of_integers k) P a | a |
-     a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+     a IN ring_carrier(subfield_generated k {}) /\
      a IN ring_carrier(ring_of_integers k)} =
     IMAGE (\i. ring_coset (ring_of_integers k) P
                 (ring_of_int (k:A ring) (&i))) {i | i < p}`
@@ -91,7 +91,7 @@ let CYCLOTOMIC_FIELD_INERTIA_GROUP = prove
         subfield_generated k {z} = k /\
         prime p /\ ~(p divides n) /\
         maximal_ideal (ring_of_integers k) P /\ ring_of_num k p IN P
-        ==> group_carrier(inertia_group(subfield_generated k {ring_0 k},k) I
+        ==> group_carrier(inertia_group(subfield_generated k {},k) I
                            (ring_of_integers k) P) = {I}`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -116,7 +116,7 @@ let CYCLOTOMIC_FIELD_INERTIA_GROUP = prove
    [MATCH_MP_TAC ROOT_OF_UNITY_IN_RING_OF_INTEGERS THEN
     EXISTS_TAC `n:num` THEN ASM_REWRITE_TAC[];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k}:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {}:A ring`;
                  `k:A ring`; `ring_of_integers k:A ring`; `P:A->bool`]
     (CONJUNCT1 INERTIA_GROUP)) THEN
   ANTS_TAC THENL
@@ -134,7 +134,7 @@ let CYCLOTOMIC_FIELD_INERTIA_GROUP = prove
       CONJ_TAC THENL
        [MP_TAC(MATCH_MP GALOIS_GROUP_RING_OF_INTEGERS (ASSUME
          `(f:A->A) IN group_carrier
-            (galois_group(subfield_generated k {ring_0 k},k) I)`)) THEN
+            (galois_group(subfield_generated k {},k) I)`)) THEN
         UNDISCH_TAC `(z:A) IN ring_carrier(ring_of_integers k)` THEN
         SET_TAC[];
         ALL_TAC] THEN
@@ -164,7 +164,7 @@ let CYCLOTOMIC_FIELD_FROBENIUS_ELEMENT = prove
         subfield_generated k {z} = k /\
         prime p /\ ~(p divides n) /\
         maximal_ideal (ring_of_integers k) P /\ ring_of_num k p IN P
-        ==> frobenius_element (subfield_generated k {ring_0 k},k) I
+        ==> frobenius_element (subfield_generated k {},k) I
               (ring_of_integers k) P z =
             ring_pow k z p`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
@@ -208,7 +208,7 @@ let CYCLOTOMIC_FIELD_FROBENIUS_ELEMENT = prove
    [ASM_REWRITE_TAC[] THEN UNDISCH_TAC `number_field(k:A ring)` THEN
     SIMP_TAC[number_field];
     DISCH_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k}:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {}:A ring`;
                  `k:A ring`; `ring_of_integers k:A ring`; `P:A->bool`]
     FROBENIUS_ELEMENT) THEN
   ANTS_TAC THENL
@@ -223,7 +223,7 @@ let CYCLOTOMIC_FIELD_FROBENIUS_ELEMENT = prove
     ALL_TAC] THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
-   `g = frobenius_element (subfield_generated k {ring_0 k},k) I
+   `g = frobenius_element (subfield_generated k {},k) I
           (ring_of_integers k) (P:A->bool)` THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o SPEC `g:A->A`)) THEN
   REWRITE_TAC[] THEN STRIP_TAC THEN
@@ -238,7 +238,7 @@ let CYCLOTOMIC_FIELD_FROBENIUS_ELEMENT = prove
   REPEAT CONJ_TAC THENL
    [MP_TAC(MATCH_MP GALOIS_GROUP_RING_OF_INTEGERS (ASSUME
      `(g:A->A) IN group_carrier
-        (galois_group(subfield_generated k {ring_0 k},k) I)`)) THEN
+        (galois_group(subfield_generated k {},k) I)`)) THEN
     UNDISCH_TAC `(z:A) IN ring_carrier(ring_of_integers k)` THEN SET_TAC[];
     MP_TAC(ISPECL [`ring_of_integers k:A ring`; `z:A`; `p:num`] RING_POW) THEN
     ASM_REWRITE_TAC[RING_OF_INTEGERS];

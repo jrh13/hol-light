@@ -465,8 +465,8 @@ let NUMBER_FIELD_INTEGER_MINIMAL_POLYNOMIAL_DIVIDES = prove
         q IN ring_carrier(poly_ring integer_ring (:1)) /\
         monic integer_ring q /\
         poly_deg integer_ring q =
-        poly_deg (subfield_generated k {ring_0 k})
-          (minimal_polynomial (subfield_generated k {ring_0 k},k) I z) /\
+        poly_deg (subfield_generated k {})
+          (minimal_polynomial (subfield_generated k {},k) I z) /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. z) q = ring_0 k /\
         p IN ring_carrier(poly_ring integer_ring (:1)) /\
         poly_extend (integer_ring,k) (ring_of_int k) (\v. z) p = ring_0 k
@@ -505,9 +505,9 @@ let NUMBER_FIELD_INTEGER_MINIMAL_POLYNOMIAL_DIVIDES = prove
     ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
     REWRITE_TAC[NOT_LT; CONJUNCT2 POLY_RING_CLAUSES] THEN DISCH_TAC THEN
     ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+    MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                    `z:A`;
-                   `ring_of_int(subfield_generated k {ring_0 k:A}) o
+                   `ring_of_int(subfield_generated (k:A ring) {}) o
                     (s:(1->num)->int)`]
       MINIMAL_POLYNOMIAL_DEG_LE) THEN
     ANTS_TAC THENL
@@ -517,8 +517,8 @@ let NUMBER_FIELD_INTEGER_MINIMAL_POLYNOMIAL_DIVIDES = prove
        [MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
         EXISTS_TAC `integer_ring` THEN
         ASM_REWRITE_TAC[RING_HOMOMORPHISM_INTEGER_RING_OF_INT];
-        MP_TAC(ISPECL [`integer_ring`; `subfield_generated k {ring_0 k:A}`;
-                       `ring_of_int(subfield_generated k {ring_0 k:A})`;
+        MP_TAC(ISPECL [`integer_ring`; `subfield_generated (k:A ring) {}`;
+                       `ring_of_int(subfield_generated (k:A ring) {})`;
                        `s:(1->num)->int`] POLY_EQ_0_MONOMORPHIC_IMAGE) THEN
         ASM_REWRITE_TAC[RING_MONOMORPHISM_INTEGER_RING_OF_INT;
                         RING_CHAR_SUBFIELD_GENERATED; RING_POLYNOMIAL];
@@ -542,8 +542,8 @@ let CYCLOTOMIC_POLY_MINIMAL_POLYNOMIAL = prove
  (`!(k:A ring) z n.
         number_field k /\ z IN ring_carrier k /\
         ring_order k z = n /\ ~(n = 0)
-        ==> minimal_polynomial (subfield_generated k {ring_0 k},k) I z =
-            cyclotomic_poly (subfield_generated k {ring_0 k}) n`,
+        ==> minimal_polynomial (subfield_generated k {},k) I z =
+            cyclotomic_poly (subfield_generated k {}) n`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   SUBGOAL_THEN `poly_eval k (cyclotomic_poly k n) z = ring_0(k:A ring)`
@@ -584,7 +584,7 @@ let CYCLOTOMIC_POLY_MINIMAL_POLYNOMIAL = prove
                    RING_1]];
     DISCH_TAC] THEN
   MATCH_MP_TAC MONIC_DIVIDES_EQ THEN
-  EXISTS_TAC `subfield_generated k {ring_0 k:A}` THEN
+  EXISTS_TAC `subfield_generated (k:A ring) {}` THEN
   ASM_SIMP_TAC[MINIMAL_POLYNOMIAL_MONIC; CYCLOTOMIC_POLY_MONIC;
                FIELD_EXTENSION_SUBFIELD_GENERATED;
                NUMBER_FIELD_ALGEBRAIC] THEN
@@ -593,10 +593,10 @@ let CYCLOTOMIC_POLY_MINIMAL_POLYNOMIAL = prove
                  FIELD_EXTENSION_SUBFIELD_GENERATED;
                  NUMBER_FIELD_ALGEBRAIC] THEN
     REWRITE_TAC[MATCH_MP POLY_EXTEND_EVALUATE
-      (ISPECL [`k:A ring`; `{ring_0 k:A}`]
+      (ISPECL [`k:A ring`; `{}:A->bool`]
         RING_HOMOMORPHISM_SUBFIELD_INCLUSION)] THEN
     ASM_REWRITE_TAC[MATCH_MP CYCLOTOMIC_POLY_HOMOMORPHIC_IMAGE
-      (ISPECL [`k:A ring`; `{ring_0 k:A}`]
+      (ISPECL [`k:A ring`; `{}:A->bool`]
         RING_HOMOMORPHISM_SUBFIELD_INCLUSION); GSYM poly_eval];
     ASM_REWRITE_TAC[CYCLOTOMIC_POLY_DEG; SUBFIELD_GENERATED] THEN
     ASM_SIMP_TAC[FIELD_NONTRIVIAL] THEN ASM_ARITH_TAC]);;
@@ -613,18 +613,18 @@ let CYCLOTOMIC_POLY_MINIMAL_POLYNOMIAL = prove
 let PHI_LE_POLY_DEG_PRIMITIVE_ROOT = prove
  (`!(k:A ring) z n p.
         number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
-        p IN ring_carrier(poly_ring (subfield_generated k {ring_0 k}) (:1)) /\
+        p IN ring_carrier(poly_ring (subfield_generated k {}) (:1)) /\
         ~(p = poly_0 k) /\ poly_eval k p z = ring_0 k
         ==> phi n <= poly_deg k p`,
   REPEAT STRIP_TAC THEN
   ASM_CASES_TAC `n = 0` THEN ASM_REWRITE_TAC[PHI_0; LE_0] THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `n:num`]
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `n:num`]
     CYCLOTOMIC_POLY_DEG) THEN
   ASM_SIMP_TAC[POLY_DEG_SUBFIELD_GENERATED; SUBFIELD_GENERATED;
                FIELD_NONTRIVIAL] THEN
   DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `z:A`; `p:(1->num)->A`] MINIMAL_POLYNOMIAL_DEG_LE) THEN
   ASM_SIMP_TAC[CYCLOTOMIC_POLY_MINIMAL_POLYNOMIAL;
                FIELD_EXTENSION_SUBFIELD_GENERATED;
@@ -638,17 +638,17 @@ let PHI_LE_POLY_DEG_PRIMITIVE_ROOT = prove
 let PHI_LE_POLY_DEG_CYCLOTOMIC_DIVISOR_ROOT = prove
  (`!(r:A ring) (l:B ring) h n a w.
         field r /\ number_field l /\
-        ring_monomorphism(subfield_generated r {ring_0 r},l) h /\
-        ring_divides (poly_ring (subfield_generated r {ring_0 r}) (:1)) a
-          (cyclotomic_poly (subfield_generated r {ring_0 r}) n) /\
+        ring_monomorphism(subfield_generated r {},l) h /\
+        ring_divides (poly_ring (subfield_generated r {}) (:1)) a
+          (cyclotomic_poly (subfield_generated r {}) n) /\
         w IN ring_carrier l /\ poly_eval l (h o a) w = ring_0 l
-        ==> phi n <= poly_deg (subfield_generated r {ring_0 r}) a`,
+        ==> phi n <= poly_deg (subfield_generated r {}) a`,
   REPEAT GEN_TAC THEN
-  ABBREV_TAC `Q = subfield_generated r {ring_0 r:A}` THEN STRIP_TAC THEN
+  ABBREV_TAC `Q = subfield_generated (r:A ring) {}` THEN STRIP_TAC THEN
   ASM_CASES_TAC `n = 0` THEN ASM_REWRITE_TAC[PHI_0; LE_0] THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
   FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [number_field]) THEN
-  SUBGOAL_THEN `field(Q:A ring) /\ subfield_generated Q {ring_0 Q} = Q`
+  SUBGOAL_THEN `field(Q:A ring) /\ subfield_generated Q {} = Q`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "Q" THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; PRIME_SUBFIELD_SUBFIELD_GENERATED];
@@ -686,7 +686,7 @@ let PHI_LE_POLY_DEG_CYCLOTOMIC_DIVISOR_ROOT = prove
     MATCH_MP_TAC IN_RING_POLYNOMIAL_CARRIER_COMPOSE THEN
     EXISTS_TAC `Q:A ring` THEN ASM_REWRITE_TAC[] THEN
     MP_TAC(ISPECL [`Q:A ring`; `l:B ring`;
-                   `ring_carrier(subfield_generated l {ring_0 l:B})`;
+                   `ring_carrier(subfield_generated (l:B ring) {})`;
                    `h:A->B`] RING_HOMOMORPHISM_INTO_SUBRING) THEN
     REWRITE_TAC[SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
     DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
@@ -697,12 +697,12 @@ let PHI_LE_POLY_DEG_CYCLOTOMIC_DIVISOR_ROOT = prove
 let PHI_LE_POLY_DEG_CYCLOTOMIC_DIVISOR = prove
  (`!(r:A ring) n a.
         field r /\ ring_char r = 0 /\
-        ~(poly_deg (subfield_generated r {ring_0 r}) a = 0) /\
-        ring_divides (poly_ring (subfield_generated r {ring_0 r}) (:1)) a
-          (cyclotomic_poly (subfield_generated r {ring_0 r}) n)
-        ==> phi n <= poly_deg (subfield_generated r {ring_0 r}) a`,
+        ~(poly_deg (subfield_generated r {}) a = 0) /\
+        ring_divides (poly_ring (subfield_generated r {}) (:1)) a
+          (cyclotomic_poly (subfield_generated r {}) n)
+        ==> phi n <= poly_deg (subfield_generated r {}) a`,
   REPEAT GEN_TAC THEN
-  ABBREV_TAC `Q = subfield_generated r {ring_0 r:A}` THEN STRIP_TAC THEN
+  ABBREV_TAC `Q = subfield_generated (r:A ring) {}` THEN STRIP_TAC THEN
   ASM_CASES_TAC `n = 0` THEN ASM_REWRITE_TAC[PHI_0; LE_0] THEN
   SUBGOAL_THEN
    `field(Q:A ring) /\ number_field Q /\ ~(a = poly_0 Q) /\
@@ -745,12 +745,12 @@ let PHI_LE_POLY_DEG_CYCLOTOMIC_DIVISOR = prove
 let CYCLOTOMIC_POLY_IRREDUCIBLE_PRIME_SUBFIELD = prove
  (`!(r:A ring) n.
         field r /\ ring_char r = 0 /\ ~(n = 0)
-        ==> ring_irreducible (poly_ring (subfield_generated r {ring_0 r}) (:1))
-              (cyclotomic_poly (subfield_generated r {ring_0 r}) n)`,
+        ==> ring_irreducible (poly_ring (subfield_generated r {}) (:1))
+              (cyclotomic_poly (subfield_generated r {}) n)`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `n:num`] PHI_LE_POLY_DEG_CYCLOTOMIC_DIVISOR) THEN
   ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC `Q = subfield_generated r {ring_0 r:A}` THEN DISCH_TAC THEN
+  ABBREV_TAC `Q = subfield_generated (r:A ring) {}` THEN DISCH_TAC THEN
   SUBGOAL_THEN `field(Q:A ring)` ASSUME_TAC THENL
    [EXPAND_TAC "Q" THEN ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED]; ALL_TAC] THEN
   SUBGOAL_THEN `poly_deg (Q:A ring) (cyclotomic_poly Q n) = phi n`
@@ -799,7 +799,7 @@ let CYCLOTOMIC_POLY_IRREDUCIBLE = prove
   MP_TAC(ISPECL [`real_ring`; `n:num`]
     CYCLOTOMIC_POLY_IRREDUCIBLE_PRIME_SUBFIELD) THEN
   ASM_REWRITE_TAC[FIELD_REAL_RING; REAL_RING_CHAR] THEN
-  ABBREV_TAC `Q = subfield_generated real_ring {ring_0 real_ring}` THEN
+  ABBREV_TAC `Q = subfield_generated real_ring {}` THEN
   SUBGOAL_THEN
    `field(Q:real ring) /\ ring_monomorphism(integer_ring,Q) (ring_of_int Q)`
   STRIP_ASSUME_TAC THENL
@@ -864,9 +864,9 @@ let CYCLOTOMIC_FIELD_DEGREE = prove
  (`!(k:A ring) z n.
         number_field k /\ z IN ring_carrier k /\
         ring_order k z = n /\ ~(n = 0) /\ subfield_generated k {z} = k
-        ==> extension_degree (subfield_generated k {ring_0 k},k) I = phi n`,
+        ==> extension_degree (subfield_generated k {},k) I = phi n`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `z:A`] EXTENSION_DEGREE_SIMPLE) THEN
   MP_TAC(ISPECL [`k:A ring`; `z:A`] SUBFIELD_GENERATED_SING_ALGEBRAIC) THEN
   ASM_SIMP_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED;
@@ -881,7 +881,7 @@ let CYCLOTOMIC_FIELD_FREE_BASIS = prove
  (`!(k:A ring) z n.
         number_field k /\ z IN ring_carrier k /\
         ring_order k z = n /\ ~(n = 0) /\ subfield_generated k {z} = k
-        ==> free_basis (subfield_generated k {ring_0 k},k) I (phi n)
+        ==> free_basis (subfield_generated k {},k) I (phi n)
                        (\i. ring_pow k z i)`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `z:A`] NUMBER_FIELD_FREE_BASIS_POWERS) THEN

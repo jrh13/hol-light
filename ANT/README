@@ -33,7 +33,7 @@ CONVENTIONS
 
 Number fields are abstract: number_field k for a ring k : A ring means
 that k is a field of characteristic 0 that is a finite extension of its
-prime subfield Q = subfield_generated k {ring_0 k}. Nothing requires k to
+prime subfield Q = subfield_generated k {}. Nothing requires k to
 be a subfield of the complex numbers; embeddings into C are a separate
 notion (complex_embeddings k). The ring of integers ring_of_integers k is
 the subring of the elements integral over Z, that is over integer_ring
@@ -46,7 +46,7 @@ take these arguments (number_field_different (k,l) h,
 number_field_ideal_norm (k,l) h, ramification_index (r,s) h P,
 residue_degree (r,s) h P, decomposition_group (k,l) h b Q, ...), and the
 absolute ones are their instances over the prime subfield,
-(subfield_generated k {ring_0 k},k) I. Theorems carry the plain names in
+(subfield_generated k {},k) I. Theorems carry the plain names in
 the general form. An absolute form is a separate theorem only when it is
 not a one-step instance of the general one; it then has a suffix naming
 the instantiation, _Q for the base Q (or Z) and _IN_C for subfields of C.

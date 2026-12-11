@@ -1163,9 +1163,8 @@ let CYCLOTOMIC_FIELD_SUBFIELD_POW = prove
             subfield_generated (subfield_generated k {ring_pow k z d})
                                {ring_pow k z d} =
             subfield_generated k {ring_pow k z d} /\
-            subfield_generated (subfield_generated k {ring_pow k z d})
-              {ring_0 (subfield_generated k {ring_pow k z d})} =
-            subfield_generated k {ring_0 k}`,
+            subfield_generated (subfield_generated k {ring_pow k z d}) {} =
+            subfield_generated k {}`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_X_ASSUM(X_CHOOSE_THEN `e:num` SUBST_ALL_TAC o
     GEN_REWRITE_RULE I [divides]) THEN
@@ -1187,8 +1186,8 @@ let CYCLOTOMIC_FIELD_NORM_SUB = prove
  (`!(k:A ring) z n c.
         number_field k /\ z IN ring_carrier k /\
         ring_order k z = n /\ ~(n = 0) /\ subfield_generated k {z} = k /\
-        c IN ring_carrier(subfield_generated k {ring_0 k})
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+        c IN ring_carrier(subfield_generated k {})
+        ==> algebra_norm (subfield_generated k {},k) I
               (ring_sub k c z) =
             poly_eval k (cyclotomic_poly k n) c`,
   REPEAT STRIP_TAC THEN
@@ -1201,7 +1200,7 @@ let CYCLOTOMIC_FIELD_NORM_SUB = prove
   REWRITE_TAC[CYCLOTOMIC_POLY_DEG; CONJUNCT2 SUBFIELD_GENERATED] THEN
   ASM_SIMP_TAC[FIELD_NONTRIVIAL; NUMBER_FIELD_IMP_FIELD] THEN
   DISCH_THEN SUBST1_TAC THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                  `I:A->A`; `n:num`] CYCLOTOMIC_POLY_HOMOMORPHIC_IMAGE) THEN
   REWRITE_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION; I_O_ID] THEN
   DISCH_THEN SUBST1_TAC THEN REFL_TAC);;
@@ -1210,8 +1209,8 @@ let CYCLOTOMIC_FIELD_NORM_SUB_POW = prove
  (`!(k:A ring) z n d c.
         number_field k /\ z IN ring_carrier k /\
         ring_order k z = n /\ ~(n = 0) /\ subfield_generated k {z} = k /\
-        d divides n /\ c IN ring_carrier(subfield_generated k {ring_0 k})
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+        d divides n /\ c IN ring_carrier(subfield_generated k {})
+        ==> algebra_norm (subfield_generated k {},k) I
               (ring_sub k c (ring_pow k z d)) =
             ring_pow k (poly_eval k (cyclotomic_poly k (n DIV d)) c)
                        (phi n DIV phi(n DIV d))`,
@@ -1223,7 +1222,7 @@ let CYCLOTOMIC_FIELD_NORM_SUB_POW = prove
   ABBREV_TAC `K = subfield_generated k {ring_pow k (z:A) d}` THEN
   STRIP_TAC THEN
   SUBGOAL_THEN `(c:A) IN ring_carrier K` ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`K:A ring`; `{ring_0 K:A}`]
+   [MP_TAC(ISPECL [`K:A ring`; `{}:A->bool`]
       RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
     ASM_REWRITE_TAC[SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
     ASM_REWRITE_TAC[];
@@ -1282,7 +1281,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_DERIV = prove
         ==> ring_of_int k (number_field_discriminant k) =
             ring_mul k
               (ring_pow k (ring_neg k (ring_1 k)) ((phi n * (phi n - 1)) DIV 2))
-              (algebra_norm (subfield_generated k {ring_0 k},k) I
+              (algebra_norm (subfield_generated k {},k) I
                  (poly_eval k (poly_deriv k (cyclotomic_poly k n)) z))`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `z:A`; `n:num`]
@@ -1295,13 +1294,13 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_DERIV = prove
     NUMBER_FIELD_DISCRIMINANT_BASIS_FIELD) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `z:A`;
-     `minimal_polynomial (subfield_generated k {ring_0 k},k) I (z:A)`;
-     `extension_degree (subfield_generated k {ring_0 k},k:A ring) I`]
+     `minimal_polynomial (subfield_generated k {},k) I (z:A)`;
+     `extension_degree (subfield_generated k {},k:A ring) I`]
     NUMBER_FIELD_DISCRIMINANT_POWER_BASIS) THEN
   ASM_REWRITE_TAC[CYCLOTOMIC_POLY_DEG; CONJUNCT2 SUBFIELD_GENERATED] THEN
   ASM_SIMP_TAC[FIELD_NONTRIVIAL; NUMBER_FIELD_IMP_FIELD] THEN
   DISCH_THEN SUBST1_TAC THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                  `I:A->A`; `n:num`] CYCLOTOMIC_POLY_HOMOMORPHIC_IMAGE) THEN
   REWRITE_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION; I_O_ID] THEN
   DISCH_THEN SUBST1_TAC THEN
@@ -1369,7 +1368,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_PRIME_POWER = prove
    [EXPAND_TAC "D" THEN REWRITE_TAC[POLY_EVAL]; ALL_TAC] THEN
   DISCH_TAC THEN
   SUBGOAL_THEN
-   `algebra_norm (subfield_generated k {ring_0 k},k) I D IN
+   `algebra_norm (subfield_generated k {},k) I D IN
     ring_carrier (k:A ring)`
   ASSUME_TAC THENL
    [MESON_TAC[ALGEBRA_TRACE_NORM_IN_CARRIER;
@@ -1377,7 +1376,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_PRIME_POWER = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `ring_pow k (ring_of_num k (p EXP (v + 1))) (phi (p EXP (v + 1))) =
-    ring_mul k (algebra_norm (subfield_generated k {ring_0 k},k) I D)
+    ring_mul k (algebra_norm (subfield_generated k {},k) I D)
                (ring_pow k (ring_of_num (k:A ring) p) (p EXP v))`
   ASSUME_TAC THENL
    [SUBGOAL_THEN
@@ -1451,7 +1450,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_PRIME_POWER = prove
                      DIVIDES_REFL];
         ALL_TAC] THEN
     SUBGOAL_THEN
-       `algebra_norm (subfield_generated k {ring_0 k},k) I
+       `algebra_norm (subfield_generated k {},k) I
           (ring_sub k (ring_1 k) (ring_pow k z (p EXP v))) =
         ring_pow k (ring_of_num (k:A ring) p) (p EXP v)`
       ASSUME_TAC THENL
@@ -1470,7 +1469,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_PRIME_POWER = prove
         MP_TAC(ISPECL [`k:A ring`; `z:A`; `p EXP (v + 1)`; `p EXP v`;
                        `ring_1 k:A`] CYCLOTOMIC_FIELD_NORM_SUB_POW) THEN
         ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-         [MP_TAC(ISPEC `subfield_generated k {ring_0 k}:A ring` RING_1) THEN
+         [MP_TAC(ISPEC `subfield_generated k {}:A ring` RING_1) THEN
           REWRITE_TAC[CONJUNCT2 SUBFIELD_GENERATED; EXP_ADD; EXP_1] THEN
           MESON_TAC[DIVIDES_RMUL; DIVIDES_REFL];
           DISCH_THEN SUBST1_TAC] THEN
@@ -1480,14 +1479,14 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_PRIME_POWER = prove
         ASM_REWRITE_TAC[EXP_1; ARITH_EQ];
         ALL_TAC] THEN
     FIRST_X_ASSUM(MP_TAC o
-      AP_TERM `algebra_norm (subfield_generated (k:A ring) {ring_0 k},k) I` o
+      AP_TERM `algebra_norm (subfield_generated (k:A ring) {},k) I` o
       check
       (fun th -> lhs(concl th) = `ring_of_num (k:A ring) (p EXP (v + 1))`)) THEN
     MP_TAC(ISPECL [`k:A ring`; `ring_of_num k (p EXP (v + 1)):A`]
       NUMBER_FIELD_NORM_RATIONAL) THEN
     ANTS_TAC THENL
      [ASM_REWRITE_TAC[] THEN
-      MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `p EXP (v + 1)`]
+      MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `p EXP (v + 1)`]
         RING_OF_NUM) THEN
       REWRITE_TAC[RING_OF_NUM_SUBFIELD_GENERATED];
       ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
@@ -1500,7 +1499,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_PRIME_POWER = prove
     ASM_SIMP_TAC[NUMBER_FIELD_NORM_MUL; RING_MUL] THEN
     MP_TAC(ISPECL [`k:A ring`; `z:A`; `p EXP (v + 1)`; `ring_0 k:A`]
       CYCLOTOMIC_FIELD_NORM_SUB) THEN
-    MP_TAC(ISPEC `subfield_generated k {ring_0 k}:A ring` RING_0) THEN
+    MP_TAC(ISPEC `subfield_generated k {}:A ring` RING_0) THEN
     ASM_SIMP_TAC[CONJUNCT2 SUBFIELD_GENERATED; CYCLOTOMIC_POLY_EVAL_0] THEN
     DISCH_THEN(K ALL_TAC) THEN DISCH_THEN SUBST1_TAC THEN
     ASM_SIMP_TAC[RING_MUL_LID; RING_MUL; RING_POW; RING_OF_NUM];
@@ -1598,7 +1597,7 @@ let CYCLOTOMIC_FIELD_PRODUCT_BASIS = prove
   ABBREV_TAC `eta = ring_pow k (z:A) s` THEN
   ABBREV_TAC `w = ring_pow k (z:A) r` THEN
   ABBREV_TAC `P = phi r` THEN ABBREV_TAC `R = phi s` THEN
-  ABBREV_TAC `q = subfield_generated k {ring_0 k:A}` THEN
+  ABBREV_TAC `q = subfield_generated (k:A ring) {}` THEN
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `(eta:A) IN ring_carrier k /\ (w:A) IN ring_carrier k`
   STRIP_ASSUME_TAC THENL
@@ -1664,7 +1663,7 @@ let CYCLOTOMIC_FIELD_PRODUCT_BASIS = prove
    `field q /\ ring_homomorphism(q,k) (I:A->A) /\
     (!x. ring_of_int k x IN ring_carrier q) /\ ring_0 q = ring_0 k`
   STRIP_ASSUME_TAC THENL
-   [SUBST1_TAC(SYM(ASSUME `subfield_generated k {ring_0 k:A} = q`)) THEN
+   [SUBST1_TAC(SYM(ASSUME `subfield_generated (k:A ring) {} = q`)) THEN
     SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
              CONJUNCT2 SUBFIELD_GENERATED; ASSUME `field(k:A ring)`] THEN
     MESON_TAC[RING_OF_INT; RING_OF_INT_SUBFIELD_GENERATED];
@@ -1750,14 +1749,14 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_COMPOSITUM = prove
    (`!(k:A ring) z n d.
           number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
           ~(n = 0) /\ d divides n
-          ==> free_basis (subfield_generated k {ring_0 k},
+          ==> free_basis (subfield_generated k {},
                           subfield_generated k {ring_pow k z d}) I
                          (phi(n DIV d)) (\i. ring_pow k (ring_pow k z d) i) /\
               ring_of_int k
                 (number_field_discriminant
                    (subfield_generated k {ring_pow k z d})) =
               basis_discriminant
-                (subfield_generated k {ring_0 k},
+                (subfield_generated k {},
                  subfield_generated k {ring_pow k z d}) I
                 (phi(n DIV d)) (\i. ring_pow k (ring_pow k z d) i)`,
     REPEAT GEN_TAC THEN DISCH_TAC THEN
@@ -1800,7 +1799,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_COMPOSITUM = prove
   ABBREV_TAC `eta = ring_pow k (z:A) s` THEN
   ABBREV_TAC `w = ring_pow k (z:A) r` THEN
   ABBREV_TAC `P = phi r` THEN ABBREV_TAC `R = phi s` THEN
-  ABBREV_TAC `q = subfield_generated k {ring_0 k:A}` THEN
+  ABBREV_TAC `q = subfield_generated (k:A ring) {}` THEN
   ABBREV_TAC `K = subfield_generated k {eta:A}` THEN
   ABBREV_TAC `L = subfield_generated k {w:A}` THEN
   ABBREV_TAC
@@ -1828,7 +1827,7 @@ let CYCLOTOMIC_FIELD_DISCRIMINANT_COMPOSITUM = prove
     ring_mul L = ring_mul k /\ ring_pow L = ring_pow k`
   STRIP_ASSUME_TAC THENL
    [MAP_EVERY (fun t -> SUBST1_TAC(SYM(ASSUME t)))
-     [`subfield_generated k {ring_0 k:A} = q`;
+     [`subfield_generated (k:A ring) {} = q`;
       `subfield_generated k {eta:A} = K`; `subfield_generated k {w:A} = L`] THEN
     REWRITE_TAC[CONJUNCT2 SUBFIELD_GENERATED; RING_POW_SUBFIELD_GENERATED];
     ALL_TAC] THEN

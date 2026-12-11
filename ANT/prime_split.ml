@@ -119,8 +119,7 @@ let RESIDUE_DEGREE_INTEGER_RING = prove
         prime_ideal r P /\ ~(ring_char(quotient_ring r P) = 0)
         ==> residue_degree (integer_ring,r) (ring_of_int r) P =
             extension_degree
-             (subfield_generated (quotient_ring r P)
-                {ring_0(quotient_ring r P)},
+             (subfield_generated (quotient_ring r P) {},
               quotient_ring r P) I`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[residue_degree] THEN
   AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[PAIR_EQ] THEN
@@ -201,7 +200,7 @@ let IDEAL_NORM_RESIDUE_DEGREE_Q = prove
   ASM_SIMP_TAC[RESIDUE_DEGREE_INTEGER_RING; ideal_norm] THEN
   ABBREV_TAC `R = quotient_ring r (P:A->bool)` THEN
   MP_TAC(ISPECL [`I:(A->bool)->(A->bool)`;
-                 `subfield_generated R {ring_0 R:A->bool}`; `R:(A->bool)ring`]
+                 `subfield_generated (R:(A->bool) ring) {}`; `R:(A->bool)ring`]
     CARD_EXTENSION_DEGREE) THEN
   ASM_SIMP_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED; PRIME_SUBFIELD_EQ_SUBRING;
                CARD_PRIME_SUBRING; PRIME_IMP_NZ; FINITE_INTEGRAL_DOMAIN_CHAR;
@@ -398,7 +397,7 @@ let NUMBER_FIELD_FUNDAMENTAL_IDENTITY_Q = prove
                         (ring_of_int k) P *
                       residue_degree (integer_ring,ring_of_integers k)
                         (ring_of_int k) P) =
-            extension_degree (subfield_generated k {ring_0 k},k) I`,
+            extension_degree (subfield_generated k {},k) I`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `p:num`]
     RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN
@@ -446,7 +445,7 @@ let NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q = prove
             ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P *
             residue_degree (integer_ring,ring_of_integers k) (ring_of_int k) P
-            <= extension_degree (subfield_generated k {ring_0 k},k) I`,
+            <= extension_degree (subfield_generated k {},k) I`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `p:num`]
     RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN
@@ -478,7 +477,7 @@ let NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q = prove
              (ring_of_int k) P *
            residue_degree (integer_ring,ring_of_integers (k:A ring))
              (ring_of_int (k:A ring)) P`;
-      `extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)`;
+      `extension_degree (subfield_generated k {},k) (I:A->A)`;
       `{P | prime_ideal (ring_of_integers k) P /\
             ring_of_num k p IN (P:A->bool)}`] NSUM_POS_BOUND) THEN
     ASM_SIMP_TAC[NUMBER_FIELD_FUNDAMENTAL_IDENTITY_Q; LE_REFL] THEN
@@ -493,7 +492,7 @@ let NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q = prove
                    ring_of_num k p IN P} = {}) /\
             CARD {P | prime_ideal (ring_of_integers k) P /\
                       ring_of_num k p IN P}
-            <= extension_degree (subfield_generated k {ring_0 k},k) I`,
+            <= extension_degree (subfield_generated k {},k) I`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `p:num`]
     RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN
@@ -617,7 +616,7 @@ let NUMBER_FIELD_PRIME_FACTORIZATION_SUBSET_EQ = prove
         ideal_generated (ring_of_integers k) {ring_of_num k p} /\
         nsum s (\i. residue_degree (integer_ring,ring_of_integers k)
                       (ring_of_int k) (P i) * e i) =
-        extension_degree (subfield_generated k {ring_0 k},k) I
+        extension_degree (subfield_generated k {},k) I
         ==> ideal_generated (ring_of_integers k) {ring_of_num k p} =
             ideal_product (ring_of_integers k) s
               (\i. ideal_pow (ring_of_integers k) (P i) (e i)) /\

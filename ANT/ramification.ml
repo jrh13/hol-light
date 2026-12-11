@@ -330,7 +330,7 @@ let NUMBER_FIELD_DISCRIMINANT_DIVIDES = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   DISCH_THEN(X_CHOOSE_TAC `w:num->A`) THEN
   MP_TAC(ISPECL [`k:A ring`; `n:num`; `w:num->A`]
     NUMBER_FIELD_DISCRIMINANT_BASIS) THEN

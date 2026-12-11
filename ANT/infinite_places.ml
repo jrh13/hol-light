@@ -257,8 +257,8 @@ let CARD_INFINITE_PLACES_EQ_1 = prove
  (`!k:A ring.
         number_field k
         ==> (CARD(infinite_places k) = 1 <=>
-             extension_degree (subfield_generated k {ring_0 k},k) I = 1 \/
-             extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+             extension_degree (subfield_generated k {},k) I = 1 \/
+             extension_degree (subfield_generated k {},k) I = 2 /\
              real_embeddings k = {})`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP CARD_INFINITE_PLACES) THEN
@@ -267,7 +267,7 @@ let CARD_INFINITE_PLACES_EQ_1 = prove
   SUBGOAL_THEN `real_embeddings (k:A ring) SUBSET complex_embeddings k`
   ASSUME_TAC THENL [SIMP_TAC[real_embeddings; SUBSET_RESTRICT]; ALL_TAC] THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   REWRITE_TAC[HAS_SIZE] THEN REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `FINITE(real_embeddings(k:A ring))` ASSUME_TAC THENL
    [ASM_MESON_TAC[FINITE_SUBSET]; ALL_TAC] THEN
@@ -295,7 +295,7 @@ let REAL_EMBEDDINGS_MONOMORPHISM = prove
 let COMPLEX_EMBEDDINGS_PRIME_SUBFIELD_REAL = prove
  (`!k (g:A->complex) a.
         field k /\ g IN complex_embeddings k /\
-        a IN ring_carrier(subfield_generated k {ring_0 k})
+        a IN ring_carrier(subfield_generated k {})
         ==> real(g a)`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[REAL_CNJ] THEN
   MP_TAC(ISPECL [`k:A ring`; `g:A->complex`] COMPLEX_EMBEDDINGS_CNJ) THEN
@@ -305,18 +305,12 @@ let COMPLEX_EMBEDDINGS_PRIME_SUBFIELD_REAL = prove
     ALL_TAC] THEN
   MP_TAC(ISPECL [`g:A->complex`;
                  `RESTRICTION (ring_carrier k) (cnj o (g:A->complex))`;
-                 `k:A ring`; `complex_ring`; `{ring_0 k:A}`]
+                 `k:A ring`; `complex_ring`; `{}:A->bool`]
     RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED) THEN
   RULE_ASSUM_TAC(REWRITE_RULE[complex_embeddings; IN_ELIM_THM]) THEN
-  ASM_REWRITE_TAC[IN_SING] THEN ANTS_TAC THENL
-   [X_GEN_TAC `y:A` THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN
-    MP_TAC(ISPECL [`k:A ring`; `complex_ring`; `g:A->complex`]
-      RING_HOMOMORPHISM_0) THEN
-    ASM_REWRITE_TAC[COMPLEX_RING_CLAUSES] THEN
-    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[CNJ_CX];
-    DISCH_THEN(MP_TAC o SPEC `a:A`) THEN
-    ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN MESON_TAC[]]);;
+  ASM_REWRITE_TAC[NOT_IN_EMPTY] THEN
+  DISCH_THEN(MP_TAC o SPEC `a:A`) THEN
+  ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The embeddings at an infinite place, local degrees, sums over the places, *)
@@ -453,11 +447,11 @@ let NUMBER_FIELD_TRACE_COMPLEX_EMBEDDINGS,
     NUMBER_FIELD_NORM_COMPLEX_EMBEDDINGS = (CONJ_PAIR o prove)
  (`(!k (g:A->complex) x.
         number_field k /\ g IN complex_embeddings k /\ x IN ring_carrier k
-        ==> g(algebra_trace (subfield_generated k {ring_0 k},k) I x) =
+        ==> g(algebra_trace (subfield_generated k {},k) I x) =
             vsum (complex_embeddings k) (\h. h x)) /\
    (!k (g:A->complex) x.
         number_field k /\ g IN complex_embeddings k /\ x IN ring_carrier k
-        ==> g(algebra_norm (subfield_generated k {ring_0 k},k) I x) =
+        ==> g(algebra_norm (subfield_generated k {},k) I x) =
             cproduct (complex_embeddings k) (\h. h x))`,
   REWRITE_TAC[AND_FORALL_THM;
               TAUT `(p ==> q) /\ (p ==> r) <=> p ==> q /\ r`] THEN
@@ -614,7 +608,7 @@ let NUMBER_FIELD_EMBEDDING_GRAM_DET = prove
  (`!k n (w:num->A) (e:num->A->complex).
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w /\
-        n = extension_degree (subfield_generated k {ring_0 k},k) I /\
+        n = extension_degree (subfield_generated k {},k) I /\
         (!i. i < n ==> e i IN complex_embeddings k) /\
         (!i j. i < n /\ j < n /\ e i = e j ==> i = j)
         ==> ring_det real_ring {i | i < n}
@@ -627,7 +621,7 @@ let NUMBER_FIELD_EMBEDDING_GRAM_DET = prove
                 SUBSET_UNIV; IN_UNIV; CX_ADD; CX_MUL; CX_NEG]) in
   REPEAT STRIP_TAC THEN
   UNDISCH_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   DISCH_THEN(ASSUME_TAC o SYM) THEN
   SUBGOAL_THEN `IMAGE (e:num->A->complex) {i | i < n} = complex_embeddings k`
   ASSUME_TAC THENL
@@ -755,7 +749,7 @@ let NUMBER_FIELD_DISCRIMINANT_SIGN = prove
     FIRST_ASSUM(MP_TAC o MATCH_MP HAS_SIZE_INDEX o
       MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
     ABBREV_TAC
-     `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+     `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
     REWRITE_TAC[EXISTS_UNIQUE_THM] THEN
     DISCH_THEN(X_CHOOSE_THEN `e:num->A->complex` STRIP_ASSUME_TAC) THEN
     SUBGOAL_THEN

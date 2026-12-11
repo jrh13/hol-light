@@ -3629,6 +3629,16 @@ let SUBRING_GENERATED_INSERT_ZERO = prove
   REWRITE_TAC[FORALL_AND_THM; FORALL_UNWIND_THM2; RING_0] THEN
   SMT_TAC[subring_of]);;
 
+let SUBRING_GENERATED_INSERT_ONE = prove
+ (`!r s:A->bool.
+        subring_generated r (ring_1 r INSERT s) = subring_generated r s`,
+  REWRITE_TAC[RINGS_EQ; SUBRING_GENERATED] THEN
+  REWRITE_TAC[EXTENSION; INTERS_GSPEC; IN_ELIM_THM] THEN
+  REWRITE_TAC[SUBSET; IN_INTER; IN_INSERT; TAUT
+   `p /\ (q \/ r) ==> s <=> (q ==> p ==> s) /\ (p /\ r ==> s)`] THEN
+  REWRITE_TAC[FORALL_AND_THM; FORALL_UNWIND_THM2; RING_1] THEN
+  MESON_TAC[subring_of]);;
+
 let RING_CARRIER_SUBRING_GENERATED_MONO = prove
  (`!r s t:A->bool.
         ring_carrier(subring_generated (subring_generated r s) t) SUBSET
@@ -3821,6 +3831,13 @@ let RING_CARRIER_SUBRING_GENERATED_0 = prove
         { ring_of_int r x | x IN (:int)}`,
   SIMP_TAC[GSYM SUBRING_GENERATED_PRIME_SUBRING; PRIME_SUBRING;
            CARRIER_SUBRING_GENERATED_SUBRING]);;
+
+let RING_CARRIER_SUBRING_GENERATED_EMPTY = prove
+ (`!r:A ring.
+        ring_carrier(subring_generated r {}) =
+        { ring_of_int r x | x IN (:int)}`,
+  GEN_TAC THEN ONCE_REWRITE_TAC[GSYM SUBRING_GENERATED_INSERT_ZERO] THEN
+  REWRITE_TAC[RING_CARRIER_SUBRING_GENERATED_0]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Ideals, with some quite analogous properties to subrings in many cases.   *)

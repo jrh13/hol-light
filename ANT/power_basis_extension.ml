@@ -1305,7 +1305,7 @@ let NUMBER_FIELD_CODIFFERENT_POWER_BASIS_Q,
           field k /\ a IN ring_carrier k
           ==> subring_generated k
                 (a INSERT IMAGE I (ring_carrier(ring_of_integers
-                  (subfield_generated k {ring_0 k})))) =
+                  (subfield_generated k {})))) =
               subring_generated k {a}`,
     REPEAT STRIP_TAC THEN
     ASM_SIMP_TAC[RING_OF_INTEGERS_PRIME_SUBFIELD_CARRIER; IMAGE_I] THEN
@@ -1319,15 +1319,15 @@ let NUMBER_FIELD_CODIFFERENT_POWER_BASIS_Q,
   let th1 = prove
    (`!(k:A ring) a f d.
           number_field k /\ a IN ring_carrier(ring_of_integers k) /\
-          f = minimal_polynomial (subfield_generated k {ring_0 k},k) I a /\
-          poly_deg (subfield_generated k {ring_0 k}) f =
-          extension_degree (subfield_generated k {ring_0 k},k) I /\
-          d = poly_extend (subfield_generated k {ring_0 k},k) I (\v. a)
-                (poly_deriv (subfield_generated k {ring_0 k}) f)
+          f = minimal_polynomial (subfield_generated k {},k) I a /\
+          poly_deg (subfield_generated k {}) f =
+          extension_degree (subfield_generated k {},k) I /\
+          d = poly_extend (subfield_generated k {},k) I (\v. a)
+                (poly_deriv (subfield_generated k {}) f)
           ==> ~(d = ring_0 k) /\
               {x | x IN ring_carrier k /\
                    !y. y IN ring_carrier(subring_generated k {a})
-                       ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+                       ==> algebra_trace (subfield_generated k {},k) I
                              (ring_mul k x y) IN
                            ring_carrier(ring_of_integers k)} =
               IMAGE (ring_mul k (ring_inv k d))
@@ -1336,7 +1336,7 @@ let NUMBER_FIELD_CODIFFERENT_POWER_BASIS_Q,
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
     SUBGOAL_THEN `(a:A) IN ring_carrier k` ASSUME_TAC THENL
      [ASM_MESON_TAC[RING_OF_INTEGERS_SUBSET; SUBSET]; ALL_TAC] THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+    MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                    `I:A->A`; `a:A`; `f:(1->num)->A`; `d:A`]
       NUMBER_FIELD_CODIFFERENT_POWER_BASIS) THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED;
@@ -1348,13 +1348,13 @@ let NUMBER_FIELD_CODIFFERENT_POWER_BASIS_Q,
   let th2 = prove
    (`!(k:A ring) a f d.
           number_field k /\ a IN ring_carrier(ring_of_integers k) /\
-          f = minimal_polynomial (subfield_generated k {ring_0 k},k) I a /\
-          poly_deg (subfield_generated k {ring_0 k}) f =
-          extension_degree (subfield_generated k {ring_0 k},k) I /\
-          d = poly_extend (subfield_generated k {ring_0 k},k) I (\v. a)
-                (poly_deriv (subfield_generated k {ring_0 k}) f)
+          f = minimal_polynomial (subfield_generated k {},k) I a /\
+          poly_deg (subfield_generated k {}) f =
+          extension_degree (subfield_generated k {},k) I /\
+          d = poly_extend (subfield_generated k {},k) I (\v. a)
+                (poly_deriv (subfield_generated k {}) f)
           ==> d IN
-              number_field_different (subfield_generated k {ring_0 k},k) I`,
+              number_field_different (subfield_generated k {},k) I`,
     REPEAT GEN_TAC THEN STRIP_TAC THEN
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
     SUBGOAL_THEN `(a:A) IN ring_carrier k` ASSUME_TAC THENL
@@ -1369,17 +1369,17 @@ let NUMBER_FIELD_CODIFFERENT_POWER_BASIS_Q,
           number_field k /\ a IN ring_carrier k /\
           ring_carrier(subring_generated k {a}) =
           ring_carrier(ring_of_integers k) /\
-          f = minimal_polynomial (subfield_generated k {ring_0 k},k) I a /\
-          d = poly_extend (subfield_generated k {ring_0 k},k) I (\v. a)
-                (poly_deriv (subfield_generated k {ring_0 k}) f)
-          ==> number_field_codifferent (subfield_generated k {ring_0 k},k) I =
+          f = minimal_polynomial (subfield_generated k {},k) I a /\
+          d = poly_extend (subfield_generated k {},k) I (\v. a)
+                (poly_deriv (subfield_generated k {}) f)
+          ==> number_field_codifferent (subfield_generated k {},k) I =
               IMAGE (ring_mul k (ring_inv k d))
                     (ring_carrier(ring_of_integers k)) /\
-              number_field_different (subfield_generated k {ring_0 k},k) I =
+              number_field_different (subfield_generated k {},k) I =
               ideal_generated (ring_of_integers k) {d}`,
     REPEAT GEN_TAC THEN STRIP_TAC THEN
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+    MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                    `I:A->A`; `a:A`; `f:(1->num)->A`; `d:A`]
       NUMBER_FIELD_DIFFERENT_POWER_BASIS) THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED;

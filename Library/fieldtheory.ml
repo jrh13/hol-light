@@ -365,6 +365,32 @@ let SUBFIELD_GENERATED_RESTRICT = prove
         subfield_generated r (ring_carrier r INTER s)`,
   REWRITE_TAC[subfield_generated; SET_RULE `g INTER g INTER s = g INTER s`]);;
 
+let SUBFIELD_GENERATED_INSERT_ZERO = prove
+ (`!r s:A->bool.
+        subfield_generated r (ring_0 r INSERT s) = subfield_generated r s`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[subfield_generated] THEN
+  SUBGOAL_THEN
+   `!h. h subfield_of r /\
+        ring_carrier r INTER (ring_0 r INSERT s) SUBSET h <=>
+        h subfield_of r /\ ring_carrier r INTER s SUBSET (h:A->bool)`
+   (fun th -> REWRITE_TAC[th]) THEN
+  GEN_TAC THEN ASM_CASES_TAC `(h:A->bool) subfield_of r` THEN
+  ASM_REWRITE_TAC[] THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP IN_SUBFIELD_0) THEN SET_TAC[]);;
+
+let SUBFIELD_GENERATED_INSERT_ONE = prove
+ (`!r s:A->bool.
+        subfield_generated r (ring_1 r INSERT s) = subfield_generated r s`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[subfield_generated] THEN
+  SUBGOAL_THEN
+   `!h. h subfield_of r /\
+        ring_carrier r INTER (ring_1 r INSERT s) SUBSET h <=>
+        h subfield_of r /\ ring_carrier r INTER s SUBSET (h:A->bool)`
+   (fun th -> REWRITE_TAC[th]) THEN
+  GEN_TAC THEN ASM_CASES_TAC `(h:A->bool) subfield_of r` THEN
+  ASM_REWRITE_TAC[] THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP IN_SUBFIELD_1) THEN SET_TAC[]);;
+
 let SUBFIELD_GENERATED_MONO = prove
  (`!r s t:A->bool.
         s SUBSET t
@@ -1375,32 +1401,31 @@ let IN_SUBFIELD_GENERATED_FINITARY = prove
 let PRIME_SUBFIELD_MINIMAL = prove
  (`!k s:A->bool.
         s subfield_of k
-        ==> ring_carrier(subfield_generated k {ring_0 k}) SUBSET s`,
+        ==> ring_carrier(subfield_generated k {}) SUBSET s`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN
-  ASM_MESON_TAC[IN_SUBFIELD_0; SING_SUBSET]);;
+  ASM_REWRITE_TAC[EMPTY_SUBSET]);;
 
 let PRIME_SUBFIELD_EQ_SUBRING = prove
  (`!k:A ring.
         prime(ring_char k)
-        ==> ring_carrier(subfield_generated k {ring_0 k}) =
+        ==> ring_carrier(subfield_generated k {}) =
             {ring_of_int k n | n IN (:int)}`,
   REWRITE_TAC[GSYM RING_CARRIER_SUBRING_GENERATED_0; GSYM FIELD_PRIME_SUBRING;
               SUBRING_GENERATED_BY_SUBRING_GENERATED] THEN
-  MESON_TAC[SUBRING_EQ_SUBFIELD_GENERATED]);;
+  SIMP_TAC[SUBRING_EQ_SUBFIELD_GENERATED; SUBFIELD_GENERATED_INSERT_ZERO]);;
 
 let FROBENIUS_FIXED_FIELD = prove
  (`!k:A ring.
         field k /\ prime(ring_char k)
         ==> { x | x IN ring_carrier k /\ ring_pow k x (ring_char k) = x} =
-            ring_carrier(subfield_generated k {ring_0 k})`,
+            ring_carrier(subfield_generated k {})`,
   SIMP_TAC[PRIME_SUBFIELD_EQ_SUBRING; FROBENIUS_FIXED;
            FIELD_IMP_INTEGRAL_DOMAIN]);;
 
 let PRIME_SUBFIELD_SUBFIELD_GENERATED = prove
  (`!(k:A ring) s.
-        subfield_generated (subfield_generated k s)
-                           {ring_0(subfield_generated k s)} =
-        subfield_generated k {ring_0 k}`,
+        subfield_generated (subfield_generated k s) {} =
+        subfield_generated k {}`,
   REPEAT GEN_TAC THEN ASM_CASES_TAC
    `?h. h subfield_of (k:A ring) /\ ring_carrier k INTER s SUBSET h` THEN
   ASM_SIMP_TAC[SUBFIELD_GENERATED_TRIVIAL] THEN
@@ -1408,15 +1433,13 @@ let PRIME_SUBFIELD_SUBFIELD_GENERATED = prove
     REWRITE_RULE[GSYM SUBFIELD_SUBFIELD_GENERATED_ALT]) THEN
   REWRITE_TAC[RINGS_EQ; CONJUNCT2 SUBFIELD_GENERATED] THEN
   MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THEN
-  MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN REWRITE_TAC[SING_SUBSET] THENL
-   [ASM_SIMP_TAC[RING_0_IN_SUBFIELD_GENERATED; PRIME_SUBFIELD_MINIMAL;
+  MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN REWRITE_TAC[EMPTY_SUBSET] THENL
+   [ASM_SIMP_TAC[PRIME_SUBFIELD_MINIMAL;
                  SUBFIELD_OF_SUBFIELD_GENERATED_EQ] THEN
     REWRITE_TAC[SUBFIELD_SUBFIELD_GENERATED_ALT] THEN
     EXISTS_TAC `ring_carrier(subfield_generated k s):A->bool` THEN
     MP_TAC(ISPECL [`k:A ring`; `s:A->bool`] RING_0_IN_SUBFIELD_GENERATED) THEN
     ASM SET_TAC[];
-    REWRITE_TAC[REWRITE_RULE[CONJUNCT2 SUBFIELD_GENERATED]
-     (ISPEC `subfield_generated k s:A ring` RING_0_IN_SUBFIELD_GENERATED)] THEN
     MATCH_MP_TAC SUBFIELD_OF_SUBFIELD_GENERATED_REV THEN
     EXISTS_TAC `s:A->bool` THEN MATCH_MP_TAC SUBFIELD_SUBFIELD_GENERATED THEN
     ASM_REWRITE_TAC[FIELD_SUBFIELD_GENERATED_EQ]]);;
@@ -1424,8 +1447,8 @@ let PRIME_SUBFIELD_SUBFIELD_GENERATED = prove
 let PRIME_SUBFIELD_SUBFIELD = prove
  (`!k:A ring s.
         s subfield_of k
-        ==> subfield_generated (subring_generated k s) {ring_0 k} =
-            subfield_generated k {ring_0 k}`,
+        ==> subfield_generated (subring_generated k s) {} =
+            subfield_generated k {}`,
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `subring_generated k s = subfield_generated k (s:A->bool)`
   SUBST1_TAC THENL
@@ -1438,23 +1461,21 @@ let PRIME_SUBFIELD_SUBFIELD = prove
 let PRIME_SUBFIELD_MONOMORPHIC_IMAGE = prove
  (`!k:A ring l:B ring h.
         field k /\ ring_monomorphism(k,l) h
-        ==> IMAGE h (ring_carrier(subfield_generated k {ring_0 k})) =
-            ring_carrier(subfield_generated l {ring_0 l})`,
+        ==> IMAGE h (ring_carrier(subfield_generated k {})) =
+            ring_carrier(subfield_generated l {})`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `{}:A->bool`]
     SUBFIELD_GENERATED_BY_MONOMORPHIC_IMAGE) THEN
-  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; SING_SUBSET; RING_0;
-               IMAGE_CLAUSES] THEN
-  ASM_SMT_TAC[RING_HOMOMORPHISM_0; RING_MONOMORPHISM_IMP_HOMOMORPHISM]);;
+  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; EMPTY_SUBSET; IMAGE_CLAUSES]);;
 
 let PRIME_SUBFIELD_HOMOMORPHISM_EXISTS = prove
  (`!(k:A ring) (l:B ring).
         field k /\ field l /\ ring_char k = ring_char l
-        ==> ?h. ring_homomorphism(subfield_generated k {ring_0 k},l) h`,
+        ==> ?h. ring_homomorphism(subfield_generated k {},l) h`,
   let lemma = prove
    (`!f:A ring.
         field f
-        ==> ring_carrier(subfield_generated f {ring_0 f}) =
+        ==> ring_carrier(subfield_generated f {}) =
             {ring_div f (ring_of_int f a) (ring_of_int f b) | a,b |
              ~(&(ring_char f) divides b)} /\
             ~(&(ring_char f) divides &1) /\
@@ -1482,7 +1503,7 @@ let PRIME_SUBFIELD_HOMOMORPHISM_EXISTS = prove
     REPEAT CONJ_TAC THENL
      [W(MP_TAC o PART_MATCH (lhand o rand)
         RING_CARRIER_SUBFIELD_GENERATED_SUBRING_QUOTIENTS o lhand o snd) THEN
-      REWRITE_TAC[RING_CARRIER_SUBRING_GENERATED_0] THEN ANTS_TAC THENL
+      REWRITE_TAC[RING_CARRIER_SUBRING_GENERATED_EMPTY] THEN ANTS_TAC THENL
        [ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; FIELD_UNIT; IN_ELIM_THM;
                      IN_UNIV] THEN MESON_TAC[RING_OF_INT];
         DISCH_THEN SUBST1_TAC] THEN
@@ -1522,8 +1543,8 @@ let PRIME_SUBFIELD_HOMOMORPHISM_EXISTS = prove
 let ISOMORPHIC_PRIME_SUBFIELDS = prove
  (`!(k:A ring) (l:B ring).
         field k /\ field l
-        ==> (subfield_generated k {ring_0 k} isomorphic_ring
-             subfield_generated l {ring_0 l} <=>
+        ==> (subfield_generated k {} isomorphic_ring
+             subfield_generated l {} <=>
              ring_char k = ring_char l)`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL
    [MESON_TAC[ISOMORPHIC_RING_CHAR; RING_CHAR_SUBFIELD_GENERATED];
@@ -1532,25 +1553,25 @@ let ISOMORPHIC_PRIME_SUBFIELDS = prove
     PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `h:A->B`) THEN
   SUBGOAL_THEN
-   `ring_monomorphism(subfield_generated k {ring_0 k},l) (h:A->B)`
+   `ring_monomorphism(subfield_generated k {},l) (h:A->B)`
   ASSUME_TAC THENL
    [MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; FIELD_IMP_NONTRIVIAL_RING];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `l:B ring`; `h:A->B`]
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `l:B ring`; `h:A->B`]
     PRIME_SUBFIELD_MONOMORPHIC_IMAGE) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED;
                PRIME_SUBFIELD_SUBFIELD_GENERATED] THEN
   DISCH_TAC THEN REWRITE_TAC[isomorphic_ring] THEN EXISTS_TAC `h:A->B` THEN
-  MP_TAC(ISPECL [`h:A->B`; `subfield_generated k {ring_0 k:A}`; `l:B ring`]
+  MP_TAC(ISPECL [`h:A->B`; `subfield_generated (k:A ring) {}`; `l:B ring`]
     RING_ISOMORPHISM_ONTO_IMAGE) THEN
   ASM_REWRITE_TAC[ring_image; SUBRING_GENERATED_BY_SUBFIELD_GENERATED]);;
 
 let ISOMORPHIC_PRIME_SUBFIELD_RATIONAL_FIELD = prove
  (`!k:A ring.
         field k
-        ==> (subfield_generated k {ring_0 k} isomorphic_ring
-             subfield_generated real_ring {&0} <=>
+        ==> (subfield_generated k {} isomorphic_ring
+             subfield_generated real_ring {} <=>
              ring_char k = 0)`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `real_ring`] ISOMORPHIC_PRIME_SUBFIELDS) THEN
@@ -4546,11 +4567,11 @@ let PRIME_SUBFIELD_TOWER_LAW = prove
  (`!(h:A->B) k l.
         field k /\ field l /\ ring_homomorphism(k,l) h
         ==> ring_char k = ring_char l /\
-            (finite_extension(subfield_generated l {ring_0 l},l) I <=>
-             finite_extension(subfield_generated k {ring_0 k},k) I /\
+            (finite_extension(subfield_generated l {},l) I <=>
+             finite_extension(subfield_generated k {},k) I /\
              finite_extension(k,l) h) /\
-            extension_degree(subfield_generated l {ring_0 l},l) I =
-            extension_degree(subfield_generated k {ring_0 k},k) I *
+            extension_degree(subfield_generated l {},l) I =
+            extension_degree(subfield_generated k {},k) I *
             extension_degree(k,l) h`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   SUBGOAL_THEN `ring_monomorphism(k:A ring,l:B ring) h` ASSUME_TAC THENL
@@ -4558,17 +4579,17 @@ let PRIME_SUBFIELD_TOWER_LAW = prove
                  FIELD_IMP_NONTRIVIAL_RING];
     ALL_TAC] THEN
   CONJ_TAC THENL [ASM_MESON_TAC[RING_CHAR_MONOMORPHIC_IMAGE]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `h:A->B`; `subfield_generated k {ring_0 k:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `h:A->B`; `subfield_generated (k:A ring) {}`;
                  `k:A ring`; `l:B ring`] EXTENSION_DEGREE_TOWER_LAW) THEN
-  MP_TAC(ISPECL [`I:A->A`; `h:A->B`; `subfield_generated k {ring_0 k:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `h:A->B`; `subfield_generated (k:A ring) {}`;
                  `k:A ring`; `l:B ring`] FINITE_EXTENSION_TRANS_EQ) THEN
-  MP_TAC(ISPECL [`h:A->B`; `I:B->B`; `subfield_generated k {ring_0 k:A}`;
-                 `subfield_generated l {ring_0 l:B}`; `l:B ring`]
+  MP_TAC(ISPECL [`h:A->B`; `I:B->B`; `subfield_generated (k:A ring) {}`;
+                 `subfield_generated (l:B ring) {}`; `l:B ring`]
     FINITE_EXTENSION_EQ_IMAGE) THEN
-  MP_TAC(ISPECL [`h:A->B`; `I:B->B`; `subfield_generated k {ring_0 k:A}`;
-                 `subfield_generated l {ring_0 l:B}`; `l:B ring`]
+  MP_TAC(ISPECL [`h:A->B`; `I:B->B`; `subfield_generated (k:A ring) {}`;
+                 `subfield_generated (l:B ring) {}`; `l:B ring`]
     EXTENSION_DEGREE_EQ_IMAGE) THEN
-  MP_TAC(ISPECL [`I:A->A`; `h:A->B`; `subfield_generated k {ring_0 k:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `h:A->B`; `subfield_generated (k:A ring) {}`;
                  `k:A ring`; `l:B ring`] FIELD_EXTENSION_TRANS) THEN
   ASM_SIMP_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED; field_extension;
                PRIME_SUBFIELD_MONOMORPHIC_IMAGE; IMAGE_I; I_O_ID]);;
@@ -5701,7 +5722,7 @@ let RING_AUTOMORPHISM_OF_ALGEBRAIC_EXTENSION = prove
 let RING_AUTOMORPHISM_FROBENIUS_GEN = prove
  (`!k:A ring.
         prime(ring_char k) /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I
+        algebraic_extension(subfield_generated k {},k) I
         ==> ring_automorphism k (\x. ring_pow k x (ring_char k))`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[IMP_CONJ]
@@ -15684,13 +15705,13 @@ let SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC = prove
 (* field generated by z and 0.                                               *)
 let SUBFIELD_GENERATED_SING_ALGEBRAIC = prove
  (`!(k:A ring) z.
-        field k /\ algebraic_over (subfield_generated k {ring_0 k},k) I z
+        field k /\ algebraic_over (subfield_generated k {},k) I z
         ==> subfield_generated k {z} =
             subring_generated k
               (z INSERT
-               IMAGE I (ring_carrier(subfield_generated k {ring_0 k})))`,
+               IMAGE I (ring_carrier(subfield_generated k {})))`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `z:A`] SUBFIELD_GENERATED_SIMPLE_ALGEBRAIC) THEN
   ASM_SIMP_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED] THEN
   DISCH_THEN(SUBST1_TAC o CONJUNCT1) THEN
@@ -17670,7 +17691,7 @@ let ISOMORPHIC_FINITE_FIELDS = prove
   MP_TAC(ISPECL [`k:A ring`; `l:B ring`]
     PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `j:A->B`) THEN
-  ABBREV_TAC `k0 = subfield_generated k {ring_0 k:A}` THEN
+  ABBREV_TAC `k0 = subfield_generated (k:A ring) {}` THEN
   MP_TAC(ISPECL
    [`I:A->A`; `j:A->B`; `k0:A ring`; `k:A ring`; `l:B ring`;
     `poly_sub k0 (poly_pow k0 (poly_var k0 one) (CARD(ring_carrier(k:A ring))))

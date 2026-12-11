@@ -116,7 +116,7 @@ let RING_OF_INTEGERS_SUM_NORM_POW_2 = prove
  (`!k x:A.
         number_field k /\ x IN ring_carrier(ring_of_integers k) /\
         ~(x = ring_0 k)
-        ==> &(extension_degree (subfield_generated k {ring_0 k},k) I) <=
+        ==> &(extension_degree (subfield_generated k {},k) I) <=
             sum (complex_embeddings k) (\g. norm(g x) pow 2)`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_DEGREE_POS) THEN
@@ -125,7 +125,7 @@ let RING_OF_INTEGERS_SUM_NORM_POW_2 = prove
   MP_TAC(ISPECL [`k:A ring`; `x:A`] RING_OF_INTEGERS_NORM_PRODUCT_GE_1) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   SUBGOAL_THEN
    `&1 <= product (complex_embeddings k) (\g. norm((g:A->complex) x) pow 2)`
   ASSUME_TAC THENL
@@ -159,11 +159,11 @@ let RING_OF_INTEGERS_SUM_NORM_POW_2 = prove
 let NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND = prove
  (`!k:A ring.
         number_field k
-        ==> &(extension_degree (subfield_generated k {ring_0 k},k) I) pow
-            (2 * extension_degree (subfield_generated k {ring_0 k},k) I) <=
+        ==> &(extension_degree (subfield_generated k {},k) I) pow
+            (2 * extension_degree (subfield_generated k {},k) I) <=
             (&4 / &3) pow
-            (extension_degree (subfield_generated k {ring_0 k},k) I *
-             (extension_degree (subfield_generated k {ring_0 k},k) I - 1)) *
+            (extension_degree (subfield_generated k {},k) I *
+             (extension_degree (subfield_generated k {},k) I - 1)) *
             real_of_int(number_field_discriminant k) pow 2`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
@@ -171,7 +171,7 @@ let NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND = prove
   MP_TAC(ISPEC `k:A ring` COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   DISCH_THEN(MP_TAC o MATCH_MP HAS_SIZE_INDEX) THEN
   DISCH_THEN(X_CHOOSE_THEN `e:num->A->complex` STRIP_ASSUME_TAC) THEN
   SUBGOAL_THEN
@@ -359,12 +359,12 @@ let NUMBER_FIELD_GENERATOR_CONJUGATES =
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
     ABBREV_TAC
      `L = subfield_generated k
-           ((x:A) INSERT ring_carrier(subfield_generated k {ring_0 k}))` THEN
+           ((x:A) INSERT ring_carrier(subfield_generated k {}))` THEN
     SUBGOAL_THEN `finite_extension (L,k) (I:A->A)` ASSUME_TAC THENL
      [EXPAND_TAC "L" THEN
       MP_TAC(ISPECL
-       [`I:A->A`; `subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
-        `(x:A) INSERT ring_carrier(subfield_generated k {ring_0 k})`]
+       [`I:A->A`; `subfield_generated k {}:A ring`; `k:A ring`;
+        `(x:A) INSERT ring_carrier(subfield_generated k {})`]
         FINITE_EXTENSION_SUBFIELD_GENERATED) THEN
       ASM_SIMP_TAC[IMAGE_I; SET_RULE `s SUBSET (x:A) INSERT s`];
       ALL_TAC] THEN
@@ -460,7 +460,7 @@ let NUMBER_FIELD_HERMITE_GENERATOR = prove
                 !g. g IN complex_embeddings k
                     ==> norm(g x) <=
                         &2 pow
-                        (extension_degree (subfield_generated k {ring_0 k},k) I
+                        (extension_degree (subfield_generated k {},k) I
                          - 1) *
                         sqrt(abs(real_of_int(number_field_discriminant k)))`,
   REPEAT STRIP_TAC THEN
@@ -469,7 +469,7 @@ let NUMBER_FIELD_HERMITE_GENERATOR = prove
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP FINITE_COMPLEX_EMBEDDINGS) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   ABBREV_TAC
    `D = sqrt(abs(real_of_int(number_field_discriminant(k:A ring))))` THEN
   SUBGOAL_THEN `&1 <= (D:real)` ASSUME_TAC THENL
@@ -648,7 +648,7 @@ let NUMBER_FIELD_HERMITE_GENERATOR = prove
 let NUMBER_FIELD_HERMITE_POLYNOMIAL = prove
  (`!(k:A ring) n.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = n
+        extension_degree (subfield_generated k {},k) I = n
         ==> ?x p. x IN ring_carrier(ring_of_integers k) /\
                   subfield_generated k {x} = k /\
                   p IN ring_carrier(poly_ring integer_ring (:1)) /\
@@ -816,7 +816,7 @@ let NUMBER_FIELD_HERMITE_POLYNOMIALS = prove
                       monic integer_ring p /\ poly_deg integer_ring p = n) /\
              !k:A ring.
                 number_field k /\
-                extension_degree (subfield_generated k {ring_0 k},k) I = n /\
+                extension_degree (subfield_generated k {},k) I = n /\
                 abs(real_of_int(number_field_discriminant k)) <= X
                 ==> ?p x. p IN P /\ x IN ring_carrier(ring_of_integers k) /\
                           subfield_generated k {x} = k /\
@@ -886,7 +886,7 @@ let NUMBER_FIELD_HERMITE = prove
         integral_domain l
         ==> FINITE {s | s subfield_of l /\
                         number_field(subfield_generated l s) /\
-                        extension_degree (subfield_generated l {ring_0 l},
+                        extension_degree (subfield_generated l {},
                                           subfield_generated l s) I = n /\
                         abs(real_of_int(number_field_discriminant
                                          (subfield_generated l s))) <= X}`,
@@ -988,7 +988,7 @@ let NUMBER_FIELD_HERMITE_ISOMORPHIC = prove
  (`!n X. ?F. FINITE F /\ (!s. s IN F ==> s subfield_of complex_ring) /\
              !k:A ring.
                 number_field k /\
-                extension_degree (subfield_generated k {ring_0 k},k) I = n /\
+                extension_degree (subfield_generated k {},k) I = n /\
                 abs(real_of_int(number_field_discriminant k)) <= X
                 ==> ?s. s IN F /\
                         k isomorphic_ring subfield_generated complex_ring s`,
