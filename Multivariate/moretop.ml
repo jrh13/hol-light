@@ -7842,3 +7842,92 @@ let SPLIT_INSIDE_SIMPLE_CLOSED_CURVE = prove
    [ASM_SIMP_TAC[CONNECTED_SIMPLE_PATH_IMAGE]; ALL_TAC] THEN
   MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN
   REWRITE_TAC[GSYM UNION_WITH_INSIDE] THEN ASM SET_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A continuous character of the additive group of real^N with values of     *)
+(* norm 1 is x |-> exp(2 pi i l(x)) for a linear functional l.               *)
+(* ------------------------------------------------------------------------- *)
+
+let CONTINUOUS_ADDITIVE_CHARACTER_EQ_CEXP_LINEAR = prove
+ (`!chi:real^N->complex.
+      chi continuous_on (:real^N) /\
+      (!x. norm(chi x) = &1) /\
+      (!x y. chi(x + y) = chi x * chi y)
+      ==> ?l:real^N->real.
+            linear(lift o l) /\
+            !x. chi x = cexp(Cx(&2 * pi * l x) * ii)`,
+  X_GEN_TAC `chi:real^N->complex` THEN STRIP_TAC THEN
+  SUBGOAL_THEN `!x:real^N. ~(chi x = Cx(&0))` ASSUME_TAC THENL
+   [X_GEN_TAC `x:real^N` THEN
+    MP_TAC(SPEC `x:real^N`
+     (ASSUME `!x:real^N. norm((chi:real^N->complex) x) = &1`)) THEN
+    ONCE_REWRITE_TAC[GSYM COMPLEX_NORM_ZERO] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`chi:real^N->complex`; `(:real^N)`]
+    CONTINUOUS_LOGARITHM_ON_CONTRACTIBLE) THEN
+  ASM_REWRITE_TAC[CONTRACTIBLE_UNIV; IN_UNIV] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g:real^N->complex` STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN `chi = \x:real^N. cexp(g x)` SUBST_ALL_TAC THENL
+   [ASM_REWRITE_TAC[FUN_EQ_THM]; ALL_TAC] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[NORM_CEXP]) THEN
+  SUBGOAL_THEN `!x:real^N. Re(g x) = &0` ASSUME_TAC THENL
+   [ASM_MESON_TAC[REAL_EXP_0; REAL_EXP_INJ]; ALL_TAC] THEN
+  SUBGOAL_THEN `!x y:real^N. (g:real^N->complex)(x + y) = g x + g y - g(vec 0)`
+  ASSUME_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`x:real^N`; `y:real^N`] THEN
+    MP_TAC(ISPECL [`\x:real^N. g(x + y) - (g x + g y):complex`; `(:real^N)`]
+      CONTINUOUS_COUNTABLE_RANGE_CONSTANT) THEN
+    REWRITE_TAC[CONNECTED_UNIV; IN_UNIV] THEN ANTS_TAC THENL
+     [CONJ_TAC THENL
+       [MATCH_MP_TAC CONTINUOUS_ON_SUB THEN CONJ_TAC THENL
+         [MP_TAC(ISPECL [`\x:real^N. x + y`; `g:real^N->complex`;
+                         `(:real^N)`] CONTINUOUS_ON_COMPOSE) THEN
+          REWRITE_TAC[o_DEF] THEN DISCH_THEN MATCH_MP_TAC THEN
+          SIMP_TAC[CONTINUOUS_ON_ADD; CONTINUOUS_ON_ID; CONTINUOUS_ON_CONST]
+            THEN
+          ASM_MESON_TAC[CONTINUOUS_ON_SUBSET; SUBSET_UNIV];
+          MATCH_MP_TAC CONTINUOUS_ON_ADD THEN
+          ASM_REWRITE_TAC[CONTINUOUS_ON_CONST; ETA_AX]];
+        MATCH_MP_TAC COUNTABLE_SUBSET THEN
+        EXISTS_TAC `IMAGE (\n. Cx(&2 * n * pi) * ii) integer` THEN
+        SIMP_TAC[COUNTABLE_IMAGE; COUNTABLE_INTEGER] THEN
+        REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_UNIV; IN_IMAGE] THEN
+        X_GEN_TAC `z:real^N` THEN
+        MP_TAC(ISPECL [`(g:real^N->complex)(z + y)`;
+                       `(g:real^N->complex) z + g y`] CEXP_EQ) THEN
+        ASM_REWRITE_TAC[CEXP_ADD] THEN
+        DISCH_THEN(X_CHOOSE_THEN `n:real` STRIP_ASSUME_TAC) THEN
+        EXISTS_TAC `n:real` THEN ASM_REWRITE_TAC[IN] THEN
+        CONV_TAC COMPLEX_RING];
+      DISCH_THEN(X_CHOOSE_TAC `a:complex`) THEN
+      FIRST_ASSUM(MP_TAC o SPEC `vec 0:real^N`) THEN
+      FIRST_X_ASSUM(MP_TAC o SPEC `x:real^N`) THEN
+      REWRITE_TAC[VECTOR_ADD_LID] THEN CONV_TAC COMPLEX_RING];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `cexp(g(vec 0:real^N)) = Cx(&1)` ASSUME_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o SPECL [`vec 0:real^N`; `vec 0:real^N`] o
+      check (fun th -> can (find_term ((=) `cexp`)) (concl th))) THEN
+    REWRITE_TAC[VECTOR_ADD_LID] THEN
+    MP_TAC(SPEC `g(vec 0:real^N):complex` CEXP_NZ) THEN
+    CONV_TAC COMPLEX_RING; ALL_TAC] THEN
+  ABBREV_TAC `G = \x:real^N. g x - g(vec 0):complex` THEN
+  SUBGOAL_THEN `linear(G:real^N->complex)` ASSUME_TAC THENL
+   [MATCH_MP_TAC CONTINUOUS_ADDITIVE_IMP_LINEAR THEN EXPAND_TAC "G" THEN
+    ASM_SIMP_TAC[CONTINUOUS_ON_SUB; CONTINUOUS_ON_CONST; ETA_AX] THEN
+    CONV_TAC COMPLEX_RING; ALL_TAC] THEN
+  EXISTS_TAC `\x:real^N. Im(G x) / (&2 * pi)` THEN CONJ_TAC THENL
+   [UNDISCH_TAC `linear(G:real^N->complex)` THEN
+    REWRITE_TAC[linear; o_THM] THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[IM_ADD; IM_CMUL; GSYM LIFT_ADD; GSYM LIFT_CMUL;
+                    LIFT_EQ] THEN
+    REAL_ARITH_TAC;
+    X_GEN_TAC `x:real^N` THEN REWRITE_TAC[] THEN
+    SUBGOAL_THEN `&2 * pi * Im(G(x:real^N)) / (&2 * pi) = Im(G x)`
+    SUBST1_TAC THENL [MP_TAC PI_POS THEN CONV_TAC REAL_FIELD; ALL_TAC] THEN
+    SUBGOAL_THEN `(g:real^N->complex) x = Cx(Im(G x)) * ii + g(vec 0)`
+    SUBST1_TAC THENL
+     [EXPAND_TAC "G" THEN
+      REWRITE_TAC[COMPLEX_EQ; RE_ADD; IM_ADD; RE_MUL_II; IM_MUL_II; RE_CX;
+                  IM_CX; RE_SUB; IM_SUB] THEN
+      ASM_REWRITE_TAC[] THEN REAL_ARITH_TAC;
+      ASM_REWRITE_TAC[CEXP_ADD; COMPLEX_MUL_RID]]]);;

@@ -24505,3 +24505,345 @@ let JORDAN_SCHOENFLIES_S2 = prove
       RULE_ASSUM_TAC(REWRITE_RULE[IN_UNIV; o_THM]) THEN
   REWRITE_TAC[o_THM] THEN
   FIRST_X_ASSUM MATCH_MP_TAC THEN ASM SET_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Rectangles with sides parallel to the axes are intervals of the plane;    *)
+(* their boundary as a closed path, and its winding number about an inner    *)
+(* point (by splitting the rectangle into two triangles); and path integrals *)
+(* along vertical and horizontal segments as integrals over a real interval. *)
+(* ------------------------------------------------------------------------- *)
+
+let IN_INTERVAL_CX_II = prove
+ (`(!a b c d z.
+        z IN interval[Cx a + ii * Cx c,Cx b + ii * Cx d] <=>
+        a <= Re z /\ Re z <= b /\ c <= Im z /\ Im z <= d) /\
+   (!a b c d z.
+        z IN interval(Cx a + ii * Cx c,Cx b + ii * Cx d) <=>
+        a < Re z /\ Re z < b /\ c < Im z /\ Im z < d)`,
+  REWRITE_TAC[IN_INTERVAL; DIMINDEX_2; FORALL_2; GSYM RE_DEF; GSYM IM_DEF] THEN
+  REWRITE_TAC[RE_ADD; IM_ADD; RE_CX; IM_CX; RE_MUL_II; IM_MUL_II] THEN
+  REAL_ARITH_TAC);;
+
+let IN_SEGMENT_RE_IM = prove
+ (`!p q z. z IN segment[p,q]
+           ==> min (Re p) (Re q) <= Re z /\ Re z <= max (Re p) (Re q) /\
+               min (Im p) (Im q) <= Im z /\ Im z <= max (Im p) (Im q)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`p:complex`; `q:complex`; `z:complex`]
+    IN_SEGMENT_COMPONENT) THEN
+  ASM_REWRITE_TAC[DIMINDEX_2] THEN
+  DISCH_THEN(fun th -> MP_TAC(SPEC `1` th) THEN MP_TAC(SPEC `2` th)) THEN
+  REWRITE_TAC[ARITH; GSYM RE_DEF; GSYM IM_DEF] THEN REAL_ARITH_TAC);;
+
+let RECTANGLE_PATH = prove
+ (`!a b c d.
+        a <= b /\ c <= d
+        ==> valid_path
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c)) /\
+            pathfinish
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c)) =
+            pathstart
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c)) /\
+            path_image
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c))
+            SUBSET interval[Cx a + ii * Cx c,Cx b + ii * Cx d] DIFF
+                   interval(Cx a + ii * Cx c,Cx b + ii * Cx d)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SIMP_TAC[VALID_PATH_JOIN; VALID_PATH_LINEPATH; PATHSTART_JOIN;
+           PATHFINISH_JOIN; PATHSTART_LINEPATH; PATHFINISH_LINEPATH;
+           PATH_IMAGE_JOIN; PATH_IMAGE_LINEPATH] THEN
+  REWRITE_TAC[SUBSET; IN_UNION; IN_DIFF; IN_INTERVAL_CX_II] THEN
+  GEN_TAC THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o MATCH_MP IN_SEGMENT_RE_IM) THEN
+  REWRITE_TAC[GSYM COMPLEX_TRAD; RE; IM] THEN ASM_REAL_ARITH_TAC);;
+
+let WINDING_NUMBER_RECTANGLE = prove
+ (`!a b c d z.
+        a < Re z /\ Re z < b /\ c < Im z /\ Im z < d
+        ==> winding_number
+             (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+              linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+              linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+              linepath(Cx a + ii * Cx d,Cx a + ii * Cx c),z) = Cx(&1)`,
+  let lemma1 = prove
+   (`!p q g z.
+          path g /\ pathstart g = q /\ ~(z IN segment[p,q]) /\
+          ~(z IN path_image g)
+          ==> winding_number(linepath(p,q) ++ g,z) =
+              winding_number(linepath(p,q),z) + winding_number(g,z)`,
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC WINDING_NUMBER_JOIN THEN
+    ASM_REWRITE_TAC[PATH_LINEPATH; PATHFINISH_LINEPATH;
+                    PATH_IMAGE_LINEPATH]) in
+  let lemma2 = prove
+   (`!p q r s z.
+          ~(z IN segment[p,q]) /\ ~(z IN segment[q,r]) /\
+          ~(z IN segment[r,s]) /\ ~(z IN segment[s,p]) /\
+          ~(z IN segment[p,r])
+          ==> winding_number(linepath(p,q) ++ linepath(q,r) ++
+                             linepath(r,s) ++ linepath(s,p),z) =
+              winding_number(linepath(p,q) ++ linepath(q,r) ++
+                             linepath(r,p),z) +
+              winding_number(linepath(p,r) ++ linepath(r,s) ++
+                             linepath(s,p),z)`,
+    REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN `~(z IN segment[r:complex,p])` ASSUME_TAC THENL
+     [ONCE_REWRITE_TAC[SEGMENT_SYM] THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    SUBGOAL_THEN
+     `path(linepath(r:complex,s) ++ linepath(s,p)) /\
+      path(linepath(q:complex,r) ++ linepath(r,s) ++ linepath(s,p)) /\
+      path(linepath(q:complex,r) ++ linepath(r,p)) /\
+      ~((z:complex) IN path_image(linepath(r,s) ++ linepath(s,p))) /\
+      ~((z:complex) IN
+        path_image(linepath(q,r) ++ linepath(r,s) ++ linepath(s,p))) /\
+      ~((z:complex) IN path_image(linepath(q,r) ++ linepath(r,p)))`
+    STRIP_ASSUME_TAC THENL
+     [SIMP_TAC[PATH_JOIN; PATH_LINEPATH; PATHSTART_JOIN; PATHFINISH_JOIN;
+               PATHSTART_LINEPATH; PATHFINISH_LINEPATH; PATH_IMAGE_JOIN;
+               PATH_IMAGE_LINEPATH; IN_UNION] THEN
+      ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`r:complex`; `s:complex`; `linepath(s:complex,p)`;
+                   `z:complex`] lemma1) THEN
+    MP_TAC(ISPECL [`q:complex`; `r:complex`;
+                   `linepath(r:complex,s) ++ linepath(s,p)`;
+                   `z:complex`] lemma1) THEN
+    MP_TAC(ISPECL [`p:complex`; `q:complex`;
+                   `linepath(q:complex,r) ++ linepath(r,s) ++ linepath(s,p)`;
+                   `z:complex`] lemma1) THEN
+    MP_TAC(ISPECL [`q:complex`; `r:complex`; `linepath(r:complex,p)`;
+                   `z:complex`] lemma1) THEN
+    MP_TAC(ISPECL [`p:complex`; `q:complex`;
+                   `linepath(q:complex,r) ++ linepath(r,p)`;
+                   `z:complex`] lemma1) THEN
+    MP_TAC(ISPECL [`p:complex`; `r:complex`;
+                   `linepath(r:complex,s) ++ linepath(s,p)`;
+                   `z:complex`] lemma1) THEN
+    ASM_REWRITE_TAC[PATH_LINEPATH; PATHSTART_LINEPATH; PATHSTART_JOIN;
+                    PATH_IMAGE_LINEPATH] THEN
+    REPEAT(DISCH_THEN SUBST1_TAC) THEN
+    SUBGOAL_THEN
+     `winding_number(linepath(r,p),z) = --winding_number(linepath(p,r),z)`
+    SUBST1_TAC THENL
+     [MP_TAC(ISPECL [`linepath(p:complex,r)`; `z:complex`]
+        WINDING_NUMBER_REVERSEPATH) THEN
+      ASM_REWRITE_TAC[REVERSEPATH_LINEPATH; PATH_LINEPATH;
+                      PATH_IMAGE_LINEPATH];
+      ALL_TAC] THEN
+    CONV_TAC COMPLEX_RING) in
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `a < b /\ c < d` STRIP_ASSUME_TAC THENL
+   [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  ABBREV_TAC `w = Cx((&2 * a + b) / &3) + ii * Cx((c + &2 * d) / &3)` THEN
+  SUBGOAL_THEN `Re w = (&2 * a + b) / &3 /\ Im w = (c + &2 * d) / &3`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "w" THEN REWRITE_TAC[GSYM COMPLEX_TRAD; RE; IM]; ALL_TAC] THEN
+  MP_TAC(SPECL [`a:real`; `b:real`; `c:real`; `d:real`] RECTANGLE_PATH) THEN
+  ASM_SIMP_TAC[REAL_LT_IMP_LE] THEN STRIP_TAC THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC
+   `winding_number
+     (linepath(Cx a + ii * Cx c,Cx b + ii * Cx c) ++
+      linepath(Cx b + ii * Cx c,Cx b + ii * Cx d) ++
+      linepath(Cx b + ii * Cx d,Cx a + ii * Cx d) ++
+      linepath(Cx a + ii * Cx d,Cx a + ii * Cx c),w)` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC WINDING_NUMBER_EQ THEN
+    EXISTS_TAC `interval(Cx a + ii * Cx c,Cx b + ii * Cx d)` THEN
+    ASM_SIMP_TAC[VALID_PATH_IMP_PATH; CONVEX_CONNECTED; CONVEX_INTERVAL] THEN
+    ASM_REWRITE_TAC[IN_INTERVAL_CX_II] THEN
+    CONJ_TAC THENL [ASM_REAL_ARITH_TAC; ASM SET_TAC[]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `~(w IN segment[Cx a + ii * Cx c,Cx b + ii * Cx d])`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[IN_SEGMENT; NOT_EXISTS_THM; GSYM COMPLEX_TRAD] THEN
+    X_GEN_TAC `u:real` THEN STRIP_TAC THEN
+    FIRST_X_ASSUM(fun th -> MP_TAC(AP_TERM `Re` th) THEN
+                            MP_TAC(AP_TERM `Im` th)) THEN
+    ASM_REWRITE_TAC[RE_ADD; IM_ADD; RE_CMUL; IM_CMUL; RE; IM] THEN
+    DISCH_TAC THEN DISCH_TAC THEN
+    SUBGOAL_THEN `u = &1 / &3` SUBST_ALL_TAC THENL
+     [MATCH_MP_TAC(REAL_FIELD
+       `~(b - a = &0) /\ (&2 * a + b) / &3 = (&1 - u) * a + u * b
+        ==> u = &1 / &3`) THEN
+      ASM_REWRITE_TAC[] THEN ASM_REAL_ARITH_TAC;
+      ASM_REAL_ARITH_TAC];
+    ALL_TAC] THEN
+  W(fun (_,gl) -> MP_TAC(PART_MATCH (lhand o rand) lemma2 (lhs gl))) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THEN
+    DISCH_THEN(MP_TAC o MATCH_MP IN_SEGMENT_RE_IM) THEN
+    ASM_REWRITE_TAC[GSYM COMPLEX_TRAD; RE; IM] THEN ASM_REAL_ARITH_TAC;
+    DISCH_THEN SUBST1_TAC] THEN
+  MATCH_MP_TAC(COMPLEX_RING `x = Cx(&0) /\ y = Cx(&1) ==> x + y = Cx(&1)`) THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC WINDING_NUMBER_ZERO_OUTSIDE THEN
+    EXISTS_TAC `convex hull {Cx a + ii * Cx c,Cx b + ii * Cx c,
+                             Cx b + ii * Cx d}` THEN
+    REWRITE_TAC[CONVEX_CONVEX_HULL] THEN
+    SIMP_TAC[PATH_JOIN; PATH_LINEPATH; PATHSTART_JOIN; PATHFINISH_JOIN;
+             PATHSTART_LINEPATH; PATHFINISH_LINEPATH; PATH_IMAGE_JOIN;
+             PATH_IMAGE_LINEPATH; UNION_SUBSET] THEN
+    CONJ_TAC THENL
+     [REWRITE_TAC[CONVEX_HULL_3; IN_ELIM_THM; NOT_EXISTS_THM;
+                  GSYM COMPLEX_TRAD] THEN
+      MAP_EVERY X_GEN_TAC [`u:real`; `v:real`; `t:real`] THEN STRIP_TAC THEN
+      FIRST_X_ASSUM(fun th -> MP_TAC(AP_TERM `Re` th) THEN
+                              MP_TAC(AP_TERM `Im` th)) THEN
+      ASM_REWRITE_TAC[RE_ADD; IM_ADD; RE_CMUL; IM_CMUL; RE; IM] THEN
+      DISCH_TAC THEN DISCH_TAC THEN
+      SUBGOAL_THEN `v + t = &1 / &3` ASSUME_TAC THENL
+       [MATCH_MP_TAC(REAL_FIELD
+         `~(b - a = &0) /\ u + v + t = &1 /\
+          (&2 * a + b) / &3 = u * a + v * b + t * b
+          ==> v + t = &1 / &3`) THEN
+        ASM_REWRITE_TAC[] THEN ASM_REAL_ARITH_TAC;
+        ALL_TAC] THEN
+      SUBGOAL_THEN `t = &2 / &3` ASSUME_TAC THENL
+       [MATCH_MP_TAC(REAL_FIELD
+         `~(d - c = &0) /\ u + v + t = &1 /\
+          (c + &2 * d) / &3 = u * c + v * c + t * d
+          ==> t = &2 / &3`) THEN
+        ASM_REWRITE_TAC[] THEN ASM_REAL_ARITH_TAC;
+        ASM_REAL_ARITH_TAC];
+      REPEAT CONJ_TAC THEN MATCH_MP_TAC SEGMENT_SUBSET_CONVEX THEN
+      REWRITE_TAC[CONVEX_CONVEX_HULL] THEN
+      CONJ_TAC THEN MATCH_MP_TAC(REWRITE_RULE[SUBSET] HULL_SUBSET) THEN
+      REWRITE_TAC[IN_INSERT]];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`Cx a + ii * Cx c`; `Cx b + ii * Cx d`; `Cx a + ii * Cx d`;
+                 `w:complex`] WINDING_NUMBER_TRIANGLE) THEN
+  ANTS_TAC THENL
+   [W(MP_TAC o PART_MATCH (lhand o rand) INTERIOR_CONVEX_HULL_3_MINIMAL o
+      rand o snd) THEN
+    ANTS_TAC THENL
+     [REWRITE_TAC[COLLINEAR_3_2D; GSYM RE_DEF; GSYM IM_DEF] THEN
+      REWRITE_TAC[GSYM COMPLEX_TRAD; RE; IM] THEN
+      REWRITE_TAC[REAL_SUB_REFL; REAL_MUL_LZERO; REAL_MUL_RZERO] THEN
+      MATCH_MP_TAC(REAL_ARITH `&0 < x ==> ~(&0 = x)`) THEN
+      MATCH_MP_TAC REAL_LT_MUL THEN ASM_REAL_ARITH_TAC;
+      DISCH_THEN SUBST1_TAC] THEN
+    REWRITE_TAC[IN_ELIM_THM] THEN
+    MAP_EVERY EXISTS_TAC [`&1 / &3`; `&1 / &3`; `&1 / &3`] THEN
+    CONV_TAC REAL_RAT_REDUCE_CONV THEN EXPAND_TAC "w" THEN
+    REWRITE_TAC[COMPLEX_CMUL; CX_DIV; CX_ADD; CX_MUL] THEN
+    CONV_TAC COMPLEX_FIELD;
+    DISCH_THEN SUBST1_TAC] THEN
+  SUBGOAL_THEN `&0 < (d - c) * (b - a)` ASSUME_TAC THENL
+   [MATCH_MP_TAC REAL_LT_MUL THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `&0 < Im(((Cx b + ii * Cx d) - (Cx a + ii * Cx c)) *
+            cnj((Cx b + ii * Cx d) - w))`
+  (fun th -> REWRITE_TAC[th]) THEN
+  SUBGOAL_THEN `!p q. Im(p * cnj q) = Im p * Re q - Re p * Im q`
+  (fun th -> REWRITE_TAC[th]) THENL
+   [REWRITE_TAC[complex_mul; IM; RE_CNJ; IM_CNJ] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[RE_SUB; IM_SUB] THEN
+  REWRITE_TAC[GSYM COMPLEX_TRAD; RE; IM] THEN ASM_REAL_ARITH_TAC);;
+
+let HAS_PATH_INTEGRAL_VERTICAL_LINEPATH = prove
+ (`!f x c d i.
+        c <= d /\
+        ((\t. f(Cx x + ii * Cx(drop t))) has_integral i)
+        (interval[lift c,lift d])
+        ==> (f has_path_integral ii * i)
+            (linepath(Cx x + ii * Cx c,Cx x + ii * Cx d))`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `d:real = c` THENL
+   [ASM_REWRITE_TAC[REAL_LE_REFL] THEN
+    DISCH_THEN(MP_TAC o SPEC `vec 0:complex` o MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_UNIQUE)) THEN
+    REWRITE_TAC[HAS_INTEGRAL_REFL] THEN DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_MUL_RZERO; HAS_PATH_INTEGRAL_TRIVIAL];
+    STRIP_TAC] THEN
+  SUBGOAL_THEN `c < d` ASSUME_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[HAS_PATH_INTEGRAL_LINEPATH] THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`d - c:real`; `lift c`] o
+    MATCH_MP (REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_AFFINITY)) THEN
+  ANTS_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[DIMINDEX_1; REAL_POW_1] THEN
+  SUBGOAL_THEN
+   `IMAGE (\t. inv(d - c) % t + --(inv(d - c) % lift c))
+          (interval[lift c,lift d]) = interval[vec 0,vec 1]`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[IMAGE_AFFINITY_INTERVAL; INTERVAL_EQ_EMPTY_1; LIFT_DROP] THEN
+    ASM_SIMP_TAC[REAL_ARITH `c < d ==> ~(d < c)`; REAL_LE_INV_EQ;
+                 REAL_ARITH `c < d ==> &0 <= d - c`] THEN
+    AP_TERM_TAC THEN REWRITE_TAC[CONS_11; PAIR_EQ; GSYM DROP_EQ] THEN
+    REWRITE_TAC[DROP_ADD; DROP_CMUL; DROP_NEG; LIFT_DROP; DROP_VEC] THEN
+    UNDISCH_TAC `c < d` THEN CONV_TAC REAL_FIELD;
+    ALL_TAC] THEN
+  DISCH_THEN(MP_TAC o SPEC `ii * Cx(d - c)` o
+    MATCH_MP HAS_INTEGRAL_COMPLEX_RMUL) THEN
+  SUBGOAL_THEN `inv(abs(d - c)) % i * ii * Cx(d - c) = ii * i`
+  SUBST1_TAC THENL
+   [ASM_SIMP_TAC[COMPLEX_CMUL; REAL_ARITH `c < d ==> abs(d - c) = d - c`] THEN
+    REWRITE_TAC[CX_INV] THEN
+    SUBGOAL_THEN `~(Cx(d - c) = Cx(&0))` MP_TAC THENL
+     [REWRITE_TAC[CX_INJ] THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+    CONV_TAC COMPLEX_FIELD;
+    ALL_TAC] THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_EQ) THEN
+  X_GEN_TAC `u:real^1` THEN DISCH_TAC THEN REWRITE_TAC[linepath] THEN
+  REWRITE_TAC[DROP_ADD; DROP_CMUL; LIFT_DROP; COMPLEX_CMUL] THEN
+  BINOP_TAC THENL [AP_TERM_TAC; ALL_TAC] THEN
+  REWRITE_TAC[CX_SUB; CX_MUL; CX_ADD] THEN CONV_TAC COMPLEX_RING);;
+
+let HAS_PATH_INTEGRAL_HORIZONTAL_LINEPATH = prove
+ (`!f y a b i.
+        a <= b /\
+        ((\t. f(Cx(drop t) + ii * Cx y)) has_integral i)
+        (interval[lift a,lift b])
+        ==> (f has_path_integral i)
+            (linepath(Cx a + ii * Cx y,Cx b + ii * Cx y))`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `b:real = a` THENL
+   [ASM_REWRITE_TAC[REAL_LE_REFL] THEN
+    DISCH_THEN(MP_TAC o SPEC `vec 0:complex` o MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_UNIQUE)) THEN
+    REWRITE_TAC[HAS_INTEGRAL_REFL] THEN DISCH_THEN SUBST1_TAC THEN
+    REWRITE_TAC[COMPLEX_VEC_0; HAS_PATH_INTEGRAL_TRIVIAL];
+    STRIP_TAC] THEN
+  SUBGOAL_THEN `a < b` ASSUME_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[HAS_PATH_INTEGRAL_LINEPATH] THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`b - a:real`; `lift a`] o
+    MATCH_MP (REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_AFFINITY)) THEN
+  ANTS_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  REWRITE_TAC[DIMINDEX_1; REAL_POW_1] THEN
+  SUBGOAL_THEN
+   `IMAGE (\t. inv(b - a) % t + --(inv(b - a) % lift a))
+          (interval[lift a,lift b]) = interval[vec 0,vec 1]`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[IMAGE_AFFINITY_INTERVAL; INTERVAL_EQ_EMPTY_1; LIFT_DROP] THEN
+    ASM_SIMP_TAC[REAL_ARITH `a < b ==> ~(b < a)`; REAL_LE_INV_EQ;
+                 REAL_ARITH `a < b ==> &0 <= b - a`] THEN
+    AP_TERM_TAC THEN REWRITE_TAC[CONS_11; PAIR_EQ; GSYM DROP_EQ] THEN
+    REWRITE_TAC[DROP_ADD; DROP_CMUL; DROP_NEG; LIFT_DROP; DROP_VEC] THEN
+    UNDISCH_TAC `a < b` THEN CONV_TAC REAL_FIELD;
+    ALL_TAC] THEN
+  DISCH_THEN(MP_TAC o SPEC `Cx(b - a)` o
+    MATCH_MP HAS_INTEGRAL_COMPLEX_RMUL) THEN
+  SUBGOAL_THEN `inv(abs(b - a)) % i * Cx(b - a) = i`
+  SUBST1_TAC THENL
+   [ASM_SIMP_TAC[COMPLEX_CMUL; REAL_ARITH `a < b ==> abs(b - a) = b - a`] THEN
+    REWRITE_TAC[CX_INV] THEN
+    SUBGOAL_THEN `~(Cx(b - a) = Cx(&0))` MP_TAC THENL
+     [REWRITE_TAC[CX_INJ] THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+    CONV_TAC COMPLEX_FIELD;
+    ALL_TAC] THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_EQ) THEN
+  X_GEN_TAC `u:real^1` THEN DISCH_TAC THEN REWRITE_TAC[linepath] THEN
+  REWRITE_TAC[DROP_ADD; DROP_CMUL; LIFT_DROP; COMPLEX_CMUL] THEN
+  BINOP_TAC THENL [AP_TERM_TAC; ALL_TAC] THEN
+  REWRITE_TAC[CX_SUB; CX_MUL; CX_ADD] THEN CONV_TAC COMPLEX_RING);;

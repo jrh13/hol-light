@@ -26050,3 +26050,81 @@ let PICARD_LINDELOF_RIGHT = prove
   EXISTS_TAC `interval[t0,t0 + lift r0]` THEN HYP SIMP_TAC "v x'" [] THEN
   REMOVE_THEN "t" MP_TAC THEN
   SIMP_TAC[IN_INTERVAL_1; SUBSET_INTERVAL_1; REAL_LE_REFL]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integral over the real line is the limit of the integrals over the    *)
+(* intervals [-n,n].                                                         *)
+(* ------------------------------------------------------------------------- *)
+
+let LIM_INTEGRAL_UNIV_1 = prove
+ (`!f:real^1->real^N.
+        f integrable_on (:real^1)
+        ==> ((\n. integral (interval[lift(--(&n)),lift(&n)]) f)
+             --> integral (:real^1) f) sequentially`,
+  GEN_TAC THEN DISCH_THEN(MP_TAC o MATCH_MP INTEGRABLE_INTEGRAL) THEN
+  GEN_REWRITE_TAC LAND_CONV [HAS_INTEGRAL_ALT] THEN
+  REWRITE_TAC[IN_UNIV; ETA_AX] THEN STRIP_TAC THEN
+  REWRITE_TAC[LIM_SEQUENTIALLY; dist] THEN X_GEN_TAC `e:real` THEN
+  DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `e:real`) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `B:real` STRIP_ASSUME_TAC) THEN
+  MP_TAC(SPEC `B:real` REAL_ARCH_SIMPLE) THEN MATCH_MP_TAC MONO_EXISTS THEN
+  X_GEN_TAC `N:num` THEN DISCH_TAC THEN X_GEN_TAC `n:num` THEN DISCH_TAC THEN
+  FIRST_X_ASSUM MATCH_MP_TAC THEN
+  REWRITE_TAC[SUBSET; IN_BALL_0; IN_INTERVAL_1; LIFT_DROP; NORM_REAL] THEN
+  REWRITE_TAC[GSYM drop] THEN GEN_TAC THEN
+  UNDISCH_TAC `N:num <= n` THEN REWRITE_TAC[GSYM REAL_OF_NUM_LE] THEN
+  ASM_REAL_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integral over the whole line of the derivative of a function that has *)
+(* limits at both ends.                                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let HAS_INTEGRAL_DERIVATIVE_UNIV = prove
+ (`!f f':real^1->real^N l m.
+        (!x. (f has_vector_derivative f' x) (at x)) /\
+        ((\x. f(lift x)) --> l) at_posinfinity /\
+        ((\x. f(lift x)) --> m) at_neginfinity
+        ==> (f' has_integral (l - m)) (:real^1)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!a b. drop a <= drop b
+          ==> ((f':real^1->real^N) has_integral (f b - f a)) (interval[a,b])`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC FUNDAMENTAL_THEOREM_OF_CALCULUS THEN
+    ASM_SIMP_TAC[HAS_VECTOR_DERIVATIVE_AT_WITHIN];
+    ALL_TAC] THEN
+  ONCE_REWRITE_TAC[HAS_INTEGRAL_ALT] THEN REWRITE_TAC[IN_UNIV; ETA_AX] THEN
+  CONJ_TAC THENL
+   [REPEAT GEN_TAC THEN ASM_CASES_TAC `drop a <= drop b` THENL
+     [ASM_MESON_TAC[integrable_on];
+      MATCH_MP_TAC INTEGRABLE_ON_NULL THEN
+      REWRITE_TAC[CONTENT_EQ_0_1] THEN ASM_REAL_ARITH_TAC];
+    ALL_TAC] THEN
+  X_GEN_TAC `e:real` THEN DISCH_TAC THEN
+  UNDISCH_TAC `((\x. (f:real^1->real^N)(lift x)) --> m) at_neginfinity` THEN
+  UNDISCH_TAC `((\x. (f:real^1->real^N)(lift x)) --> l) at_posinfinity` THEN
+  REWRITE_TAC[LIM_AT_POSINFINITY; LIM_AT_NEGINFINITY] THEN
+  DISCH_THEN(MP_TAC o SPEC `e / &2`) THEN ASM_REWRITE_TAC[REAL_HALF] THEN
+  DISCH_THEN(X_CHOOSE_TAC `B1:real`) THEN
+  DISCH_THEN(MP_TAC o SPEC `e / &2`) THEN ASM_REWRITE_TAC[REAL_HALF] THEN
+  DISCH_THEN(X_CHOOSE_TAC `B2:real`) THEN
+  EXISTS_TAC `abs B1 + abs B2 + &1` THEN
+  CONJ_TAC THENL [REAL_ARITH_TAC; ALL_TAC] THEN
+  MAP_EVERY X_GEN_TAC [`a:real^1`; `b:real^1`] THEN
+  REWRITE_TAC[BALL_1; SUBSET_INTERVAL_1; DROP_SUB; DROP_ADD; DROP_VEC;
+              LIFT_DROP] THEN
+  STRIP_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `integral (interval[a,b]) (f':real^1->real^N) = f b - f a`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC INTEGRAL_UNIQUE THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+    ASM_REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `drop a`) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `drop b`) THEN
+  REWRITE_TAC[LIFT_DROP] THEN
+  ANTS_TAC THENL [ASM_REAL_ARITH_TAC; DISCH_TAC] THEN
+  ANTS_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+  POP_ASSUM MP_TAC THEN CONV_TAC NORM_ARITH);;
