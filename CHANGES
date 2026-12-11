@@ -8,6 +8,22 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 11th Dec 2026       Multivariate/cauchy.ml, ANT/number_field_places.ml
+
+Added two notes on conventions to comments. The comment on zero_order in
+Multivariate/cauchy.ml says what the definition gives when every
+derivative of f vanishes at z: the value of "minimal" for a predicate that
+never holds, one unspecified number and not an infinite order; the
+theorems that determine the order exclude this case by their hypotheses.
+The comment of ANT/number_field_places.ml says that a place is one
+absolute value and not a class of equivalent ones: the normalized P-adic
+absolute value at a nonzero prime, and x |-> |g x| for an embedding g at
+an infinite place, also at a complex place, where the normalized absolute
+value would be its square. The note on genzeta in the entry of Thu 10th
+Dec 2026 on the zeta function has its exception at s = Cx(&1) now: for
+n >= 2 the old genzeta n (Cx(&1)) was the term that replaces it plus
+Cx(log(&n)).
+
 Fri 11th Dec 2026       Library/dedekind_sums.ml
 
 Made the residue variables of INT_CONG_RESIDUE_TAC fresh. The tactic names
@@ -174,7 +190,13 @@ for example ZETA_NONZERO:
 and where a statement had genzeta n s or nearzeta n s it has the term for
 it written out (riemann_zeta s - vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)
 for genzeta n s; the comment at the head of the section in 100/pnt.ml gives
-both). ZETA of Examples/apery.ml is Re(riemann_zeta(Cx x)). The theorems
+both). For n >= 1 and Re s > 0 that term is the old genzeta n s, except at
+s = Cx(&1) when n >= 2: the old genzeta n (Cx(&1)) was the derivative of
+nearzeta n there, which is euler_mascheroni - sum(1..n - 1) (\m. inv(&m)) +
+log(&n), and the new term at Cx(&1) is that number without log(&n). So a
+proof that used genzeta n at s = Cx(&1) with n >= 2 has to add Cx(log(&n)).
+(The term for nearzeta n s has the old value at Cx(&1), which is Cx(&0).)
+ZETA of Examples/apery.ml is Re(riemann_zeta(Cx x)). The theorems
 that only built up the old constants are removed: ZETA_CONVERGES_LEMMA,
 ZETADIFF_CONVERGES, NEARZETA_CONVERGES_LEMMA, HOLOMORPHIC_NEARZETA_LEMMA,
 HOLOMORPHIC_NEARZETA_STRONG, SUMS_COMPLEX_DERIVATIVE_NEARZETA, NEARZETA_1
