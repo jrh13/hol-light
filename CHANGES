@@ -553,11 +553,11 @@ equal, by the new theorem SUBFIELD_GENERATED_INSERT_ZERO:
 
 but the new form needs no element of k and says directly that nothing is
 adjoined. No theorem changes its name. Every statement of the distribution
-that mentions the prime subfield changes in this one respect, 319 in all:
-PRIME_SUBFIELD_MINIMAL,
-ISOMORPHIC_PRIME_SUBFIELDS, ISOMORPHIC_PRIME_SUBFIELD_RATIONAL_FIELD and
-the other theorems on prime subfields in Library/fieldtheory.ml; the
-definition of a number field in ANT/numfield.ml, which is now
+that mentions the prime subfield changes in this one respect, 322 in all:
+PRIME_SUBFIELD_MINIMAL, ISOMORPHIC_PRIME_SUBFIELDS,
+ISOMORPHIC_PRIME_SUBFIELD_RATIONAL_FIELD and the other theorems on prime
+subfields in Library/fieldtheory.ml; the definition of a number field in
+ANT/numfield.ml, which is now
 
   |- number_field (k:A ring) <=>
      ring_char k = 0 /\ finite_extension (subfield_generated k {},k) I
