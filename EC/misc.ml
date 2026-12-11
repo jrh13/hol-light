@@ -42,22 +42,6 @@ let FINITE_QUADRATIC_CURVE = prove
   ASM_REWRITE_TAC[IN_ELIM_THM] THEN ASM METIS_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Try to dispose of ring characteristic side-conditions. This in general    *)
-(* requires external factorization tools for "multifactor" on large numbers. *)
-(* ------------------------------------------------------------------------- *)
-
-let NOT_RING_CHAR_DIVIDES_TAC =
-  let bops = list_mk_binop `( * ):num->num->num`
-  and patcheck = can (term_match [] `~(ring_char r divides NUMERAL n)`) in
-  W(fun (asl,w) ->
-        if not (patcheck w) then failwith "NOT_RING_CHAR_DIVIDES_TAC" else
-        let n = dest_numeral(rand(rand w)) in
-        let ns = multifactor n in
-        let ntm = bops(map mk_numeral ns) in
-        SUBST1_TAC(SYM(NUM_REDUCE_CONV ntm))) THEN
-  ASM_SIMP_TAC[RING_CHAR_DIVIDES_MUL];;
-
-(* ------------------------------------------------------------------------- *)
 (* Ad-hoc rewrites for equality versus divisibility of characteristic.       *)
 (* ------------------------------------------------------------------------- *)
 

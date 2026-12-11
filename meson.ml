@@ -989,6 +989,6 @@ let MESON ths tm =
   let asl,tm' = dest_thm th in
   if asl <> [] && not(subset asl (unions (map hyp ths)))
   then failwith "MESON: too many assumptions in result"
-  else if tm' = tm then th else
+  else if compare tm' tm = 0 then th else
   try EQ_MP (ALPHA tm' tm) th
   with Failure _ -> failwith "MESON: the wrong result";;

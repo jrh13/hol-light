@@ -190,6 +190,80 @@ let alpha v tm =
   else failwith "alpha: Invalid new variable";;
 
 (* ------------------------------------------------------------------------- *)
+(* Make alpha-equivalent abstractions identical. Each abstraction in the     *)
+(* terms of the list is replaced by the first abstraction met (through the   *)
+(* list, and from left to right in a term) that it is alpha-equivalent to,   *)
+(* so each result is alpha-equivalent to its term, and any two subterms of   *)
+(* the results that are alpha-equivalent are equal. Code that compares such  *)
+(* subterms by equality or by the order of terms, or uses them as keys, then *)
+(* treats those that differ only in the names of bound variables as the      *)
+(* same. A term in which nothing is replaced is returned as it is.           *)
+(* ------------------------------------------------------------------------- *)
+
+module Alphakey = struct
+  type t = term
+  let compare = alphaorder
+end;;
+
+module Alpha_set = Set.Make(Alphakey);;
+
+module Physical_term_table = struct
+  module Table = Hashtbl.Make(struct
+    type t = int * term
+    let equal (n,x) (m,y) = n = m && x == y
+    let hash = Hashtbl.hash
+  end)
+
+  (* Rank is zero on binder-free terms. Otherwise it counts the longest    *)
+  (* path from the root to an abstraction, including that abstraction.    *)
+  (* It distinguishes the nodes of deep chains even when the bounded OCaml *)
+  (* hash sees the same prefix. Rank lookups use the current depth or a    *)
+  (* recently seen depth as a hint. Both tables check physical identity.  *)
+
+  let map_abstractions f =
+    let ranks = Table.create 31 and values = Table.create 31 in
+    let recent = Array.make 64 0 in
+    let rec rank depth t =
+      match t with Var _ | Const _ -> 0 | _ ->
+      let slot = Hashtbl.hash t land 63 and k = depth,t in
+      try Table.find ranks (recent.(slot),t) with Not_found ->
+      try Table.find ranks k with Not_found ->
+      let sub = rank (depth+1) in
+      let n = match t with
+          Comb(l,r) -> let left = sub l in let longest = max left (sub r) in
+                       if longest = 0 then 0 else longest+1
+        | Abs(_,b) -> 1 + sub b
+        | _ -> 0 in
+      Table.add ranks k n;
+      recent.(slot) <- depth; n in
+    let rec visit depth t =
+      let n = rank depth t in
+      if n = 0 then t else
+      let k = n,t in
+      try Table.find values k with Not_found ->
+      let sub = visit (depth+1) in
+      let u = match t with
+          Comb(l,r) -> let l' = sub l in let r' = sub r in
+                       if l' == l && r' == r then t else mk_comb(l',r')
+        | Abs(v,b) -> f sub t v b
+        | _ -> t in
+      Table.add values k u; u in
+    visit 0
+end;;
+
+let alpha_share tms =
+  let reps = ref Alpha_set.empty in
+  let share = Physical_term_table.map_abstractions (fun share tm v bod ->
+    (* Even a replaced abstraction can contain the first occurrence of a   *)
+    (* smaller abstraction elsewhere in the input.                         *)
+    let bod' = share bod in
+    let t = if bod' == bod then tm else mk_abs(v,bod') in
+    try let rep = Alpha_set.find t (!reps) in
+        if compare rep t = 0 then t else rep
+    with Not_found -> reps := Alpha_set.add t (!reps); t) in
+  map share tms;;
+
+(* ------------------------------------------------------------------------- *)
 (* Type matching.                                                            *)
 (* ------------------------------------------------------------------------- *)
 

@@ -688,7 +688,7 @@ let COMPLEX_POLY_NEG_CONV,COMPLEX_POLY_ADD_CONV,COMPLEX_POLY_SUB_CONV,
   SEMIRING_NORMALIZERS_CONV COMPLEX_POLY_CLAUSES COMPLEX_POLY_NEG_CLAUSES
    (is_complex_const,
     COMPLEX_RAT_ADD_CONV,COMPLEX_RAT_MUL_CONV,COMPLEX_RAT_POW_CONV)
-   (<);;
+   poly_var_order;;
 
 (* ------------------------------------------------------------------------- *)
 (* Extend it to handle "inv" and division, by constants after normalization. *)

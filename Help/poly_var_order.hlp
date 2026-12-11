@@ -1,0 +1,30 @@
+\DOC poly_var_order
+
+\TYPE {poly_var_order : term -> term -> bool}
+
+\SYNOPSIS
+Strict ordering of polynomial atoms up to alpha-equivalence.
+
+\DESCRIBE
+The standard instances of {SEMIRING_NORMALIZERS_CONV} use {poly_var_order}
+to order polynomial variables. On terms without abstractions it agrees with
+the OCaml ordering {(<)}. Renaming a bound variable in either argument leaves
+the result unchanged. Two alpha-equivalent terms precede each other in
+neither direction.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+{
+  # poly_var_order `x:num` `y:num`;;
+  val it : bool = true
+
+  # poly_var_order `f (\x:num. x):num` `f (\y:num. y):num`;;
+  val it : bool = false
+}
+
+\SEEALSO
+aconv, alphaorder, SEMIRING_NORMALIZERS_CONV.
+
+\ENDDOC

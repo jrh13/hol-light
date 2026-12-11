@@ -446,7 +446,7 @@ let REAL_POLY_NEG_CONV,REAL_POLY_ADD_CONV,REAL_POLY_SUB_CONV,
   SEMIRING_NORMALIZERS_CONV REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
    (is_ratconst,
     REAL_RAT_ADD_CONV,REAL_RAT_MUL_CONV,REAL_RAT_POW_CONV)
-   (<);;
+   poly_var_order;;
 
 (* ------------------------------------------------------------------------- *)
 (* Extend normalizer to handle "inv" and division by rational constants, and *)
@@ -658,8 +658,11 @@ let REAL_FIELD =
         ~((x:real) = &0) \/ (&n = &0) \/ ~(x pow n = &0)`]) THENC
     TRY_CONV(LAND_CONV REAL_RAT_REDUCE_CONV THENC
              GEN_REWRITE_CONV I [TAUT `(T ==> p) <=> p`]) in
+  (* Alpha-equivalent abstractions are made identical, so that inverses of  *)
+  (* alpha-equivalent terms are treated as inverses of the same term.       *)
   let prenex_conv =
     TOP_DEPTH_CONV BETA_CONV THENC
+    ALPHA_SHARE_CONV THENC
     NUM_REDUCE_CONV THENC
     TOP_DEPTH_CONV(REWRITES_CONV norm_net) THENC
     NNFC_CONV THENC DEPTH_BINOP_CONV `(/\)` CONDS_CELIM_CONV THENC
@@ -792,7 +795,7 @@ let SMT_POLY_CONV =
   let _,_,_,_,_,conv = SEMIRING_NORMALIZERS_CONV
     REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
     (is_realintconst,REAL_INT_ADD_CONV,REAL_INT_MUL_CONV,REAL_INT_POW_CONV)
-    (<) in
+    poly_var_order in
   conv THENC REAL_POLY_CONV;;
 
 type smt_linear = Smt_refuted of (int,num)func Lazy.t

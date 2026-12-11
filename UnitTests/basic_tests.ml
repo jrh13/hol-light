@@ -653,6 +653,235 @@ let _ =
           parse_term "{x | ?y. y IN {z | z < x}}");;
 
 (* ------------------------------------------------------------------------- *)
+(* Test that higher-order matching instantiates a function variable to the   *)
+(* operator of the term when its arguments are those of the term only up to  *)
+(* alpha-conversion (it used to give an eta-expansion of the operator): by   *)
+(* term_match itself, and in MATCH_MP_TAC, where PART_MATCH renames the      *)
+(* bound variable of the outer of two nested set comprehensions.             *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let _,ins,_ = term_match [] `(f:(num->num)->bool) (\x. x)`
+                              `(g:(num->num)->bool) (\y. y)` in
+  assert (ins = [`g:(num->num)->bool`,`f:(num->num)->bool`]);
+  let th = prove
+   (`!(f:A->num->num) (v:num->num) s t.
+        (Q:(A->num->num)->bool) f /\
+        {x | x IN t /\ !j. j IN s ==> f x (v j) = v j} = {}
+        ==> {x | x IN t /\ !j. j IN s ==> f x (v j) = v j} = {}`,
+    SIMP_TAC[]) in
+  let _,gls,_ = MATCH_MP_TAC
+   (ISPECL [`f:A->num->num`; `(+) (CARD {i:num | i < n})`] th)
+   ([],`{x | x IN t /\
+            !j. j IN {i:num | i < n}
+                ==> (f:A->num->num) x (CARD {i:num | i < n} + j) =
+                    CARD {i:num | i < n} + j} = {}`) in
+  assert (lhand(snd(hd gls)) = `(Q:(A->num->num)->bool) f`);;
+
+(* ------------------------------------------------------------------------- *)
+(* Test that FIND_ASSUM and IMP_TRANS take terms that agree only up to       *)
+(* alpha-conversion as the same, as UNDISCH_TAC and MP do.                   *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  ignore(prove
+   (`(!x:num. P x) ==> (!z:num. P z)`,
+    DISCH_TAC THEN FIND_ASSUM MATCH_ACCEPT_TAC `!y:num. P y`));
+  assert (concl(IMP_TRANS (ASSUME `p ==> !x:num. q x`)
+                          (ASSUME `(!y:num. q y) ==> r`)) = `p ==> r`);;
+
+(* ------------------------------------------------------------------------- *)
+(* Test alpha_share and ALPHA_SHARE_CONV: alpha-equivalent abstractions are  *)
+(* made identical, nested ones and ones under different binders too, across  *)
+(* the terms of a list, and a term with nothing to replace is returned as    *)
+(* the same object.                                                          *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let tm = `f (\x. x + 1) (\u v. u + v) + g (\y. y + 1) (\w z. w + z):num` in
+  let tm' = hd(alpha_share [tm]) in
+  assert (tm' =
+          `f (\x. x + 1) (\u v. u + v) + g (\x. x + 1) (\u v. u + v):num`);
+  assert (concl(ALPHA_SHARE_CONV tm) = mk_eq(tm,tm'));
+  assert (hd(alpha_share [tm']) == tm');
+  assert (hd(alpha_share
+           [`!a. {x | x < a} = {y | y < a} /\ (?a. {z | z < a} = s)`]) =
+          `!a. {x | x < a} = {x | x < a} /\ (?a. {x | x < a} = s)`);
+  assert (alpha_share [`\x:num. x`; `(\y:num. y) = (\z. z)`] =
+          [`\x:num. x`; `(\x:num. x) = (\x. x)`]);;
+
+let _ =
+  let t = funpow 15 (fun p -> mk_conj(p,p)) `(P:(num->num)->bool) (\y. y)` in
+  let t' = last(alpha_share [`(P:(num->num)->bool) (\x. x)`; t]) in
+  let l,r = dest_conj t' in
+  assert (l == r && t' != t && aconv t' t);
+  assert (last(alpha_share [`\x u:num. (x:num)`; `\y v:num. (y:num)`;
+                            `\w:num. (y:num)`]) = `\v:num. (y:num)`);;
+
+(* Most nodes in these chains have the same shallow hash. Visit a second  *)
+(* chain to exercise misses in a populated memo, with and without binders. *)
+let _ =
+  let check step x y =
+    let chain = funpow 8000 step in
+    let a = chain x and b = chain y in
+    match alpha_share [a;b;a] with
+      [u;v;w] -> assert (u == a && v == b && w == u)
+    | _ -> assert false in
+  let f = `f:num->num` and p = `p:bool` in
+  check (fun t -> mk_comb(f,t)) `x:num` `y:num`;
+  check (fun t -> mk_conj(p,t)) `(P:(num->num)->bool) (\x. x)`
+                               `(P:(num->num)->bool) (\x. x + 1)`;;
+
+(* ------------------------------------------------------------------------- *)
+(* Test that the arithmetic and ring procedures and the normalizers take     *)
+(* terms that are alpha-equivalent as the same atom: in one inequality and   *)
+(* in two, under a quantifier, after a beta-reduction, with abs, with div    *)
+(* and mod, as a variable of a polynomial, as the argument of an inverse,    *)
+(* and in the ideal procedures.                                              *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  assert (ok REAL_ARITH `sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j)`);
+  assert (ok REAL_ARITH
+   `sum (1..n) (\i. f i) <= b ==> sum (1..n) (\j. f j) <= b + &1`);
+  assert (ok REAL_ARITH
+   `!a. abs(sum (1..n) (\i. f i) - a) <= abs(a - sum (1..n) (\j. f j))`);
+  assert (ok REAL_ARITH
+   `(\x. sum (1..n) (\i. f i x)) a <= sum (1..n) (\j. f j a)`);
+  assert (ok INT_ARITH
+   `(f:(num->int)->int) (\i. &i) + a = a + f (\j. &j)`);
+  assert (ok ARITH_RULE
+   `CARD {x | x < 2} < 42 ==> CARD {y | y < 2} <= 66`);
+  assert (rand(concl(REAL_POLY_CONV
+            `sum (1..n) (\i. f i) * sum (1..n) (\j. f j)`)) =
+          `sum (1..n) (\i. f i) pow 2`);
+  assert (rand(concl(NUM_NORMALIZE_CONV
+            `CARD {x | x < n} + CARD {y | y < n}`)) =
+          `2 * CARD {x | x < n}`);
+  assert (ok REAL_RING
+   `sum (1..n) (\i. f i) = x ==> sum (1..n) (\j. f j) pow 2 = x pow 2`);
+  assert (ok INT_RING
+   `(f:(num->int)->int) (\i. &i) = x ==> f (\j. &j) pow 2 = x pow 2`);
+  assert (ok NUM_RING
+   `CARD {x | x < n} = a ==> CARD {y | y < n} * a = a EXP 2`);
+  assert (ok REAL_FIELD
+   `~(sum (1..n) (\i. f i) = &0)
+    ==> sum (1..n) (\j. f j) / sum (1..n) (\k. f k) = &1`);
+  assert (real_ideal_cofactors [`sum (1..n) (\i. f i) - x`]
+                               `sum (1..n) (\j. f j) - x` = [`&1`]);
+  assert (ok INTEGER_RULE
+   `(f:(num->int)->int) (\i. &i) divides a ==> f (\j. &j) divides a * b`);
+  assert (ok NUMBER_RULE
+   `CARD {x | x < n} divides a ==> CARD {y | y < n} divides a * b`);;
+
+let _ =
+  let a = `(f:(num->num)->real) (\x. x)`
+  and b = `(f:(num->num)->real) (\y. y)` in
+  let check conv tm expected =
+    assert_conv conv tm expected;
+    assert_conv REAL_POLY_CONV tm expected in
+  check REAL_POLY_ADD_CONV (mk_binop `(+):real->real->real` a b)
+        `&2 * (f:(num->num)->real) (\x. x)`;
+  let add = mk_binop `(+):real->real->real`
+  and mul = mk_binop `( * ):real->real->real` in
+  check REAL_POLY_ADD_CONV (add (mul `&2:real` a) b) (mul `&3:real` a);
+  check REAL_POLY_ADD_CONV (add a (mul `&3:real` b)) (mul `&4:real` a);
+  check REAL_POLY_ADD_CONV (add (mul `&2:real` a) (mul `&3:real` b))
+        (mul `&5:real` a);
+  check REAL_POLY_MUL_CONV (mk_binop `( * ):real->real->real` a b)
+        `(f:(num->num)->real) (\x. x) pow 2`;
+  check REAL_POLY_SUB_CONV (mk_binop `(-):real->real->real` a b) `&0:real`;
+  let norm = rhs o concl o REAL_POLY_CONV in
+  let l = `sum (1..n) (\i. f i) + sum (1..n) (\j. g j)`
+  and r = `sum (1..n) (\k. f k) + sum (1..n) (\j. g j)` in
+  assert (aconv (norm l) (norm r));
+  let t = mk_binop `(-):real->real->real` (norm l) (norm r) in
+  check REAL_POLY_SUB_CONV t `&0:real`;
+  let _,_,sub,_,_,poly =
+    SEMIRING_NORMALIZERS_CONV REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
+     (is_ratconst,REAL_RAT_ADD_CONV,REAL_RAT_MUL_CONV,REAL_RAT_POW_CONV) (<) in
+  let norm = rhs o concl o poly in
+  assert (aconv (norm l) (norm r));
+  assert_conv sub (mk_binop `(-):real->real->real` (norm l) (norm r)) `&0:real`;
+  assert_conv sub
+   `f (\x:num. _b + x) - f (\y:num. _b + y):real` `&0:real`;
+  assert (norm `f (\x:num. _b + x) - f (\y:num. y + y):real` <> `&0:real`);;
+
+(* ------------------------------------------------------------------------- *)
+(* Test that AC proves an equation whose sides agree up to alpha-conversion  *)
+(* where the order of terms would put the alpha-equivalent parts in          *)
+(* different places, that CONJ_ACI_RULE and DISJ_ACI_RULE do so when the     *)
+(* sides have the same conjuncts or disjuncts up to alpha-conversion, and    *)
+(* that NUM_CANCEL_CONV cancels summands that are alpha-equivalent.          *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let ok rule tm = concl(rule tm) = tm in
+  assert (ok (AC REAL_ADD_AC)
+   `sum (1..n) (\i. f i) + sum (1..n) (\j. g j) + c =
+    c + sum (1..n) (\j. g j) + sum (1..n) (\k. f k)`);
+  assert (ok (AC CONJ_ACI)
+   `(!i:num. P i) /\ (!j:num. Q j) /\ c <=>
+    c /\ (!j:num. Q j) /\ (!k:num. P k)`);
+  (* Rewriting with a hypothesis can rename a binder even on the first try. *)
+  let eq = `c:num = x` in
+  let tm = `((\x:num. c + x),(\u:num. u)) = ((\y:num. x + y),(\v:num. v))` in
+  assert (dest_thm(AC (ASSUME eq) tm) = ([eq],tm));
+  assert (ok CONJ_ACI_RULE `(!x:num. P x) /\ q <=> q /\ (!y:num. P y)`);
+  assert (ok DISJ_ACI_RULE `(!x:num. P x) \/ q <=> q \/ (!y:num. P y)`);
+  let tm = `CARD {x | x < n} + a = b + CARD {y | y < n}` in
+  assert (concl(NUM_CANCEL_CONV tm) = mk_eq(tm,`a:num = b`));;
+
+(* ------------------------------------------------------------------------- *)
+(* Test that the simplifier renames a bound variable apart from the contexts *)
+(* of the congruence rules in force as well as from the body: binders named  *)
+(* like a free variable of a fact, each over an antecedent about its         *)
+(* variable, and a rewrite whose condition has such a binder and is proved   *)
+(* inside itself (the clash of the renamed variables made this call loop).   *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let fact = ASSUME `(y:A) IN W` in
+  let nest tm =
+    funpow 6 (fun t -> mk_forall(`y:A`,mk_imp(`(y:A) IN W`,t))) tm in
+  let th = SIMP_CONV [fact] (nest `(P:A->bool) y /\ T`) in
+  assert (rhs(concl th) = nest `(P:A->bool) y`);
+  let rule = ASSUME
+   `!x:A. x IN W /\ (!y. y IN W ==> (Bp:A->A->B) x y = z) ==> x = e` in
+  let th' = SIMP_CONV [fact; rule]
+                      `if (y:A) IN W then (c:B) else (h:A->B) ARB` in
+  assert (rhs(concl th') = `c:B`);;
+
+(* ------------------------------------------------------------------------- *)
+(* Test that the simplifier gives up a pass with a renamed bound variable at *)
+(* the first step that uses a fact about a free variable of that name (as a  *)
+(* goal has after ABS_TAC or GEN_TAC under one of the parser's hidden        *)
+(* binders) and makes it again apart from that fact: with facts about _v1    *)
+(* and _v2, and with a fact about _v1 in the example of the test before,     *)
+(* where the pass with _v1 did not end.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let _ =
+  let fact = ASSUME `(y:A) IN W` in
+  let th = SIMP_CONV [fact; ASSUME `(_v1:A) IN W`; ASSUME `(_v2:A) IN W`]
+                     `!y:A. y IN W ==> P y /\ T` in
+  assert (rhs(concl th) = `!y:A. y IN W ==> P y`);
+  let rule = ASSUME
+   `!x:A. x IN W /\ (!y. y IN W ==> (Bp:A->A->B) x y = z) ==> x = e` in
+  let th' = SIMP_CONV [fact; ASSUME `(_v1:A) IN W`; rule]
+                      `if (y:A) IN W then (c:B) else (h:A->B) ARB` in
+  assert (rhs(concl th') = `c:B`);;
+
+let _ =
+  let facts = map ASSUME
+    [`(y:A) IN W`; `(_v1:A) IN W`; `(_v2:A) IN W`; `(_v3:A) IN W`;
+     `q /\ (_v9:A) IN W`] in
+  let t = `!y:A. y IN W /\ q` and u = `!y:A. y IN W` in
+  assert (rhs(concl(SIMP_CONV facts t)) = u);
+  ignore(TAC_PROOF((map (fun th -> "",th) facts,mk_iff(t,u)),ASM_SIMP_TAC []));;
+
+(* ------------------------------------------------------------------------- *)
 (* Test pa_j preprocessor.                                                   *)
 (* ------------------------------------------------------------------------- *)
 

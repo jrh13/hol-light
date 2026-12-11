@@ -67,11 +67,11 @@ let term_order =
     if l1 = [] then false
     else if l2 = [] then true else
     let h1 = hd l1 and h2 = hd l2 in
-    ord h1 h2 || (h1 = h2 && lexify ord (tl l1) (tl l2)) in
+    ord h1 h2 || (compare h1 h2 = 0 && lexify ord (tl l1) (tl l2)) in
   let rec dyn_order top tm1 tm2 =
     let f1,args1 = strip_comb tm1
     and f2,args2 = strip_comb tm2 in
-    if f1 = f2 then
+    if compare f1 f2 = 0 then
       lexify (dyn_order f1) args1 args2
     else
       if f2 = top then false
@@ -371,46 +371,58 @@ let AUGMENT_SIMPSET cth (Simpset(net,prover,provers,rewmaker)) =
 (* the result has a hypothesis in which v is free (a fact of the context     *)
 (* about a free variable named like v) so that ABS fails, again with a       *)
 (* variable _vk for v, numbered apart from the variables of b and of the     *)
-(* hypotheses at hand (as in ABS_CONV); under n such binders that took up to *)
-(* 2^n passes. Now the first pass is abandoned as soon as a step that is     *)
-(* sure to be part of its result has such a hypothesis. The passes under way *)
+(* hypotheses at hand (as in ABS_CONV), and also apart from the contexts     *)
+(* that congruence rules have put in force on the way down, which the frames *)
+(* below record: such a context may be about the variable _vk of a binder    *)
+(* further out, or about a variable of that name in the term, neither of     *)
+(* which need occur in b. If the new result has a hypothesis in which _vk is *)
+(* free (a fact given by the user about a variable of that name), the body   *)
+(* is simplified again apart from the hypotheses at hand as well, at most    *)
+(* twice more. On the last pass, a rewrite whose hypotheses preclude ABS    *)
+(* is skipped, so independent rewrites in the body can still succeed.        *)
+(* Under n such binders complete retries took up to 2^n passes. Now a pass,  *)
+(* with v or with _vk, is abandoned as soon as a step that is sure to be     *)
+(* part of its result has such a hypothesis. The passes under way            *)
 (* are kept on a stack of frames, and a step is sure to reach a frame unless *)
 (* a frame in between can still discard it: a congruence rule may fail after *)
 (* a successful simplification, by GENL for the bound variables of an        *)
 (* antecedent, or by GEN_PART_MATCH when its right-hand side is not a        *)
 (* variable. (An abstraction in between that takes the renaming route also   *)
-(* discards its first pass, but it does so at the first step with a          *)
-(* hypothesis in which its own variable is free, and the steps before that   *)
-(* one are made again in its second pass, so they do reach the frames around *)
+(* discards a pass, but it does so at the first step with a hypothesis in    *)
+(* which the variable of that pass is free, and the steps before that one    *)
+(* are made again in its next pass, so they do reach the frames around       *)
 (* it.) Steps in side-condition proofs and witness searches do not count. An *)
 (* antecedent fails at once in the same way when its bound variables are     *)
 (* free in a hypothesis that is sure to reach it, as GENL would then make it *)
-(* fail. The results are the same as before.                                 *)
+(* fail.                                                                    *)
 (* ------------------------------------------------------------------------- *)
 
-exception Simp_abandon of (term list * term list * bool);;
+type simp_frame_mode = Simp_retry | Simp_skip | Simp_barrier;;
+
+exception Simp_abandon of (term list * term list * simp_frame_mode) * term list;;
 
 let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
     TOP_DEPTH_SQCONV,TOP_SWEEP_SQCONV =
-  let frames = ref ([]:(term list * term list * bool) list) in
+  let frames = ref ([]:(term list * term list * simp_frame_mode) list) in
   let within f g x =
     let old = !frames in
     frames := f::old;
     try let y = g x in frames := old; y
     with e -> frames := old; raise e in
-  let barrier = ([],[],true) in
+  let barrier = ([],[],Simp_barrier) in
   let commit th =
     let hs = hyp th in
     if hs = [] then () else
     let rec scan inner fs =
       match fs with
         [] -> ()
-      | ((vs,cxts,stop) as f)::ofs ->
+      | ((vs,cxts,mode) as f)::ofs ->
           let inner' = cxts @ inner in
           if exists (fun h -> exists (fun v -> vfree_in v h) vs &&
                               not(exists (aconv h) inner')) hs
-          then raise (Simp_abandon f)
-          else if stop then () else scan inner' ofs in
+          then (if mode = Simp_skip then failwith "bound variable in hypothesis"
+                else raise (Simp_abandon(f,hs)))
+          else if mode = Simp_barrier then () else scan inner' ofs in
     scan [] (!frames) in
   let nonlooping th =
     let l,r = dest_eq(rand(concl th)) in
@@ -456,11 +468,11 @@ let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
         match cxto with
           None -> ss,I,[]
         | Some cxt -> AUGMENT_SIMPSET (ASSUME cxt) ss,DISCH cxt,[cxt] in
-      let f = (avs,cxts,not safe) in
+      let f = (avs,cxts,if safe then Simp_retry else Simp_barrier) in
       let eth,triv' =
         try within f (fun t -> try strat ss' lev t,false
                                with Failure _ -> REFL t,triv) t
-        with Simp_abandon f' when f' == f ->
+        with Simp_abandon(f',_) when f' == f ->
           failwith "RUN_SUB_CONV: bound variable free in a hypothesis" in
       let eth' = GENL avs (mk_fun eth) in
       let th' = if is_var t' then INST [rand(concl eth),t'] th
@@ -485,26 +497,28 @@ let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
         else if is_abs tm then
           let v,bod = dest_abs tm in
           let via_fresh avoid =
-            let attempt avoid =
+            let avoid =
+              itlist (fun (_,cxts,_) acc -> cxts @ acc) (!frames) avoid in
+            let rec fresh avoid n =
               let gv = mk_genvar(genvar_index avoid,type_of v) in
-              gv,strat ss lev (vsubst[gv,v] bod) in
-            let gth =
-              let gv,gth = attempt avoid in
-              try ABS gv gth with Failure _ ->
-              let gv',gth' = attempt (avoid @ hyp gth) in
-              ABS gv' gth' in
+              let f = ([gv],[],if n = 0 then Simp_skip else Simp_retry) in
+              let again hyps =
+                if n = 0 then failwith "GEN_SUB_CONV: no fresh variable"
+                else fresh (avoid @ hyps) (n - 1) in
+              try let th = within f (strat ss lev) (vsubst[gv,v] bod) in
+                  (try ABS gv th with Failure _ -> again (hyp th))
+              with Simp_abandon(f',hyps) when f' == f -> again hyps in
+            let gth = fresh avoid 2 in
             let gtm = concl gth in
             let l,r = dest_eq gtm in
             let v' = variant (frees gtm) v in
             let l' = alpha v' l and r' = alpha v' r in
             EQ_MP (ALPHA gtm (mk_eq(l',r'))) gth in
-          let f = ([v],[],false) in
+          let f = ([v],[],Simp_retry) in
           let th =
-            match (try Some(within f (strat ss lev) bod)
-                   with Simp_abandon f' when f' == f -> None) with
-              Some th -> (try ABS v th
-                          with Failure _ -> via_fresh(bod::hyp th))
-            | None -> via_fresh [bod] in
+            try let th = within f (strat ss lev) bod in
+                (try ABS v th with Failure _ -> via_fresh (bod::hyp th))
+            with Simp_abandon(f',hyps) when f' == f -> via_fresh (bod::hyps) in
           commit th; th
         else failwith "GEN_SUB_CONV" in
   let rec ONCE_DEPTH_SQCONV

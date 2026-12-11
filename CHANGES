@@ -8,6 +8,45 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Wed  9th Dec 2026       simp.ml, UnitTests/basic_tests.ml
+
+When simplifying under a binder, the simplifier now chooses fresh names
+apart from active congruence contexts as well as known hypotheses. It retries
+when a rewrite uses a hypothesis containing the chosen variable. On the last
+pass it skips such rewrites, so independent simplifications can still succeed.
+
+Wed  9th Dec 2026       basics.ml, equal.ml, drule.ml, tactics.ml, bool.ml,
+                        theorems.ml, canon.ml, arith.ml, meson.ml
+
+Added alpha_share and ALPHA_SHARE_CONV to give alpha-equivalent abstractions
+in one problem a common spelling while preserving shared subterms. AC, the
+conjunction and disjunction ACI rules, and NUM_CANCEL_CONV now recognize
+alpha-equivalent operands. Higher-order matching avoids eta-expanding a function
+when its arguments differ only in binder names. FIND_ASSUM and IMP_TRANS
+also accept alpha-equivalent terms. Several exact-syntax checks now take advantage
+of physical sharing when comparing large terms.
+
+Wed  9th Dec 2026       normalizer.ml, realarith.ml, grobner.ml, calc_rat.ml,
+                        int.ml, Complex/complexnumbers.ml,
+                        Multivariate/complex_algebra.ml, Library/grouptheory.ml
+
+Arithmetic, ring, field and group procedures now recognize alpha-equivalent
+atoms. Polynomial normalization and the operations on separately normalized
+operands use the same ordering. The standard order, poly_var_order, preserves
+the previous order on binder-free terms. GROUP_RULE retains the input's bound
+variable names in its conclusion.
+
+Wed  9th Dec 2026       Library/ringtheory.ml, EC/misc.ml
+
+RING_RULE sorts its fresh variables before assigning them to ring elements,
+restoring the cofactor search order in proofs with ten or more variables.
+FIELD_TAC uses common factors with known characteristic exclusions to prove
+side conditions. For example, excluding 2 suffices to exclude 128. The
+explicit NOT_RING_CHAR_DIVIDES_TAC now lives in Library/ringtheory.ml and can
+factor the remaining numeral to expose a smaller subgoal.
+
+These four entries cover contributions by Claude Fable 5.2 and Codex.
+
 Sat  5th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
 
 Fixed a fault in the linear arithmetic procedures that came in with the

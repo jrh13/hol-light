@@ -36,9 +36,12 @@ If the second theorem is provided, the eventual normalizer will also handle the
 negation and subtraction operations. Generally this is beneficial, but is
 impossible on structures like {:num} with no negative numbers.
 
-The remaining arguments are a tuple. The first is an ordering on terms, used to
-determine the polynomial form. Normally, the default OCaml ordering is fine.
-The rest are intended to be functions for operating on `constants' (e.g.
+The last argument orders polynomial variables. The usual choice,
+{poly_var_order}, compares abstractions up to alpha-equivalence and agrees
+with the OCaml order on binder-free terms. Other orderings, including {(<)},
+are applied to terms with consistently named bound variables. An ordering
+that gives individual atoms priority can recognize them using {aconv}.
+The preceding tuple supplies functions for operating on `constants' (e.g.
 numerals), which should handle at least `{ZERO}', `{ONE}' and, in the case of a
 ring, `{MINUS1}'. The functions are: (i) a test for membership in the set of
 `constants', (ii) an addition conversion on constants, (iii) a multiplication
@@ -66,7 +69,7 @@ functions more effectively, so use the inbuilt definition, not this one):
       SEMIRING_NORMALIZERS_CONV REAL_POLY_CLAUSES REAL_POLY_NEG_CLAUSES
        (is_ratconst,
         REAL_RAT_ADD_CONV,REAL_RAT_MUL_CONV,REAL_RAT_POW_CONV)
-       (<);;
+       poly_var_order;;
   val ( REAL_POLY_NEG_CONV ) : term -> thm = <fun>
   val ( REAL_POLY_ADD_CONV ) : term -> thm = <fun>
   val ( REAL_POLY_SUB_CONV ) : term -> thm = <fun>
@@ -87,6 +90,7 @@ This is a subcomponent of more powerful generic decision procedures such as
 through normalization.
 
 \SEEALSO
-ideal_cofactors, NUM_NORMALIZE_CONV, REAL_POLY_CONV, RING_AND_IDEAL_CONV.
+ideal_cofactors, NUM_NORMALIZE_CONV, poly_var_order, REAL_POLY_CONV,
+RING_AND_IDEAL_CONV.
 
 \ENDDOC

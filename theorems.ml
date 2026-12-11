@@ -35,10 +35,20 @@ let EQ_TRANS = prove
   REPEAT STRIP_TAC THEN PURE_ASM_REWRITE_TAC[] THEN REFL_TAC);;
 
 (* ------------------------------------------------------------------------- *)
-(* The following is a common special case of ordered rewriting.              *)
+(* Ordered rewriting can put alpha-equivalent operands in different places   *)
+(* on the two sides. If rewriting does not prove the goal, retry with a      *)
+(* common spelling for alpha-equivalent abstractions.                        *)
 (* ------------------------------------------------------------------------- *)
 
-let AC acsuite = EQT_ELIM o PURE_REWRITE_CONV[acsuite; REFL_CLAUSE];;
+let AC acsuite =
+  let conv = PURE_REWRITE_CONV[acsuite; REFL_CLAUSE] in
+  fun tm ->
+    let eth = conv tm in
+    let th =
+      try EQT_ELIM eth with Failure _ as exn ->
+      let tm' = hd(alpha_share [tm]) in
+      if tm' == tm then raise exn else EQT_ELIM(conv tm') in
+    if compare (concl th) tm = 0 then th else EQ_MP (REFL tm) th;;
 
 (* ------------------------------------------------------------------------- *)
 (* A couple of theorems about beta reduction.                                *)

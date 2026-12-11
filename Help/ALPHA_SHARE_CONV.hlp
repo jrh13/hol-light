@@ -1,0 +1,36 @@
+\DOC ALPHA_SHARE_CONV
+
+\TYPE {ALPHA_SHARE_CONV : conv}
+
+\SYNOPSIS
+Makes alpha-equivalent abstractions in a term identical.
+
+\DESCRIBE
+The call {ALPHA_SHARE_CONV `t`} returns the theorem {|- t = t'} where {t'} is
+{t} with each abstraction replaced by the first abstraction in {t}, from left
+to right, that it is alpha-equivalent to: the term given by {alpha_share}. So
+{t'} is alpha-equivalent to {t}, and any two of its subterms that are
+alpha-equivalent are equal. If nothing is replaced the result is {|- t = t}.
+
+\FAILURE
+Never fails.
+
+\EXAMPLE
+{
+  # ALPHA_SHARE_CONV `sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j)`;;
+  val it : thm =
+    |- sum (1..n) (\i. &i) + a = a + sum (1..n) (\j. &j) <=>
+       sum (1..n) (\i. &i) + a = a + sum (1..n) (\i. &i)
+}
+
+\USES
+At the start of a derived rule that compares subterms by equality, so that
+it identifies terms differing only in the names of bound variables. The
+arithmetic and ring procedures such as {REAL_ARITH}, {ARITH_RULE}, {REAL_RING}
+and {REAL_FIELD} apply it to their argument, after beta-reduction, and the
+polynomial normalizers such as {REAL_POLY_CONV} do so as well.
+
+\SEEALSO
+aconv, ALPHA, ALPHA_CONV, alpha_share, GEN_ALPHA_CONV.
+
+\ENDDOC

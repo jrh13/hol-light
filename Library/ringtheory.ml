@@ -6015,7 +6015,7 @@ let RING_POLY_UNIVERSAL_CONV =
     SEMIRING_NORMALIZERS_CONV pth sth
      (is_ringconst,
       RING_INT_ADD_CONV,RING_INT_MUL_CONV,RING_INT_POW_CONV)
-     (<) in
+     poly_var_order in
   GEN_REWRITE_CONV ONCE_DEPTH_CONV [ith; GSYM RING_OF_INT_OF_NUM] THENC
   RING_POLY_CONV;;
 
@@ -9798,7 +9798,8 @@ let RING_RULE =
         else mk_imp(list_mk_conj (map concl ths'),rand(concl th')) in
       let hvs = find_terms
        (fun t -> is_comb t && rator t = htm && is_var(rand t)) utm in
-      let gvs = genvars [utm] (map type_of hvs) in
+      (* Preserve the variable order used by the integral cofactor search. *)
+      let gvs = sort (<) (genvars [utm] (map type_of hvs)) in
       let vtm = subst (zip gvs hvs) utm in
       let arty = mk_type("ring",[aty]) in
       let atm =
@@ -40053,10 +40054,16 @@ let INTEGRAL_DOMAIN_RULE =
 
 (* ------------------------------------------------------------------------- *)
 (* An elimination-based tactic for fields analogous to REAL_FIELD etc.       *)
-(* When this succeeds it may in general leave subgoals about characteristic. *)
+(* When this succeeds it may in general leave subgoals about characteristic: *)
+(* side conditions ~(ring_char f divides n), where n is a number that the    *)
+(* derivation of the ring procedure happens to end with. One that is not an  *)
+(* assumption can still follow from exclusions of multiples of its factors.  *)
+(* FIELD_TAC uses gcds with the excluded numerals, with no factorization.    *)
+(* NOT_RING_CHAR_DIVIDES_TAC also factors the remaining cofactor and can     *)
+(* leave a smaller side condition for the caller.                            *)
 (* ------------------------------------------------------------------------- *)
 
-let FIELD_TAC =
+let FIELD_TAC,NOT_RING_CHAR_DIVIDES_TAC =
   let carrier_tac =
     W(fun (asl,w) ->
           let vs = filter ((=) `:A` o type_of)
@@ -40100,7 +40107,41 @@ let FIELD_TAC =
           DISCH_THEN(DISJ_CASES_THEN2
            (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC)
            (CHOOSE_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-             (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC))))) in
+             (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC)))))
+  and char_tac =
+    let product = list_mk_binop `( * ):num->num->num`
+    and divisor = prove
+     (`!d m:num. ~(d divides m) ==> !g. g divides m ==> ~(d divides g)`,
+      MESON_TAC[DIVIDES_TRANS]) in
+    let dest_exclusion tm =
+      match dest_neg tm with
+        Comb(Comb(Const("num_divides",_),Comb(Const("ring_char",_),r)),n) ->
+          r,dest_numeral n
+      | _ -> failwith "NOT_RING_CHAR_DIVIDES_TAC" in
+    fun factor (asl,w as gl) ->
+      let r,n = dest_exclusion w in
+      let rec strip n known facts =
+        match facts with
+          [] -> n,known
+        | (m,th)::rest ->
+            let g = gcd_num n m in
+            if g =/ num_1 then strip n known rest else
+            strip (quo_num n g) ((mk_numeral g,th)::known) facts in
+      let facts = mapfilter (fun (_,th) ->
+        let s,m = dest_exclusion(concl th) in
+        if aconv r s then m,th else fail()) asl in
+      let k,known = if n =/ num_0 then n,[] else strip n [] facts in
+      let ks = if k =/ num_1 && known <> [] then []
+               else if k <=/ num_1 then [k] else factor k in
+      let gs = map fst known in
+      let ntm = product (gs @ map mk_numeral ks) in
+      let exclude g =
+        let ith = SPEC g (MATCH_MP divisor (assoc g known)) in
+        MP ith (EQT_ELIM(DIVIDES_CONV(lhand(concl ith)))) in
+      (CONV_TAC (RAND_CONV (RAND_CONV (K (SYM(NUM_REDUCE_CONV ntm))))) THEN
+       ASM_SIMP_TAC (map exclude (setify gs) @
+         [RING_CHAR_DIVIDES_MUL; DIVIDES_ONE; RING_CHAR_EQ_1;
+          FIELD_IMP_NONTRIVIAL_RING; INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING])) gl in
   REWRITE_TAC[DE_MORGAN_THM] THEN
   REPEAT STRIP_TAC THEN
   TRY(MATCH_MP_TAC(MESON[] `(~(a = b) ==> F) ==> a = b`) THEN DISCH_TAC) THEN
@@ -40115,7 +40156,9 @@ let FIELD_TAC =
         let th = INTEGRAL_DOMAIN_RULE w in
         MATCH_ACCEPT_TAC th ORELSE MATCH_MP_TAC th) THEN
   ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN] THEN
-  REPEAT CONJ_TAC THEN TRY RING_CARRIER_TAC;;
+  REPEAT CONJ_TAC THEN TRY RING_CARRIER_TAC THEN
+  TRY(char_tac (fun n -> [n]) THEN NO_TAC),
+  char_tac multifactor;;
 
 let FIELD_INV_EQ_0 = prove
  (`!f x:A. field f /\ x IN ring_carrier f

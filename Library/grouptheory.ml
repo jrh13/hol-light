@@ -1084,7 +1084,8 @@ let GROUP_RULE =
     | Comb(Comb(Comb(Const("group_add",_),_),x),y) -> (true,x)::list_of_gtm y
     | _ -> [true,tm] in
   let find_rot l l' =
-    find (fun n -> let l1,l2 = chop_list n l in l2@l1 = l')
+    let same (p,x) (q,y) = p = q && aconv x y in
+    find (fun n -> let l1,l2 = chop_list n l in forall2 same (l2@l1) l')
          (0--(length l - 1)) in
   let rec GROUP_REASSOC_CONV n tm =
     if n = 0 then REFL tm
@@ -1097,14 +1098,15 @@ let GROUP_RULE =
   let rec GROUP_EQ_HYPERNORM_CONV tm =
     let ts = list_of_gtm(lhand tm) in
     if length ts > 2 &&
-       (let p,v = hd ts and q,w = last ts in not(p = q) && v = w)
+       (let p,v = hd ts and q,w = last ts in not(p = q) && aconv v w)
     then (GROUP_ROTATE_CONV 1 THENC GROUP_EQ_HYPERNORM_CONV) tm
     else REFL tm in
   fun tm ->
-    let gvs = setify(find_terms (is_groupty o type_of) tm) in
+    let gvs = find_terms (is_groupty o type_of) tm in
     if gvs = [] then MESON[] tm else
-    if length gvs > 1 then failwith "GROUP_RULE: Several groups involved" else
     let g = hd gvs in
+    if not(forall (aconv g) (tl gvs)) then
+      failwith "GROUP_RULE: Several groups involved" else
     let GROUP_EQ_NORM_CONV =
       GROUP_REWR_CONV(GSYM(ISPEC g GROUP_DIV_EQ_ID)) THENC
       LAND_CONV GROUP_NORM_CONV in

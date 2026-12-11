@@ -160,6 +160,11 @@ let (INSTANTIATE_ALL : instantiation->thm->thm) =
 (* but there's usually an implicit check outside that the match worked       *)
 (* anyway. A test could be put in (see if any "env" variables are left in    *)
 (* the term after abstracting out the pattern instances) but it'd be slower. *)
+(*                                                                           *)
+(* A function variable applied to arguments is matched to the operator of    *)
+(* the term itself when the arguments of the term are those of the pattern   *)
+(* up to alpha-conversion: they need not be identical, as the bound variable *)
+(* names of pattern and term may have been aligned differently.              *)
 (* ------------------------------------------------------------------------- *)
 
 let (term_match:term list -> term -> term -> instantiation) =
@@ -255,7 +260,7 @@ let (term_match:term list -> term -> term -> instantiation) =
         let vhop' = inst_fn vhop in
         let ni =
           let chop,cargs = strip_comb ctm in
-          if compare cargs pats = 0 then
+          if forall2 aconv cargs pats then
             if compare chop vhop = 0
             then insts else safe_inserta (chop,vhop) insts else
           let ginsts =
@@ -304,7 +309,7 @@ let (term_unify:term list -> term -> term -> instantiation) =
     else if vfree_in v t' then failwith "augment_insts"
     else raw_augment_insts (t',v) insts in
   let rec unify vars tm1 tm2 sofar =
-    if tm1 = tm2 then sofar
+    if compare tm1 tm2 = 0 then sofar
     else if is_var tm1 && mem tm1 vars then
       try let tm1' = rev_assoc tm1 sofar in
           unify vars tm1' tm2 sofar
@@ -386,7 +391,7 @@ let term_type_unify : term -> term -> instantiation -> instantiation =
     else if vfree_in v' t' then failwith "term_unify: augment_insts"
     else raw_augment_insts (t',v') sofar' in
   let rec unify tm1 tm2 (tminsts, tyinsts as sofar) =
-    if tm1 = tm2 then sofar
+    if compare tm1 tm2 = 0 then sofar
     else if is_var tm1 then
       try let tm1' = rev_assoc tm1 tminsts in
           unify tm1' tm2 sofar
@@ -468,7 +473,8 @@ let PART_MATCH,GEN_PART_MATCH =
       let ath = if bvms = [] then sth else EQ_MP (ALPHA bod abod) sth in
       let insts = term_match lconsts (partfn abod) tm in
       let fth = INSTANTIATE insts ath in
-      if hyp fth <> hyp ath then failwith "PART_MATCH: instantiated hyps" else
+      if compare (hyp fth) (hyp ath) <> 0
+      then failwith "PART_MATCH: instantiated hyps" else
       let tm' = partfn (concl fth) in
       if compare tm' tm = 0 then fth else
       try SUBS[ALPHA tm' tm] fth
@@ -487,7 +493,8 @@ let PART_MATCH,GEN_PART_MATCH =
       let insts = term_match lconsts (partfn abod) tm in
       let eth = INSTANTIATE insts (GENL fvs ath) in
       let fth = itlist (fun v th -> snd(SPEC_VAR th)) fvs eth in
-      if hyp fth <> hyp ath then failwith "PART_MATCH: instantiated hyps" else
+      if compare (hyp fth) (hyp ath) <> 0
+      then failwith "PART_MATCH: instantiated hyps" else
       let tm' = partfn (concl fth) in
       if compare tm' tm = 0 then fth else
       try SUBS[ALPHA tm' tm] fth

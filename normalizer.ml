@@ -6,6 +6,19 @@
 
 needs "calc_num.ml";;
 
+(* Order polynomial variables as OCaml terms, comparing abstractions up to   *)
+(* alpha-equivalence. This agrees with (<) on all binder-free terms.         *)
+
+let poly_var_order =
+  let rec order x y =
+    if x == y then 0 else
+    match x,y with
+      Comb(f,a),Comb(g,b) ->
+        let c = order f g in if c = 0 then order a b else c
+    | Abs _,Abs _ -> alphaorder x y
+    | _ -> compare x y in
+  fun x y -> order x y < 0;;
+
 let SEMIRING_NORMALIZERS_CONV =
   let SEMIRING_PTHS = prove
    (`(!x:A y z. add x (add y z) = add (add x y) z) /\
@@ -144,6 +157,21 @@ let SEMIRING_NORMALIZERS_CONV =
         (nthm_1,nthm_2,sub_tm,neg_tm,dest_sub,is_sub) in
 
     fun variable_order ->
+    (* A caller may supply a spelling-sensitive order, in particular (<).   *)
+    (* Apply it to representatives with deterministic, capture-free binders. *)
+    (* The standard order already compares abstractions directly.            *)
+    let variable_order =
+      if variable_order == poly_var_order then variable_order else
+      fun x y -> match x,y with
+        (Var _ | Const _),(Var _ | Const _) -> variable_order x y
+      | _ ->
+        let key = Physical_term_table.map_abstractions (fun key t v _ ->
+          let w = variant (frees t) (mk_var("_b",type_of v)) in
+          let t' = alpha w t in
+          let b = body t' in
+          let b' = key b in
+          if b' == b then t' else mk_abs(w,b')) in
+        variable_order (key x) (key y) in
 
 (* ------------------------------------------------------------------------- *)
 (* Conversion for "x^n * x^m", with either x^n = x and/or x^m = x possible.  *)
@@ -224,7 +252,7 @@ let SEMIRING_NORMALIZERS_CONV =
             if op = pow_tm && is_numeral r then l else failwith ""
         with Failure _ -> tm in
       let vorder x y =
-        if x = y then 0
+        if aconv x y then 0
         else if x = one_tm then -1
         else if y = one_tm then 1
         else if variable_order x y then -1 else 1 in
@@ -319,14 +347,14 @@ let SEMIRING_NORMALIZERS_CONV =
       let th1 =
         if is_mul l && is_semiring_constant(lhand l) then
           if is_mul r && is_semiring_constant(lhand r) then
-            INST [lhand l,a_tm; lhand r,b_tm; rand r,m_tm] pthm_02
+            INST [lhand l,a_tm; lhand r,b_tm; rand l,m_tm] pthm_02
           else
-            INST [lhand l,a_tm; r,m_tm] pthm_03
+            INST [lhand l,a_tm; rand l,m_tm] pthm_03
         else
           if is_mul r && is_semiring_constant(lhand r) then
             INST [lhand r,a_tm; l,m_tm] pthm_04
           else
-            INST [r,m_tm] pthm_05 in
+            INST [l,m_tm] pthm_05 in
       let tm1,tm2 = dest_comb(rand(concl th1)) in
       let tm3,tm4 = dest_comb tm1 in
       let th2 = AP_TERM tm3 (SEMIRING_ADD_CONV tm4) in
@@ -355,8 +383,10 @@ let SEMIRING_NORMALIZERS_CONV =
         | vps,[] -> -1
         | [],vps -> 1
         | ((x1,n1)::vs1),((x2,n2)::vs2) ->
-              if variable_order x1 x2 then 1
-              else if variable_order x2 x1 then -1
+              let c = if aconv x1 x2 then 0
+                      else if variable_order x1 x2 then 1
+                      else if variable_order x2 x1 then -1 else 0 in
+              if c <> 0 then c
               else if n1 </ n2 then -1
               else if n2 </ n1 then 1
               else lexorder vs1 vs2 in
@@ -515,7 +545,7 @@ let SEMIRING_NORMALIZERS_CONV =
         TRANS th1 (TRANS th2 (POLYNOMIAL_ADD_CONV (rand(concl th2)))) in
 
 (* ------------------------------------------------------------------------- *)
-(* Conversion from HOL term.                                                 *)
+(* Conversion from a HOL term.                                               *)
 (* ------------------------------------------------------------------------- *)
 
     let rec POLYNOMIAL_CONV tm =
@@ -538,8 +568,14 @@ let SEMIRING_NORMALIZERS_CONV =
                       else POLYNOMIAL_SUB_CONV in
              TRANS th1 (fn (rand(concl th1)))
            else REFL tm in
-    POLYNOMIAL_NEG_CONV,POLYNOMIAL_ADD_CONV,POLYNOMIAL_SUB_CONV,
-    POLYNOMIAL_MUL_CONV,POLYNOMIAL_POW_CONV,POLYNOMIAL_CONV;;
+    (* Instantiating a monomial identity can repeat one spelling of an atom *)
+    (* on its left. Keep the input as the exact left side of the conversion. *)
+    let exact conv tm =
+      let th = conv tm in
+      if lhand(concl th) == tm then th else TRANS (REFL tm) th in
+    exact POLYNOMIAL_NEG_CONV,exact POLYNOMIAL_ADD_CONV,
+    exact POLYNOMIAL_SUB_CONV,exact POLYNOMIAL_MUL_CONV,
+    exact POLYNOMIAL_POW_CONV,exact POLYNOMIAL_CONV;;
 
 (* ------------------------------------------------------------------------- *)
 (* Instantiate it to the natural numbers.                                    *)
@@ -568,5 +604,5 @@ let NUM_NORMALIZE_CONV =
     SEMIRING_NORMALIZERS_CONV sth rth
      (is_semiring_constant,
       SEMIRING_ADD_CONV,SEMIRING_MUL_CONV,SEMIRING_POW_CONV)
-     (<) in
+     poly_var_order in
   NUM_NORMALIZE_CONV;;

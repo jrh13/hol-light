@@ -1111,7 +1111,7 @@ let INT_POLY_CONV =
     SEMIRING_NORMALIZERS_CONV sth rth
      (is_semiring_constant,
       SEMIRING_ADD_CONV,SEMIRING_MUL_CONV,SEMIRING_POW_CONV)
-     (<) in
+     poly_var_order in
   INT_POLY_CONV;;
 
 (* ------------------------------------------------------------------------- *)
@@ -1314,6 +1314,9 @@ let INTEGER_TAC =
      REPEAT(POP_ASSUM MP_TAC) THEN CONV_TAC INT_RING) gl in
   let SCRUB_NEQ_TAC = MATCH_MP_TAC o MATCH_MP (MESON[]
     `~(x = y) ==> x = y \/ p ==> p`) in
+  (* Alpha-equivalent abstractions are first made identical, so that terms *)
+  (* which differ only in bound variable names are the same atom below.    *)
+  CONV_TAC ALPHA_SHARE_CONV THEN
   REWRITE_TAC[int_coprime; int_congruent; int_divides] THEN
   REPEAT(STRIP_TAC ORELSE EQ_TAC) THEN
   REWRITE_TAC[LEFT_AND_EXISTS_THM; RIGHT_AND_EXISTS_THM;

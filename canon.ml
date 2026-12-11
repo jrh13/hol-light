@@ -23,6 +23,8 @@ let PRESIMP_CONV =
 (* ------------------------------------------------------------------------- *)
 (* ACI rearrangements of conjunctions and disjunctions. This is much faster  *)
 (* than AC xxx_ACI on large problems, as well as being more controlled.      *)
+(* If a leaf lookup fails, retry with a common spelling for                  *)
+(* alpha-equivalent abstractions.                                            *)
 (* ------------------------------------------------------------------------- *)
 
 let CONJ_ACI_RULE =
@@ -36,12 +38,17 @@ let CONJ_ACI_RULE =
     if is_conj tm then
       let l,r = dest_conj tm in CONJ (use_fun fn l) (use_fun fn r)
     else apply fn tm in
-  fun fm ->
+  let rule fm =
     let p,p' = dest_eq fm in
-    if p = p' then REFL p else
+    if compare p p' = 0 then REFL p else
     let th = use_fun (mk_fun (ASSUME p) undefined) p'
     and th' = use_fun (mk_fun (ASSUME p') undefined) p in
-    IMP_ANTISYM_RULE (DISCH_ALL th) (DISCH_ALL th');;
+    IMP_ANTISYM_RULE (DISCH_ALL th) (DISCH_ALL th') in
+  fun fm ->
+    try rule fm with Failure s as exn when s = "apply" ->
+    let fm' = hd(alpha_share [fm]) in
+    if fm' == fm then raise exn
+    else EQ_MP (ALPHA fm' fm) (rule fm');;
 
 let DISJ_ACI_RULE =
   let pth_left = UNDISCH(TAUT `~(a \/ b) ==> ~a`)
@@ -67,13 +74,18 @@ let DISJ_ACI_RULE =
     if is_disj tm then
       let l,r = dest_disj tm in NOT_DISJ (use_fun fn l) (use_fun fn r)
     else apply fn tm in
-  fun fm ->
+  let rule fm =
     let p,p' = dest_eq fm in
-    if p = p' then REFL p else
+    if compare p p' = 0 then REFL p else
     let th = use_fun (mk_fun (ASSUME(mk_neg p)) undefined) p'
     and th' = use_fun (mk_fun (ASSUME(mk_neg p')) undefined) p in
     let th1 = IMP_ANTISYM_RULE (DISCH_ALL th) (DISCH_ALL th') in
-    PROVE_HYP th1 (INST [p,a_tm; p',b_tm] pth_neg);;
+    PROVE_HYP th1 (INST [p,a_tm; p',b_tm] pth_neg) in
+  fun fm ->
+    try rule fm with Failure s as exn when s = "apply" ->
+    let fm' = hd(alpha_share [fm]) in
+    if fm' == fm then raise exn
+    else EQ_MP (ALPHA fm' fm) (rule fm');;
 
 (* ------------------------------------------------------------------------- *)
 (* Order canonically, right-associate and remove duplicates.                 *)

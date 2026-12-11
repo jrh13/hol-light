@@ -359,8 +359,13 @@ let RING_AND_IDEAL_CONV =
        ring_neg_tm,ring_add_tm,ring_sub_tm,
        ring_inv_tm,ring_mul_tm,ring_div_tm,ring_pow_tm,
        RING_INTEGRAL,RABINOWITSCH_THM,RING_NORMALIZE_CONV) ->
+    (* After the beta-reduction alpha-equivalent abstractions are made     *)
+    (* identical: the variables of the polynomials are the terms that are  *)
+    (* not built by the ring operations, compared by equality, and so such *)
+    (* terms are then the same variable if they are alpha-equivalent.      *)
     let INITIAL_CONV =
       TOP_DEPTH_CONV BETA_CONV THENC
+      ALPHA_SHARE_CONV THENC
       PRESIMP_CONV THENC
       CONDS_ELIM_CONV THENC
       NNF_CONV THENC
@@ -584,6 +589,8 @@ let RING_AND_IDEAL_CONV =
       CHOOSES evs (bod,th2) in
     MATCH_MP (FINAL_RULE (DISCH finbod th3)) th1
   and ideal tms tm =
+    let stms = alpha_share (tm::tms) in
+    let tm = hd stms and tms = tl stms in
     let rawvars = itlist grobvars (tm::tms) [] in
     let vars = sort (fun x y -> x < y) (setify rawvars) in
     let pols = map (grobify_term vars) tms and pol = grobify_term vars tm in
