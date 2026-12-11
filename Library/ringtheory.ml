@@ -9815,7 +9815,18 @@ let RING_RULE =
         else mk_imp(list_mk_conj (map concl ths'),rand(concl th')) in
       let hvs = find_terms
        (fun t -> is_comb t && rator t = htm && is_var(rand t)) utm in
-      let gvs = genvars [utm] (map type_of hvs) in
+      (* The variables are numbered from a number such that all the numbers *)
+      (* have the same length. So as terms they come in the order of this   *)
+      (* list, which is the order in which the ring procedure then takes    *)
+      (* them, and on that order it can depend whether the cofactors it     *)
+      (* finds are integers, as they must be here.                          *)
+      let gvs =
+        let k = length hvs in
+        let rec first n p =
+          if n >= p then first n (10 * p)
+          else if n + k <= p then n else first p (10 * p) in
+        let n = first (genvar_index [utm]) 10 in
+        map2 (fun t i -> mk_genvar(i,type_of t)) hvs (n--(n + k - 1)) in
       let vtm = subst (zip gvs hvs) utm in
       let arty = mk_type("ring",[aty]) in
       let atm =
