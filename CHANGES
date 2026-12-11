@@ -8,6 +8,27 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 11th Dec 2026       Library/ringtheory.ml
+
+Guarded the numbering of the variables that RING_RULE generates for the
+atoms of a goal. The helper that finds the first number multiplied a
+power of ten by 10 until it passed genvar_index of the goal, and did not
+return when that index was near max_int (a variable named _v<n> with n =
+max_int - 1 gives the index max_int). No power of ten above max_int is
+formed now: from the largest one on all numbers have the same length, so
+the numbering starts at the index itself, or at that power if the numbers
+would straddle it, and RING_RULE fails if they would pass max_int (with
+Failure "tryfind", as for a goal that it does not prove). For every other
+goal the numbers, and so the results, are as before.
+
+The entry of Thu 10th Dec 2026 on RING_RULE is reworded with this: the
+change that it describes puts the atoms back into the order that RING_RULE
+had before the generated variables were named afresh for each call, for
+any number of atoms. It is not a repair for goals with ten or more atoms,
+since the success of RING_RULE depends on the order of the atoms for any
+number of them, and FIELD_TAC, which goes through INTEGRAL_DOMAIN_RULE,
+was never concerned.
+
 Fri 11th Dec 2026       Multivariate/zeta.ml
 
 Made the value of dirichlet_lfunction d c at s = Cx(&1) the finite part
@@ -923,18 +944,26 @@ Thu 10th Dec 2026       Library/ringtheory.ml, Library/fieldtheory.ml,
                         Autoformalization/carleson.ml,
                         Autoformalization/sarkovskii.ml
 
-A fix, two statements that change, a few small repairs, one renaming and
-some housekeeping that came with the entries above.
+A change of an order of variables, two statements that change, a few
+small repairs, one renaming and some housekeeping that came with the
+entries above.
 
-Fixed RING_RULE in Library/ringtheory.ml, and so RING_TAC, FIELD_TAC and
-the other procedures for general rings that are built on it, for goals
-with ten or more atoms. The variables that it puts for the atoms were
-named by consecutive numbers, so that as terms the tenth came between the
-first and the second. The ring procedure then took them in another order
-than the one they were made in, and since it can depend on that order
-whether the cofactors found are integers, as they must be here, the call
-could fail (Failure "tryfind" after the line "n basis elements and 0
-critical pairs"). The numbers now all have the same length.
+RING_RULE in Library/ringtheory.ml, and so RING_TAC, again takes the
+atoms of a goal in the order in which they occur, for any number of
+atoms. It puts variables for the atoms, and the ring procedure takes its
+variables in their order as terms. These variables were named _v1, _v2,
+... by consecutive numbers, so that with ten or more atoms the tenth came
+between the first and the second; the numbers now all have the same
+length. This is the order that RING_RULE had when genvar drew its names
+from one global counter. It is a change of the order and not a repair of
+the method: RING_RULE needs cofactors with integer coefficients, and
+whether the ones that are found are integers depends on the order of the
+atoms, for any number of them (when they are not, the call fails with
+Failure "tryfind" after the line "n basis elements and 0 critical
+pairs"). There are goals with ten atoms that were proved with the plain
+numbers and are not proved now, and others the other way round.
+INTEGRAL_DOMAIN_RULE, and so FIELD_TAC, names the atoms by their own
+names and is not affected.
 
 The statement of PURELY_INSEPARABLE_OVER_FROBENIUS_IMAGE in
 Library/fieldtheory.ml has changed: its set comprehension lacked a binder

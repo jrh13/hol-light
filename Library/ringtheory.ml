@@ -9819,11 +9819,17 @@ let RING_RULE =
       (* have the same length. So as terms they come in the order of this   *)
       (* list, which is the order in which the ring procedure then takes    *)
       (* them, and on that order it can depend whether the cofactors it     *)
-      (* finds are integers, as they must be here.                          *)
+      (* finds are integers, as they must be here. No power of ten above    *)
+      (* max_int is formed: from the largest one on all numbers have the    *)
+      (* same length, and the call fails if they would pass max_int.        *)
       let gvs =
         let k = length hvs in
         let rec first n p =
-          if n >= p then first n (10 * p)
+          if p > max_int / 10 then
+            let m = if n >= p || k <= p - n then n else p in
+            if m <= max_int - k then m
+            else failwith "RING_RULE: genvar index overflow"
+          else if n >= p then first n (10 * p)
           else if n + k <= p then n else first p (10 * p) in
         let n = first (genvar_index [utm]) 10 in
         map2 (fun t i -> mk_genvar(i,type_of t)) hvs (n--(n + k - 1)) in
