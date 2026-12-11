@@ -8972,3 +8972,973 @@ let SOLVABLE_BY_RADICALS_IRREDUCIBLE_EQ = prove
   MP_TAC(ISPECL [`k:A ring`; `m:C ring`; `g:A->C`; `p:(1->num)->A`]
     POLY_DEG_MONOMORPHIC_IMAGE) THEN
   ASM_SIMP_TAC[RING_POLYNOMIAL; IRREDUCIBLE_IMP_POLY_DEG_NZ]);;
+
+(* ========================================================================= *)
+(* An algebraic closure of a field of characteristic zero is a Galois        *)
+(* extension; two algebraic closures of a field are isomorphic over it, and  *)
+(* algebraic closures and finite Galois subfields move along isomorphisms of *)
+(* the top field; a finite Galois subfield stays one over an intermediate    *)
+(* field; the norm from an intermediate field is the product of the          *)
+(* conjugates over a left transversal.                                       *)
+(* ========================================================================= *)
+
+(* ------------------------------------------------------------------------- *)
+(* An algebraically closed algebraic extension of a field of characteristic  *)
+(* zero is a Galois extension.                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let ALGEBRAICALLY_CLOSED_IMP_GALOIS_EXTENSION = prove
+ (`!(h:A->B) k l.
+        ring_char k = 0 /\
+        algebraic_extension(k,l) h /\ algebraically_closed_field l
+        ==> galois_extension(k,l) h`,
+  SIMP_TAC[galois_extension; ALGEBRAICALLY_CLOSED_IMP_NORMAL_EXTENSION;
+           SEPARABLE_EXTENSION_CHAR0]);;
+
+let ALGEBRAIC_CLOSURE_IMP_GALOIS_EXTENSION = prove
+ (`!(k:A ring) (c:B ring) j.
+        ring_char k = 0 /\ algebraic_closure (k,c) j
+        ==> galois_extension (k,c) j`,
+  SIMP_TAC[algebraic_closure; ALGEBRAICALLY_CLOSED_IMP_GALOIS_EXTENSION]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Any two algebraic closures of k are isomorphic over k; an algebraic       *)
+(* closure and the finite Galois subfields move along an isomorphism of the  *)
+(* top field.                                                                *)
+(* ------------------------------------------------------------------------- *)
+
+let ALGEBRAIC_CLOSURE_ISOMORPHIC = prove
+ (`!(k:A ring) (c:B ring) (c':C ring) j j'.
+        algebraic_closure (k,c) j /\ algebraic_closure (k,c') j'
+        ==> ?h. ring_isomorphism (c,c') h /\
+                !x. x IN ring_carrier k ==> h(j x) = j' x`,
+  REWRITE_TAC[algebraic_closure] THEN REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC ALGEBRAIC_CLOSURE_UNIQUE_EXPLICIT THEN ASM_REWRITE_TAC[]);;
+
+let ALGEBRAIC_CLOSURE_TRANSPORT = prove
+ (`!(k:A ring) (c:B ring) (c':C ring) j h.
+        algebraic_closure (k,c) j /\ ring_isomorphism(c,c') h
+        ==> algebraic_closure (k,c') (h o j)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[algebraic_closure] THEN STRIP_TAC THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC ALGEBRAIC_EXTENSION_TRANS THEN EXISTS_TAC `c:B ring` THEN
+    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC ALGEBRAIC_EXTENSION_ISOMORPHISM THEN
+    ASM_SIMP_TAC[ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD];
+    MP_TAC(ISPECL [`c:B ring`; `c':C ring`]
+      ISOMORPHIC_RING_ALGEBRAICALLY_CLOSED_FIELD) THEN
+    ANTS_TAC THENL
+     [REWRITE_TAC[isomorphic_ring] THEN EXISTS_TAC `h:B->C` THEN
+      ASM_REWRITE_TAC[];
+      ASM_SIMP_TAC[]]]);;
+
+let FINITE_GALOIS_SUBFIELDS_TRANSPORT = prove
+ (`!(k:A ring) (c:B ring) (c':C ring) j h h' e.
+        field c /\ ring_isomorphisms(c,c') (h,h') /\
+        e IN finite_galois_subfields (k,c) j
+        ==> IMAGE h e IN finite_galois_subfields (k,c') (h o j)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[IN_FINITE_GALOIS_SUBFIELDS] THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN `ring_monomorphism(c:B ring,c':C ring) h` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_ISOMORPHISMS_IMP_ISOMORPHISM;
+                  RING_ISOMORPHISM_IMP_MONOMORPHISM];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `field(c':C ring)` ASSUME_TAC THENL
+   [SUBGOAL_THEN `(c:B ring) isomorphic_ring (c':C ring)` MP_TAC THENL
+     [REWRITE_TAC[isomorphic_ring] THEN
+      ASM_MESON_TAC[RING_ISOMORPHISMS_IMP_ISOMORPHISM];
+      DISCH_THEN(fun th ->
+        ASM_MESON_TAC[MATCH_MP ISOMORPHIC_RING_FIELDNESS th])];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ring_homomorphism(subfield_generated (c:B ring) e,c':C ring) h`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED THEN
+    ASM_MESON_TAC[RING_MONOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `ring_carrier(subfield_generated (c:B ring) e) = e`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[CARRIER_SUBFIELD_GENERATED_SUBFIELD];
+                    ALL_TAC] THEN
+  REPEAT CONJ_TAC THENL
+   [ASM_MESON_TAC[SUBFIELD_OF_MONOMORPHIC_IMAGE];
+    REWRITE_TAC[IMAGE_o] THEN ASM_SIMP_TAC[IMAGE_SUBSET];
+    MP_TAC(ISPECL [`j:A->B`; `h:B->C`; `k:A ring`;
+                   `subfield_generated (c:B ring) e`; `c':C ring`]
+      FINITE_EXTENSION_HOMOMORPHIC_IMAGE) THEN
+    ASM_SIMP_TAC[];
+    MP_TAC(ISPECL [`j:A->B`; `h:B->C`; `k:A ring`;
+                   `subfield_generated (c:B ring) e`; `c':C ring`]
+      GALOIS_EXTENSION_HOMOMORPHIC_IMAGE) THEN
+    ASM_SIMP_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A finite Galois subfield e of c over k stays one over any intermediate    *)
+(* field between k and e, and the degrees multiply.                          *)
+(* ------------------------------------------------------------------------- *)
+
+let FINITE_GALOIS_SUBFIELDS_INTERMEDIATE = prove
+ (`!(k:A ring) (c:B ring) j e e'.
+        galois_extension(k,c) j /\ e IN finite_galois_subfields(k,c) j /\
+        e' subfield_of c /\ IMAGE j (ring_carrier k) SUBSET e' /\ e' SUBSET e
+        ==> galois_extension(subfield_generated c e',c) I /\
+            e IN finite_galois_subfields(subfield_generated c e',c) I /\
+            finite_extension(k,subfield_generated c e') j /\
+            extension_degree(k,subfield_generated c e) j =
+            extension_degree(k,subfield_generated c e') j *
+            extension_degree(subfield_generated c e',subfield_generated c e)
+              I`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
+    [IN_FINITE_GALOIS_SUBFIELDS] o check (fun th -> concl th =
+      `(e:B->bool) IN finite_galois_subfields(k:A ring,c:B ring) j`)) THEN
+  SUBGOAL_THEN `field_extension(k:A ring,c:B ring) j` ASSUME_TAC THENL
+   [ASM_MESON_TAC[GALOIS_IMP_FIELD_EXTENSION]; ALL_TAC] THEN
+  SUBGOAL_THEN `ring_carrier(subfield_generated (c:B ring) e') = e'`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[CARRIER_SUBFIELD_GENERATED_SUBFIELD]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `field_extension(k:A ring,subfield_generated (c:B ring) e') j /\
+    field_extension(subfield_generated c e',subfield_generated c e) I`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THEN MATCH_MP_TAC FIELD_EXTENSION_INTO_SUBFIELD_GENERATED THEN
+    ASM_REWRITE_TAC[IMAGE_I; FIELD_EXTENSION_SUBFIELD_GENERATED] THEN
+    ASM_MESON_TAC[field_extension];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`j:A->B`; `I:B->B`; `k:A ring`;
+                 `subfield_generated (c:B ring) e'`;
+                 `subfield_generated (c:B ring) e`]
+    FINITE_EXTENSION_TRANS_EQ) THEN
+  MP_TAC(ISPECL [`j:A->B`; `I:B->B`; `k:A ring`;
+                 `subfield_generated (c:B ring) e'`;
+                 `subfield_generated (c:B ring) e`]
+    EXTENSION_DEGREE_TOWER_LAW) THEN
+  MP_TAC(ISPECL [`j:A->B`; `I:B->B`; `k:A ring`;
+                 `subfield_generated (c:B ring) e'`;
+                 `subfield_generated (c:B ring) e`]
+    GALOIS_EXTENSION_INTERMEDIATE) THEN
+  ASM_REWRITE_TAC[I_O_ID] THEN REPEAT DISCH_TAC THEN
+  ASM_REWRITE_TAC[IN_FINITE_GALOIS_SUBFIELDS; IMAGE_I] THEN
+  MATCH_MP_TAC GALOIS_EXTENSION_SUBFIELD_GENERATED THEN ASM_MESON_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The norm from an intermediate field k' of a finite Galois extension l/k   *)
+(* is the product of the conjugates x(z) over a left transversal R of        *)
+(* Gal(l/k') in Gal(l/k).                                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let ALGEBRA_NORM_GALOIS_TRANSVERSAL = prove
+ (`!(h:A->B) k l s R z.
+        finite_extension(k,l) h /\ galois_extension(k,l) h /\
+        s subfield_of l /\ IMAGE h (ring_carrier k) SUBSET s /\
+        R SUBSET group_carrier(galois_group(k,l) h) /\
+        (!x y x' y'.
+            x IN R /\
+            y IN group_carrier(galois_group(subfield_generated l s,l) I) /\
+            x' IN R /\
+            y' IN group_carrier(galois_group(subfield_generated l s,l) I) /\
+            x o y = x' o y'
+            ==> x = x' /\ y = y') /\
+        (!g. g IN group_carrier(galois_group(k,l) h)
+             ==> ?x y. x IN R /\
+                       y IN group_carrier
+                              (galois_group(subfield_generated l s,l) I) /\
+                       g = x o y) /\
+        z IN s
+        ==> h(algebra_norm(k,subfield_generated l s) h z) =
+            ring_product l R (\x. x z)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  ABBREV_TAC `k' = subfield_generated (l:B ring) s` THEN
+  SUBGOAL_THEN `ring_carrier (k':B ring) = s` ASSUME_TAC THENL
+   [EXPAND_TAC "k'" THEN ASM_SIMP_TAC[CARRIER_SUBFIELD_GENERATED_SUBFIELD];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(s:B->bool) SUBSET ring_carrier l` ASSUME_TAC THENL
+   [ASM_MESON_TAC[SUBFIELD_OF_IMP_SUBSET]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `field(k:A ring) /\ field(l:B ring) /\ ring_homomorphism(k,l) (h:A->B)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[finite_extension; field_extension;
+                  RING_MONOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `field_extension(k:A ring,k':B ring) h /\ field_extension(k',l) I`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "k'" THEN REWRITE_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED] THEN
+    CONJ_TAC THENL [ALL_TAC; FIRST_ASSUM ACCEPT_TAC] THEN
+    MATCH_MP_TAC FIELD_EXTENSION_INTO_SUBFIELD_GENERATED THEN
+    ASM_MESON_TAC[finite_extension];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `finite_extension(k:A ring,k':B ring) h /\
+    finite_extension(k',l) I /\ separable_extension(k,k') h`
+  STRIP_ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`h:A->B`; `I:B->B`; `k:A ring`; `k':B ring`; `l:B ring`]
+      FINITE_EXTENSION_TRANS_EQ) THEN
+    ASM_REWRITE_TAC[I_O_ID] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC(ISPECL [`h:A->B`; `I:B->B`; `k:A ring`; `k':B ring`;
+                         `l:B ring`] SEPARABLE_EXTENSION_SUBFIELD) THEN
+    ASM_SIMP_TAC[I_O_ID; GALOIS_IMP_SEPARABLE_EXTENSION];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `l:B ring` EXISTS_ALGEBRAIC_CLOSURE) THEN
+  ASM_REWRITE_TAC[algebraic_closure; LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`m:(B#num)ring`; `i:B->B#num`] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `ring_monomorphism(l:B ring,m:(B#num)ring) i /\
+    ring_homomorphism(l:B ring,m:(B#num)ring) i /\ integral_domain m`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[algebraic_extension; field_extension;
+                  RING_MONOMORPHISM_IMP_HOMOMORPHISM;
+                  FIELD_IMP_INTEGRAL_DOMAIN];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!x. x IN R ==> !w. w IN ring_carrier l ==> (x:B->B) w IN ring_carrier l`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN `(x:B->B) permutes ring_carrier l` MP_TAC THENL
+     [UNDISCH_TAC `(R:(B->B)->bool) SUBSET
+                    group_carrier(galois_group(k:A ring,l:B ring) h)` THEN
+      REWRITE_TAC[SUBSET; GALOIS_GROUP; IN_ELIM_THM] THEN ASM_MESON_TAC[];
+      ASM_MESON_TAC[PERMUTES_IN_IMAGE]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!x. x IN group_carrier(galois_group(k:A ring,l:B ring) h)
+        ==> x permutes ring_carrier l /\ ring_homomorphism(l,l) (x:B->B) /\
+            (!a. a IN ring_carrier k ==> x(h a) = h a)`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[GALOIS_GROUP; IN_ELIM_THM] THEN
+    MESON_TAC[ring_automorphism; RING_ISOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!y. y IN group_carrier(galois_group(k':B ring,l) I)
+        ==> !w. w IN s ==> (y:B->B) w = w`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[GALOIS_GROUP; IN_ELIM_THM; I_THM] THEN ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(i:B->B#num) ((h:A->B)(algebra_norm(k:A ring,k':B ring) h z)) =
+    i(ring_product l R (\x:B->B. x z))`
+  MP_TAC THENL
+   [ALL_TAC;
+    DISCH_TAC THEN
+    FIRST_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
+      GEN_REWRITE_RULE I [ring_monomorphism] o check
+     (fun th -> try fst(dest_const(fst(strip_comb(concl th)))) =
+                    "ring_monomorphism" && rand(concl th) = `i:B->B#num`
+                with Failure _ -> false)) THEN
+    ASM_REWRITE_TAC[RING_PRODUCT] THEN
+    MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `k':B ring`; `z:B`]
+      ALGEBRA_TRACE_NORM_IN_CARRIER) THEN
+    UNDISCH_TAC `ring_homomorphism(k:A ring,l:B ring) h` THEN
+    REWRITE_TAC[ring_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN SIMP_TAC[]]
+  THEN
+  MP_TAC(ISPECL [`h:A->B`; `(i:B->B#num) o (h:A->B)`; `k:A ring`; `k':B ring`;
+                 `m:(B#num)ring`; `z:B`]
+    ALGEBRA_TRACE_NORM_EMBEDDINGS_SEPARABLE) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[RING_HOMOMORPHISM_COMPOSE];
+    DISCH_THEN(MP_TAC o CONJUNCT1)] THEN
+  REWRITE_TAC[o_THM] THEN DISCH_THEN SUBST1_TAC THEN
+  FIRST_ASSUM(MP_TAC o ISPECL [`\x:B->B. x z`; `R:(B->B)->bool`] o
+    MATCH_MP RING_HOMOMORPHISM_PRODUCT o check (fun th ->
+      concl th = `ring_homomorphism(l:B ring,m:(B#num)ring) i`)) THEN
+  ANTS_TAC THENL
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC FINITE_SUBSET THEN
+      EXISTS_TAC `group_carrier(galois_group(k:A ring,l:B ring) h)` THEN
+      ASM_SIMP_TAC[FINITE_GALOIS_GROUP];
+      ASM_MESON_TAC[SUBSET]];
+    DISCH_THEN SUBST1_TAC] THEN
+  SUBGOAL_THEN
+   `ring_homomorphism_extensions(k,k',m) (h,(i:B->B#num) o (h:A->B)) =
+    IMAGE (\x. RESTRICTION s (i o x)) (R:(B->B)->bool)`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_IMAGE] THEN X_GEN_TAC `sg:B->B#num` THEN
+    EQ_TAC THENL
+     [DISCH_TAC THEN
+      SUBGOAL_THEN
+       `ring_homomorphism(k':B ring,m:(B#num)ring) sg /\
+        sg IN EXTENSIONAL s /\
+        (!a. a IN ring_carrier k ==> sg((h:A->B) a) = (i:B->B#num)(h a))`
+      STRIP_ASSUME_TAC THENL
+       [UNDISCH_TAC
+         `(sg:B->B#num) IN
+          ring_homomorphism_extensions(k,k',m)
+            (h,(i:B->B#num) o (h:A->B))` THEN
+        ASM_REWRITE_TAC[ring_homomorphism_extensions; IN_ELIM_THM; o_THM] THEN
+        SIMP_TAC[];
+        ALL_TAC] THEN
+      MP_TAC(ISPECL [`I:B->B`; `sg:B->B#num`; `k':B ring`; `l:B ring`;
+                     `m:(B#num)ring`]
+        RING_HOMOMORPHISM_EXTENSIONS_NONEMPTY) THEN
+      ANTS_TAC THENL
+       [ASM_SIMP_TAC[FINITE_IMP_ALGEBRAIC_EXTENSION]; ALL_TAC] THEN
+      REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; ring_homomorphism_extensions;
+                  IN_ELIM_THM; I_THM] THEN
+      DISCH_THEN(X_CHOOSE_THEN `ta:B->B#num` STRIP_ASSUME_TAC) THEN
+      MP_TAC(ISPECL [`h:A->B`; `i:B->B#num`; `k:A ring`; `l:B ring`;
+                     `m:(B#num)ring`]
+        GALOIS_GROUP_BIJ_RING_HOMOMORPHISM_EXTENSIONS_NORMAL) THEN
+      ASM_SIMP_TAC[GALOIS_IMP_NORMAL_EXTENSION] THEN
+      REWRITE_TAC[BIJ; SURJ] THEN
+      DISCH_THEN(MP_TAC o SPEC `ta:B->B#num` o CONJUNCT2 o CONJUNCT2) THEN
+      ANTS_TAC THENL
+       [REWRITE_TAC[ring_homomorphism_extensions; IN_ELIM_THM; o_THM] THEN
+        ASM_REWRITE_TAC[] THEN X_GEN_TAC `a:A` THEN DISCH_TAC THEN
+        SUBGOAL_THEN `(h:A->B) a IN ring_carrier k'` ASSUME_TAC THENL
+         [ASM_REWRITE_TAC[] THEN
+          UNDISCH_TAC `IMAGE (h:A->B) (ring_carrier k) SUBSET s` THEN
+          REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_SIMP_TAC[];
+          ASM_SIMP_TAC[]];
+        ALL_TAC] THEN
+      DISCH_THEN(X_CHOOSE_THEN `g:B->B` STRIP_ASSUME_TAC) THEN
+      FIRST_X_ASSUM(MP_TAC o SPEC `g:B->B` o check (fun th ->
+        try fst(dest_var(fst(dest_forall(concl th)))) = "g" &&
+            can (find_term is_exists) (concl th)
+        with Failure _ -> false)) THEN
+      ASM_REWRITE_TAC[] THEN
+      DISCH_THEN(X_CHOOSE_THEN `x:B->B` (X_CHOOSE_THEN `y:B->B`
+        STRIP_ASSUME_TAC)) THEN
+      EXISTS_TAC `x:B->B` THEN ASM_REWRITE_TAC[] THEN
+      REWRITE_TAC[FUN_EQ_THM; RESTRICTION; o_THM] THEN X_GEN_TAC `w:B` THEN
+      COND_CASES_TAC THENL
+       [SUBGOAL_THEN `(w:B) IN ring_carrier l` ASSUME_TAC THENL
+         [ASM SET_TAC[]; ALL_TAC] THEN
+        TRANS_TAC EQ_TRANS `(ta:B->B#num) w` THEN CONJ_TAC THENL
+         [CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+          ASM_REWRITE_TAC[];
+          ALL_TAC] THEN
+        FIRST_X_ASSUM(SUBST1_TAC o SYM o check
+          (fun th -> try rhs(concl th) = `ta:B->B#num`
+                     with Failure _ -> false)) THEN
+        ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN
+        AP_TERM_TAC THEN ASM_SIMP_TAC[];
+        UNDISCH_TAC `(sg:B->B#num) IN EXTENSIONAL s` THEN
+        REWRITE_TAC[IN_EXTENSIONAL] THEN ASM_MESON_TAC[]];
+      DISCH_THEN(X_CHOOSE_THEN `x:B->B` (CONJUNCTS_THEN2 SUBST1_TAC
+        ASSUME_TAC)) THEN
+      SUBGOAL_THEN
+       `RESTRICTION s ((i:B->B#num) o (x:B->B)) =
+        RESTRICTION (ring_carrier k') (i o x)`
+      SUBST1_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+      MATCH_MP_TAC RESTRICTION_IN_RING_HOMOMORPHISM_EXTENSIONS THEN
+      SUBGOAL_THEN
+       `(x:B->B) IN group_carrier(galois_group(k:A ring,l:B ring) h)`
+      ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+      REPEAT CONJ_TAC THENL
+       [ASM_MESON_TAC[field_extension; RING_MONOMORPHISM_IMP_HOMOMORPHISM];
+        MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `l:B ring` THEN
+        ASM_REWRITE_TAC[] THEN EXPAND_TAC "k'" THEN
+        MATCH_MP_TAC RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED THEN
+        ASM_MESON_TAC[];
+        REWRITE_TAC[o_THM] THEN ASM_MESON_TAC[]]];
+    W(MP_TAC o PART_MATCH (lhand o rand) RING_PRODUCT_IMAGE o lhand o snd) THEN
+    ANTS_TAC THENL [ALL_TAC; DISCH_THEN SUBST1_TAC] THENL
+     [ALL_TAC;
+      MATCH_MP_TAC RING_PRODUCT_EQ THEN REWRITE_TAC[o_THM; RESTRICTION] THEN
+      ASM_REWRITE_TAC[]] THEN
+    MAP_EVERY X_GEN_TAC [`x:B->B`; `x':B->B`] THEN BETA_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `(x:B->B) IN group_carrier(galois_group(k:A ring,l:B ring) h) /\
+      (x':B->B) IN group_carrier(galois_group(k,l) h)`
+    STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+    SUBGOAL_THEN `!w. w IN s ==> (x:B->B) w = x' w` ASSUME_TAC THENL
+     [X_GEN_TAC `w:B` THEN DISCH_TAC THEN
+      SUBGOAL_THEN `(w:B) IN ring_carrier l` ASSUME_TAC THENL
+       [ASM SET_TAC[]; ALL_TAC] THEN
+      FIRST_X_ASSUM(MP_TAC o C AP_THM `w:B` o check (fun th ->
+        try fst(dest_const(fst(strip_comb(lhs(concl th))))) = "RESTRICTION"
+        with Failure _ -> false)) THEN
+      ASM_REWRITE_TAC[RESTRICTION; o_THM] THEN DISCH_TAC THEN
+      FIRST_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
+        GEN_REWRITE_RULE I [ring_monomorphism] o check
+       (fun th -> try fst(dest_const(fst(strip_comb(concl th)))) =
+                      "ring_monomorphism" && rand(concl th) = `i:B->B#num`
+                  with Failure _ -> false)) THEN
+      ASM_SIMP_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `inverse(x:B->B) o (x':B->B) IN
+      group_carrier(galois_group(k':B ring,l) I)`
+    ASSUME_TAC THENL
+     [SUBGOAL_THEN
+       `group_mul (galois_group(k:A ring,l:B ring) h)
+          (group_inv (galois_group(k,l) h) x) x' IN
+        group_carrier(galois_group(k,l) h)`
+      MP_TAC THENL [ASM_SIMP_TAC[GROUP_MUL; GROUP_INV]; ALL_TAC] THEN
+      REWRITE_TAC[GALOIS_GROUP; IN_ELIM_THM; I_THM] THEN STRIP_TAC THEN
+      ASM_REWRITE_TAC[] THEN X_GEN_TAC `a:B` THEN DISCH_TAC THEN
+      REWRITE_TAC[o_THM] THEN
+      SUBGOAL_THEN `(x':B->B) a = x a` SUBST1_TAC THENL
+       [CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+        ASM_MESON_TAC[];
+        ASM_MESON_TAC[PERMUTES_INVERSES]];
+      ALL_TAC] THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL
+      [`x:B->B`; `inverse(x:B->B) o (x':B->B)`; `x':B->B`; `I:B->B`] o check
+      (fun th -> try length(fst(strip_forall(concl th))) = 4
+                 with Failure _ -> false)) THEN
+    ASM_REWRITE_TAC[I_O_ID] THEN
+    ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN CONJ_TAC THENL
+     [MP_TAC(ISPEC `galois_group(k':B ring,l) I` GROUP_ID) THEN
+      REWRITE_TAC[GALOIS_GROUP];
+      REWRITE_TAC[o_ASSOC] THEN ASM_MESON_TAC[PERMUTES_INVERSES_o; I_O_ID]]]);;
+
+(* ========================================================================= *)
+(* A finite set of separable elements that is stable under the Galois group  *)
+(* generates a finite Galois subfield.                                       *)
+(* ========================================================================= *)
+
+let FINITE_GALOIS_SUBFIELD_GENERATED_SEPARABLE = prove
+ (`!(h:A->B) k l X.
+    algebraic_extension(k,l) h /\ algebraically_closed_field l /\
+    FINITE X /\ X SUBSET ring_carrier l /\
+    (!x. x IN X ==> separable_element(k,l) h x) /\
+    (!f x. f IN group_carrier(galois_group(k,l) h) /\ x IN X ==> f x IN X)
+    ==> ring_carrier(subfield_generated l (IMAGE h (ring_carrier k) UNION X))
+        IN finite_galois_subfields(k,l) h`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP ALGEBRAIC_IMP_FIELD_EXTENSION) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [algebraic_extension]) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  SUBGOAL_THEN `IMAGE (h:A->B) (ring_carrier k) UNION X SUBSET ring_carrier l`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC `ring_homomorphism(k,l) (h:A->B)` THEN
+    REWRITE_TAC[ring_homomorphism] THEN ASM SET_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `X:B->bool`]
+    FINITE_FINITELY_GENERATED_ALGEBRAIC_EXTENSION) THEN
+  ANTS_TAC THENL [ASM_MESON_TAC[SUBSET]; DISCH_TAC] THEN
+  SUBGOAL_THEN
+   `subring_generated l (IMAGE (h:A->B) (ring_carrier k) UNION X) =
+    subfield_generated l (IMAGE (h:A->B) (ring_carrier k) UNION X)`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC SUBRING_EQ_SUBFIELD_GENERATED THEN
+    FIRST_ASSUM(MP_TAC o MATCH_MP FINITE_IMP_FIELD_EXTENSION) THEN
+    SIMP_TAC[field_extension];
+    ALL_TAC] THEN
+  UNDISCH_TAC
+   `finite_extension
+     (k,subring_generated l (IMAGE (h:A->B) (ring_carrier k) UNION X)) h` THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `X:B->bool`]
+    SEPARABLE_EXTENSION_GENERATED_BY_SEPARABLE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  REWRITE_TAC[IN_FINITE_GALOIS_SUBFIELDS;
+              SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN
+  SUBGOAL_THEN
+   `IMAGE (h:A->B) (ring_carrier k) UNION X SUBSET
+    ring_carrier(subfield_generated l
+      (IMAGE (h:A->B) (ring_carrier k) UNION X))`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[SUBSET] THEN REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC SUBFIELD_GENERATED_INC THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ring_carrier(subfield_generated l
+      (IMAGE (h:A->B) (ring_carrier k) UNION X)) subfield_of l`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[SUBFIELD_SUBFIELD_GENERATED]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `IMAGE (h:A->B) (ring_carrier k) SUBSET
+    ring_carrier(subfield_generated l
+      (IMAGE (h:A->B) (ring_carrier k) UNION X))`
+  ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[galois_extension] THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`;
+    `ring_carrier(subfield_generated l
+       (IMAGE (h:A->B) (ring_carrier k) UNION X))`]
+    NORMAL_EXTENSION_EQ_GALOIS_STABLE) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[ALGEBRAICALLY_CLOSED_IMP_NORMAL_EXTENSION]; ALL_TAC] THEN
+  REWRITE_TAC[SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  X_GEN_TAC `f:B->B` THEN DISCH_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [IN_GALOIS_GROUP]) THEN
+  SUBGOAL_THEN `ring_monomorphism(l,l) (f:B->B)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[ring_automorphism; RING_ISOMORPHISM_IMP_MONOMORPHISM];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`l:B ring`; `l:B ring`; `f:B->B`;
+                 `IMAGE (h:A->B) (ring_carrier k) UNION X`]
+         SUBFIELD_GENERATED_BY_MONOMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN
+  REWRITE_TAC[SUBSET; IN_IMAGE; IN_UNION] THEN ASM_MESON_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The field generated over the fixed field of a subgroup H by an element z  *)
+(* contains every element that is fixed by the stabilizer of z in H; a       *)
+(* finite Galois subfield and the orbit of an element generate a finite      *)
+(* Galois subfield; an element of a Galois group acts on the n-th roots of   *)
+(* unity as a power map; an extension of a field with n roots of unity of    *)
+(* order dividing n has no further ones; and being finite Galois depends     *)
+(* only on the image of the base field.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let GALOIS_FIXED_FIELD_ADJOIN = prove
+ (`!(h:A->B) k l H z y.
+        finite_extension(k,l) h /\ galois_extension(k,l) h /\
+        H subgroup_of galois_group(k,l) h /\
+        z IN ring_carrier l /\ y IN ring_carrier l /\
+        (!f. f IN H /\ f z = z ==> f y = y)
+        ==> y IN ring_carrier(subfield_generated l
+                               (z INSERT fixed_field l H))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `H:(B->B)->bool`]
+    GALOIS_GROUP_FIXED_FIELD) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `field(l:B ring)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[FINITE_IMP_FIELD_EXTENSION; field_extension]; ALL_TAC] THEN
+  ABBREV_TAC `L = subfield_generated l ((z:B) INSERT fixed_field l H)` THEN
+  SUBGOAL_THEN `fixed_field (l:B ring) H SUBSET ring_carrier L`
+  ASSUME_TAC THENL
+   [EXPAND_TAC "L" THEN REWRITE_TAC[SUBSET] THEN REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN
+    ASM_REWRITE_TAC[IN_INSERT] THEN
+    ASM_MESON_TAC[SUBFIELD_OF_IMP_SUBSET; SUBSET];
+    ALL_TAC] THEN
+  (* l is Galois over L *)
+  SUBGOAL_THEN `galois_extension(L,l) (I:B->B)` ASSUME_TAC THENL
+   [MATCH_MP_TAC(ISPECL [`h:A->B`; `I:B->B`]
+      GALOIS_EXTENSION_INTERMEDIATE) THEN
+    EXISTS_TAC `k:A ring` THEN ASM_REWRITE_TAC[I_O_ID] THEN
+    EXPAND_TAC "L" THEN
+    SIMP_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED; ASSUME `field(l:B ring)`] THEN
+    MATCH_MP_TAC FIELD_EXTENSION_INTO_SUBFIELD_GENERATED THEN
+    ASM_SIMP_TAC[FINITE_IMP_FIELD_EXTENSION] THEN
+    UNDISCH_TAC `IMAGE (h:A->B) (ring_carrier k) SUBSET fixed_field l H` THEN
+    SET_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`I:B->B`; `L:B ring`; `l:B ring`]
+         FIXED_FIELD_GALOIS_GROUP) THEN
+  ASM_REWRITE_TAC[IMAGE_I] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  REWRITE_TAC[IN_FIXED_FIELD] THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `f:B->B` THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
+    is_forall(concl th) && free_in `y:B` (concl th))) THEN
+  UNDISCH_TAC `(f:B->B) IN group_carrier(galois_group(L,l) I)` THEN
+  REWRITE_TAC[IN_GALOIS_GROUP; I_THM] THEN STRIP_TAC THEN CONJ_TAC THENL
+   [FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+      is_eq(concl th) && rhs(concl th) = `H:(B->B)->bool`)) THEN
+    REWRITE_TAC[IN_GALOIS_GROUP; I_THM] THEN ASM_REWRITE_TAC[] THEN
+    ASM_SIMP_TAC[CARRIER_SUBFIELD_GENERATED_SUBFIELD] THEN
+    ASM_MESON_TAC[SUBSET];
+    FIRST_X_ASSUM MATCH_MP_TAC THEN EXPAND_TAC "L" THEN
+    MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN ASM_REWRITE_TAC[IN_INSERT]]);;
+
+let FINITE_GALOIS_SUBFIELDS_ORBIT_COMPOSITUM = prove
+ (`!(h:A->B) k l e x.
+        galois_extension(k,l) h /\ e IN finite_galois_subfields(k,l) h /\
+        x IN ring_carrier l
+        ==> FINITE {f x | f IN group_carrier(galois_group(k,l) h)} /\
+            ring_carrier(subfield_generated l
+              (e UNION {f x | f IN group_carrier(galois_group(k,l) h)}))
+            IN finite_galois_subfields(k,l) h`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_IMP_NORMAL_EXTENSION) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_IMP_SEPARABLE_EXTENSION) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_IMP_FIELD_EXTENSION) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
+  CONJ_TAC THENL
+   [ASM_MESON_TAC[GALOIS_GROUP_ORBIT_FINITE; GALOIS_IMP_ALGEBRAIC_EXTENSION;
+                  NORMAL_IMP_ALGEBRAIC_EXTENSION];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `x:B`]
+                MINIMAL_POLYNOMIAL) THEN
+  ANTS_TAC THENL
+   [ASM_MESON_TAC[GALOIS_IMP_ALGEBRAIC_EXTENSION; algebraic_extension];
+    STRIP_TAC] THEN
+  SUBGOAL_THEN
+   `poly_eval l ((h:A->B) o minimal_polynomial(k,l) h x) x = ring_0 l`
+  ASSUME_TAC THENL
+   [SUBGOAL_THEN
+     `(x:B) IN {f x | f IN group_carrier(galois_group(k,l) (h:A->B))}`
+    MP_TAC THENL
+     [REWRITE_TAC[IN_ELIM_THM] THEN EXISTS_TAC `I:B->B` THEN
+      REWRITE_TAC[GALOIS_GROUP_I; I_THM];
+      ASM_SIMP_TAC[GALOIS_GROUP_ORBIT] THEN SIMP_TAC[IN_ELIM_THM]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `poly_splits_over (k,l) (h:A->B) (minimal_polynomial(k,l) h x)`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC `normal_extension(k,l) (h:A->B)` THEN
+    REWRITE_TAC[normal_extension] THEN
+    DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
+    ASM_REWRITE_TAC[] THEN EXISTS_TAC `x:B` THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ABBREV_TAC
+   `t = IMAGE (h:A->B) (ring_carrier k) UNION
+        {y | y IN ring_carrier l /\
+             poly_eval l (h o minimal_polynomial(k,l) h x) y = ring_0 l}` THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`;
+                 `minimal_polynomial(k,l) (h:A->B) x`]
+                SPLITTING_EXTENSION_GENERATED_BY_ROOTS) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `finite_extension(k,subfield_generated l t) (h:A->B) /\
+    galois_extension(k,subfield_generated l t) h`
+  STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[GALOIS_EXTENSION_EQ_SEPARABLE_SPLITTING] THEN
+    EXISTS_TAC `minimal_polynomial(k,l) (h:A->B) x` THEN
+    ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC `separable_extension(k,l) (h:A->B)` THEN
+    REWRITE_TAC[separable_extension; separable_element] THEN
+    ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
+    [IN_FINITE_GALOIS_SUBFIELDS]) THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `e:B->bool`;
+                 `ring_carrier(subfield_generated l (t:B->bool))`]
+                GALOIS_EXTENSION_COMPOSITUM) THEN
+  ASM_SIMP_TAC[SUBFIELD_SUBFIELD_GENERATED;
+               SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN
+  REWRITE_TAC[SUBFIELD_GENERATED_UNION_RIGHT] THEN
+  SUBGOAL_THEN
+   `(e:B->bool) UNION t =
+    e UNION {f x | f IN group_carrier(galois_group(k,l) (h:A->B))}`
+  SUBST1_TAC THENL
+   [ASM_SIMP_TAC[GALOIS_GROUP_ORBIT] THEN EXPAND_TAC "t" THEN
+    ASM SET_TAC[];
+    STRIP_TAC] THEN
+  ASM_SIMP_TAC[IN_FINITE_GALOIS_SUBFIELDS; SUBFIELD_SUBFIELD_GENERATED;
+               SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED] THEN
+  MATCH_MP_TAC SUBSET_TRANS THEN EXISTS_TAC `e:B->bool` THEN
+  ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC SUBSET_CARRIER_SUBFIELD_GENERATED THEN
+  ASM_SIMP_TAC[SUBFIELD_OF_IMP_SUBSET] THEN SET_TAC[]);;
+
+let GALOIS_GROUP_ROOTS_OF_UNITY_EXPONENT = prove
+ (`!(k:A ring) (l:B ring) h t zeta n.
+        integral_domain l /\ t IN group_carrier(galois_group(k,l) h) /\
+        zeta IN ring_carrier l /\ ring_order l zeta = n /\ ~(n = 0)
+        ==> ?a. !z. z IN ring_carrier l /\ ring_pow l z n = ring_1 l
+                    ==> t z = ring_pow l z a`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_GROUP_RING_HOMOMORPHISM) THEN
+  MP_TAC(ISPECL [`l:B ring`; `t:B->B`; `zeta:B`]
+    RING_ENDOMORPHISM_ROOT_OF_UNITY) THEN
+  ASM_REWRITE_TAC[ring_endomorphism] THEN
+  DISCH_THEN(X_CHOOSE_TAC `j:num`) THEN EXISTS_TAC `j:num` THEN
+  X_GEN_TAC `z:B` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`l:B ring`; `zeta:B`; `n:num`] ROOTS_OF_UNITY_RING_ORDER) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o CONJUNCT1) THEN
+  REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_IMAGE] THEN
+  DISCH_THEN(MP_TAC o SPEC `z:B`) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `i:num` (CONJUNCTS_THEN2 SUBST1_TAC (K
+    ALL_TAC))) THEN
+  FIRST_ASSUM(fun th -> ASM_SIMP_TAC[MATCH_MP RING_HOMOMORPHISM_POW th]) THEN
+  ASM_SIMP_TAC[RING_POW_POW] THEN REWRITE_TAC[MULT_SYM]);;
+
+let FIELD_EXTENSION_ROOTS_OF_UNITY = prove
+ (`!(h:A->B) k l n.
+        field_extension(k,l) h /\
+        {x | x IN ring_carrier k /\ ring_pow k x n = ring_1 k} HAS_SIZE n
+        ==> {x | x IN ring_carrier l /\ ring_pow l x n = ring_1 l} =
+            IMAGE h {x | x IN ring_carrier k /\ ring_pow k x n = ring_1 k} /\
+            {x | x IN ring_carrier l /\ ring_pow l x n = ring_1 l} HAS_SIZE n`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP ROOTS_OF_UNITY_HAS_SIZE_NONZERO) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  SUBGOAL_THEN
+   `IMAGE (h:A->B) {x | x IN ring_carrier k /\ ring_pow k x n = ring_1 k}
+    HAS_SIZE n`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN ASM_REWRITE_TAC[IN_ELIM_THM] THEN
+    ASM_MESON_TAC[ring_monomorphism];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `IMAGE (h:A->B) {x | x IN ring_carrier k /\ ring_pow k x n = ring_1 k}
+    SUBSET {x | x IN ring_carrier l /\ ring_pow l x n = ring_1 l}`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
+    X_GEN_TAC `x:A` THEN STRIP_TAC THEN CONJ_TAC THENL
+     [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
+    FIRST_ASSUM(MP_TAC o SPECL [`x:A`; `n:num`] o
+      MATCH_MP RING_HOMOMORPHISM_POW) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_1];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`l:B ring`; `n:num`] ROOTS_OF_UNITY_BOUND) THEN
+  ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN; LE_1] THEN STRIP_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC CARD_SUBSET_EQ THEN
+    ASM_REWRITE_TAC[GSYM LE_ANTISYM] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC CARD_SUBSET THEN ASM_REWRITE_TAC[];
+      ASM_MESON_TAC[HAS_SIZE]];
+    DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[]]);;
+
+let GALOIS_EXTENSION_EQ_IMAGE = prove
+ (`!(h1:A->B) (h2:C->B) k1 k2 l.
+        field_extension(k2,l) h2 /\
+        IMAGE h1 (ring_carrier k1) = IMAGE h2 (ring_carrier k2) /\
+        finite_extension(k1,l) h1
+        ==> finite_extension(k2,l) h2 /\
+            (galois_extension(k1,l) h1 <=> galois_extension(k2,l) h2) /\
+            extension_degree(k2,l) h2 = extension_degree(k1,l) h1`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FINITE_IMP_FIELD_EXTENSION) THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q /\ r) ==> p /\ q /\ r`) THEN CONJ_TAC THENL
+   [ASM_MESON_TAC[FINITE_EXTENSION_EQ_IMAGE]; DISCH_TAC] THEN
+  ASM_SIMP_TAC[GALOIS_EXTENSION_EQ_CARD] THEN
+  ASM_MESON_TAC[GALOIS_GROUP_EQ_IMAGE; EXTENSION_DEGREE_EQ_IMAGE]);;
+
+(* ------------------------------------------------------------------------- *)
+(* An extension of the field of fractions of a ring, taken inside a field,   *)
+(* as an extension of its fraction_ring.                                     *)
+(* ------------------------------------------------------------------------- *)
+
+let FIELD_OF_FRACTIONS_BASE_EXTENSION = prove
+ (`!(r:B ring) k (l:C ring) j.
+        field_of_fractions (r,k) I /\ field_extension(k,l) j
+        ==> ?g. field_extension(fraction_ring r,l) g /\
+                (!x. x IN ring_carrier r
+                     ==> g(ring_fractionate r {a | ring_regular r a} x) =
+                         j x) /\
+                IMAGE g (ring_carrier(fraction_ring r)) =
+                IMAGE j (ring_carrier k) /\
+                galois_group(fraction_ring r,l) g = galois_group(k,l) j /\
+                extension_degree(fraction_ring r,l) g =
+                extension_degree(k,l) j /\
+                (finite_extension(fraction_ring r,l) g <=>
+                 finite_extension(k,l) j) /\
+                (finite_extension(k,l) j
+                 ==> (galois_extension(fraction_ring r,l) g <=>
+                      galois_extension(k,l) j))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `integral_domain(r:B ring) /\ field(k:B ring) /\
+    ring_monomorphism(r,k) (I:B->B) /\
+    field_of_fractions (r,fraction_ring r)
+     (ring_fractionate r {a | ring_regular r a})`
+  STRIP_ASSUME_TAC THENL
+   [MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+     [ASM_MESON_TAC[FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN]; ALL_TAC] THEN
+    ASM_SIMP_TAC[FIELD_OF_FRACTIONS_FRACTION_RING] THEN
+    ASM_MESON_TAC[field_of_fractions];
+    ALL_TAC] THEN
+  ABBREV_TAC
+   `fm = fraction_field_map (r,fraction_ring r)
+           (ring_fractionate r {a | ring_regular r a}) (k:B ring)
+           (I:B->B)` THEN
+  SUBGOAL_THEN
+   `ring_isomorphism(fraction_ring r,k) (fm:(B#B->bool)->B) /\
+    !x. x IN ring_carrier r
+        ==> fm(ring_fractionate r {a | ring_regular r a} x) = x`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "fm" THEN CONJ_TAC THENL
+     [MATCH_MP_TAC FRACTION_FIELD_MAP_ISOMORPHISM THEN ASM_REWRITE_TAC[];
+      MP_TAC(ISPECL
+       [`r:B ring`; `fraction_ring(r:B ring)`;
+        `ring_fractionate (r:B ring) {a | ring_regular r a}`;
+        `k:B ring`; `I:B->B`] FRACTION_FIELD_MAP) THEN
+      ASM_REWRITE_TAC[I_THM] THEN SIMP_TAC[]];
+    ALL_TAC] THEN
+  EXISTS_TAC `(j:B->C) o (fm:(B#B->bool)->B)` THEN
+  SUBGOAL_THEN
+   `IMAGE ((j:B->C) o (fm:(B#B->bool)->B))
+          (ring_carrier(fraction_ring r)) =
+    IMAGE j (ring_carrier k)`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[IMAGE_o] THEN AP_TERM_TAC THEN
+    FIRST_ASSUM(MP_TAC o MATCH_MP RING_ISOMORPHISM_IMP_EPIMORPHISM) THEN
+    SIMP_TAC[ring_epimorphism];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `field_extension(fraction_ring r,l) ((j:B->C) o (fm:(B#B->bool)->B))`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC `field_extension(k:B ring,l:C ring) j` THEN
+    REWRITE_TAC[field_extension] THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[FRACTION_FIELD] THEN
+    MATCH_MP_TAC RING_MONOMORPHISM_COMPOSE THEN EXISTS_TAC `k:B ring` THEN
+    ASM_SIMP_TAC[RING_ISOMORPHISM_IMP_MONOMORPHISM];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[o_THM] THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q /\ r) ==> p /\ q /\ r`) THEN CONJ_TAC THENL
+   [MATCH_MP_TAC GALOIS_GROUP_EQ_IMAGE THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  DISCH_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q /\ r) ==> p /\ q /\ r`) THEN CONJ_TAC THENL
+   [MATCH_MP_TAC EXTENSION_DEGREE_EQ_IMAGE THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  DISCH_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [MATCH_MP_TAC FINITE_EXTENSION_EQ_IMAGE THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  DISCH_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `finite_extension(fraction_ring r,l) ((j:B->C) o (fm:(B#B->bool)->B))`
+  ASSUME_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  ASM_SIMP_TAC[GALOIS_EXTENSION_EQ_CARD]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Every element of the Galois group of an extension of finite fields is a   *)
+(* power of the Frobenius map, with exponent less than the degree.           *)
+(* ------------------------------------------------------------------------- *)
+
+let GALOIS_GROUP_FINITE_FIELD_FROBENIUS_POW = prove
+ (`!(h:A->B) (k:A ring) (l:B ring) (f:B->B).
+        field_extension(k,l) h /\ FINITE(ring_carrier l) /\
+        f IN group_carrier(galois_group(k,l) h)
+        ==> ?t. t < extension_degree(k,l) h /\
+                f = group_pow (galois_group(k,l) h)
+                     (\x. if x IN ring_carrier l
+                          then ring_pow l x (CARD(ring_carrier k)) else x) t`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`]
+    GALOIS_GROUP_FINITE_FIELD) THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`]
+    GALOIS_GROUP_FROBENIUS) THEN
+  ASM_REWRITE_TAC[] THEN
+  ABBREV_TAC
+   `fr = \x:B. if x IN ring_carrier l
+               then ring_pow l x (CARD(ring_carrier(k:A ring))) else x` THEN
+  ABBREV_TAC `n = extension_degree(k,l) (h:A->B)` THEN
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `FINITE(group_carrier(galois_group(k,l) (h:A->B)))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC FINITE_SUBSET THEN
+    EXISTS_TAC `{p:B->B | p permutes ring_carrier l}` THEN
+    ASM_SIMP_TAC[FINITE_PERMUTATIONS; SUBSET; IN_ELIM_THM; IN_GALOIS_GROUP];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `IMAGE (group_pow (galois_group(k,l) (h:A->B)) fr) {i:num | i < n} =
+    group_carrier(galois_group(k,l) h)`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC CARD_SUBSET_EQ THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_SIMP_TAC[GROUP_POW];
+      ALL_TAC] THEN
+    W(MP_TAC o PART_MATCH (lhand o rand) CARD_IMAGE_INJ o lhand o snd) THEN
+    ANTS_TAC THENL
+     [ASM_SIMP_TAC[GROUP_POW_EQ; IN_ELIM_THM; FINITE_NUMSEG_LT] THEN
+      MESON_TAC[CONG_IMP_EQ];
+      SIMP_TAC[CARD_NUMSEG_LT]];
+    ALL_TAC] THEN
+  MP_TAC(ASSUME `(f:B->B) IN group_carrier(galois_group(k,l) (h:A->B))`) THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN MESON_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Equality of elements of a Galois group, conjugate Galois groups,          *)
+(* pointwise stabilizers of stable sets, and extensions of degree 2.         *)
+(* ------------------------------------------------------------------------- *)
+
+(* Elements of a Galois group are equal as soon as they agree on the carrier *)
+(* of the upper field (they are the identity outside it).                    *)
+let GALOIS_GROUP_EQ = prove
+ (`!(h:A->B) f g k l.
+        f IN group_carrier(galois_group(k,l) h) /\
+        g IN group_carrier(galois_group(k,l) h)
+        ==> (f = g <=> !x. x IN ring_carrier l ==> f x = g x)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THEN SIMP_TAC[] THEN DISCH_TAC THEN
+  MATCH_MP_TAC PERMUTES_EQ THEN EXISTS_TAC `ring_carrier(l:B ring)` THEN
+  ASM_MESON_TAC[GALOIS_GROUP_PERMUTES]);;
+
+(* The Galois group over the conjugate embedding f o j of a ring m is the    *)
+(* conjugate by f of the Galois group over j (GALOIS_GROUP_CONJUGATE is the  *)
+(* case of a subfield).                                                      *)
+let GALOIS_GROUP_CONJUGATE_GEN = prove
+ (`!(h:A->B) (j:C->B) f k l m.
+        f IN group_carrier(galois_group(k,l) h)
+        ==> group_carrier(galois_group(m,l) (f o j)) =
+            IMAGE (\g. f o g o inverse f)
+                  (group_carrier(galois_group(m,l) j))`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_GROUP_PERMUTES) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_GROUP_RING_AUTOMORPHISM) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP PERMUTES_INVERSES) THEN
+  SUBGOAL_THEN
+   `inverse(f:B->B) permutes ring_carrier l /\ ring_automorphism l (inverse f)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[GALOIS_GROUP_INVERSE; GALOIS_GROUP_PERMUTES;
+                  GALOIS_GROUP_RING_AUTOMORPHISM];
+    ALL_TAC] THEN
+  REWRITE_TAC[EXTENSION] THEN X_GEN_TAC `g:B->B` THEN
+  GEN_REWRITE_TAC RAND_CONV [IN_IMAGE] THEN
+  REWRITE_TAC[IN_GALOIS_GROUP; o_THM] THEN EQ_TAC THENL
+   [STRIP_TAC THEN EXISTS_TAC `inverse(f:B->B) o g o f` THEN
+    ASM_REWRITE_TAC[FUN_EQ_THM; o_THM] THEN REPEAT CONJ_TAC THENL
+     [ASM_MESON_TAC[PERMUTES_COMPOSE];
+      ASM_MESON_TAC[RING_AUTOMORPHISM_COMPOSE];
+      ASM_SIMP_TAC[]];
+    DISCH_THEN(X_CHOOSE_THEN `g':B->B` STRIP_ASSUME_TAC) THEN
+    ASM_REWRITE_TAC[o_THM] THEN REPEAT CONJ_TAC THENL
+     [ASM_MESON_TAC[PERMUTES_COMPOSE];
+      ASM_MESON_TAC[RING_AUTOMORPHISM_COMPOSE];
+      ASM_SIMP_TAC[]]]);;
+
+(* The pointwise stabilizer of a set that is stable under the Galois group   *)
+(* is a normal subgroup.                                                     *)
+let GALOIS_GROUP_POINTWISE_STABILIZER_NORMAL_SUBGROUP = prove
+ (`!(h:A->B) k l s.
+        (!f. f IN group_carrier(galois_group(k,l) h) ==> IMAGE f s SUBSET s)
+        ==> {f | f IN group_carrier(galois_group(k,l) h) /\
+                 !x. x IN s ==> f x = x}
+            normal_subgroup_of galois_group(k,l) h`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[NORMAL_SUBGROUP_CONJUGATION] THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[subgroup_of; SUBSET; IN_ELIM_THM] THEN
+    SIMP_TAC[GROUP_ID; GROUP_INV; GROUP_MUL] THEN
+    REWRITE_TAC[CONJUNCT2 GALOIS_GROUP; I_THM; o_THM] THEN CONJ_TAC THENL
+     [X_GEN_TAC `f:B->B` THEN STRIP_TAC THEN X_GEN_TAC `x:B` THEN
+      DISCH_TAC THEN
+      FIRST_ASSUM(MP_TAC o MATCH_MP PERMUTES_INVERSES o
+        MATCH_MP GALOIS_GROUP_PERMUTES) THEN
+      ASM_MESON_TAC[];
+      SIMP_TAC[]];
+    X_GEN_TAC `a:B->B` THEN DISCH_TAC THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
+    X_GEN_TAC `f:B->B` THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[GROUP_CONJUGATION] THEN
+    REWRITE_TAC[group_conjugation; CONJUNCT2 GALOIS_GROUP; o_THM] THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
+    SUBGOAL_THEN `inverse (a:B->B) x IN s` ASSUME_TAC THENL
+     [FIRST_X_ASSUM(MP_TAC o SPEC `inverse (a:B->B)`) THEN ANTS_TAC THENL
+       [MP_TAC(ISPECL [`galois_group(k,l) (h:A->B)`; `a:B->B`] GROUP_INV) THEN
+        ASM_REWRITE_TAC[CONJUNCT2 GALOIS_GROUP];
+        ASM SET_TAC[]];
+      ASM_SIMP_TAC[] THEN
+      MP_TAC(MATCH_MP PERMUTES_INVERSES (MATCH_MP GALOIS_GROUP_PERMUTES
+       (ASSUME `(a:B->B) IN group_carrier(galois_group(k,l) (h:A->B))`))) THEN
+      SIMP_TAC[]]]);;
+
+(* A finite separable extension of degree 2 is Galois, and its Galois group  *)
+(* consists of the identity and one involution.                              *)
+let QUADRATIC_IMP_GALOIS_EXTENSION = prove
+ (`!(h:A->B) k l.
+        finite_extension (k,l) h /\ separable_extension (k,l) h /\
+        extension_degree (k,l) h = 2
+        ==> galois_extension (k,l) h /\
+            group_carrier(galois_group (k,l) h) HAS_SIZE 2`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [ASM_SIMP_TAC[galois_extension; QUADRATIC_IMP_NORMAL_EXTENSION];
+    DISCH_TAC THEN ASM_SIMP_TAC[HAS_SIZE; FINITE_GALOIS_GROUP] THEN
+    MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`]
+      GALOIS_EXTENSION_EQ_CARD) THEN
+    ASM_REWRITE_TAC[]]);;
+
+let GALOIS_GROUP_QUADRATIC = prove
+ (`!(h:A->B) k l s.
+        finite_extension (k,l) h /\ separable_extension (k,l) h /\
+        extension_degree (k,l) h = 2 /\
+        s IN group_carrier(galois_group (k,l) h) /\ ~(s = I)
+        ==> group_carrier(galois_group (k,l) h) = {I,s} /\ s o s = I`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `group_carrier(galois_group (k,l) (h:A->B)) = {I,s}`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`]
+      QUADRATIC_IMP_GALOIS_EXTENSION) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o CONJUNCT2) THEN
+    CONV_TAC(LAND_CONV HAS_SIZE_CONV) THEN
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`a:B->B`; `b:B->B`] THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`] GALOIS_GROUP_I) THEN
+    UNDISCH_TAC `(s:B->B) IN group_carrier(galois_group (k,l) (h:A->B))` THEN
+    ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL [`h:A->B`; `s:B->B`; `s:B->B`; `k:A ring`; `l:B ring`]
+    GALOIS_GROUP_COMPOSE) THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP PERMUTES_INJECTIVE o
+    MATCH_MP GALOIS_GROUP_PERMUTES) THEN
+  UNDISCH_TAC `~(s:B->B = I)` THEN
+  ASM_REWRITE_TAC[IN_INSERT; NOT_IN_EMPTY] THEN
+  REWRITE_TAC[FUN_EQ_THM; o_THM; I_THM] THEN MESON_TAC[]);;

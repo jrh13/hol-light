@@ -1562,3 +1562,267 @@ let SUM_OVER_PERMUTATIONS_NUMSEG = prove
   REPEAT STRIP_TAC THEN ASM_SIMP_TAC[GSYM NUMSEG_LREC] THEN
   MATCH_MP_TAC SUM_OVER_PERMUTATIONS_INSERT THEN
   REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Sorting and inversions: strictly increasing enumerations of the same set  *)
+(* are equal, an injective sequence is sorted by a permutation of its        *)
+(* indices, and a permutation is even iff its number of inversions is even.  *)
+(* ------------------------------------------------------------------------- *)
+
+let STRICTLY_INCREASING_IMAGE_EQ = prove
+ (`!n (s:num->num) t.
+        (!i j. i < j /\ j < n ==> s i < s j) /\
+        (!i j. i < j /\ j < n ==> t i < t j) /\
+        IMAGE s {i | i < n} = IMAGE t {i | i < n}
+        ==> !i. i < n ==> s i = t i`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN MATCH_MP_TAC num_WF THEN
+  X_GEN_TAC `m:num` THEN DISCH_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `(?j. j < n /\ (s:num->num) m = t j) /\
+    (?l. l < n /\ (t:num->num) m = s l)`
+  (CONJUNCTS_THEN2 (X_CHOOSE_THEN `j:num` STRIP_ASSUME_TAC)
+                   (X_CHOOSE_THEN `l:num` STRIP_ASSUME_TAC)) THENL
+   [UNDISCH_TAC `IMAGE (s:num->num) {i | i < n} = IMAGE t {i | i < n}` THEN
+    REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN
+    DISCH_THEN(fun th -> MP_TAC(SPEC `(s:num->num) m` th) THEN
+                         MP_TAC(SPEC `(t:num->num) m` th)) THEN
+    ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `~(j:num < m)` ASSUME_TAC THENL
+   [DISCH_TAC THEN
+    SUBGOAL_THEN `(s:num->num) j = t j /\ s j < s m` MP_TAC THENL
+     [ASM_MESON_TAC[]; ASM_MESON_TAC[LT_REFL]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `~(l:num < m)` ASSUME_TAC THENL
+   [DISCH_TAC THEN
+    SUBGOAL_THEN `(s:num->num) l = t l /\ t l < t m` MP_TAC THENL
+     [ASM_MESON_TAC[]; ASM_MESON_TAC[LT_REFL]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(t:num->num) m <= t j /\ (s:num->num) m <= s l` MP_TAC THENL
+   [ASM_MESON_TAC[LE_REFL; LT_IMP_LE; LT_CASES]; ASM_ARITH_TAC]);;
+
+let INJECTIVE_SORTING_PERMUTATION = prove
+ (`!n (s:num->num).
+        (!i j. i < n /\ j < n /\ s i = s j ==> i = j)
+        ==> ?p. p permutes {i | i < n} /\
+                !i j. i < j /\ j < n ==> s(p i) < s(p j)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPEC `(<=):num->num->bool` TOPOLOGICAL_SORT) THEN
+  REWRITE_TAC[LE_ANTISYM] THEN ANTS_TAC THENL
+   [MESON_TAC[LE_TRANS]; ALL_TAC] THEN
+  DISCH_THEN(MP_TAC o SPECL [`n:num`; `IMAGE (s:num->num) {i | i < n}`]) THEN
+  ANTS_TAC THENL
+   [MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
+    ASM_REWRITE_TAC[HAS_SIZE_NUMSEG_LT; IN_ELIM_THM];
+    DISCH_THEN(X_CHOOSE_THEN `f:num->num` STRIP_ASSUME_TAC)] THEN
+  SUBGOAL_THEN `!i j. i < j /\ j < n ==> (f:num->num)(i + 1) < f(j + 1)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM NOT_LE] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN REWRITE_TAC[IN_NUMSEG] THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `!m. m < n ==> ?j. j < n /\ (s:num->num) j = f(m + 1)`
+  MP_TAC THENL
+   [X_GEN_TAC `m:num` THEN DISCH_TAC THEN
+    SUBGOAL_THEN `(f:num->num)(m + 1) IN IMAGE (s:num->num) {i | i < n}`
+    MP_TAC THENL
+     [ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FUN_IN_IMAGE THEN
+      REWRITE_TAC[IN_NUMSEG] THEN ASM_ARITH_TAC;
+      REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN MESON_TAC[]];
+    DISCH_THEN(X_CHOOSE_TAC `q:num->num` o
+      REWRITE_RULE[RIGHT_IMP_EXISTS_THM; SKOLEM_THM])] THEN
+  EXISTS_TAC `\m. if m < n then (q:num->num) m else m` THEN CONJ_TAC THENL
+   [SIMP_TAC[PERMUTES_FINITE_INJECTIVE; FINITE_NUMSEG_LT; IN_ELIM_THM] THEN
+    ASM_SIMP_TAC[] THEN
+    MAP_EVERY X_GEN_TAC [`x:num`; `y:num`] THEN STRIP_TAC THEN
+    SUBGOAL_THEN `(f:num->num)(x + 1) = f(y + 1)` MP_TAC THENL
+     [ASM_MESON_TAC[]; ALL_TAC] THEN
+    UNDISCH_TAC `!i j. i < j /\ j < n ==> (f:num->num)(i + 1) < f(j + 1)` THEN
+    DISCH_THEN(fun th -> MP_TAC(SPECL [`x:num`; `y:num`] th) THEN
+                         MP_TAC(SPECL [`y:num`; `x:num`] th)) THEN
+    ASM_REWRITE_TAC[] THEN ARITH_TAC;
+    MAP_EVERY X_GEN_TAC [`i:num`; `j:num`] THEN STRIP_TAC THEN
+    SUBGOAL_THEN `i:num < n` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    ASM_SIMP_TAC[]]);;
+
+let CARD_PARITY_SYMDIFF = prove
+ (`!(P:A->bool) Q Q'.
+        FINITE P
+        ==> (EVEN(CARD {p | p IN P /\ Q' p}) <=>
+             (EVEN(CARD {p | p IN P /\ Q p}) <=>
+              EVEN(CARD {p | p IN P /\ ~(Q p <=> Q' p)})))`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `CARD {p:A | p IN P /\ Q' p} =
+      CARD {p | p IN P /\ Q p /\ Q' p} + CARD {p | p IN P /\ ~Q p /\ Q' p} /\
+    CARD {p:A | p IN P /\ Q p} =
+      CARD {p | p IN P /\ Q p /\ Q' p} + CARD {p | p IN P /\ Q p /\ ~Q' p} /\
+    CARD {p:A | p IN P /\ ~(Q p <=> Q' p)} =
+      CARD {p | p IN P /\ Q p /\ ~Q' p} + CARD {p | p IN P /\ ~Q p /\ Q' p}`
+  (REPEAT_TCL CONJUNCTS_THEN SUBST1_TAC) THENL
+   [REPEAT CONJ_TAC THEN CONV_TAC SYM_CONV THEN MATCH_MP_TAC CARD_UNION_EQ THEN
+    ASM_SIMP_TAC[FINITE_RESTRICT] THEN SET_TAC[];
+    REWRITE_TAC[EVEN_ADD] THEN CONV_TAC TAUT]);;
+
+let INVERSIONS_SWAP_PARITY = prove
+ (`!(t:num->bool) (f:num->num) a b.
+        FINITE t /\ (!x y. x IN t /\ y IN t /\ f x = f y ==> x = y) /\
+        a IN IMAGE f t /\ b IN IMAGE f t /\ ~(a = b)
+        ==> (EVEN(CARD {(x,y) | x,y | x IN t /\ y IN t /\ x < y /\
+                                   swap(a,b) (f y) < swap(a,b) (f x)}) <=>
+             ~EVEN(CARD {(x,y) | x,y | x IN t /\ y IN t /\ x < y /\ f
+                         y < f x}))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `?i0 j0. i0 IN t /\ j0 IN t /\ (f:num->num) i0 = a /\ f j0 = b`
+  STRIP_ASSUME_TAC THENL [ASM_MESON_TAC[IN_IMAGE]; ALL_TAC] THEN
+  SUBGOAL_THEN `~(i0:num = j0)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!w. w IN t ==> swap(i0,j0) w IN t /\ swap(i0,j0) (swap(i0,j0) w) = w /\
+                   swap(a,b) ((f:num->num) w) = f(swap(i0,j0) w)`
+  ASSUME_TAC THENL
+   [X_GEN_TAC `w:num` THEN DISCH_TAC THEN REWRITE_TAC[swap] THEN
+    ASM_CASES_TAC `w:num = i0` THEN ASM_REWRITE_TAC[] THEN
+    ASM_CASES_TAC `w:num = j0` THEN ASM_REWRITE_TAC[] THEN
+    ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  ABBREV_TAC `P = {(x,y) | x,y | (x:num) IN t /\ (y:num) IN t /\ x < y}` THEN
+  SUBGOAL_THEN `FINITE (P:num#num->bool)` ASSUME_TAC THENL
+   [MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC `(t:num->bool) CROSS t` THEN
+    ASM_SIMP_TAC[FINITE_CROSS] THEN EXPAND_TAC "P" THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; IN_CROSS] THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!R. {(x,y) | x,y | (x:num) IN t /\ (y:num) IN t /\ x < y /\ R x y} =
+        {p | p IN P /\ R (FST p) (SND p)}`
+  (fun th -> REWRITE_TAC[th]) THENL
+   [GEN_TAC THEN EXPAND_TAC "P" THEN
+    REWRITE_TAC[EXTENSION; FORALL_PAIR_THM; IN_ELIM_PAIR_THM] THEN
+    REWRITE_TAC[IN_ELIM_THM; PAIR_EQ] THEN MESON_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`P:num#num->bool`;
+                 `\p:num#num. (f:num->num)(SND p) < f(FST p)`;
+                 `\p:num#num. swap(a,b) ((f:num->num)(SND p)) <
+                              swap(a,b) (f(FST p))`]
+    CARD_PARITY_SYMDIFF) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[TAUT `((p <=> q) <=> ~p) <=> ~q`] THEN
+  SUBGOAL_THEN
+   `{p | p IN P /\
+         ~((f:num->num)(SND p) < f(FST p) <=>
+           swap(a,b) (f(SND p)) < swap(a,b) (f(FST p)))} =
+    {p | p IN P /\
+         ~(f(SND p) < f(FST p) <=>
+           f(swap(i0,j0) (SND p)) < f(swap(i0,j0) (FST p)))}`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC(SET_RULE
+     `(!p:num#num. p IN P ==> (Q p <=> R p))
+      ==> {p | p IN P /\ Q p} = {p | p IN P /\ R p}`) THEN
+    EXPAND_TAC "P" THEN REWRITE_TAC[FORALL_IN_GSPEC] THEN ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!u v. u IN t /\ v IN t /\ ~(u = v) ==> ~((f:num->num) u = f v)`
+  ASSUME_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `swap(i0,j0) (i0:num) = j0 /\ swap(i0,j0) (j0:num) = i0 /\
+    !w:num. ~(w = i0) /\ ~(w = j0) ==> swap(i0,j0) w = w`
+  STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[swap] THEN ASM_MESON_TAC[]; ALL_TAC] THEN
+  ABBREV_TAC
+   `D = {p | p IN P /\
+             ~((f:num->num)(SND p) < f(FST p) <=>
+               f(swap(i0,j0) (SND p)) < f(swap(i0,j0) (FST p)))}` THEN
+  MP_TAC(ISPECL
+   [`\p:num#num. (MIN (swap(i0,j0) (FST p)) (swap(i0,j0) (SND p)),
+                  MAX (swap(i0,j0) (FST p)) (swap(i0,j0) (SND p)))`;
+    `D:num#num->bool`] INVOLUTION_EVEN_FIXPOINTS) THEN
+  ANTS_TAC THENL
+   [CONJ_TAC THENL
+     [EXPAND_TAC "D" THEN ASM_SIMP_TAC[FINITE_RESTRICT]; ALL_TAC] THEN
+    EXPAND_TAC "D" THEN
+    REWRITE_TAC[FORALL_PAIR_THM; IN_ELIM_THM; FST; SND] THEN
+    EXPAND_TAC "P" THEN REWRITE_TAC[IN_ELIM_PAIR_THM; PAIR_EQ] THEN
+    MAP_EVERY X_GEN_TAC [`u:num`; `v:num`] THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `swap(i0,j0) (u:num) IN t /\ swap(i0,j0) (v:num) IN t /\
+      swap(i0,j0) (swap(i0,j0) u) = u /\ swap(i0,j0) (swap(i0,j0) v) = v /\
+      ~(swap(i0,j0) u = swap(i0,j0) v)`
+    STRIP_ASSUME_TAC THENL
+     [ASM_SIMP_TAC[] THEN ASM_MESON_TAC[LT_REFL]; ALL_TAC] THEN
+    MAP_EVERY ABBREV_TAC
+     [`u' = swap(i0,j0) (u:num)`; `v' = swap(i0,j0) (v:num)`] THEN
+    SUBGOAL_THEN `~((f:num->num) u = f v) /\ ~(f (u':num) = f v')`
+    STRIP_ASSUME_TAC THENL [ASM_MESON_TAC[LT_REFL]; ALL_TAC] THEN
+    REWRITE_TAC[MIN; MAX] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+    REPEAT CONJ_TAC THEN TRY(ASM_ARITH_TAC) THEN
+    REWRITE_TAC[MIN; MAX] THEN TRY COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  SUBGOAL_THEN
+   `{x | x IN D /\
+         (\p:num#num. MIN (swap(i0,j0) (FST p)) (swap(i0,j0) (SND p)),
+                      MAX (swap(i0,j0) (FST p)) (swap(i0,j0) (SND p))) x = x} =
+    {(MIN i0 j0,MAX i0 j0)}`
+  SUBST1_TAC THENL
+   [ALL_TAC; REWRITE_TAC[CARD_SING; ARITH]] THEN
+  EXPAND_TAC "D" THEN EXPAND_TAC "P" THEN
+  REWRITE_TAC[EXTENSION; FORALL_PAIR_THM; IN_ELIM_THM; IN_SING; FST; SND;
+              IN_ELIM_PAIR_THM; PAIR_EQ] THEN
+  MAP_EVERY X_GEN_TAC [`u:num`; `v:num`] THEN EQ_TAC THENL
+   [REWRITE_TAC[swap] THEN STRIP_TAC THEN
+    ASM_CASES_TAC `u:num = i0` THEN ASM_CASES_TAC `u:num = j0` THEN
+    ASM_CASES_TAC `v:num = i0` THEN ASM_CASES_TAC `v:num = j0` THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[]) THEN
+    ASM_REWRITE_TAC[] THEN
+    REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th ->
+      is_eq(concl th) && is_var(lhs(concl th)) &&
+      mem (fst(dest_var(lhs(concl th)))) ["u"; "v"]))) THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[]) THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[MIN; MAX]) THEN REWRITE_TAC[MIN; MAX] THEN
+    ASM_ARITH_TAC;
+    DISCH_THEN(CONJUNCTS_THEN SUBST1_TAC) THEN
+    SUBGOAL_THEN `~((f:num->num) i0 = f j0)` MP_TAC THENL
+     [ASM_MESON_TAC[]; ALL_TAC] THEN
+    REWRITE_TAC[MIN; MAX] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+    ASM_ARITH_TAC]);;
+
+let EVENPERM_INVERSIONS = prove
+ (`!(p:num->num) t.
+        FINITE t /\ p permutes t
+        ==> (evenperm p <=>
+             EVEN(CARD {(x,y) | x,y | x IN t /\ y IN t /\ x < y /\ p
+                        y < p x}))`,
+  REPEAT STRIP_TAC THEN
+  UNDISCH_TAC `(p:num->num) permutes t` THEN
+  SPEC_TAC(`p:num->num`,`p:num->num`) THEN
+  MATCH_MP_TAC PERMUTES_INDUCT_STRONG THEN ASM_REWRITE_TAC[] THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[EVENPERM_I; I_THM] THEN
+    SUBGOAL_THEN
+     `{(x,y) | x,y | (x:num) IN t /\ y IN t /\ x < y /\ y < x} = {}`
+    SUBST1_TAC THENL
+     [REWRITE_TAC[EXTENSION; FORALL_PAIR_THM; IN_ELIM_PAIR_THM;
+                  NOT_IN_EMPTY] THEN
+      ARITH_TAC;
+      REWRITE_TAC[CARD_CLAUSES; EVEN]];
+    ALL_TAC] THEN
+  MAP_EVERY X_GEN_TAC [`a:num`; `b:num`; `q:num->num`] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `permutation(swap(a:num,b)) /\ permutation(q:num->num)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[PERMUTATION_SWAP; PERMUTATION_PERMUTES]; ALL_TAC] THEN
+  ASM_SIMP_TAC[EVENPERM_COMPOSE; EVENPERM_SWAP; o_THM] THEN
+  MP_TAC(ISPECL [`t:num->bool`; `q:num->num`; `a:num`; `b:num`]
+    INVERSIONS_SWAP_PARITY) THEN
+  ANTS_TAC THENL
+   [ASM_MESON_TAC[PERMUTES_INJECTIVE; PERMUTES_IMAGE];
+    DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Membership in the image of a set under the inverse of a permutation.      *)
+(* ------------------------------------------------------------------------- *)
+
+let IN_IMAGE_INVERSE_PERMUTATION = prove
+ (`!(p:A->A) s q w. p permutes s ==> (w IN IMAGE (inverse p) q <=> p w IN q)`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP PERMUTES_INVERSES) THEN
+  REWRITE_TAC[IN_IMAGE] THEN ASM_MESON_TAC[]);;

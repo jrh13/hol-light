@@ -498,3 +498,328 @@ let MOBIUS_INVERSION = prove
     REWRITE_TAC[REAL_MUL_SYM] THEN
     ASM_MESON_TAC[DIVIDES_DIVIDES_DIV; MULT_SYM;
                   NUMBER_RULE `(a * b:num) divides c ==> b divides c`]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The Chinese remainder theorem for a finite family of pairwise coprime     *)
+(* moduli: existence, and uniqueness modulo the product.                     *)
+(* ------------------------------------------------------------------------- *)
+
+let CHINESE_REMAINDER_FAMILY = prove
+ (`!s (m:A->num) b.
+        FINITE s /\ pairwise (\i j. coprime(m i,m j)) s
+        ==> ?x. !i. i IN s ==> (x == b i) (mod m i)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  SPEC_TAC(`s:A->bool`,`s:A->bool`) THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  REWRITE_TAC[NOT_IN_EMPTY; PAIRWISE_INSERT; FORALL_IN_INSERT] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `s:A->bool`] THEN
+  DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `y:num`) STRIP_ASSUME_TAC) THEN
+  MP_TAC(SPECL [`(m:A->num) a`; `nproduct s (m:A->num)`; `(b:A->num) a`;
+                `y:num`] CHINESE_REMAINDER_USUAL) THEN
+  ANTS_TAC THENL
+   [MATCH_MP_TAC COPRIME_NPRODUCT THEN ASM_MESON_TAC[]; ALL_TAC] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `x:num` THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN X_GEN_TAC `i:A` THEN DISCH_TAC THEN
+  MATCH_MP_TAC CONG_TRANS THEN EXISTS_TAC `y:num` THEN ASM_SIMP_TAC[] THEN
+  MATCH_MP_TAC CONG_DIVIDES_MODULUS THEN
+  EXISTS_TAC `nproduct s (m:A->num)` THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL [`m:A->num`; `s:A->bool`; `i:A`] NPRODUCT_DELETE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  CONV_TAC NUMBER_RULE);;
+
+let CONG_CHINESE_FAMILY_EQ = prove
+ (`!s (m:A->num) x y.
+        FINITE s /\ pairwise (\i j. coprime(m i,m j)) s
+        ==> ((x == y) (mod (nproduct s m)) <=>
+             !i. i IN s ==> (x == y) (mod m i))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  SPEC_TAC(`s:A->bool`,`s:A->bool`) THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[NPRODUCT_CLAUSES; NOT_IN_EMPTY; CONG_MOD_1; PAIRWISE_INSERT;
+           FORALL_IN_INSERT] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `s:A->bool`] THEN
+  DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (SUBST1_TAC o SYM) STRIP_ASSUME_TAC) THEN
+  MATCH_MP_TAC CONG_CHINESE_EQ THEN MATCH_MP_TAC COPRIME_NPRODUCT THEN
+  ASM_MESON_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The divisor power sums sigma_k(n), the sum of the k-th powers of the      *)
+(* divisors of n. Here divisor_sum 1 is sigma and divisor_sum 0 is tau, also *)
+(* at n = 0, where all of them are 0.                                        *)
+(* ------------------------------------------------------------------------- *)
+
+let divisor_sum = new_definition
+ `divisor_sum k n = nsum {d | d divides n} (\d. d EXP k)`;;
+
+let DIVISOR_SUM_0 = prove
+ (`!k. divisor_sum k 0 = 0`,
+  GEN_TAC THEN REWRITE_TAC[divisor_sum; DIVIDES_0; nsum; iterate] THEN
+  COND_CASES_TAC THEN REWRITE_TAC[NEUTRAL_ADD] THEN
+  FIRST_X_ASSUM(MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ] FINITE_SUBSET)) THEN
+  DISCH_THEN(MP_TAC o SPEC `(:num) DELETE 0`) THEN
+  REWRITE_TAC[FINITE_DELETE; REWRITE_RULE[INFINITE] num_INFINITE] THEN
+  REWRITE_TAC[SUBSET; support; IN_DELETE; IN_UNIV; IN_ELIM_THM; NEUTRAL_ADD;
+              EXP_EQ_0] THEN
+  MATCH_MP_TAC(TAUT `p ==> ~p ==> q`) THEN SIMP_TAC[]);;
+
+let DIVISOR_SUM_1 = prove
+ (`!k. divisor_sum k 1 = 1`,
+  REWRITE_TAC[divisor_sum; DIVIDES_ONE; SING_GSPEC; NSUM_SING; EXP_ONE]);;
+
+let MULTIPLICATIVE_DIVISOR_SUM = prove
+ (`!k. multiplicative(divisor_sum k)`,
+  GEN_TAC THEN MP_TAC(SPEC `k:num` MULTIPLICATIVE_POWERSUM) THEN
+  REWRITE_TAC[GSYM divisor_sum; ETA_AX]);;
+
+let DIVISOR_SUM_PRIME = prove
+ (`!k p. prime p ==> divisor_sum k p = 1 + p EXP k`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `{d | d divides p} = {1,p}` ASSUME_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_INSERT; NOT_IN_EMPTY] THEN
+    ASM_MESON_TAC[prime; DIVIDES_1; DIVIDES_REFL];
+    ASM_REWRITE_TAC[divisor_sum] THEN
+    SIMP_TAC[NSUM_CLAUSES; FINITE_INSERT; FINITE_EMPTY; IN_SING;
+             NOT_IN_EMPTY] THEN
+    COND_CASES_TAC THENL [ASM_MESON_TAC[PRIME_1]; ALL_TAC] THEN
+    REWRITE_TAC[EXP_ONE; ADD_CLAUSES]]);;
+
+let DIVISOR_SUM_PRIMEPOW = prove
+ (`!k p e. prime p
+           ==> divisor_sum k (p EXP e) = nsum (0..e) (\i. p EXP (i * k))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[divisor_sum] THEN
+  SUBGOAL_THEN `{d | d divides p EXP e} = IMAGE (\i. p EXP i) (0..e)`
+  SUBST1_TAC THENL
+   [ASM_SIMP_TAC[DIVIDES_PRIMEPOW; EXTENSION; IN_ELIM_THM; IN_IMAGE;
+                 IN_NUMSEG; LE_0] THEN
+    MESON_TAC[];
+    ALL_TAC] THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) NSUM_IMAGE o lhand o snd) THEN
+  REWRITE_TAC[EQ_EXP; o_DEF; EXP_EXP] THEN DISCH_THEN MATCH_MP_TAC THEN
+  ASM_MESON_TAC[PRIME_0; PRIME_1]);;
+
+let DIVISOR_SUM_SIGMA = prove
+ (`!n. divisor_sum 1 n = sigma n`,
+  GEN_TAC THEN REWRITE_TAC[sigma] THEN COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[DIVISOR_SUM_0] THEN REWRITE_TAC[divisor_sum; EXP_1]);;
+
+let DIVISOR_SUM_TAU = prove
+ (`!n. divisor_sum 0 n = tau n`,
+  GEN_TAC THEN REWRITE_TAC[tau] THEN COND_CASES_TAC THEN
+  ASM_REWRITE_TAC[DIVISOR_SUM_0] THEN
+  ASM_SIMP_TAC[divisor_sum; EXP; NSUM_CONST; FINITE_DIVISORS;
+               MULT_CLAUSES]);;
+
+let DIVISOR_SUM_LE = prove
+ (`!k n. divisor_sum k n <= n EXP (k + 1)`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `n = 0` THEN
+  ASM_REWRITE_TAC[DIVISOR_SUM_0; LE_0] THEN REWRITE_TAC[divisor_sum] THEN
+  TRANS_TAC LE_TRANS `nsum (1..n) (\d. n EXP k)` THEN CONJ_TAC THENL
+   [TRANS_TAC LE_TRANS `nsum (1..n) (\d. d EXP k)` THEN CONJ_TAC THENL
+     [MATCH_MP_TAC NSUM_SUBSET_SIMPLE THEN REWRITE_TAC[FINITE_NUMSEG] THEN
+      REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_NUMSEG] THEN
+      X_GEN_TAC `d:num` THEN DISCH_TAC THEN
+      FIRST_ASSUM(MP_TAC o MATCH_MP DIVIDES_LE) THEN
+      ASM_CASES_TAC `d = 0` THENL
+       [ASM_MESON_TAC[DIVIDES_ZERO]; ASM_ARITH_TAC];
+      MATCH_MP_TAC NSUM_LE_NUMSEG THEN REPEAT STRIP_TAC THEN
+      REWRITE_TAC[] THEN MATCH_MP_TAC EXP_MONO_LE_IMP THEN
+      ASM_REWRITE_TAC[]];
+    REWRITE_TAC[NSUM_CONST_NUMSEG; ADD_SUB; EXP_ADD; EXP_1] THEN
+    REWRITE_TAC[MULT_SYM; LE_REFL]]);;
+
+let DIVISOR_SUM_GE = prove
+ (`!k n. ~(n = 0) ==> n EXP k <= divisor_sum k n`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[divisor_sum] THEN
+  TRANS_TAC LE_TRANS `nsum {n} (\d. d EXP k)` THEN CONJ_TAC THENL
+   [REWRITE_TAC[NSUM_SING; LE_REFL];
+    MATCH_MP_TAC NSUM_SUBSET_SIMPLE THEN
+    ASM_SIMP_TAC[FINITE_DIVISORS; SING_SUBSET; IN_ELIM_THM;
+                 DIVIDES_REFL]]);;
+
+let DIVISOR_SUM_EQ_0 = prove
+ (`!k n. divisor_sum k n = 0 <=> n = 0`,
+  REPEAT GEN_TAC THEN EQ_TAC THEN SIMP_TAC[DIVISOR_SUM_0] THEN
+  ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN DISCH_TAC THEN
+  FIRST_ASSUM(MP_TAC o SPEC `k:num` o MATCH_MP DIVISOR_SUM_GE) THEN
+  MATCH_MP_TAC(ARITH_RULE `~(a = 0) ==> a <= b ==> ~(b = 0)`) THEN
+  ASM_REWRITE_TAC[EXP_EQ_0]);;
+
+let REAL_OF_NUM_DIVISOR_SUM = prove
+ (`!k n. ~(n = 0)
+         ==> &(divisor_sum k n) = sum {d | d divides n} (\d. &d pow k)`,
+  SIMP_TAC[divisor_sum; REAL_OF_NUM_SUM; FINITE_DIVISORS;
+           REAL_OF_NUM_POW]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The product formula for the divisor sums: divisor_sum j m times           *)
+(* divisor_sum j n is the sum over the common divisors d of m and n of d^j   *)
+(* divisor_sum j ((m DIV d) * (n DIV d)), also if m or n is 0, when all      *)
+(* terms are 0. Both sides are sums of the (a b)^j = (d c)^j over pairs, and *)
+(* the pairs (a,b) of divisors of m and n correspond to the pairs (d,c) of a *)
+(* common divisor d and a divisor c of (m DIV d) * (n DIV d) by d = gcd(a,n  *)
+(* DIV b), c = (a * b) DIV d and, in the other direction, b = gcd(c,n DIV    *)
+(* d), a = (d * c) DIV b.                                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let DIVISOR_SUM_MUL = prove
+ (`!j m n.
+        divisor_sum j m * divisor_sum j n =
+        nsum {d | d divides m /\ d divides n}
+             (\d. d EXP j * divisor_sum j ((m DIV d) * (n DIV d)))`,
+  let lemma0 = prove
+   (`!m d. ~(m = 0) /\ d divides m
+           ==> ~(d = 0) /\ ~(m DIV d = 0) /\ m = d * m DIV d`,
+    REPEAT GEN_TAC THEN REWRITE_TAC[divides] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 MP_TAC (X_CHOOSE_THEN `q:num` SUBST1_TAC)) THEN
+    REWRITE_TAC[MULT_EQ_0; DE_MORGAN_THM] THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[DIV_MULT]) in
+  let lemma1 = prove
+   (`!x y. ~(y = 0)
+           ==> ?x1 y1. ~(gcd(x,y) = 0) /\ x = gcd(x,y) * x1 /\
+                       y = gcd(x,y) * y1 /\ coprime(x1,y1)`,
+    REPEAT STRIP_TAC THEN
+    MP_TAC(SPECL [`x:num`; `y:num`] GCD_COPRIME_EXISTS) THEN
+    REPEAT(MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC) THEN
+    ASM_REWRITE_TAC[GCD_ZERO] THEN MESON_TAC[MULT_SYM]) in
+  let lemma2 = prove
+   (`!m n a b.
+          ~(m = 0) /\ ~(n = 0) /\ a divides m /\ b divides n
+          ==> ((gcd(a,n DIV b) divides m /\ gcd(a,n DIV b) divides n) /\
+               (a * b) DIV gcd(a,n DIV b) divides
+               m DIV gcd(a,n DIV b) * n DIV gcd(a,n DIV b)) /\
+              (gcd(a,n DIV b) * (a * b) DIV gcd(a,n DIV b)) DIV
+              gcd((a * b) DIV gcd(a,n DIV b),n DIV gcd(a,n DIV b)) = a /\
+              gcd((a * b) DIV gcd(a,n DIV b),n DIV gcd(a,n DIV b)) = b`,
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    MP_TAC(SPECL [`n:num`; `b:num`] lemma0) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ABBREV_TAC `b' = n DIV b` THEN STRIP_TAC THEN
+    MP_TAC(SPECL [`a:num`; `b':num`] lemma1) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ABBREV_TAC `g = gcd(a:num,b')` THEN
+    DISCH_THEN(X_CHOOSE_THEN `x:num` (X_CHOOSE_THEN `y:num`
+      STRIP_ASSUME_TAC)) THEN
+    SUBGOAL_THEN `?t. m = a * t:num` (X_CHOOSE_TAC `t:num`) THENL
+     [ASM_REWRITE_TAC[GSYM divides]; ALL_TAC] THEN
+    SUBGOAL_THEN `(a * b) DIV g = x * b` SUBST1_TAC THENL
+     [ASM_REWRITE_TAC[GSYM MULT_ASSOC] THEN ASM_SIMP_TAC[DIV_MULT];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `m DIV g = x * t` SUBST1_TAC THENL
+     [ASM_REWRITE_TAC[GSYM MULT_ASSOC] THEN ASM_SIMP_TAC[DIV_MULT];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `n DIV g = b * y` SUBST1_TAC THENL
+     [SUBGOAL_THEN `n:num = g * b * y` SUBST1_TAC THENL
+       [ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_AC];
+        ASM_SIMP_TAC[DIV_MULT]];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `gcd(x * b,b * y) = b:num` SUBST1_TAC THENL
+     [MATCH_MP_TAC(NUMBER_RULE
+       `!x y b:num. coprime(x,y) ==> gcd(x * b,b * y) = b`) THEN
+      ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `g * x * b = b * a:num` SUBST1_TAC THENL
+     [ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_AC]; ALL_TAC] THEN
+    SIMP_TAC[DIV_MULT; ASSUME `~(b = 0)`] THEN
+    SUBGOAL_THEN `m:num = g * x * t /\ n:num = b * g * y`
+     (CONJUNCTS_THEN SUBST1_TAC)
+    THENL [ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_AC]; ALL_TAC] THEN
+    REWRITE_TAC[NUMBER_RULE `!g x t:num. g divides g * x * t`;
+                NUMBER_RULE `!g b y:num. g divides b * g * y`;
+                NUMBER_RULE
+                 `!x t b y:num. x * b divides (x * t) * (b * y)`]) in
+  let lemma3 = prove
+   (`!j m n d c.
+          ~(m = 0) /\ ~(n = 0) /\ (d divides m /\ d divides n) /\
+          c divides m DIV d * n DIV d
+          ==> ((d * c) DIV gcd(c,n DIV d) divides m /\
+               gcd(c,n DIV d) divides n) /\
+              (gcd((d * c) DIV gcd(c,n DIV d),n DIV gcd(c,n DIV d)) = d /\
+               ((d * c) DIV gcd(c,n DIV d) * gcd(c,n DIV d)) DIV
+               gcd((d * c) DIV gcd(c,n DIV d),n DIV gcd(c,n DIV d)) = c) /\
+              ((d * c) DIV gcd(c,n DIV d) * gcd(c,n DIV d)) EXP j =
+              (d * c) EXP j`,
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    MP_TAC(SPECL [`m:num`; `d:num`] lemma0) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    MP_TAC(SPECL [`n:num`; `d:num`] lemma0) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    UNDISCH_TAC `c divides m DIV d * n DIV d` THEN
+    ABBREV_TAC `m1 = m DIV d` THEN ABBREV_TAC `n1 = n DIV d` THEN
+    REPEAT(DISCH_THEN STRIP_ASSUME_TAC) THEN
+    MP_TAC(SPECL [`c:num`; `n1:num`] lemma1) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ABBREV_TAC `b = gcd(c:num,n1)` THEN
+    DISCH_THEN(X_CHOOSE_THEN `c1:num` (X_CHOOSE_THEN `n2:num`
+      STRIP_ASSUME_TAC)) THEN
+    SUBGOAL_THEN `(c1:num) divides m1` MP_TAC THENL
+     [UNDISCH_TAC `(c:num) divides m1 * n1` THEN ASM_REWRITE_TAC[] THEN
+      SUBGOAL_THEN `m1 * b * n2 = b * m1 * n2:num` SUBST1_TAC THENL
+       [REWRITE_TAC[MULT_AC]; ALL_TAC] THEN
+      ASM_SIMP_TAC[DIVIDES_LMUL2_EQ] THEN
+      MATCH_MP_TAC(NUMBER_RULE
+       `!c1 n2 m1:num.
+          coprime(c1,n2) ==> c1 divides m1 * n2 ==> c1 divides m1`) THEN
+      ASM_REWRITE_TAC[];
+      DISCH_THEN(X_CHOOSE_TAC `u:num` o REWRITE_RULE[divides])] THEN
+    SUBGOAL_THEN `(d * c) DIV b = d * c1` SUBST1_TAC THENL
+     [SUBGOAL_THEN `d * c = b * d * c1:num` SUBST1_TAC THENL
+       [ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_AC];
+        ASM_SIMP_TAC[DIV_MULT]];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `n DIV b = d * n2` SUBST1_TAC THENL
+     [SUBGOAL_THEN `n:num = b * d * n2` SUBST1_TAC THENL
+       [ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_AC];
+        ASM_SIMP_TAC[DIV_MULT]];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `gcd(d * c1,d * n2) = d:num` SUBST1_TAC THENL
+     [REWRITE_TAC[GCD_LMUL] THEN
+      UNDISCH_TAC `coprime(c1:num,n2)` THEN
+      SIMP_TAC[COPRIME_GCD; MULT_CLAUSES];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `(d * c1) * b = d * c:num` SUBST1_TAC THENL
+     [ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_AC]; ALL_TAC] THEN
+    SIMP_TAC[DIV_MULT; ASSUME `~(d = 0)`] THEN
+    SUBGOAL_THEN `m:num = d * c1 * u /\ n:num = d * b * n2`
+     (CONJUNCTS_THEN SUBST1_TAC)
+    THENL [ASM_REWRITE_TAC[] THEN REWRITE_TAC[MULT_AC]; ALL_TAC] THEN
+    REWRITE_TAC[NUMBER_RULE `!d c1 u:num. d * c1 divides d * c1 * u`;
+                NUMBER_RULE `!b d n2:num. b divides d * b * n2`]) in
+  REPEAT GEN_TAC THEN
+  ASM_CASES_TAC `m = 0` THENL
+   [ASM_REWRITE_TAC[DIV_0; MULT_CLAUSES; DIVISOR_SUM_0; NSUM_0];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `n = 0` THENL
+   [ASM_REWRITE_TAC[DIV_0; MULT_CLAUSES; DIVISOR_SUM_0; NSUM_0];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `divisor_sum j m * divisor_sum j n =
+    nsum {a | a divides m}
+         (\a. nsum {b | b divides n} (\b. (a * b) EXP j))`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[divisor_sum; MULT_EXP; NSUM_LMUL; NSUM_RMUL]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!d. d EXP j * divisor_sum j ((m DIV d) * (n DIV d)) =
+        nsum {c | c divides (m DIV d) * (n DIV d)} (\c. (d * c) EXP j)`
+  (fun th -> REWRITE_TAC[th]) THENL
+   [REWRITE_TAC[divisor_sum; MULT_EXP; NSUM_LMUL]; ALL_TAC] THEN
+  CONV_TAC SYM_CONV THEN
+  W(MP_TAC o PART_MATCH (lhs o rand) NSUM_NSUM_PRODUCT o lhs o snd) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[FINITE_COMMON_DIVISORS_EQ; IN_ELIM_THM] THEN
+    X_GEN_TAC `d:num` THEN STRIP_TAC THEN
+    MATCH_MP_TAC FINITE_DIVISORS THEN
+    ASM_MESON_TAC[lemma0; MULT_EQ_0];
+    DISCH_THEN SUBST1_TAC] THEN
+  W(MP_TAC o PART_MATCH (lhs o rand) NSUM_NSUM_PRODUCT o rhs o snd) THEN
+  ASM_SIMP_TAC[FINITE_DIVISORS] THEN DISCH_THEN SUBST1_TAC THEN
+  MATCH_MP_TAC NSUM_EQ_GENERAL_INVERSES THEN
+  EXISTS_TAC `\(d,c). (d * c) DIV gcd(c,n DIV d),gcd(c,n DIV d)` THEN
+  EXISTS_TAC `\(a,b). gcd(a,n DIV b),(a * b) DIV gcd(a,n DIV b)` THEN
+  REWRITE_TAC[FORALL_PAIR_THM] THEN REWRITE_TAC[IN_ELIM_PAIR_THM] THEN
+  REWRITE_TAC[IN_ELIM_THM; PAIR_EQ] THEN
+  CONJ_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC THENL
+   [MATCH_MP_TAC lemma2; MATCH_MP_TAC lemma3] THEN
+  ASM_REWRITE_TAC[]);;

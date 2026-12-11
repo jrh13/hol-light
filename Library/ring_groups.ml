@@ -631,3 +631,177 @@ let GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT_SET = prove
   MP_TAC(ISPECL [`\f:A->B. f`; `G:A group`; `l:B ring`; `s:(A->B)->bool`;
                  `c:(A->B)->B`] GROUP_HOMOMORPHISMS_UNITS_INDEPENDENT) THEN
   REWRITE_TAC[]);;
+
+(* ========================================================================= *)
+(* Multiplication by a unit is an automorphism of the additive group of a    *)
+(* ring.                                                                     *)
+(* ========================================================================= *)
+
+let RING_MUL_UNIT_ADDITIVE_AUTOMORPHISM = prove
+ (`!r (a:A).
+        ring_unit r a
+        ==> group_automorphism (ring_additive_group r) (ring_mul r a)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[group_automorphism; group_isomorphism] THEN
+  EXISTS_TAC `ring_mul r (ring_inv r (a:A))` THEN
+  REWRITE_TAC[group_isomorphisms; group_homomorphism; RING_ADDITIVE_GROUP] THEN
+  SUBGOAL_THEN `(a:A) IN ring_carrier r /\ ring_inv r a IN ring_carrier r /\
+                ring_mul r (ring_inv r a) a = ring_1 r /\
+                ring_mul r a (ring_inv r a) = ring_1 r` STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[ring_unit; RING_INV; RING_MUL_LINV; RING_MUL_RINV];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE; RING_MUL; RING_MUL_RZERO;
+               RING_MUL_RNEG; RING_ADD_LDISTRIB; RING_MUL_ASSOC;
+               RING_MUL_LID]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Multiples in the additive group of a ring; the additive group of the      *)
+(* integers modulo n; the n-th powers of the units form a subgroup of the    *)
+(* unit group.                                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let GROUP_POW_RING_ADDITIVE_GROUP = prove
+ (`!(r:A ring) x n.
+        x IN ring_carrier r
+        ==> group_pow (ring_additive_group r) x n =
+            ring_mul r (ring_of_num r n) x`,
+  GEN_TAC THEN GEN_TAC THEN REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN
+  DISCH_TAC THEN INDUCT_TAC THEN
+  ASM_REWRITE_TAC[group_pow; RING_ADDITIVE_GROUP; ring_of_num] THEN
+  ASM_SIMP_TAC[RING_MUL_LZERO] THEN
+  MP_TAC(ISPECL [`r:A ring`; `ring_of_num r n:A`; `x:A`]
+   (RING_RULE `!r a x:A. a IN ring_carrier r /\ x IN ring_carrier r
+                         ==> ring_add r x (ring_mul r a x) =
+                             ring_mul r (ring_add r a (ring_1 r)) x`)) THEN
+  ASM_REWRITE_TAC[RING_OF_NUM]);;
+
+let GROUP_ZPOW_RING_ADDITIVE_GROUP = prove
+ (`!(r:A ring) x n.
+        x IN ring_carrier r
+        ==> group_zpow (ring_additive_group r) x n =
+            ring_mul r (ring_of_int r n) x`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[group_zpow; ring_of_int] THEN
+  COND_CASES_TAC THEN
+  ASM_SIMP_TAC[GROUP_POW_RING_ADDITIVE_GROUP; RING_ADDITIVE_GROUP;
+               RING_MUL_LNEG; RING_OF_NUM]);;
+
+let RING_ADDITIVE_GROUP_INTEGER_MOD_RING = prove
+ (`!n. ring_additive_group(integer_mod_ring n) = integer_mod_group n`,
+  GEN_TAC THEN REWRITE_TAC[GROUPS_EQ; RING_ADDITIVE_GROUP] THEN
+  REWRITE_TAC[INTEGER_MOD_GROUP; INTEGER_MOD_RING] THEN
+  ASM_CASES_TAC `n = 0` THEN
+  ASM_SIMP_TAC[INTEGER_MOD_GROUP; INTEGER_MOD_RING; LE_1]);;
+
+let RING_UNIT_POWERS_SUBGROUP = prove
+ (`!r:A ring n. {ring_pow r x n | x | ring_unit r x} subgroup_of unit_group r`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[subgroup_of; UNIT_GROUP] THEN
+  REPEAT CONJ_TAC THENL
+   [REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; IN_ELIM_THM] THEN
+    SIMP_TAC[RING_UNIT_POW];
+    REWRITE_TAC[IN_ELIM_THM] THEN EXISTS_TAC `ring_1 r:A` THEN
+    REWRITE_TAC[RING_UNIT_1; RING_POW_ONE];
+    REWRITE_TAC[FORALL_IN_GSPEC; IN_ELIM_THM] THEN
+    X_GEN_TAC `x:A` THEN DISCH_TAC THEN EXISTS_TAC `ring_inv r x:A` THEN
+    ASM_SIMP_TAC[RING_UNIT_INV; RING_INV_POW; RING_UNIT_IN_CARRIER];
+    REWRITE_TAC[IN_ELIM_THM] THEN MAP_EVERY X_GEN_TAC [`u:A`; `v:A`] THEN
+    DISCH_THEN(CONJUNCTS_THEN2
+     (X_CHOOSE_THEN `x:A` STRIP_ASSUME_TAC)
+     (X_CHOOSE_THEN `y:A` STRIP_ASSUME_TAC)) THEN
+    EXISTS_TAC `ring_mul r x y:A` THEN
+    ASM_SIMP_TAC[RING_UNIT_MUL; RING_MUL_POW; RING_UNIT_IN_CARRIER]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The carrier of the quotient of the additive group of a ring by an ideal   *)
+(* is that of the quotient ring, and the unit group of the integers modulo a *)
+(* prime q has q - 1 elements.                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let GROUP_CARRIER_QUOTIENT_RING_ADDITIVE_GROUP = prove
+ (`!(r:A ring) j.
+        ring_ideal r j
+        ==> group_carrier(quotient_group (ring_additive_group r) j) =
+            ring_carrier(quotient_ring r j)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `(j:A->bool) normal_subgroup_of ring_additive_group r`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP; ABELIAN_RING_ADDITIVE_GROUP;
+                  RING_IDEAL_IMP_SUBGROUP];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[QUOTIENT_GROUP; QUOTIENT_RING; RING_ADDITIVE_GROUP] THEN
+  REWRITE_TAC[right_coset; ring_coset; group_setmul; RING_ADDITIVE_GROUP] THEN
+  REWRITE_TAC[SIMPLE_IMAGE] THEN
+  MATCH_MP_TAC IMAGE_EQ THEN X_GEN_TAC `x:A` THEN DISCH_TAC THEN
+  REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_IMAGE; IN_SING] THEN
+  X_GEN_TAC `z:A` THEN
+  SUBGOAL_THEN `(j:A->bool) SUBSET ring_carrier r` MP_TAC THENL
+   [ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET]; ALL_TAC] THEN
+  REWRITE_TAC[SUBSET] THEN
+  ASM_MESON_TAC[RING_ADD_SYM]);;
+
+let UNIT_GROUP_INTEGER_MOD_RING_PRIME = prove
+ (`!q. prime q
+       ==> FINITE(group_carrier(unit_group(integer_mod_ring q))) /\
+           CARD(group_carrier(unit_group(integer_mod_ring q))) = q - 1`,
+  GEN_TAC THEN DISCH_TAC THEN
+  SUBGOAL_THEN `~(q = 0)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[PRIME_IMP_NZ]; ALL_TAC] THEN
+  SUBGOAL_THEN `field(integer_mod_ring q)` ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[FIELD_INTEGER_MOD_RING]; ALL_TAC] THEN
+  ASM_SIMP_TAC[FIELD_UNIT_GROUP; FINITE_DIFF; FINITE_INTEGER_MOD_RING] THEN
+  ASM_SIMP_TAC[CARD_DIFF; FINITE_INTEGER_MOD_RING; SING_SUBSET; RING_0;
+               CARD_SING; CARD_INTEGER_MOD_RING; FINITE_SING]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The cosets of a subset s of a ring in its additive group are the ring     *)
+(* cosets ring_coset r s a (the sets a + s).                                 *)
+(* ------------------------------------------------------------------------- *)
+
+let LEFT_COSET_RING_ADDITIVE_GROUP = prove
+ (`!(r:A ring) s a.
+        left_coset (ring_additive_group r) a s = ring_coset r s a`,
+  REWRITE_TAC[LEFT_COSET_AS_IMAGE; ring_coset; RING_ADDITIVE_GROUP] THEN
+  REWRITE_TAC[SIMPLE_IMAGE; ETA_AX]);;
+
+let RIGHT_COSET_RING_ADDITIVE_GROUP = prove
+ (`!(r:A ring) s a.
+        s SUBSET ring_carrier r /\ a IN ring_carrier r
+        ==> right_coset (ring_additive_group r) s a = ring_coset r s a`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[RIGHT_COSET_AS_IMAGE; ring_coset; RING_ADDITIVE_GROUP] THEN
+  REWRITE_TAC[SIMPLE_IMAGE] THEN MATCH_MP_TAC IMAGE_EQ THEN
+  X_GEN_TAC `x:A` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
+  MATCH_MP_TAC RING_ADD_SYM THEN ASM SET_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Integer powers of a nonzero element of a field, taken in its unit group.  *)
+(* ------------------------------------------------------------------------- *)
+
+let FIELD_ZPOW_CLAUSES = prove
+ (`!k (t:A).
+        field k /\ t IN ring_carrier k /\ ~(t = ring_0 k)
+        ==> (!e. group_zpow (unit_group k) t e IN ring_carrier k) /\
+            (!e. ~(group_zpow (unit_group k) t e = ring_0 k)) /\
+            (!n. group_zpow (unit_group k) t (&n) = ring_pow k t n) /\
+            (!e1 e2. group_zpow (unit_group k) t (e1 + e2) =
+                     ring_mul k (group_zpow (unit_group k) t e1)
+                                (group_zpow (unit_group k) t e2)) /\
+            (!e. group_zpow (unit_group k) t (--e) =
+                 ring_inv k (group_zpow (unit_group k) t e)) /\
+            (!e n. group_zpow (unit_group k) t (e * &n) =
+                   ring_pow k (group_zpow (unit_group k) t e) n)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `(t:A) IN group_carrier(unit_group k)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[UNIT_GROUP; IN_ELIM_THM; FIELD_UNIT]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!e. ring_unit k (group_zpow (unit_group k) (t:A) e)`
+  ASSUME_TAC THENL
+   [GEN_TAC THEN
+    MP_TAC(ISPECL [`unit_group(k:A ring)`; `t:A`; `e:int`] GROUP_ZPOW) THEN
+    ASM_REWRITE_TAC[UNIT_GROUP; IN_ELIM_THM];
+    ALL_TAC] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[MATCH_MP FIELD_UNIT
+    (ASSUME `field(k:A ring)`)]) THEN
+  ASM_REWRITE_TAC[] THEN
+  ASM_SIMP_TAC[GROUP_ZPOW_POW; UNIT_GROUP_POW; GROUP_ZPOW_ADD; GROUP_ZPOW_NEG;
+               GROUP_ZPOW_MUL] THEN
+  REWRITE_TAC[UNIT_GROUP]);;

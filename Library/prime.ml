@@ -2403,3 +2403,56 @@ let LCM_CONV =
   (GEN_REWRITE_CONV I [CONJUNCT1(SPEC_ALL COND_CLAUSES)] ORELSEC
    (GEN_REWRITE_CONV I [CONJUNCT2(SPEC_ALL COND_CLAUSES)] THENC
     COMB2_CONV (RAND_CONV NUM_MULT_CONV) GCD_CONV THENC NUM_DIV_CONV));;
+
+(* ------------------------------------------------------------------------- *)
+(* Two numbers have finitely many common divisors unless both are zero, and  *)
+(* a number has finitely many divisors unless it is zero.                    *)
+(* ------------------------------------------------------------------------- *)
+
+let FINITE_COMMON_DIVISORS_EQ = prove
+ (`!m n. FINITE {d | d divides m /\ d divides n} <=> ~(m = 0 /\ n = 0)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM DIVIDES_GCD; GSYM GCD_ZERO] THEN
+  ASM_CASES_TAC `gcd(m,n) = 0` THEN ASM_SIMP_TAC[FINITE_DIVISORS] THEN
+  REWRITE_TAC[DIVIDES_0; UNIV_GSPEC; GSYM INFINITE;
+              num_INFINITE]);;
+
+let FINITE_DIVISORS_EQ = prove
+ (`!n. FINITE {d | d divides n} <=> ~(n = 0)`,
+  GEN_TAC THEN MP_TAC(SPECL [`n:num`; `n:num`] FINITE_COMMON_DIVISORS_EQ) THEN
+  REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Of two coprime numbers one is odd; m! divides n! for m <= n; and a        *)
+(* divisor m of n that divides no n DIV p, p a prime divisor of n, is n.     *)
+(* ------------------------------------------------------------------------- *)
+
+let COPRIME_ODD_CASES = prove
+ (`!a b:num. coprime(a,b) ==> ODD a \/ ODD b`,
+  REWRITE_TAC[coprime; GSYM NOT_EVEN; GSYM DIVIDES_2] THEN
+  MESON_TAC[ARITH_RULE `~(2 = 1)`]);;
+
+let FACT_DIVIDES_FACT_LE = prove
+ (`!m n. m <= n ==> FACT m divides FACT n`,
+  GEN_TAC THEN INDUCT_TAC THEN REWRITE_TAC[LE] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[DIVIDES_REFL] THEN REWRITE_TAC[FACT] THEN
+  MATCH_MP_TAC DIVIDES_LMUL THEN ASM_SIMP_TAC[]);;
+
+let DIVIDES_EQ_PRIME_COFACTORS = prove
+ (`!m n. m divides n /\
+         (!p. prime p /\ p divides n ==> ~(m divides n DIV p))
+         ==> m = n`,
+  REPEAT STRIP_TAC THEN
+  FIRST_X_ASSUM(X_CHOOSE_THEN `r:num` SUBST_ALL_TAC o
+    GEN_REWRITE_RULE I [divides]) THEN
+  ASM_CASES_TAC `r = 1` THENL [ASM_REWRITE_TAC[MULT_CLAUSES]; ALL_TAC] THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `p:num` STRIP_ASSUME_TAC o
+    MATCH_MP PRIME_FACTOR) THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `p:num`) THEN
+  MATCH_MP_TAC(TAUT `a /\ b ==> (a ==> ~b) ==> c`) THEN
+  ASM_SIMP_TAC[DIVIDES_LMUL] THEN
+  FIRST_X_ASSUM(X_CHOOSE_THEN `s:num` SUBST_ALL_TAC o
+    GEN_REWRITE_RULE I [divides]) THEN
+  SUBGOAL_THEN `(m * p * s) DIV p = m * s` SUBST1_TAC THENL
+   [MP_TAC(SPECL [`p:num`; `m * s:num`] DIV_MULT) THEN
+    ANTS_TAC THENL [ASM_MESON_TAC[PRIME_0]; REWRITE_TAC[MULT_AC]];
+    CONV_TAC NUMBER_RULE]);;

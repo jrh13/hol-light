@@ -417,3 +417,49 @@ let FRAG_SPLIT = prove
     CONJ_TAC THENL [ALL_TAC; CONV_TAC FRAG_MODULE] THEN
     REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
     CONV_TAC FRAG_MODULE]);;
+
+(* ========================================================================= *)
+(* The coefficients of a finite sum, and of the image of a chain under the   *)
+(* map of chains induced by a function on generators.                        *)
+(* ========================================================================= *)
+
+let DEST_FRAG_SUM = prove
+ (`!(f:K->A frag) s a.
+        FINITE s
+        ==> dest_frag (iterate frag_add s f) a =
+            isum s (\i. dest_frag (f i) a)`,
+  GEN_TAC THEN REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[MATCH_MP ITERATE_CLAUSES MONOIDAL_FRAG_ADD; ISUM_CLAUSES] THEN
+  REWRITE_TAC[NEUTRAL_FRAG_ADD; DEST_FRAG_0; DEST_FRAG_ADD] THEN
+  SIMP_TAC[]);;
+
+let DEST_FRAG_EXTEND_FRAG_OF_O = prove
+ (`!(r:A->B) d y.
+        dest_frag (frag_extend (frag_of o r) d) y =
+        isum {x | x IN frag_support d /\ r x = y} (dest_frag d)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[frag_extend; o_THM] THEN
+  SIMP_TAC[DEST_FRAG_SUM; FINITE_FRAG_SUPPORT] THEN
+  REWRITE_TAC[isum] THEN
+  SIMP_TAC[ITERATE_RESTRICT_SET; MONOIDAL_INT_ADD; NEUTRAL_INT_ADD] THEN
+  MATCH_MP_TAC(MATCH_MP ITERATE_EQ MONOIDAL_INT_ADD) THEN
+  X_GEN_TAC `x:A` THEN DISCH_TAC THEN
+  REWRITE_TAC[DEST_FRAG_CMUL; DEST_FRAG_OF] THEN
+  ASM_CASES_TAC `(r:A->B) x = y` THEN
+  ASM_REWRITE_TAC[INT_MUL_RID; INT_MUL_RZERO]);;
+
+(* ========================================================================= *)
+(* The support of the image of a chain under the map of chains induced by a  *)
+(* function on generators.                                                   *)
+(* ========================================================================= *)
+
+let FRAG_SUPPORT_EXTEND_OF_SUBSET = prove
+ (`!(u:A->B) (d:A frag).
+        frag_support (frag_extend (frag_of o u) d) SUBSET
+        IMAGE u (frag_support d)`,
+  REPEAT GEN_TAC THEN
+  W(MP_TAC o PART_MATCH lhand FRAG_SUPPORT_FRAG_EXTEND o lhand o snd) THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ_ALT] SUBSET_TRANS) THEN
+  REWRITE_TAC[UNIONS_SUBSET; FORALL_IN_GSPEC; o_THM; FRAG_SUPPORT_OF;
+              SING_SUBSET] THEN
+  REWRITE_TAC[IN_IMAGE] THEN MESON_TAC[]);;

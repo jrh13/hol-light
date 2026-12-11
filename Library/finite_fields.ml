@@ -1630,3 +1630,43 @@ let RABIN_IRREDUCIBILITY_TEST = prove
     ASM_REWRITE_TAC[];
     STRIP_TAC THEN MATCH_MP_TAC RABIN_IRREDUCIBILITY_SUFFICIENT THEN
     EXISTS_TAC `n:num` THEN ASM_REWRITE_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A field with p^n elements has characteristic p; a finite field has a      *)
+(* homomorphism into every algebraically closed field of the same            *)
+(* characteristic.                                                           *)
+(* ------------------------------------------------------------------------- *)
+
+let FIELD_HAS_SIZE_PRIME_POW_CHAR = prove
+ (`!(k:A ring) p n.
+        field k /\ prime p /\ ring_carrier k HAS_SIZE p EXP n
+        ==> ring_char k = p`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPEC `k:A ring` RING_CHAR_DIVIDES_ORDER) THEN
+  MP_TAC(ISPEC `k:A ring` INTEGRAL_DOMAIN_CHAR) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[HAS_SIZE]) THEN
+  ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN] THEN
+  ASM_MESON_TAC[PRIME_DIVEXP; DIVIDES_PRIME_PRIME; DIVIDES_ZERO; EXP_EQ_0;
+                PRIME_IMP_NZ]);;
+
+let FINITE_FIELD_HOMOMORPHISM_ALGEBRAICALLY_CLOSED = prove
+ (`!(f:B ring) (k:A ring).
+        field f /\ FINITE(ring_carrier f) /\ algebraically_closed_field k /\
+        ring_char f = ring_char k
+        ==> ?e. ring_homomorphism(f,k) e`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`f:B ring`; `k:A ring`]
+    PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
+  ASM_SIMP_TAC[ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD] THEN
+  DISCH_THEN(X_CHOOSE_TAC `g:B->A`) THEN
+  MP_TAC(ISPECL [`subfield_generated (f:B ring) {}`; `f:B ring`;
+                 `k:A ring`; `I:B->B`; `g:B->A`]
+    ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ALL_TAC; MESON_TAC[]] THEN
+  MATCH_MP_TAC FINITE_IMP_ALGEBRAIC_EXTENSION THEN
+  SUBGOAL_THEN `FINITE(ring_carrier(subfield_generated (f:B ring) {}))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC `ring_carrier(f:B ring)` THEN
+    ASM_REWRITE_TAC[RING_CARRIER_SUBFIELD_GENERATED_SUBSET];
+    ASM_SIMP_TAC[FINITE_FINITE_FIELD_EXTENSION;
+                 FIELD_EXTENSION_SUBFIELD_GENERATED]]);;
