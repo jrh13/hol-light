@@ -4,7 +4,7 @@
 # Simple "make" just builds the camlp4/camlp5 syntax extension "pa_j.cmo",    #
 # which is necessary to load the HOL Light core into the OCaml toplevel.      #
 #                                                                             #
-# See the README file for more detailed information about the build process.  #
+# See INSTALL.md for more detailed information about the build process.       #
 #                                                                             #
 # Thanks to Carl Witty for 3.07 and 3.08 ports of pa_j.ml and this process.   #
 ###############################################################################
