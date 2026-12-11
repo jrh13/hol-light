@@ -36483,13 +36483,13 @@ let CHAIN_REFINEMENT_STEP = prove
          [ASM_ARITH_TAC; ALL_TAC] THEN EXISTS_TAC `SUC M1` THEN
         REWRITE_TAC[ARITH_RULE `~(SUC n <= n)`] THEN ASM_ARITH_TAC];
       ALL_TAC] THEN (* 7: backward refinement *)
-    X_GEN_TAC `ii:num` THEN DISCH_TAC THEN ASM_CASES_TAC `ii:num <= M` THENL
+    X_GEN_TAC `i0:num` THEN DISCH_TAC THEN ASM_CASES_TAC `i0:num <= M` THENL
      [SUBGOAL_THEN `?j. j <= M1 /\
              (mtopology m closure_of (c1:num->A->bool) j) SUBSET
-             (g:num->A->bool) ii` MP_TAC THENL [ASM_SMT_TAC[];
+             (g:num->A->bool) i0` MP_TAC THENL [ASM_SMT_TAC[];
         DISCH_THEN(X_CHOOSE_THEN `j0:num` STRIP_ASSUME_TAC) THEN
         EXISTS_TAC `j0:num` THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC];
-      SUBGOAL_THEN `ii = SUC M` SUBST_ALL_TAC THENL
+      SUBGOAL_THEN `i0 = SUC M` SUBST_ALL_TAC THENL
        [ASM_ARITH_TAC; ALL_TAC] THEN EXISTS_TAC `M1 + 1` THEN
       SIMP_TAC[ARITH_RULE `~(M1 + 1 <= M1)`;
                ARITH_RULE `(M1 + 1) - (M1 + 1) = 0`] THEN
@@ -36821,33 +36821,33 @@ let MCOMPLETE_DYADIC_APPROXIMATION = prove
            REPEAT GEN_TAC THEN UNDISCH_TAC `!x y:A. x IN cr /\ y IN cr
                         ==> mdist m (x,y) < inv(&2 pow n)` THEN
            DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-           X_GEN_TAC `ii:num` THEN ASM_CASES_TAC `M1 < ii:num` THENL
-            [SUBGOAL_THEN `~(ii = 0) /\ M1 < SUC ii`
+           X_GEN_TAC `i0:num` THEN ASM_CASES_TAC `M1 < i0:num` THENL
+            [SUBGOAL_THEN `~(i0 = 0) /\ M1 < SUC i0`
                (fun th -> REWRITE_TAC[th]) THENL
-              [UNDISCH_TAC `M1 < ii:num` THEN ARITH_TAC; ALL_TAC] THEN
+              [UNDISCH_TAC `M1 < i0:num` THEN ARITH_TAC; ALL_TAC] THEN
              ASM_REWRITE_TAC[] THEN EXISTS_TAC `(c1:num->A->bool) M1` THEN
              ASM_SIMP_TAC[LE_REFL; NOT_SUC] THEN ASM_MESON_TAC[LE_REFL];
-             ALL_TAC] THEN (* Case ~(M1 < ii), i.e., ii <= M1: use c1(ii) *)
-           SUBGOAL_THEN `ii <= M1:num` ASSUME_TAC THENL
-            [UNDISCH_TAC `~(M1 < ii:num)` THEN ARITH_TAC; ALL_TAC] THEN
-           EXISTS_TAC `(c1:num->A->bool) ii` THEN REPEAT CONJ_TAC THENL
+             ALL_TAC] THEN (* Case ~(M1 < i0), i.e., i0 <= M1: use c1(i0) *)
+           SUBGOAL_THEN `i0 <= M1:num` ASSUME_TAC THENL
+            [UNDISCH_TAC `~(M1 < i0:num)` THEN ARITH_TAC; ALL_TAC] THEN
+           EXISTS_TAC `(c1:num->A->bool) i0` THEN REPEAT CONJ_TAC THENL
             [(* open_in *) ASM_MESON_TAC[]; (* connected_in *)
-             ASM_MESON_TAC[]; (* h(ii) IN c1 ii *)
-             ASM_CASES_TAC `ii = 0` THENL [ASM_REWRITE_TAC[];
+             ASM_MESON_TAC[]; (* h(i0) IN c1 i0 *)
+             ASM_CASES_TAC `i0 = 0` THENL [ASM_REWRITE_TAC[];
                ASM_REWRITE_TAC[] THEN
-               SUBGOAL_THEN `ii - 1 < M1 /\ SUC(ii - 1) = ii`
-                 STRIP_ASSUME_TAC THENL [UNDISCH_TAC `~(ii = 0)` THEN
-                 UNDISCH_TAC `ii <= M1:num` THEN ARITH_TAC; ALL_TAC] THEN
-               ASM_MESON_TAC[]]; (* h(SUC ii) IN c1 ii *)
-             REWRITE_TAC[NOT_SUC] THEN ASM_CASES_TAC `M1 < SUC ii` THENL
-              [ASM_REWRITE_TAC[] THEN SUBGOAL_THEN `ii = M1:num`
+               SUBGOAL_THEN `i0 - 1 < M1 /\ SUC(i0 - 1) = i0`
+                 STRIP_ASSUME_TAC THENL [UNDISCH_TAC `~(i0 = 0)` THEN
+                 UNDISCH_TAC `i0 <= M1:num` THEN ARITH_TAC; ALL_TAC] THEN
+               ASM_MESON_TAC[]]; (* h(SUC i0) IN c1 i0 *)
+             REWRITE_TAC[NOT_SUC] THEN ASM_CASES_TAC `M1 < SUC i0` THENL
+              [ASM_REWRITE_TAC[] THEN SUBGOAL_THEN `i0 = M1:num`
                  (fun th -> ASM_REWRITE_TAC[th]) THEN
-               UNDISCH_TAC `M1 < SUC ii` THEN
-               UNDISCH_TAC `ii <= M1:num` THEN ARITH_TAC;
+               UNDISCH_TAC `M1 < SUC i0` THEN
+               UNDISCH_TAC `i0 <= M1:num` THEN ARITH_TAC;
                ASM_REWRITE_TAC[] THEN
-               SUBGOAL_THEN `ii < M1:num` ASSUME_TAC THENL
-                [UNDISCH_TAC `~(M1 < SUC ii)` THEN ARITH_TAC; ALL_TAC] THEN
-               SUBGOAL_THEN `SUC ii - 1 = ii`
+               SUBGOAL_THEN `i0 < M1:num` ASSUME_TAC THENL
+                [UNDISCH_TAC `~(M1 < SUC i0)` THEN ARITH_TAC; ALL_TAC] THEN
+               SUBGOAL_THEN `SUC i0 - 1 = i0`
                  (fun th -> REWRITE_TAC[th]) THENL [ARITH_TAC; ALL_TAC] THEN
                ASM_MESON_TAC[]]; (* diameter *) ASM_MESON_TAC[]]];
          (* Second branch: use sub-chain existence to build refined chain *)

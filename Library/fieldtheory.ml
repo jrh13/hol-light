@@ -14497,11 +14497,11 @@ let PURELY_INSEPARABLE_OVER_FROBENIUS_IMAGE = prove
         field l /\ prime(ring_char l)
         ==> purely_inseparable_extension
               (subfield_generated l
-                 {ring_pow l x (ring_char l) | x IN ring_carrier l},l) I`,
+                 {ring_pow l x (ring_char l) | x | x IN ring_carrier l},l) I`,
   REPEAT STRIP_TAC THEN
   ABBREV_TAC
    `K = subfield_generated l
-          {ring_pow l x (ring_char l) | x IN ring_carrier (l:A ring)}` THEN
+          {ring_pow l x (ring_char l) | x | x IN ring_carrier (l:A ring)}` THEN
   SUBGOAL_THEN `field_extension(K,l) (I:A->A)` ASSUME_TAC THENL
    [EXPAND_TAC "K" THEN ASM_REWRITE_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED];
     ALL_TAC] THEN
@@ -14513,8 +14513,8 @@ let PURELY_INSEPARABLE_OVER_FROBENIUS_IMAGE = prove
   X_GEN_TAC `x:A` THEN DISCH_TAC THEN EXISTS_TAC `1` THEN
   REWRITE_TAC[EXP_1] THEN EXPAND_TAC "K" THEN
   MATCH_MP_TAC(SET_RULE `!s t. s SUBSET t /\ (x:A) IN s ==> x IN t`) THEN
-  EXISTS_TAC `ring_carrier l INTER
-              {ring_pow l x (ring_char l) | x IN ring_carrier (l:A ring)}` THEN
+  EXISTS_TAC `ring_carrier (l:A ring) INTER
+              {ring_pow l x (ring_char l) | x | x IN ring_carrier l}` THEN
   REWRITE_TAC[SUBFIELD_GENERATED_SUBSET_CARRIER; IN_INTER; IN_ELIM_THM] THEN
   ASM_SIMP_TAC[RING_POW] THEN ASM_MESON_TAC[]);;
 
