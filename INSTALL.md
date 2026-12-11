@@ -1,0 +1,286 @@
+# Building HOL Light
+
+HOL Light needs OCaml. It has been tried on OCaml 3.04, 3.06, 3.07+2, 3.08.1,
+3.09.3, 3.10.0, 3.11.2, 4.00, 4.05, 4.14, 5.1.0, 5.2.0, 5.4.0 and 5.5.2. The
+instructions below target OCaml 4.14 and later. For older versions, see
+[Older OCaml versions](#older-ocaml-versions).
+
+The instructions assume a Unix-like environment (Linux, macOS, or Cygwin/WSL on
+Windows).
+To install HOL Light through a package manager, please read the latest
+instructions in the
+[tutorial](https://hol-light.github.io/tutorial/HTML/tutorial.html).
+
+Contents:
+
+1. [Get the sources](#1-get-the-sources)
+2. [Install OCaml and the dependencies](#2-install-ocaml-and-the-dependencies)
+3. [Build and run](#3-build-and-run)
+4. [Build options](#4-build-options)
+5. [Faster start-up with a checkpoint](#5-faster-start-up-with-a-checkpoint)
+6. [Older OCaml versions](#older-ocaml-versions)
+
+## 1. Get the sources
+
+```sh
+git clone https://github.com/jrh13/hol-light.git
+cd hol-light
+```
+
+## 2. Install OCaml and the dependencies
+
+Use OPAM (OCaml Package Manager) to install the packages HOL Light uses.
+
+To install OPAM, use your system package manager (for example
+`brew install opam` on macOS or `sudo apt-get install opam` on Debian/Ubuntu),
+or the official script, then run `opam init` once and
+`eval $(opam env)`:
+
+```sh
+bash -c "sh <(curl -fsSL https://opam.ocaml.org/install.sh)"
+opam init
+eval $(opam env)
+```
+
+See the [OPAM install guide](https://opam.ocaml.org/doc/Install.html) for
+other platforms.
+
+After installation of OPAM, there are three ways to install the necessary
+OCaml packages.
+
+**`make switch(-5)`.**
+
+this creates a local package switch in this directory with a suitable OCaml
+and all dependencies:
+
+```sh
+make switch        # OCaml 4.14
+# or
+make switch-5      # OCaml 5
+
+eval $(opam env --set-switch)
+```
+
+**Use `opam install . --deps-only`.**
+
+If you already have an OPAM switch with a suitable OCaml, run this inside the
+directory. It installs the dependencies listed in the `opam` file here, with
+the versions that file allows.
+
+```sh
+opam install . --deps-only
+```
+
+Without `--deps-only`, `opam install .` would also build HOL Light and install
+it into the switch, like `opam install hol_light` does.
+
+**Use the system package manager.**
+
+Alternatively, install the dependencies yourself with your system package
+manager like `apt`. The dependencies for OCaml 4.14 and later are `camlp5` (>= 8.0),
+`zarith` (>= 1.5) and `ledit` (for line editing). The exact ranges are in the
+`opam` file in this directory.
+
+## 3. Build and run
+
+```sh
+make
+./hol.sh
+```
+
+If you installed your local switch through `make switch(-5)`, don't forget
+to run `eval $(opam env --set-switch)` before `make`.
+
+`./hol.sh` then loads the core
+theories, which takes less than a minute, and ends at the OCaml prompt:
+
+```
+        Camlp5 parsing version (HOL-Light) 8.05.03
+
+#
+```
+
+HOL Light is now ready for use.
+
+**Troubleshooting.**
+
+If `make` fails with `Error while loading "pa_extend.cmo": file not found in
+path`, camlp5 is not in a standard location. Point `CAMLP5LIB` to it, for
+example:
+
+```sh
+export CAMLP5LIB=$HOME/mylib/ocaml/camlp5
+```
+
+### Advanced: Running without `hol.sh`
+
+Start the OCaml toplevel yourself and load HOL Light by typing
+`#use "hol.ml";;` at the prompt (the `#` is part of the command). On OCaml 4.14
+or later, the default `ocaml` lacks `compiler-libs`, so first build a toplevel with
+`ocamlmktop -o ocaml-hol` and use that.
+
+To use HOL Light from another directory, set `HOLLIGHT_DIR` to the directory
+with the HOL Light sources, or change the first line of `hol.ml` to give it
+explicitly:
+
+```ocaml
+let hol_dir = "/home/johnh/hol-light";;
+```
+
+## 4. Build options
+
+NOTE: Settings are saved in `config.mk`, so later runs of plain `make` keep using
+them. Run `make distclean` to reset.
+
+### Compiling HOL Light as an OCaml module
+
+```sh
+make HOLLIGHT_USE_MODULE=1
+```
+
+This compiles `hol_lib.ml` into `hol_lib.cmo` and `hol_lib.cmx`, and makes
+`hol.sh` use `hol_lib.cmo` (not `hol_lib.cmx`). It requires OCaml 4.14 or later.
+Pass `HOLLIGHT_USE_MODULE=0` to switch back.
+
+**Compiling HOL Light proofs.**
+
+To compile an OCaml file that opens `Hol_lib` as an executable or library:
+
+```sh
+# native
+hol.sh compile <input.ml>
+hol.sh link <input.cmx> -o <output.native>
+
+# byte-code
+hol.sh compile-byte <input.ml>
+hol.sh link-byte <input.cmo> -o <output.byte>
+```
+
+The load functions (`loads`, `loadt`, `needs`) are not available in this mode.
+Use `hol.sh inline-load <input.ml> <output.ml>` to inline their calls.
+
+> **Note:** this mode adds the inliner script `inline_loads.ml` to the trusted
+> base of HOL Light. The script replaces the `loads`/`loadt`/`needs` calls in a
+> proof with the contents they load. Use the flag only if you accept that.
+
+### Reducing memory use (`HOLLIGHT_DEBUG_INFO`)
+
+```sh
+make HOLLIGHT_DEBUG_INFO=0
+```
+
+This starts the toplevel without debug information (OCaml 4.14 or later), which
+reduces memory use in long sessions. Exception backtraces
+(`Printexc.record_backtrace true`) then show no file names or line numbers. The
+default is 1.
+
+## 5. Faster start-up with a checkpoint
+
+Instead of loading the sources each time, you can save a process image with HOL
+Light already loaded. This needs a checkpointing program, which may not exist
+for your platform. Three are supported.
+
+### DMTCP
+
+[DMTCP](https://github.com/dmtcp/dmtcp/releases) currently supports only Linux.
+For build instructions, see its
+[INSTALL.md](https://github.com/dmtcp/dmtcp/blob/master/INSTALL.md).
+
+```sh
+make hol
+
+# to run several instances: ./hol -p <fresh port number>
+./hol
+```
+
+You can also make your own checkpoint with `make-checkpoint.sh` in this
+directory.
+
+### CRIU
+
+[CRIU](https://criu.org/Download/criu) is similar to DMTCP and faster, but may
+need `sudo` depending on your environment (for example on WSL2). See
+<https://criu.org/Installation> for installation.
+
+1. Start OCaml and load HOL Light.
+2. From another terminal: `criu dump -o dump.log -t <ocaml process id> --shell-job`
+3. To restore: `criu restore -o restore.log --shell-job`
+
+See <https://criu.org/Simple_loop> for details.
+
+### selfie
+
+[selfie](https://c9x.me/git/selfie.git) is an OCaml checkpointing tool by
+Quentin Carbonneaux. Clone `git://c9x.me/selfie.git` and run `make selfie.cma`
+there. Then in OCaml:
+
+```ocaml
+# #load "selfie.cma";;
+# #use "selfie.ml";;
+# snap "output.img";;
+```
+
+## Older OCaml versions
+
+The `opam` file records which camlp5 versions work with each OCaml version.
+Consult it before choosing a camlp5.
+
+| OCaml            | Bignum library        | camlp5            |
+|------------------|-----------------------|-------------------|
+| 4.14 and later   | `zarith` (>= 1.5)     | >= 8.0            |
+| 4.10 to 4.13     | `num` (separate)      | >= 7.14           |
+| 4.08 to 4.09     | `num` (separate)      | >= 7.11, < 8.01   |
+| 4.06.1 to 4.07   | `num` (separate)      | >= 7.06, < 7.15   |
+| 4.04 to 4.05     | `num` (in the core)   | >= 7.01, <= 7.1   |
+| 3.10 to 4.03     | `num` (in the core)   | see `opam` file   |
+
+Before OCaml 3.10, HOL Light used camlp4 instead of camlp5.
+
+### Building `num` manually
+
+OCaml 4.05 and earlier ship `num` in the core system. From 4.06 on it is a
+separate package. The easy route is `opam install num`. To build it yourself,
+get the sources from <https://github.com/ocaml/num>:
+
+```sh
+git clone https://github.com/ocaml/num mynums
+cd mynums
+make all
+sudo make install       # assuming no earlier errors
+```
+
+### Building camlp5 manually
+
+camlp5 is needed for any OCaml >= 3.10. You may need an older camlp5 to match
+an older OCaml (see the table). Download sources from the
+[camlp5 releases](https://github.com/camlp5/camlp5/releases) (the "tags" tab has
+the full series) and build in "strict" mode:
+
+```sh
+cd software/camlp5-rel701    # or wherever you unpacked the sources
+./configure --strict
+make
+sudo make install            # assuming no earlier errors
+```
+
+Packaged versions may work too (`sudo apt-get install camlp5`, or
+`opam pin add camlp5 <version>`, for example 7.10 for OCaml 4.05), but check
+with `camlp5 -pmode` that you got "strict" mode.
+
+### Mutable strings (OCaml 4.02 to 4.05)
+
+When loading HOL Light into a plain `ocaml` toplevel without `hol.sh` (see
+[Running without `hol.sh`](#advanced-running-without-holsh)), run
+`ocaml -safe-string` on OCaml 4.02 to 4.05 to avoid mutable strings. The flag was
+introduced in 4.02 and has been the default since 4.06, so newer versions need
+nothing.
+
+### Platforms without dynamic loading (Cygwin)
+
+HOL Light normally loads `num` automatically from `hol.ml`. Where OCaml cannot
+load libraries dynamically (notably Cygwin), build a toplevel with `num` linked
+in and use it instead of `ocaml`:
+
+```sh
+ocamlmktop -o ocamlnum nums.cma
+```
