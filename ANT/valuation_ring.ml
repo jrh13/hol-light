@@ -73,11 +73,12 @@
 (* and a subring that contains a valuation subring which is a DVR is that    *)
 (* subring or the whole field (VALUATION_SUBRING_DVR_SUPERSET).              *)
 (*                                                                           *)
-(* The last part of the file: discrete valuations of a field k,              *)
-(* discrete_valuation k w. Their valuation rings are the valuation subrings  *)
-(* of k that are DVRs, and two discrete valuations with the same valuation   *)
-(* ring are equal (DISCRETE_VALUATION_DVR, DVR_VALUATION_SUBRING_DISCRETE,   *)
-(* DISCRETE_VALUATION_UNIQUE).                                               *)
+(* The last part of the file: normalized discrete valuations of a field k,   *)
+(* normalized_discrete_valuation k w (discrete valuations with values in the *)
+(* integers that take the value 1). Their valuation rings are the valuation  *)
+(* subrings of k that are DVRs, and two of them with the same valuation ring *)
+(* are equal (NORMALIZED_DISCRETE_VALUATION_DVR,                             *)
+(* DVR_VALUATION_SUBRING_DISCRETE, NORMALIZED_DISCRETE_VALUATION_UNIQUE).    *)
 (*                                                                           *)
 (* Uses: Library/ringtheory.ml (the Zorn lemma, Bezout rings and PIDs,       *)
 (* IDEAL_GENERATED_ADJOIN_ROOT_UNIT), Library/fieldtheory.ml                 *)
@@ -2448,53 +2449,60 @@ let VALUATION_SUBRING_DVR_SUPERSET = prove
   ASM_SIMP_TAC[RING_POW; RING_INV; FIELD_MUL_RINV]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Discrete valuations of a field and discrete valuation rings. A discrete   *)
-(* valuation of a field k is a function w : A->int that is multiplicative,   *)
-(* w(x y) = w x + w y, and ultrametric, min (w x) (w y) <= w(x + y), on the  *)
-(* nonzero elements, and takes the value 1 somewhere (it is normalized, so   *)
-(* it maps onto the integers); the value at zero is unspecified, as for      *)
-(* dedekind_valuation:                                                       *)
+(* Normalized discrete valuations of a field and discrete valuation rings.   *)
+(* A normalized discrete valuation of a field k is a function w : A->int     *)
+(* that is multiplicative, w(x y) = w x + w y, and ultrametric,              *)
+(* min (w x) (w y) <= w(x + y), on the nonzero elements, and takes the value *)
+(* 1 somewhere; the value at zero is unspecified, as for dedekind_valuation: *)
 (*                                                                           *)
-(*   discrete_valuation k w                                                  *)
+(*   normalized_discrete_valuation k w                                       *)
+(*                                                                           *)
+(* So the values are integers and every integer is a value. This is the      *)
+(* normalized notion: a discrete valuation in the wider sense, whose values  *)
+(* on the nonzero elements form a subgroup c Z of the reals with c > 0, is   *)
+(* c times a normalized one, with the same valuation ring; hence the name.   *)
 (*                                                                           *)
 (* Main results, with V = {x | x = 0 \/ &0 <= w x} and                       *)
 (* M = {x | x = 0 \/ &0 < w x}:                                              *)
 (*                                                                           *)
 (*   w 1 = 0, w(1 / x) = --(w x), w(--x) = w x, w(x^n) = n w x and           *)
-(*      w(x / y) = w x - w y (DISCRETE_VALUATION)                            *)
-(*   V is a valuation subring of k (DISCRETE_VALUATION_VALUATION_SUBRING)    *)
-(*      with maximal ideal M (DISCRETE_VALUATION_MAXIMAL_IDEAL), and         *)
-(*      subring_generated k V is a DVR (DISCRETE_VALUATION_DVR) whose        *)
-(*      valuation at M is w (DISCRETE_VALUATION_DEDEKIND_VALUATION)          *)
-(*   the valuations of ANT/dedekind_valuation.ml are discrete valuations     *)
-(*      (DEDEKIND_VALUATION_DISCRETE), in particular that of a valuation     *)
-(*      subring b of k that is a DVR, at its maximal ideal, whose            *)
+(*      w(x / y) = w x - w y (NORMALIZED_DISCRETE_VALUATION)                 *)
+(*   V is a valuation subring of k                                           *)
+(*      (NORMALIZED_DISCRETE_VALUATION_VALUATION_SUBRING) with maximal ideal *)
+(*      M (NORMALIZED_DISCRETE_VALUATION_MAXIMAL_IDEAL), and                 *)
+(*      subring_generated k V is a DVR (NORMALIZED_DISCRETE_VALUATION_DVR)   *)
+(*      whose valuation at M is w                                            *)
+(*      (NORMALIZED_DISCRETE_VALUATION_DEDEKIND_VALUATION)                   *)
+(*   the valuations of ANT/dedekind_valuation.ml are normalized discrete     *)
+(*      valuations (DEDEKIND_VALUATION_DISCRETE), in particular that of a    *)
+(*      valuation subring b of k that is a DVR, at its maximal ideal, whose  *)
 (*      valuation ring is b (DVR_VALUATION_SUBRING_DISCRETE)                 *)
-(*   two discrete valuations with the same valuation ring are equal          *)
-(*      (DISCRETE_VALUATION_UNIQUE)                                          *)
+(*   two normalized discrete valuations with the same valuation ring are     *)
+(*      equal (NORMALIZED_DISCRETE_VALUATION_UNIQUE)                         *)
 (*                                                                           *)
 (* So w |-> V and b |-> the valuation at the maximal ideal of b are inverse  *)
-(* bijections between the discrete valuations of k and the valuation         *)
-(* subrings of k that are DVRs.                                              *)
+(* bijections between the normalized discrete valuations of k and the        *)
+(* valuation subrings of k that are DVRs.                                    *)
 (*                                                                           *)
 (* Routes. In a nonzero ideal of V an element of least value generates the   *)
-(* ideal (INT_WOP), so V is a principal ideal domain. Two discrete           *)
-(* valuations w1, w2 with the same valuation ring agree: for t with w1 t = 1 *)
-(* and nonzero x, the element x t^(-w1 x) has w1-value 0, hence w2-value 0,  *)
-(* so w2 = w2(t) w1, and w2(t) = 1 as w2 is normalized and w2(t) >= 0. With  *)
-(* the valuation ring of the valuation at M equal to V                       *)
+(* ideal (INT_WOP), so V is a principal ideal domain. Two normalized         *)
+(* discrete valuations w1, w2 with the same valuation ring agree: for t      *)
+(* with w1 t = 1 and nonzero x, the element x t^(-w1 x) has w1-value 0,      *)
+(* hence w2-value 0, so w2 = w2(t) w1, and w2(t) = 1 as w2 is normalized     *)
+(* and w2(t) >= 0. With the valuation ring of the valuation at M equal to V  *)
 (* (DVR_DEDEKIND_VALUATION) this gives                                       *)
-(* DISCRETE_VALUATION_DEDEKIND_VALUATION; an element of value 1 for a        *)
-(* Dedekind valuation comes from DEDEKIND_VALUATION_WEAK_APPROXIMATION.      *)
+(* NORMALIZED_DISCRETE_VALUATION_DEDEKIND_VALUATION; an element of value 1   *)
+(* for a Dedekind valuation comes from                                       *)
+(* DEDEKIND_VALUATION_WEAK_APPROXIMATION.                                    *)
 (* ------------------------------------------------------------------------- *)
 
 (* ------------------------------------------------------------------------- *)
-(* Discrete valuations and their basic laws; a valuation subring has the     *)
-(* field as its field of fractions.                                          *)
+(* Normalized discrete valuations and their basic laws; a valuation subring  *)
+(* has the field as its field of fractions.                                  *)
 (* ------------------------------------------------------------------------- *)
 
-let discrete_valuation = new_definition
- `discrete_valuation (k:A ring) (w:A->int) <=>
+let normalized_discrete_valuation = new_definition
+ `normalized_discrete_valuation (k:A ring) (w:A->int) <=>
         (!x y. x IN ring_carrier k /\ ~(x = ring_0 k) /\
                y IN ring_carrier k /\ ~(y = ring_0 k)
                ==> w(ring_mul k x y) = w x + w y) /\
@@ -2504,9 +2512,9 @@ let discrete_valuation = new_definition
                ==> min (w x) (w y) <= w(ring_add k x y)) /\
         (?x. x IN ring_carrier k /\ ~(x = ring_0 k) /\ w x = &1)`;;
 
-let DISCRETE_VALUATION = prove
+let NORMALIZED_DISCRETE_VALUATION = prove
  (`!k (w:A->int).
-        field k /\ discrete_valuation k w
+        field k /\ normalized_discrete_valuation k w
         ==> w(ring_1 k) = &0 /\
             (!x. x IN ring_carrier k /\ ~(x = ring_0 k)
                  ==> w(ring_inv k x) = --(w x)) /\
@@ -2517,7 +2525,7 @@ let DISCRETE_VALUATION = prove
             (!x y. x IN ring_carrier k /\ ~(x = ring_0 k) /\
                    y IN ring_carrier k /\ ~(y = ring_0 k)
                    ==> w(ring_div k x y) = w x - w y)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[discrete_valuation] THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[normalized_discrete_valuation] THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 (LABEL_TAC "mul")
     (K ALL_TAC))) THEN
   SUBGOAL_THEN `~(ring_1 k = ring_0 (k:A ring)) /\ ring_1 k IN ring_carrier k`
@@ -2591,19 +2599,20 @@ let VALUATION_SUBRING_FIELD_OF_FRACTIONS = prove
   ASM_MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
-(* The valuation ring of a discrete valuation: a valuation subring and a     *)
-(* DVR, with maximal ideal the elements of positive value.                   *)
+(* The valuation ring of a normalized discrete valuation: a valuation        *)
+(* subring and a DVR, with maximal ideal the elements of positive value.     *)
 (* ------------------------------------------------------------------------- *)
 
-let DISCRETE_VALUATION_VALUATION_SUBRING = prove
+let NORMALIZED_DISCRETE_VALUATION_VALUATION_SUBRING = prove
  (`!k (w:A->int).
-        field k /\ discrete_valuation k w
+        field k /\ normalized_discrete_valuation k w
         ==> valuation_subring k
               {x | x IN ring_carrier k /\ (x = ring_0 k \/ &0 <= w x)}`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] DISCRETE_VALUATION) THEN
+  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] NORMALIZED_DISCRETE_VALUATION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [discrete_valuation]) THEN
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I
+   [normalized_discrete_valuation]) THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
     (K ALL_TAC))) THEN
   REWRITE_TAC[valuation_subring; subring_of; SUBSET; IN_ELIM_THM] THEN
@@ -2641,18 +2650,18 @@ let DISCRETE_VALUATION_VALUATION_SUBRING = prove
     X_GEN_TAC `x:A` THEN STRIP_TAC THEN
     ASM_SIMP_TAC[RING_INV; FIELD_INV_EQ_0] THEN INT_ARITH_TAC]);;
 
-let DISCRETE_VALUATION_MAXIMAL_IDEAL = prove
+let NORMALIZED_DISCRETE_VALUATION_MAXIMAL_IDEAL = prove
  (`!k (w:A->int) m.
-        field k /\ discrete_valuation k w
+        field k /\ normalized_discrete_valuation k w
         ==> (maximal_ideal
               (subring_generated k
                 {x | x IN ring_carrier k /\ (x = ring_0 k \/ &0 <= w x)}) m <=>
              m = {x | x IN ring_carrier k /\ (x = ring_0 k \/ &0 < w x)})`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] DISCRETE_VALUATION) THEN
+  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] NORMALIZED_DISCRETE_VALUATION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `w:A->int`]
-    DISCRETE_VALUATION_VALUATION_SUBRING) THEN
+    NORMALIZED_DISCRETE_VALUATION_VALUATION_SUBRING) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(fun th -> REWRITE_TAC[MATCH_MP VALUATION_SUBRING_MAXIMAL_IDEAL
     th]) THEN
@@ -2662,16 +2671,16 @@ let DISCRETE_VALUATION_MAXIMAL_IDEAL = prove
   ASM_CASES_TAC `x:A = ring_0 k` THEN ASM_REWRITE_TAC[] THEN
   ASM_SIMP_TAC[RING_INV; FIELD_INV_EQ_0] THEN INT_ARITH_TAC);;
 
-let DISCRETE_VALUATION_DVR = prove
+let NORMALIZED_DISCRETE_VALUATION_DVR = prove
  (`!k (w:A->int).
-        field k /\ discrete_valuation k w
+        field k /\ normalized_discrete_valuation k w
         ==> DVR(subring_generated k
                  {x | x IN ring_carrier k /\ (x = ring_0 k \/ &0 <= w x)})`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] DISCRETE_VALUATION) THEN
+  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] NORMALIZED_DISCRETE_VALUATION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `w:A->int`]
-    DISCRETE_VALUATION_VALUATION_SUBRING) THEN
+    NORMALIZED_DISCRETE_VALUATION_VALUATION_SUBRING) THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
    `V = {x:A | x IN ring_carrier k /\ (x = ring_0 k \/ &0 <= (w:A->int) x)}`
@@ -2687,7 +2696,7 @@ let DISCRETE_VALUATION_DVR = prove
   SUBGOAL_THEN `ring_carrier(subring_generated k V) = (V:A->bool)`
   ASSUME_TAC THENL [ASM_SIMP_TAC[CARRIER_SUBRING_GENERATED_SUBRING];
                     ALL_TAC] THEN
-  FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [discrete_valuation]) THEN
+  FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [normalized_discrete_valuation]) THEN
   DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "mul") (CONJUNCTS_THEN2 ASSUME_TAC
     (X_CHOOSE_THEN `t:A` STRIP_ASSUME_TAC))) THEN
   REWRITE_TAC[DVR] THEN REPEAT CONJ_TAC THENL
@@ -2773,16 +2782,17 @@ let DISCRETE_VALUATION_DVR = prove
      [ASM_SMT_TAC[]; INT_ARITH_TAC]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Dedekind valuations are discrete; a discrete valuation is determined by   *)
-(* its valuation ring, and it is the Dedekind valuation of that DVR.         *)
+(* Dedekind valuations are normalized discrete valuations; a normalized      *)
+(* discrete valuation is determined by its valuation ring, and it is the     *)
+(* Dedekind valuation of that DVR.                                           *)
 (* ------------------------------------------------------------------------- *)
 
 let DEDEKIND_VALUATION_DISCRETE = prove
  (`!r k (h:A->B) P.
         dedekind_domain r /\ field_of_fractions (r,k) h /\
         prime_ideal r P /\ ~(P = {ring_0 r})
-        ==> discrete_valuation k (dedekind_valuation (r,k) h P)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[discrete_valuation] THEN
+        ==> normalized_discrete_valuation k (dedekind_valuation (r,k) h P)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[normalized_discrete_valuation] THEN
   REPEAT CONJ_TAC THENL
    [REPEAT STRIP_TAC THEN MATCH_MP_TAC DEDEKIND_VALUATION_MUL THEN
     ASM_REWRITE_TAC[];
@@ -2795,25 +2805,27 @@ let DEDEKIND_VALUATION_DISCRETE = prove
       DEDEKIND_VALUATION_WEAK_APPROXIMATION) THEN
     ASM_REWRITE_TAC[FINITE_SING; IN_SING; FORALL_UNWIND_THM2]]);;
 
-let DISCRETE_VALUATION_UNIQUE = prove
+let NORMALIZED_DISCRETE_VALUATION_UNIQUE = prove
  (`!k (w1:A->int) w2.
-        field k /\ discrete_valuation k w1 /\ discrete_valuation k w2 /\
+        field k /\
+        normalized_discrete_valuation k w1 /\
+        normalized_discrete_valuation k w2 /\
         (!x. x IN ring_carrier k /\ ~(x = ring_0 k)
              ==> (&0 <= w1 x <=> &0 <= w2 x))
         ==> !x. x IN ring_carrier k /\ ~(x = ring_0 k) ==> w2 x = w1 x`,
   REPEAT GEN_TAC THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
    (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "same")))) THEN
-  MP_TAC(ISPECL [`k:A ring`; `w1:A->int`] DISCRETE_VALUATION) THEN
-  MP_TAC(ISPECL [`k:A ring`; `w2:A->int`] DISCRETE_VALUATION) THEN
+  MP_TAC(ISPECL [`k:A ring`; `w1:A->int`] NORMALIZED_DISCRETE_VALUATION) THEN
+  MP_TAC(ISPECL [`k:A ring`; `w2:A->int`] NORMALIZED_DISCRETE_VALUATION) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN STRIP_ASSUME_TAC THEN DISCH_THEN STRIP_ASSUME_TAC THEN
-  UNDISCH_TAC `discrete_valuation k (w1:A->int)` THEN
-  REWRITE_TAC[discrete_valuation] THEN
+  UNDISCH_TAC `normalized_discrete_valuation k (w1:A->int)` THEN
+  REWRITE_TAC[normalized_discrete_valuation] THEN
   DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "mul1")
    (X_CHOOSE_THEN `t1:A` STRIP_ASSUME_TAC o CONJUNCT2)) THEN
-  UNDISCH_TAC `discrete_valuation k (w2:A->int)` THEN
-  REWRITE_TAC[discrete_valuation] THEN
+  UNDISCH_TAC `normalized_discrete_valuation k (w2:A->int)` THEN
+  REWRITE_TAC[normalized_discrete_valuation] THEN
   DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "mul2")
    (X_CHOOSE_THEN `t2:A` STRIP_ASSUME_TAC o CONJUNCT2)) THEN
   SUBGOAL_THEN
@@ -2882,7 +2894,7 @@ let DVR_VALUATION_SUBRING_DISCRETE = prove
  (`!k (b:A->bool) m.
         valuation_subring k b /\ DVR(subring_generated k b) /\
         maximal_ideal (subring_generated k b) m
-        ==> discrete_valuation k
+        ==> normalized_discrete_valuation k
              (dedekind_valuation (subring_generated k b,k) I m) /\
             b = {x | x IN ring_carrier k /\
                      (x = ring_0 k \/
@@ -2902,9 +2914,9 @@ let DVR_VALUATION_SUBRING_DISCRETE = prove
     ASM_SIMP_TAC[IMAGE_I; CARRIER_SUBRING_GENERATED_SUBRING] THEN
     DISCH_THEN(ACCEPT_TAC o CONJUNCT1)]);;
 
-let DISCRETE_VALUATION_DEDEKIND_VALUATION = prove
+let NORMALIZED_DISCRETE_VALUATION_DEDEKIND_VALUATION = prove
  (`!k (w:A->int).
-        field k /\ discrete_valuation k w
+        field k /\ normalized_discrete_valuation k w
         ==> !x. x IN ring_carrier k /\ ~(x = ring_0 k)
                 ==> dedekind_valuation
                      (subring_generated k
@@ -2914,9 +2926,11 @@ let DISCRETE_VALUATION_DEDEKIND_VALUATION = prove
                      x = w x`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `w:A->int`]
-    DISCRETE_VALUATION_VALUATION_SUBRING) THEN
-  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] DISCRETE_VALUATION_DVR) THEN
-  MP_TAC(ISPECL [`k:A ring`; `w:A->int`] DISCRETE_VALUATION_MAXIMAL_IDEAL) THEN
+    NORMALIZED_DISCRETE_VALUATION_VALUATION_SUBRING) THEN
+  MP_TAC(ISPECL [`k:A ring`; `w:A->int`]
+    NORMALIZED_DISCRETE_VALUATION_DVR) THEN
+  MP_TAC(ISPECL [`k:A ring`; `w:A->int`]
+    NORMALIZED_DISCRETE_VALUATION_MAXIMAL_IDEAL) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(MP_TAC o SPEC
    `{x | x IN ring_carrier k /\ (x = ring_0 k \/ &0 < (w:A->int) x)}`) THEN
@@ -2931,7 +2945,7 @@ let DISCRETE_VALUATION_DEDEKIND_VALUATION = prove
     DVR_VALUATION_SUBRING_DISCRETE) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "vm")) THEN
-  MATCH_MP_TAC DISCRETE_VALUATION_UNIQUE THEN
+  MATCH_MP_TAC NORMALIZED_DISCRETE_VALUATION_UNIQUE THEN
   REWRITE_TAC[ETA_AX] THEN ASM_REWRITE_TAC[] THEN
   X_GEN_TAC `x:A` THEN STRIP_TAC THEN
   REMOVE_THEN "vm" (MP_TAC o AP_TERM `\s:A->bool. (x:A) IN s`) THEN

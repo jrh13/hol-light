@@ -172,9 +172,9 @@ The sections of ANT/make.ml, in load order:
   Dedekind domains: factorization of ideals, valuations, discrete
   valuation rings, two generators, ideal classes, localization, the
   valuations of the fraction field, valuation rings and the Chevalley
-  extension theorem, discrete valuations of a field (their valuation
-  rings are the DVR valuation subrings), the ideal norm, Euler and Fermat
-  for ideals, absolute values and the P-adic absolute values.
+  extension theorem, normalized discrete valuations of a field (their
+  valuation rings are the DVR valuation subrings), the ideal norm, Euler
+  and Fermat for ideals, absolute values and the P-adic absolute values.
 
   Integer lattices, the Minkowski linear forms theorem and the Hermite
   inequality for positive definite quadratic forms.
@@ -239,9 +239,9 @@ SOME MAIN THEOREMS
   DEDEKIND_INTEGRAL_CLOSURE          integral closure in a finite
                                      separable extension is Dedekind
   VALUATION_SUBRING_DOMINATES        Chevalley extension theorem
-  DISCRETE_VALUATION_DEDEKIND_VALUATION
-                                     a discrete valuation is the
-                                     valuation of its DVR
+  NORMALIZED_DISCRETE_VALUATION_DEDEKIND_VALUATION
+                                     a normalized discrete valuation is
+                                     the valuation of its DVR
   DEDEKIND_EQ_IDEALS_INVERTIBLE      Dedekind iff every ideal invertible
   IDEAL_EULER, IDEAL_NORM_FERMAT     Euler and Fermat for ideals
   HENSEL_LEMMA                       Hensel lifting modulo powers

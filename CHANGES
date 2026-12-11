@@ -8,6 +8,22 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 11th Dec 2026       ANT/valuation_ring.ml, ANT/make.ml, ANT/README
+
+Renamed the constant discrete_valuation of ANT/valuation_ring.ml to
+normalized_discrete_valuation, and the six theorems DISCRETE_VALUATION,
+DISCRETE_VALUATION_VALUATION_SUBRING, DISCRETE_VALUATION_MAXIMAL_IDEAL,
+DISCRETE_VALUATION_DVR, DISCRETE_VALUATION_UNIQUE and
+DISCRETE_VALUATION_DEDEKIND_VALUATION to the same names with the prefix
+NORMALIZED_. The notion is the normalized one: w:A->int has its values in
+the integers and takes the value 1, so that every integer is a value; a
+discrete valuation in the wider sense, whose values on the nonzero
+elements form a subgroup c Z of the reals with c > 0, is c times a
+normalized one, with the same valuation ring. The statements are unchanged
+but for the name of the constant; DEDEKIND_VALUATION_DISCRETE and
+DVR_VALUATION_SUBRING_DISCRETE keep their names. No other file of the
+distribution names the constant or the six theorems.
+
 Fri 11th Dec 2026       Autoformalization/carleson.ml, Baker/twolog_det.ml
 
 Removed two duplicate proofs. COMPLEX_UNIT_PHASE of
@@ -799,11 +815,11 @@ groups, and a form of the Frobenius density theorem with a congruence
 condition; ANT/make.ml loads the four new files.
 
 Valuations and absolute values. ANT/valuation_ring.ml now defines the
-discrete valuations w:A->int of a field, discrete_valuation k w, and shows
-that they correspond to the valuation subrings of k that are DVRs
-(DISCRETE_VALUATION_DVR, DISCRETE_VALUATION_UNIQUE,
-DVR_VALUATION_SUBRING_DISCRETE). ANT/absolute_values.ml has the metric of
-an absolute value,
+normalized discrete valuations w:A->int of a field,
+normalized_discrete_valuation k w, and shows that they correspond to the
+valuation subrings of k that are DVRs (NORMALIZED_DISCRETE_VALUATION_DVR,
+NORMALIZED_DISCRETE_VALUATION_UNIQUE, DVR_VALUATION_SUBRING_DISCRETE).
+ANT/absolute_values.ml has the metric of an absolute value,
 
   |- absolute_value_metric (k:A ring) (f:A->real) =
           metric(ring_carrier k,\(x,y). f(ring_sub k x y))
@@ -889,9 +905,9 @@ New definitions:
 
         absolute_value_metric
         coprime_fractional_ideals
-        discrete_valuation
         finite_place
         finite_places
+        normalized_discrete_valuation
         places
         ray_class_group
         ray_principal_ideals
