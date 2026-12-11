@@ -8,6 +8,21 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Thu 10th Dec 2026       hol_gc.ml [new file], hol_debug_info.ml [new file],
+                        settings.mk [new file], Makefile, hol_4.14.sh, README
+
+Incorporated Juneyoung Lee's changes to reduce the memory use of the
+toplevel "ocaml-hol" and of "hol.sh compile" (pull request #227). The
+toplevel now discards the typing information that OCaml saves for every
+phrase and that HOL Light never uses (hol_gc.ml), which matters in long
+sessions. Building with "make HOLLIGHT_DEBUG_INFO=0" (OCaml 4.14 or later)
+also makes it compile phrases without debug information, which saves more
+memory but leaves exception backtraces without file names and line
+numbers; the default keeps them (hol_debug_info.ml). The build settings
+that are remembered in config.mk are now handled by settings.mk, and
+"hol.sh compile" uses ocamlopt.opt with the linear-scan register
+allocator.
+
 Sat  5th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
 
 Fixed a fault in the linear arithmetic procedures that came in with the
