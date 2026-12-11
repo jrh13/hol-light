@@ -35,6 +35,10 @@
 (* (GALOIS_GROUP_EQ_ON_GENERATORS). For n = 1 (k = Q, z = 1) modmul_group 1  *)
 (* is {1} and the unit group of the zero ring integer_mod_ring 1 is {&0}.    *)
 (*                                                                           *)
+(* Supplements at the end of the file: reduction modulo a divisor q of n is  *)
+(* a homomorphism of the unit groups of the integers mod n and mod q         *)
+(* (INTEGER_MOD_UNIT_GROUP_REDUCTION).                                       *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml (ring_order, integer_mod_ring),               *)
 (* Library/fieldtheory.ml (generated subfields), Library/grouptheory.ml      *)
 (* (group isomorphisms), Library/galois.ml (galois_group, galois_extension,  *)
@@ -271,3 +275,30 @@ let CYCLOTOMIC_FIELD_GALOIS_GROUP_ABELIAN = prove
   REPEAT GEN_TAC THEN
   DISCH_THEN(MP_TAC o MATCH_MP CYCLOTOMIC_FIELD_GALOIS_GROUP_ISOMORPHIC) THEN
   MESON_TAC[ISOMORPHIC_GROUP_ABELIANNESS; ABELIAN_UNIT_GROUP]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Reduction modulo a divisor q of n is a homomorphism of the unit groups of *)
+(* the integers mod n and mod q (INTEGER_MOD_UNIT_GROUP_REDUCTION).          *)
+(* ------------------------------------------------------------------------- *)
+
+let INTEGER_MOD_UNIT_GROUP_REDUCTION = prove
+ (`!n q. ~(q = 0) /\ q divides n
+        ==> group_homomorphism
+             (unit_group(integer_mod_ring n),unit_group(integer_mod_ring q))
+             (\u. u rem &q)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[GROUP_HOMOMORPHISM] THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; UNIT_GROUP; IN_ELIM_THM;
+              INTEGER_MOD_RING_UNIT] THEN
+  ASM_SIMP_TAC[INTEGER_MOD_RING; LE_1; IN_ELIM_THM; INT_REM_POS;
+               INT_OF_NUM_EQ; INT_COPRIME_LREM] THEN
+  CONJ_TAC THENL
+   [X_GEN_TAC `u:int` THEN STRIP_TAC THEN CONJ_TAC THENL
+     [MP_TAC(SPECL [`u:int`; `&q:int`] INT_DIVISION) THEN
+      ASM_SIMP_TAC[INT_OF_NUM_EQ; INT_ABS_NUM];
+      UNDISCH_TAC `coprime(u:int,&n)` THEN
+      UNDISCH_TAC `(q:num) divides n` THEN
+      REWRITE_TAC[num_divides] THEN CONV_TAC INTEGER_RULE];
+    REPEAT STRIP_TAC THEN
+    UNDISCH_TAC `(q:num) divides n` THEN REWRITE_TAC[divides] THEN
+    DISCH_THEN(X_CHOOSE_THEN `k:num` SUBST1_TAC) THEN
+    REWRITE_TAC[GSYM INT_OF_NUM_MUL; INT_REM_REM_MUL; INT_MUL_REM]]);;

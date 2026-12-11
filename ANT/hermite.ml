@@ -5,8 +5,9 @@
 (* number_field_discriminant k, O = ring_of_integers k, N = ideal_norm O.    *)
 (*                                                                           *)
 (* Main results: for x <> 0 in O the product of the |g x| is at least 1      *)
-(* (RING_OF_INTEGERS_NORM_PRODUCT_GE_1) and the sum of the |g x|^2 is at     *)
-(* least n (RING_OF_INTEGERS_SUM_NORM_POW_2). Hermite bound: n^(2 n) <=      *)
+(* (RING_OF_INTEGERS_NORM_PRODUCT_GE_1 of ANT/infinite_places.ml) and the    *)
+(* sum of the |g x|^2 is at least n (RING_OF_INTEGERS_SUM_NORM_POW_2).       *)
+(* Hermite bound: n^(2 n) <=                                                 *)
 (* (4/3)^(n (n - 1)) d_K^2 (NUMBER_FIELD_DISCRIMINANT_HERMITE_BOUND); it     *)
 (* gives |d_K| > 1 for 2 <= n <= 22 only, while                              *)
 (* NUMBER_FIELD_DISCRIMINANT_ABS_GT_1 of ANT/minkowski_theory.ml has |d_K| > *)
@@ -96,22 +97,9 @@ needs "Multivariate/realanalysis.ml";;
 (* Sizes of the conjugates of nonzero algebraic integers.                    *)
 (* ------------------------------------------------------------------------- *)
 
-let RING_OF_INTEGERS_NORM_PRODUCT_GE_1 = prove
- (`!k x:A.
-        number_field k /\ x IN ring_carrier(ring_of_integers k) /\
-        ~(x = ring_0 k)
-        ==> &1 <= product (complex_embeddings k) (\g. norm(g x))`,
-  REPEAT STRIP_TAC THEN
-  ASM_SIMP_TAC[GSYM NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS] THEN
-  REWRITE_TAC[REAL_OF_NUM_LE] THEN MATCH_MP_TAC IDEAL_NORM_POS THEN
-  MATCH_MP_TAC RING_OF_INTEGERS_FINITE_QUOTIENT THEN
-  ASM_REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN
-  MATCH_MP_TAC(SET_RULE
-   `!x:A s z. x IN s /\ ~(x = z) ==> ~(s = {z})`) THEN
-  EXISTS_TAC `x:A` THEN ASM_REWRITE_TAC[IN_IDEAL_GENERATED_SELF]);;
-
-(* By AM-GM (AGM_ROOT of Multivariate/realanalysis.ml) and the previous      *)
-(* result, the squares |g x|^2 have sum at least [k:Q].                      *)
+(* By AM-GM (AGM_ROOT of Multivariate/realanalysis.ml) and                   *)
+(* RING_OF_INTEGERS_NORM_PRODUCT_GE_1 of ANT/infinite_places.ml (the product *)
+(* of the |g x| is at least 1), the squares |g x|^2 have sum at least [k:Q]. *)
 let RING_OF_INTEGERS_SUM_NORM_POW_2 = prove
  (`!k x:A.
         number_field k /\ x IN ring_carrier(ring_of_integers k) /\

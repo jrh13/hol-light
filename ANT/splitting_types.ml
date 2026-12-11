@@ -73,6 +73,11 @@
 (* P of O_l is unramified over k if it is unramified over Q, since e(P) =    *)
 (* e(P|p) e(p).                                                              *)
 (*                                                                           *)
+(* Supplements at the end of the file: in an extension of number fields of   *)
+(* degree 2 every nonzero prime of O_k is totally split, inert or totally    *)
+(* ramified (SPLITTING_TYPES_QUADRATIC, from                                 *)
+(* NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE of ANT/relative_degree.ml).     *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml                       *)
 (* (RING_HOMOMORPHISM_SUBFIELD_INCLUSION, separable_extension,               *)
 (* perfect_field), ANT/ideal_arith.ml, ANT/numfield.ml,                      *)
@@ -1189,3 +1194,30 @@ let NUMBER_FIELD_SUBFIELD_UNRAMIFIED_DISCRIMINANT = prove
   ASM_SIMP_TAC[NUMBER_FIELD_SUBFIELD_GENERATED;
                PRIME_SUBFIELD_SUBFIELD_GENERATED;
                RING_OF_NUM_SUBFIELD_GENERATED]);;
+
+(* ------------------------------------------------------------------------- *)
+(* In an extension of number fields of degree 2 every nonzero prime of O_k   *)
+(* is totally split, inert or totally ramified (exactly one of the three, by *)
+(* SPLITTING_TYPES_EXCLUSIVE).                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let SPLITTING_TYPES_QUADRATIC = prove
+ (`!k:A ring l:B ring h p.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h /\
+        extension_degree (k,l) h = 2 /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k})
+        ==> totally_split (ring_of_integers k,ring_of_integers l) h p \/
+            inert (ring_of_integers k,ring_of_integers l) h p \/
+            totally_ramified (ring_of_integers k,ring_of_integers l) h p`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`; `p:A->bool`]
+    NUMBER_FIELD_QUADRATIC_PRIME_IDEALS_ABOVE) THEN
+  ASM_SIMP_TAC[TOTALLY_SPLIT_CARD; INERT_RESIDUE_DEGREE;
+               TOTALLY_RAMIFIED_RAMIFICATION_INDEX] THEN
+  MATCH_MP_TAC MONO_OR THEN CONJ_TAC THENL
+   [STRIP_TAC THEN
+    ASM_SIMP_TAC[CARD_CLAUSES; FINITE_INSERT; FINITE_EMPTY; IN_INSERT;
+                 NOT_IN_EMPTY] THEN
+    CONV_TAC NUM_REDUCE_CONV;
+    MATCH_MP_TAC MONO_OR THEN CONJ_TAC THEN
+    MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC[]]);;

@@ -67,6 +67,10 @@
 (* quotient of residues of algebraic integers (RING_OF_INTEGERS_ALGEBRAIC,   *)
 (* ALGEBRAIC_OVER_DIV).                                                      *)
 (*                                                                           *)
+(* Supplements at the end of the file: the residue field of a valuation      *)
+(* subring of an algebraically closed field is algebraically closed          *)
+(* (VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED).                   *)
+(*                                                                           *)
 (* Uses: Library/fieldtheory.ml, Library/galois.ml, ANT/integral.ml,         *)
 (* ANT/dedekind_valuation.ml, ANT/valuation_ring.ml, ANT/numfield.ml,        *)
 (* ANT/ring_of_integers.ml, ANT/nf_valuation.ml, ANT/relative_split.ml,      *)
@@ -1487,3 +1491,30 @@ let ALGEBRAIC_VALUATION_SUBRING_RESIDUE_HOMOMORPHISM = prove
                  `v:A->bool`; `m:A->bool`]
     VALUATION_SUBRING_RESIDUE_HOMOMORPHISM) THEN
   ASM_REWRITE_TAC[I_O_ID; I_THM]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The residue field of a valuation subring of an algebraically closed field *)
+(* is algebraically closed                                                   *)
+(* (VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED).                   *)
+(* ------------------------------------------------------------------------- *)
+
+let VALUATION_SUBRING_RESIDUE_FIELD_ALGEBRAICALLY_CLOSED = prove
+ (`!(k:A ring) v.
+        algebraically_closed_field k /\ valuation_subring k v
+        ==> algebraically_closed_field
+             (residue_field (subring_generated k v)
+               {z | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))})`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `maximal_ideal (subring_generated (k:A ring) v)
+     {z | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))}`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[VALUATION_SUBRING_MAXIMAL_IDEAL]; ALL_TAC] THEN
+  MP_TAC(ISPECL
+   [`subring_generated (k:A ring) v`;
+    `{z:A | z IN v /\ (z = ring_0 k \/ ~(ring_inv k z IN v))}`]
+    RING_ISOMORPHISM_QUOTIENT_RESIDUE_FIELD) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(CHOOSE_THEN (MP_TAC o CONJUNCT1)) THEN
+  DISCH_THEN(fun th -> MATCH_MP_TAC(MATCH_MP (REWRITE_RULE[IMP_CONJ]
+    ALGEBRAICALLY_CLOSED_FIELD_ISOMORPHIC_IMAGE) th)) THEN
+  ASM_SIMP_TAC[VALUATION_SUBRING_RESIDUE_ALGEBRAICALLY_CLOSED]);;

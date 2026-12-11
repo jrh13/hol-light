@@ -28,6 +28,11 @@
 (* then j SUBSET jk + (b), and x |-> x b + jk maps r onto j/jk with the      *)
 (* fibres of r -> r/k, as {x | x b IN jk} = (jk:j) = k.                      *)
 (*                                                                           *)
+(* Supplements at the end of the file: a set of representatives of the       *)
+(* residue classes of an ideal j has the cardinality of r/j                  *)
+(* (CARD_EQ_QUOTIENT_RING_REPRESENTATIVES), and N(j) elements when r/j is    *)
+(* finite (CARD_QUOTIENT_RING_REPRESENTATIVES).                              *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml (quotient rings, cosets; cardinal arithmetic  *)
 (* of Library/card.ml), ANT/ideal_arith.ml (ideal_prod, ideal_pow,           *)
 (* ideal_quotient, ideal_product), ANT/dedekind.ml (cancellation,            *)
@@ -568,3 +573,58 @@ let DEDEKIND_IDEAL_NORM_PRIME_POWERS = prove
                IDEAL_NORM_IDEAL_POW] THEN
   ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
   ASM_MESON_TAC[IDEAL_NORM_IDEAL_POW; PRIME_IMP_RING_IDEAL]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A set of representatives of the residue classes of an ideal j (every      *)
+(* element of the ring is congruent modulo j to exactly one element of the   *)
+(* set) has the cardinality of the quotient ring; so when the quotient is    *)
+(* finite it has ideal_norm r j elements.                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let CARD_EQ_QUOTIENT_RING_REPRESENTATIVES = prove
+ (`!(r:A ring) j c.
+        ring_ideal r j /\ c SUBSET ring_carrier r /\
+        (!y. y IN ring_carrier r ==> ?!b. b IN c /\ ring_sub r y b IN j)
+        ==> c =_c ring_carrier(quotient_ring r j)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[EXISTS_UNIQUE_THM] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `ring_carrier(quotient_ring r j) = IMAGE (ring_coset r (j:A->bool)) c /\
+    (!x y. x IN c /\ y IN c /\ ring_coset r j x = ring_coset r j y
+           ==> x = y)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[QUOTIENT_RING_CARRIER] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC SUBSET_ANTISYM THEN
+      REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; FORALL_IN_IMAGE] THEN
+      CONJ_TAC THENL
+       [X_GEN_TAC `a:A` THEN DISCH_TAC THEN REWRITE_TAC[IN_IMAGE] THEN
+        FIRST_ASSUM(MP_TAC o CONJUNCT1 o C MATCH_MP
+         (ASSUME `(a:A) IN ring_carrier r`)) THEN
+        MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `b:A` THEN STRIP_TAC THEN
+        ASM_REWRITE_TAC[] THEN
+        W(MP_TAC o PART_MATCH (lhand o rand) RING_COSET_EQ o snd) THEN
+        ANTS_TAC THENL [ASM SET_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+        ASM_REWRITE_TAC[];
+        X_GEN_TAC `b:A` THEN DISCH_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
+        EXISTS_TAC `b:A` THEN ASM SET_TAC[]];
+      MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN STRIP_TAC THEN
+      SUBGOAL_THEN `(x:A) IN ring_carrier r /\ y IN ring_carrier r`
+      STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+      FIRST_ASSUM(MP_TAC o CONJUNCT2 o C MATCH_MP
+       (ASSUME `(x:A) IN ring_carrier r`)) THEN
+      DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+      ASM_SIMP_TAC[RING_SUB_REFL; IN_RING_IDEAL_0] THEN
+      ASM_MESON_TAC[RING_COSET_EQ]];
+    ASM_REWRITE_TAC[] THEN ONCE_REWRITE_TAC[CARD_EQ_SYM] THEN
+    MATCH_MP_TAC CARD_EQ_IMAGE THEN ASM_REWRITE_TAC[]]);;
+
+let CARD_QUOTIENT_RING_REPRESENTATIVES = prove
+ (`!(r:A ring) j c.
+        ring_ideal r j /\ FINITE(ring_carrier(quotient_ring r j)) /\
+        c SUBSET ring_carrier r /\
+        (!y. y IN ring_carrier r ==> ?!b. b IN c /\ ring_sub r y b IN j)
+        ==> FINITE c /\ CARD c = ideal_norm r j`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`; `c:A->bool`]
+    CARD_EQ_QUOTIENT_RING_REPRESENTATIVES) THEN
+  ASM_REWRITE_TAC[ideal_norm] THEN
+  ASM_MESON_TAC[CARD_FINITE_CONG; CARD_EQ_CARD_IMP]);;

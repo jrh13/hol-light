@@ -60,6 +60,10 @@
 (* of Library/fieldtheory.ml (RING_SPAN_SETMUL_SPAN, RING_SPAN_SETMUL_ASSOC, *)
 (* RING_SPAN_SETMUL_SYM).                                                    *)
 (*                                                                           *)
+(* Supplements at the end of the file: for a nonzero d of r the elements x   *)
+(* of k with h(d) x in h(r) form a fractional ideal                          *)
+(* (FRACTIONAL_IDEAL_WITH_DENOMINATOR).                                      *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml (IMAGE_HOMOMORPHISM_MUL,                      *)
 (* FIELD_OF_FRACTIONS_IMP_MONOMORPHISM), Library/fieldtheory.ml (ring_span,  *)
 (* spans of setwise products), Library/grouptheory.ml (free_abelian_group,   *)
@@ -2160,3 +2164,53 @@ let IDEAL_CLASS_EQ_SUM_PRIME_CLASSES = prove
   REWRITE_TAC[group_div; GROUP_INV_ID] THEN
   CONV_TAC SYM_CONV THEN MATCH_MP_TAC GROUP_MUL_RID THEN
   ASM_SIMP_TAC[IDEAL_CLASS_IN_CLASS_GROUP]);;
+
+(* ------------------------------------------------------------------------- *)
+(* For a nonzero d of r the elements x of k with h(d) x in h(r) form a       *)
+(* fractional ideal, the largest one with the denominator d (compare         *)
+(* FRACTIONAL_IDEAL_DENOMINATOR).                                            *)
+(* ------------------------------------------------------------------------- *)
+
+let FRACTIONAL_IDEAL_WITH_DENOMINATOR = prove
+ (`!r k (h:A->B) d.
+        field_of_fractions (r,k) h /\ d IN ring_carrier r /\ ~(d = ring_0 r)
+        ==> fractional_ideal (r,k) h
+              {x | x IN ring_carrier k /\
+                   ring_mul k (h d) x IN IMAGE h (ring_carrier r)}`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o
+    MATCH_MP FIELD_OF_FRACTIONS_IMP_MONOMORPHISM) THEN
+  SUBGOAL_THEN `IMAGE (h:A->B) (ring_carrier r) subring_of k` ASSUME_TAC THENL
+   [MATCH_MP_TAC SUBRING_OF_HOMOMORPHIC_IMAGE THEN
+    EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[CARRIER_SUBRING_OF];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `!a. a IN ring_carrier r ==> (h:A->B) a IN ring_carrier k`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[fractional_ideal; SUBSET; IN_ELIM_THM] THEN
+  CONJ_TAC THENL [SIMP_TAC[]; ALL_TAC] THEN
+  CONJ_TAC THENL
+   [DISCH_THEN(MP_TAC o SPEC `ring_1 k:B` o
+      GEN_REWRITE_RULE I [EXTENSION]) THEN
+    ASM_SIMP_TAC[IN_ELIM_THM; IN_SING; RING_1; RING_MUL_RID; FUN_IN_IMAGE] THEN
+    ASM_MESON_TAC[field];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [ASM_SIMP_TAC[RING_0; RING_MUL_RZERO] THEN ASM_MESON_TAC[IN_SUBRING_0];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`x:B`; `y:B`] THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[RING_ADD; RING_ADD_LDISTRIB] THEN
+    MATCH_MP_TAC IN_SUBRING_ADD THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`a:A`; `x:B`] THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[RING_MUL] THEN
+    SUBGOAL_THEN
+     `ring_mul k ((h:A->B) d) (ring_mul k (h a) x) =
+      ring_mul k (h a) (ring_mul k (h d) x)`
+    SUBST1_TAC THENL
+     [ASM_SIMP_TAC[RING_MUL_ASSOC] THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+      MATCH_MP_TAC RING_MUL_SYM THEN ASM_SIMP_TAC[];
+      MATCH_MP_TAC IN_SUBRING_MUL THEN ASM_SIMP_TAC[FUN_IN_IMAGE]];
+    EXISTS_TAC `d:A` THEN ASM_SIMP_TAC[]]);;

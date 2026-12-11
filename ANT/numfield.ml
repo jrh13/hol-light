@@ -62,6 +62,13 @@
 (* (PRIME_SUBFIELD_COMMON_DENOMINATOR,                                      *)
 (* FREE_BASIS_PRIME_SUBFIELD_DENOMINATOR).                                   *)
 (*                                                                           *)
+(* Supplements at the end of the file: the inverse of a unit of the ring of  *)
+(* integers is its inverse in the field (RING_OF_INTEGERS_UNIT_INV); in a    *)
+(* field of characteristic zero a rational prime is not a unit of the ring   *)
+(* of integers, and so lies in a maximal ideal of it                         *)
+(* (RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT,                              *)
+(* RING_OF_INTEGERS_MAXIMAL_IDEAL_RING_OF_NUM_PRIME).                        *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml                       *)
 (* (FREE_BASIS_FROM_RING_BASIS), Library/isum.ml, Library/floor.ml           *)
 (* (rational), Library/ring_det.ml (the free bases and linear combinations,  *)
@@ -1598,3 +1605,72 @@ let NUMBER_FIELD_NORM_INTEGRAL_Q = prove
     MP_TAC(ISPEC `subfield_generated (k:A ring) {}` PRIME_SUBRING) THEN
     REWRITE_TAC[RING_OF_INT_SUBFIELD_GENERATED];
     REWRITE_TAC[IN_ELIM_THM; IN_UNIV] THEN MESON_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The inverse of a unit of the ring of integers is its inverse in the field *)
+(* (RING_OF_INTEGERS_UNIT_INV); in a field of characteristic zero a rational *)
+(* prime is not a unit of the ring of integers, and so lies in a maximal     *)
+(* ideal of it (RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT,                  *)
+(* RING_OF_INTEGERS_MAXIMAL_IDEAL_RING_OF_NUM_PRIME).                        *)
+(* ------------------------------------------------------------------------- *)
+
+let RING_OF_INTEGERS_UNIT_INV = prove
+ (`!(l:B ring) x.
+        ring_unit (ring_of_integers l) x
+        ==> ring_inv (ring_of_integers l) x = ring_inv l x`,
+  REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
+  MATCH_MP_TAC RING_RINV_UNIQUE THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP RING_MUL_RINV) THEN
+  REWRITE_TAC[RING_OF_INTEGERS] THEN DISCH_THEN(ASSUME_TAC) THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPEC `l:B ring` RING_OF_INTEGERS_SUBSET) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_UNIT_IN_CARRIER) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_INV) THEN
+  REWRITE_TAC[SUBSET] THEN ASM_MESON_TAC[]);;
+
+let RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT = prove
+ (`!k:A ring p.
+        field k /\ ring_char k = 0 /\ prime p
+        ==> ~(ring_unit (ring_of_integers k) (ring_of_num k p))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `ring_mul (ring_of_integers k) = ring_mul (k:A ring) /\
+    ring_1 (ring_of_integers k) = ring_1 k`
+  STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[ring_of_integers; SUBRING_GENERATED]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[ring_unit] THEN
+  DISCH_THEN(X_CHOOSE_THEN `y:A` STRIP_ASSUME_TAC o CONJUNCT2) THEN
+  SUBGOAL_THEN `(y:A) IN ring_carrier k` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_OF_INTEGERS_SUBSET; SUBSET]; ALL_TAC] THEN
+  SUBGOAL_THEN `y = ring_inv k (ring_of_num k p:A)` SUBST_ALL_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN
+    ASM_REWRITE_TAC[RING_OF_NUM];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ring_inv k (ring_of_num k p:A) IN
+    ring_carrier(subfield_generated k {})`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC RING_INV_IN_SUBFIELD_GENERATED THEN
+    ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED] THEN
+    REWRITE_TAC[GSYM RING_OF_INT_OF_NUM; RING_OF_INT_IN_SUBFIELD_GENERATED];
+    ALL_TAC] THEN
+  MP_TAC(ISPEC `k:A ring` RING_OF_INTEGERS_PRIME_SUBFIELD) THEN
+  ASM_REWRITE_TAC[EXTENSION; IN_INTER; IN_ELIM_THM; IN_UNIV] THEN
+  DISCH_THEN(MP_TAC o SPEC `ring_inv k (ring_of_num k p:A)`) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `n:int` SUBST_ALL_TAC) THEN
+  UNDISCH_TAC
+   `ring_mul k (ring_of_num k p) (ring_of_int k n:A) = ring_1 k` THEN
+  REWRITE_TAC[GSYM RING_OF_INT_OF_NUM; GSYM RING_OF_INT_MUL;
+              GSYM RING_OF_INT_1] THEN
+  ASM_SIMP_TAC[RING_OF_INT_EQ_CHAR_0; INT_MUL_EQ_1; INT_OF_NUM_EQ] THEN
+  DISCH_THEN(DISJ_CASES_THEN STRIP_ASSUME_TAC) THENL
+   [ASM_MESON_TAC[PRIME_1]; ASM_MESON_TAC[INT_ARITH `~(&p:int = -- &1)`]]);;
+
+let RING_OF_INTEGERS_MAXIMAL_IDEAL_RING_OF_NUM_PRIME = prove
+ (`!k:A ring p.
+        field k /\ ring_char k = 0 /\ prime p
+        ==> ?m. maximal_ideal (ring_of_integers k) m /\ ring_of_num k p IN m`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC MAXIMAL_CONTAINING_IDEAL_EXISTS THEN
+  ASM_SIMP_TAC[RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT] THEN
+  REWRITE_TAC[GSYM RING_OF_INT_OF_NUM; RING_OF_INT_IN_RING_OF_INTEGERS]);;

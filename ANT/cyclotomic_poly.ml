@@ -66,6 +66,10 @@
 (* exactly when deg g divides n (FINITE_FIELD_IRREDUCIBLE_ROOT_POW). The     *)
 (* routes are given before the theorems.                                     *)
 (*                                                                           *)
+(* Supplements at the end of the file: for z of multiplicative order n > 0   *)
+(* in an integral domain, the product of the x - z^j for j < n is x^n - 1    *)
+(* (RING_PRODUCT_SUB_ROOTS_OF_UNITY).                                        *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml (poly_div, poly_deriv, poly_separable, UFD,   *)
 (* ring_order, RING_PRODUCT_POW), Library/pocklington.ml (phi, order),       *)
 (* Library/prime.ml (index), Library/multiplicative.ml (PHI_DIVISORSUM,      *)
@@ -1503,3 +1507,57 @@ let CYCLOTOMIC_POLY_IRREDUCIBLE_FACTORIZATION = prove
   ASM_SIMP_TAC[RING_POLYNOMIAL] THEN DISCH_THEN(K ALL_TAC) THEN
   ASM_SIMP_TAC[GSYM NSUM_CONST] THEN MATCH_MP_TAC NSUM_EQ THEN
   ASM_SIMP_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* For z of multiplicative order n > 0 in an integral domain, the product of *)
+(* the x - z^j for j < n is x^n - 1 (RING_PRODUCT_SUB_ROOTS_OF_UNITY).       *)
+(* ------------------------------------------------------------------------- *)
+
+let RING_PRODUCT_SUB_ROOTS_OF_UNITY = prove
+ (`!(r:A ring) z n x.
+        integral_domain r /\ z IN ring_carrier r /\
+        ring_order r z = n /\ ~(n = 0) /\ x IN ring_carrier r
+        ==> ring_product r {j | j < n} (\j. ring_sub r x (ring_pow r z j)) =
+            ring_sub r (ring_pow r x n) (ring_1 r)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`;
+    `poly_sub (r:A ring) (poly_pow r (poly_var r one) n) (poly_1 r):
+     (1->num)->A`;
+    `\j. ring_pow r (z:A) j`; `{j:num | j < n}`]
+   MONIC_POLY_EQ_ROOTS_PRODUCT) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[MONIC_POLY_VAR_POW_SUB_1; POLY_DEG_VAR_POW_SUB_1;
+                 INTEGRAL_DOMAIN_NONTRIVIAL; FINITE_NUMSEG_LT; CARD_NUMSEG_LT;
+                 IN_ELIM_THM; RING_POW] THEN
+    REPEAT CONJ_TAC THENL
+     [REWRITE_TAC[POLY_CLAUSES] THEN
+      SIMP_TAC[RING_SUB; RING_POW; RING_1; POLY_VAR_UNIV];
+      X_GEN_TAC `j:num` THEN DISCH_TAC THEN
+      ASM_SIMP_TAC[POLY_EVAL_SUB; POLY_EVAL_POW; POLY_EVAL_VAR; POLY_EVAL_1;
+                   RING_POLYNOMIAL_POW; RING_POLYNOMIAL_VAR;
+                   RING_POLYNOMIAL_1; RING_POW] THEN
+      ASM_SIMP_TAC[RING_POW_POW] THEN ONCE_REWRITE_TAC[MULT_SYM] THEN
+      ASM_SIMP_TAC[GSYM RING_POW_POW] THEN
+      FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+        concl th = `ring_order r (z:A) = n`)) THEN
+      ASM_SIMP_TAC[RING_POW_RING_ORDER; RING_POW_ONE; RING_SUB_REFL; RING_1];
+      ASM_MESON_TAC[RING_POW_EQ_LT_EQ]];
+    ALL_TAC] THEN
+  REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o AP_TERM `\p. poly_eval r p (x:A)`) THEN
+  MP_TAC(ISPECL
+   [`\i. poly_sub r (poly_var r one) (poly_const r (ring_pow r (z:A) i)):
+         (1->num)->A`;
+    `{j:num | j < n}`]
+   (MATCH_MP RING_HOMOMORPHISM_PRODUCT
+     (MP (ISPECL [`r:A ring`; `(:1)`; `x:A`] RING_HOMOMORPHISM_POLY_EVAL)
+         (ASSUME `(x:A) IN ring_carrier r`)))) THEN
+  REWRITE_TAC[FINITE_NUMSEG_LT; o_DEF] THEN ANTS_TAC THENL
+   [X_GEN_TAC `i:num` THEN DISCH_TAC THEN REWRITE_TAC[POLY_CLAUSES] THEN
+    ASM_SIMP_TAC[RING_SUB; POLY_VAR_UNIV; POLY_CONST; RING_POW];
+    DISCH_THEN SUBST1_TAC] THEN
+  ASM_SIMP_TAC[POLY_EVAL_SUB; POLY_EVAL_POW; POLY_EVAL_VAR; POLY_EVAL_1;
+               POLY_EVAL_CONST; RING_POLYNOMIAL_POW; RING_POLYNOMIAL_VAR;
+               RING_POLYNOMIAL_1; RING_POLYNOMIAL_CONST; RING_POW] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN REFL_TAC);;

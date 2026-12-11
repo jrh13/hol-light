@@ -54,6 +54,14 @@
 (* from Q to C (COMPLEX_EMBEDDINGS_EXTENSIONS) and map roots of unity to the *)
 (* unit circle (COMPLEX_EMBEDDINGS_ROOT_OF_UNITY).                           *)
 (*                                                                           *)
+(* Supplements at the end of the file: the unit group of complex_ring        *)
+(* (UNIT_GROUP_COMPLEX_RING), and the composition of a homomorphism of       *)
+(* fields with a complex embedding (COMPLEX_EMBEDDINGS_COMPOSE).             *)
+(*                                                                           *)
+(* A last supplement at the end of the file: an extension l of a number      *)
+(* field k has [l:k] times as many complex embeddings as k                   *)
+(* (CARD_COMPLEX_EMBEDDINGS_EXTENSION).                                      *)
+(*                                                                           *)
 (* Uses: Multivariate/complex_ring.ml (complex_ring and its arithmetic:      *)
 (* COMPLEX_RING_CLAUSES, FIELD_COMPLEX_RING, COMPLEX_RING_OF_INT, _DIV,      *)
 (* _POW, _SUM, POLY_EVAL_COMPLEX_RING), Multivariate/complex_algebra.ml (Cx, *)
@@ -688,3 +696,48 @@ let NUMBER_FIELD_UNITS_GENERATORS = prove
   MP_TAC(ISPECL [`ring_of_integers k:A ring`; `v:A`; `(n:A->num) v`]
     RING_POW) THEN
   ASM_SIMP_TAC[RING_OF_INTEGERS; RING_UNIT_IN_CARRIER]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The unit group of complex_ring (UNIT_GROUP_COMPLEX_RING), and the         *)
+(* composition of a homomorphism of fields with a complex embedding          *)
+(* (COMPLEX_EMBEDDINGS_COMPOSE).                                             *)
+(* ------------------------------------------------------------------------- *)
+
+let UNIT_GROUP_COMPLEX_RING = prove
+ (`group_carrier(unit_group complex_ring) = {z | ~(z = Cx(&0))} /\
+   group_id(unit_group complex_ring) = Cx(&1) /\
+   group_inv(unit_group complex_ring) = inv /\
+   group_mul(unit_group complex_ring) = ( * )`,
+  REWRITE_TAC[UNIT_GROUP; COMPLEX_RING_INV; COMPLEX_RING_CLAUSES] THEN
+  SIMP_TAC[FIELD_UNIT; FIELD_COMPLEX_RING; COMPLEX_RING_CLAUSES; IN_UNIV]);;
+
+let COMPLEX_EMBEDDINGS_COMPOSE = prove
+ (`!k l (f:A->B) g.
+        ring_homomorphism(k,l) f /\ g IN complex_embeddings l
+        ==> RESTRICTION (ring_carrier k) (g o f) IN complex_embeddings k`,
+  REWRITE_TAC[complex_embeddings; IN_ELIM_THM; RESTRICTION_IN_EXTENSIONAL] THEN
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_EQ THEN
+  EXISTS_TAC `(g:B->complex) o (f:A->B)` THEN
+  SIMP_TAC[RESTRICTION] THEN MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+  EXISTS_TAC `l:B ring` THEN ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* An extension l of a number field k has [l:k] times as many complex        *)
+(* embeddings as k (COMPLEX_EMBEDDINGS_HAS_SIZE and the tower law).          *)
+(* ------------------------------------------------------------------------- *)
+
+let CARD_COMPLEX_EMBEDDINGS_EXTENSION = prove
+ (`!k:A ring l:B ring h.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h
+        ==> CARD(complex_embeddings l) =
+            extension_degree(k,l) h * CARD(complex_embeddings k)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`] NUMBER_FIELD_TOWER_LAW) THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`]
+    NUMBER_FIELD_HOMOMORPHIC_PREIMAGE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPEC `k:A ring` COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
+  MP_TAC(ISPEC `l:B ring` COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
+  ASM_REWRITE_TAC[HAS_SIZE] THEN
+  REPEAT(DISCH_THEN STRIP_ASSUME_TAC) THEN ASM_REWRITE_TAC[] THEN
+  MATCH_ACCEPT_TAC MULT_SYM);;
