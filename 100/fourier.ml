@@ -1918,21 +1918,6 @@ let FOURIER_COEFFICIENT_CONST = prove
 (* Shifting the origin for integration of periodic functions.                *)
 (* ------------------------------------------------------------------------- *)
 
-let REAL_PERIODIC_INTEGER_MULTIPLE = prove
- (`!f:real->real a.
-        (!x. f(x + a) = f x) <=> (!x n. integer n ==> f(x + n * a) = f x)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [ALL_TAC; MESON_TAC[INTEGER_CLOSED; REAL_MUL_LID]] THEN
-  DISCH_TAC THEN
-  SUBGOAL_THEN `!x n. f(x + &n * a) = (f:real->real) x` ASSUME_TAC THENL
-   [GEN_TAC THEN INDUCT_TAC THEN
-    ASM_REWRITE_TAC[REAL_MUL_LZERO; REAL_ADD_RID] THEN
-    ASM_REWRITE_TAC[GSYM REAL_OF_NUM_SUC; REAL_ADD_RDISTRIB;
-                    REAL_ADD_ASSOC; REAL_MUL_LID];
-    REWRITE_TAC[INTEGER_CASES] THEN REPEAT STRIP_TAC THEN
-    ASM_REWRITE_TAC[] THEN
-    ASM_MESON_TAC[REAL_ARITH `(x + -- &n * a) + &n * a = x`]]);;
-
 let HAS_REAL_INTEGRAL_OFFSET = prove
  (`!f i a b c. (f has_real_integral i) (real_interval[a,b])
                 ==> ((\x. f(x + c)) has_real_integral i)
