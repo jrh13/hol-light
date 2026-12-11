@@ -719,7 +719,9 @@ let DEDEKIND_SUM_3_5 = prove
 (* residues of x1, ..., xm modulo n (each xi is replaced by &0, ...,         *)
 (* &(n - 1) in turn). The hypothesis must contain one of the variables; a    *)
 (* congruence that needs no hypothesis can be given the hypothesis           *)
-(* (x1 - x1 == &0) (mod &n).                                                 *)
+(* (x1 - x1 == &0) (mod &n). The residues are variables k_x1, ..., k_xm,     *)
+(* with primes added where needed to keep them apart from the variables of   *)
+(* the goal and its assumptions.                                             *)
 (* ------------------------------------------------------------------------- *)
 
 let (INT_CONG_RESIDUE_TAC:int->tactic) =
@@ -763,7 +765,15 @@ let (INT_CONG_RESIDUE_TAC:int->tactic) =
     REPEAT GEN_TAC THEN
     fun (asl,w as g) ->
       let vs = filter (fun v -> type_of v = `:int`) (frees w) in
-      let ks = map (fun v -> mk_var("k_"^fst(dest_var v),`:num`)) vs in
+      let ks =
+        let rec fresh avoid vs =
+          match vs with
+            [] -> []
+          | v::ovs ->
+              let k = variant avoid
+                        (mk_var("k_"^fst(dest_var v),`:num`)) in
+              k::fresh (k::avoid) ovs in
+        fresh (itlist (union o thm_frees o snd) asl (frees w)) vs in
       (MAP_EVERY (fun (v,k) -> X_CHOOSE_THEN k (CONJUNCTS_THEN ASSUME_TAC)
                                  (SPEC v resth)) (zip vs ks) THEN
        (fun (asl,w as g) ->

@@ -8,6 +8,14 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 11th Dec 2026       Library/dedekind_sums.ml
+
+Made the residue variables of INT_CONG_RESIDUE_TAC fresh. The tactic names
+the residue of an integer variable x of the goal k_x, and it failed with
+"X_CHOOSE_TAC: invalid variable" when the goal or one of its assumptions
+already had a variable of that name. The names are now variants that
+avoid the variables of the goal, of its assumptions and each other.
+
 Fri 11th Dec 2026       Library/ringtheory.ml
 
 Guarded the numbering of the variables that RING_RULE generates for the
