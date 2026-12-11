@@ -8,6 +8,60 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 11th Dec 2026       Multivariate/zeta.ml
+
+Made the value of dirichlet_lfunction d c at s = Cx(&1) the finite part
+there, the constant term of the Laurent expansion, for every sequence c,
+as it is for riemann_zeta and hurwitz_zeta. So far it was the finite part
+only when the sum of c over a period is 0 (or d = 1); otherwise it
+differed from it by the mean of c over a period times log d, and so
+depended on which period d of c was used: for the constant sequence 1 it
+was Euler's constant with period 1 and Euler's constant plus log 2 with
+period 2. The definition is now
+
+  |- dirichlet_lfunction d (c:num->complex) s =
+          vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) s) /
+          Cx(&d) cpow s -
+          (if s = Cx(&1) then vsum(1..d) c / Cx(&d) * Cx(log(&d))
+           else Cx(&0))
+
+and the function minus its pole is entire as it stands, with the residue
+as the coefficient (HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE, in a
+new form):
+
+  |- !d c. ~(d = 0)
+           ==> (\s. dirichlet_lfunction d c s -
+                    vsum(1..d) c / Cx(&d) * inv(s - Cx(&1)))
+               holomorphic_on (:complex)
+
+The function no longer depends on the period at any s, and the constant
+sequence 1 gives riemann_zeta for every period (DIRICHLET_LFUNCTION_PERIOD,
+without its former hypothesis ~(s = Cx(&1)), and DIRICHLET_LFUNCTION_ONE):
+
+  |- !d e c s.
+          ~(d = 0) /\ ~(e = 0) /\
+          (!n. c(n + d) = c n) /\ (!n. c(n + e) = c n)
+          ==> dirichlet_lfunction d c s = dirichlet_lfunction e c s
+
+  |- !d. ~(d = 0) ==> dirichlet_lfunction d (\n. Cx(&1)) = riemann_zeta
+
+DIRICHLET_LFUNCTION_HURWITZ and DIRICHLET_LFUNCTION_1 are the formulas of
+the definition for s other than 1 and at 1, and
+DIRICHLET_LFUNCTION_FINITE_PART says that the value at 1 is the limit
+there of the function minus its pole.
+
+What a user must do. A proof that rewrote with the definition
+dirichlet_lfunction at an s other than 1 uses DIRICHLET_LFUNCTION_HURWITZ.
+The old form of HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE, with the
+coefficient vsum(1..d) c / Cx(&d) cpow s, does not hold for the new
+function unless the sum is 0 or d = 1. DIRICHLET_LFUNCTION_PERIOD_ZEROSUM
+is removed: it is DIRICHLET_LFUNCTION_PERIOD with FUN_EQ_THM.
+DIRICHLET_LFUNCTION_DELETE_MULTIPLES has a new hypothesis,
+~(s = Cx(&1)) \/ vsum(1..d) (\n. c(p * n)) = Cx(&0): at s = Cx(&1) its two
+sides differ by the mean of n |-> c(p * n) times log p / p. The other
+statements of the file and all of
+Multivariate/zeta_functional_equation.ml are unchanged.
+
 Thu 10th Dec 2026       Multivariate/zeta.ml [new file],
                         Multivariate/zeta_functional_equation.ml [new file],
                         100/pnt.ml, Sieve/*, Examples/apery.ml

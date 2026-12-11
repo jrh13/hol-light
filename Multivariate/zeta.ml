@@ -25,8 +25,12 @@ prioritize_complex();;
 (*                      Euler's constant.                                    *)
 (*   dirichlet_lfunction d c s   the L-function of a sequence c:num->complex *)
 (*                      of period d, the continuation of the sum of          *)
-(*                      c(n) / n^s over n >= 1: by definition                *)
-(*                      d^-s sum_{r=1..d} c(r) zeta(s,r/d).                  *)
+(*                      c(n) / n^s over n >= 1: for s other than 1 it is     *)
+(*                      d^-s sum_{r=1..d} c(r) zeta(s,r/d), and its value at *)
+(*                      s = 1 is the finite part there, so that with the     *)
+(*                      mean mu = (sum_{r=1..d} c r) / d of c over a period  *)
+(*                      dirichlet_lfunction d c s - mu * inv(s - Cx(&1)) is  *)
+(*                      an entire function of s.                             *)
 (*   hurwitz_zeta_em p a s n   the Euler-Maclaurin approximant of order p:   *)
 (*                      the partial sum up to n minus the correction terms   *)
 (*                      (a+n)^-s / 2, the primitive of w^-s at a + n, and    *)
@@ -57,17 +61,23 @@ prioritize_complex();;
 (*   RIEMANN_ZETA_NUM_NONZERO. In the second part of the file:               *)
 (*   RIEMANN_ZETA_NONZERO_RE_GT_1: zeta has no zero with Re s > 1.           *)
 (*                                                                           *)
-(* For a sequence c with c(n + d) = c(n), d > 0:                             *)
+(* For a sequence c with c(n + d) = c(n), d > 0, and its mean                *)
+(* mu = (sum_{r=1..d} c r) / d over a period:                                *)
 (*   DIRICHLET_LFUNCTION_SUMS: for Re s > 1 the series of c(n) / n^s over    *)
 (*     n >= 1 sums to dirichlet_lfunction d c s (SERIES_RESIDUE_CLASSES      *)
 (*     regroups a series by residue classes)                                 *)
 (*   HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE: the function             *)
-(*     dirichlet_lfunction d c s - (sum_{r=1..d} c r) / d^s * inv(s - 1) is  *)
-(*     entire; so dirichlet_lfunction d c is holomorphic away from 1         *)
+(*     dirichlet_lfunction d c s - mu * inv(s - 1) is entire; so             *)
+(*     dirichlet_lfunction d c is holomorphic away from 1                    *)
 (*     (HOLOMORPHIC_ON_DIRICHLET_LFUNCTION), entire if the sum of c over a   *)
-(*     period is 0 (HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_ZEROSUM), and         *)
-(*     (s - 1) times it tends to (sum_{r=1..d} c r) / d at 1                 *)
-(*     (DIRICHLET_LFUNCTION_POLE). These three do not need periodicity.      *)
+(*     period is 0 (HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_ZEROSUM), (s - 1)     *)
+(*     times it tends to mu at 1 (DIRICHLET_LFUNCTION_POLE), and its value   *)
+(*     at 1 is the limit of dirichlet_lfunction d c s - mu * inv(s - 1)      *)
+(*     there (DIRICHLET_LFUNCTION_FINITE_PART). These need no periodicity.   *)
+(*   DIRICHLET_LFUNCTION_HURWITZ, DIRICHLET_LFUNCTION_1: the formulas of the *)
+(*     definition: d^-s sum_{r=1..d} c(r) zeta(s,r/d) for s other than 1;    *)
+(*     at 1 the same sum with the finite parts of the Hurwitz zeta           *)
+(*     functions, minus mu log d.                                            *)
 (*   DIRICHLET_LFUNCTION_NEG_NUM: the value at -m is                         *)
 (*     -d^m / (m + 1) sum_{r=1..d} c(r) B_{m+1}(r/d)                         *)
 (*   DIRICHLET_LFUNCTION_TRIVIAL: for d = 1 and c = 1 it is riemann_zeta;    *)
@@ -75,16 +85,18 @@ prioritize_complex();;
 (*   DIRICHLET_LFUNCTION_LMUL, _RMUL, _NEG, _ADD, _SUB.                      *)
 (*   DIRICHLET_LFUNCTION_UNIQUE: a function holomorphic away from 1 that is  *)
 (*     the sum of the series of c(n) / n^s for Re s > 1 agrees with          *)
-(*     dirichlet_lfunction d c away from 1. So the function does not depend  *)
-(*     on the period chosen: DIRICHLET_LFUNCTION_PERIOD for s other than 1,  *)
-(*     DIRICHLET_LFUNCTION_PERIOD_ZEROSUM everywhere if the sum of c over a  *)
-(*     period is 0.                                                          *)
+(*     dirichlet_lfunction d c away from 1. DIRICHLET_LFUNCTION_PERIOD: the  *)
+(*     function does not depend on the period chosen, at any s (at 1         *)
+(*     because the value there is the finite part); so the constant          *)
+(*     sequence 1 gives riemann_zeta for every period                        *)
+(*     (DIRICHLET_LFUNCTION_ONE).                                            *)
 (*   DIRICHLET_LFUNCTION_DELETE_MULTIPLES: replacing c(n) by 0 at the        *)
-(*     multiples of p subtracts p^-s times the L-function of n |-> c(p n);   *)
-(*     DIRICHLET_LFUNCTION_EULER_FACTOR: if c(p n) = c(p) c(n) for all n,    *)
-(*     the L-function is multiplied by 1 - c(p) / p^s (s other than 1).      *)
-(* The value of dirichlet_lfunction d c at s = 1 is the finite part only     *)
-(* when the sum of c over a period is 0 (as for nonprincipal characters).    *)
+(*     multiples of p subtracts p^-s times the L-function of n |-> c(p n),   *)
+(*     for s other than 1, and at 1 if the sum of the c(p n) over a period   *)
+(*     is 0 (in general the two sides differ at 1 by the mean of             *)
+(*     n |-> c(p n) times log p / p); DIRICHLET_LFUNCTION_EULER_FACTOR: if   *)
+(*     c(p n) = c(p) c(n) for all n, the L-function is multiplied by         *)
+(*     1 - c(p) / p^s (s other than 1).                                      *)
 (*                                                                           *)
 (* Method. COMPLEX_EULER_MACLAURIN_ANTIDERIVATIVE for w |-> (a + w)^-s on    *)
 (* [m,n] shows that the difference of two approximants is a multiple of the  *)
@@ -1296,7 +1308,24 @@ let SERIES_RESIDUE_CLASSES = prove
 
 let dirichlet_lfunction = new_definition
  `dirichlet_lfunction d (c:num->complex) s =
-        vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) s) / Cx(&d) cpow s`;;
+        vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) s) / Cx(&d) cpow s -
+        (if s = Cx(&1) then vsum(1..d) c / Cx(&d) * Cx(log(&d))
+         else Cx(&0))`;;
+
+let DIRICHLET_LFUNCTION_HURWITZ = prove
+ (`!d c s. ~(s = Cx(&1))
+           ==> dirichlet_lfunction d c s =
+               vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) s) /
+               Cx(&d) cpow s`,
+  SIMP_TAC[dirichlet_lfunction; COMPLEX_SUB_RZERO]);;
+
+let DIRICHLET_LFUNCTION_1 = prove
+ (`!d c. dirichlet_lfunction d c (Cx(&1)) =
+         vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) (Cx(&1))) /
+         Cx(&d) -
+         vsum(1..d) c / Cx(&d) * Cx(log(&d))`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[dirichlet_lfunction; CPOW_N] THEN
+  ASM_CASES_TAC `Cx(&d) = Cx(&0)` THEN ASM_REWRITE_TAC[COMPLEX_POW_1]);;
 
 let PERIODIC_OFFSET_MULT = prove
  (`!c:num->A d. (!n. c(n + d) = c n) ==> !m r. c(r + m * d) = c r`,
@@ -1329,11 +1358,16 @@ let DIRICHLET_LFUNCTION_SUMS = prove
            ==> ((\n. c n / Cx(&n) cpow s) sums dirichlet_lfunction d c s)
                (from 1)`,
   REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `~(s = Cx(&1))` ASSUME_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN
+    UNDISCH_TAC `&1 < Re(Cx(&1))` THEN REWRITE_TAC[RE_CX; REAL_LT_REFL];
+    ALL_TAC] THEN
   SUBGOAL_THEN
    `dirichlet_lfunction d c s =
     vsum(1..d) (\r. c r / Cx(&d) cpow s * hurwitz_zeta (Cx(&r / &d)) s)`
   SUBST1_TAC THENL
-   [REWRITE_TAC[dirichlet_lfunction; complex_div] THEN
+   [ASM_SIMP_TAC[DIRICHLET_LFUNCTION_HURWITZ] THEN
+    REWRITE_TAC[complex_div] THEN
     SIMP_TAC[GSYM VSUM_COMPLEX_RMUL; FINITE_NUMSEG] THEN
     MATCH_MP_TAC VSUM_EQ THEN REWRITE_TAC[COMPLEX_MUL_AC];
     ALL_TAC] THEN
@@ -1390,31 +1424,53 @@ let DIRICHLET_LFUNCTION_SUMS = prove
 let HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE = prove
  (`!d c. ~(d = 0)
          ==> (\s. dirichlet_lfunction d c s -
-                  vsum(1..d) c / Cx(&d) cpow s * inv(s - Cx(&1)))
+                  vsum(1..d) c / Cx(&d) * inv(s - Cx(&1)))
              holomorphic_on (:complex)`,
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN
    `(\s. dirichlet_lfunction d c s -
-         vsum(1..d) c / Cx(&d) cpow s * inv(s - Cx(&1))) =
+         vsum(1..d) c / Cx(&d) * inv(s - Cx(&1))) =
     (\s. vsum(1..d) (\r. c r * (hurwitz_zeta (Cx(&r / &d)) s -
-                               inv(s - Cx(&1)))) / Cx(&d) cpow s)`
+                               inv(s - Cx(&1)))) / Cx(&d) cpow s -
+         vsum(1..d) c / Cx(&d) *
+         (if s = Cx(&1) then clog(Cx(&d))
+          else (Cx(&d) cpow (Cx(&1) - s) - Cx(&1)) / (Cx(&1) - s)))`
   SUBST1_TAC THENL
-   [REWRITE_TAC[FUN_EQ_THM; dirichlet_lfunction] THEN GEN_TAC THEN
-    REWRITE_TAC[COMPLEX_SUB_LDISTRIB] THEN
+   [REWRITE_TAC[FUN_EQ_THM; dirichlet_lfunction] THEN
+    X_GEN_TAC `s:complex` THEN REWRITE_TAC[COMPLEX_SUB_LDISTRIB] THEN
     SIMP_TAC[VSUM_SUB; FINITE_NUMSEG; VSUM_COMPLEX_RMUL; ETA_AX] THEN
-    REWRITE_TAC[complex_div; COMPLEX_SUB_RDISTRIB; COMPLEX_MUL_AC];
+    COND_CASES_TAC THENL
+     [ASM_SIMP_TAC[GSYM CX_LOG; REAL_OF_NUM_LT; LE_1] THEN
+      REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_INV_0; COMPLEX_MUL_RZERO;
+                  COMPLEX_SUB_RZERO];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `Cx(&d) cpow (Cx(&1) - s) = Cx(&d) / Cx(&d) cpow s`
+    SUBST1_TAC THENL
+     [ASM_REWRITE_TAC[CPOW_SUB; CPOW_N; CX_INJ; REAL_OF_NUM_EQ;
+                      COMPLEX_POW_1];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `~(Cx(&d) cpow s = Cx(&0)) /\ ~(Cx(&d) = Cx(&0))`
+    MP_TAC THENL
+     [ASM_REWRITE_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ]; ALL_TAC] THEN
+    UNDISCH_TAC `~(s = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD;
     ALL_TAC] THEN
-  MATCH_MP_TAC HOLOMORPHIC_ON_DIV THEN REPEAT CONJ_TAC THENL
-   [MATCH_MP_TAC HOLOMORPHIC_ON_VSUM THEN
-    REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN X_GEN_TAC `r:num` THEN
-    STRIP_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
+  MATCH_MP_TAC HOLOMORPHIC_ON_SUB THEN CONJ_TAC THENL
+   [MATCH_MP_TAC HOLOMORPHIC_ON_DIV THEN REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC HOLOMORPHIC_ON_VSUM THEN
+      REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN X_GEN_TAC `r:num` THEN
+      STRIP_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
+      REWRITE_TAC[HOLOMORPHIC_ON_CONST] THEN
+      MATCH_MP_TAC HOLOMORPHIC_ON_HURWITZ_ZETA_MINUS_POLE THEN
+      ASM_SIMP_TAC[RE_CX; REAL_LT_DIV; REAL_OF_NUM_LT; LE_1];
+      MP_TAC(ISPECL [`Cx(&d)`; `\s:complex. s`; `(:complex)`]
+        HOLOMORPHIC_ON_CPOW_RIGHT) THEN
+      REWRITE_TAC[HOLOMORPHIC_ON_ID];
+      ASM_REWRITE_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ]];
+    MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
     REWRITE_TAC[HOLOMORPHIC_ON_CONST] THEN
-    MATCH_MP_TAC HOLOMORPHIC_ON_HURWITZ_ZETA_MINUS_POLE THEN
-    ASM_SIMP_TAC[RE_CX; REAL_LT_DIV; REAL_OF_NUM_LT; LE_1];
-    MP_TAC(ISPECL [`Cx(&d)`; `\s:complex. s`; `(:complex)`]
-      HOLOMORPHIC_ON_CPOW_RIGHT) THEN
-    REWRITE_TAC[HOLOMORPHIC_ON_ID];
-    ASM_REWRITE_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ]]);;
+    MATCH_MP_TAC HOLOMORPHIC_ON_CPOW_PRIMITIVE THEN
+    ASM_REWRITE_TAC[CX_INJ; REAL_OF_NUM_EQ]]);;
 
 let HOLOMORPHIC_ON_DIRICHLET_LFUNCTION = prove
  (`!d c t. ~(d = 0) /\ ~(Cx(&1) IN t)
@@ -1423,25 +1479,20 @@ let HOLOMORPHIC_ON_DIRICHLET_LFUNCTION = prove
   SUBGOAL_THEN
    `dirichlet_lfunction d c =
     \s. (dirichlet_lfunction d c s -
-         vsum(1..d) c / Cx(&d) cpow s * inv(s - Cx(&1))) +
-        vsum(1..d) c / Cx(&d) cpow s * inv(s - Cx(&1))`
+         vsum(1..d) c / Cx(&d) * inv(s - Cx(&1))) +
+        vsum(1..d) c / Cx(&d) * inv(s - Cx(&1))`
   SUBST1_TAC THENL
    [REWRITE_TAC[FUN_EQ_THM; COMPLEX_RING `(a - b) + b:complex = a`];
     ALL_TAC] THEN
   MATCH_MP_TAC HOLOMORPHIC_ON_ADD THEN CONJ_TAC THENL
    [MATCH_MP_TAC HOLOMORPHIC_ON_SUBSET THEN EXISTS_TAC `(:complex)` THEN
     ASM_SIMP_TAC[HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE; SUBSET_UNIV];
-    MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN CONJ_TAC THENL
-     [MATCH_MP_TAC HOLOMORPHIC_ON_DIV THEN
-      REWRITE_TAC[HOLOMORPHIC_ON_CONST] THEN CONJ_TAC THENL
-       [MP_TAC(ISPECL [`Cx(&d)`; `\s:complex. s`; `t:complex->bool`]
-          HOLOMORPHIC_ON_CPOW_RIGHT) THEN
-        REWRITE_TAC[HOLOMORPHIC_ON_ID];
-        ASM_REWRITE_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ]];
-      MATCH_MP_TAC HOLOMORPHIC_ON_INV THEN
-      SIMP_TAC[HOLOMORPHIC_ON_SUB; HOLOMORPHIC_ON_ID;
-               HOLOMORPHIC_ON_CONST] THEN
-      REWRITE_TAC[COMPLEX_SUB_0] THEN ASM_MESON_TAC[]]]);;
+    MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN
+    REWRITE_TAC[HOLOMORPHIC_ON_CONST] THEN
+    MATCH_MP_TAC HOLOMORPHIC_ON_INV THEN
+    SIMP_TAC[HOLOMORPHIC_ON_SUB; HOLOMORPHIC_ON_ID;
+             HOLOMORPHIC_ON_CONST] THEN
+    REWRITE_TAC[COMPLEX_SUB_0] THEN ASM_MESON_TAC[]]);;
 
 let COMPLEX_DIFFERENTIABLE_AT_DIRICHLET_LFUNCTION = prove
  (`!d c s. ~(d = 0) /\ ~(s = Cx(&1))
@@ -1476,6 +1527,21 @@ let HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_ZEROSUM = prove
   ASM_REWRITE_TAC[complex_div; COMPLEX_MUL_LZERO; COMPLEX_SUB_RZERO;
                   ETA_AX]);;
 
+let DIRICHLET_LFUNCTION_FINITE_PART = prove
+ (`!d c. ~(d = 0)
+         ==> ((\s. dirichlet_lfunction d c s -
+                   vsum(1..d) c / Cx(&d) * inv(s - Cx(&1))) -->
+              dirichlet_lfunction d c (Cx(&1))) (at(Cx(&1)))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`d:num`; `c:num->complex`]
+    HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(MP_TAC o MATCH_MP HOLOMORPHIC_ON_IMP_CONTINUOUS_ON) THEN
+  SIMP_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_AT; OPEN_UNIV; IN_UNIV] THEN
+  DISCH_THEN(MP_TAC o SPEC `Cx(&1)`) THEN
+  REWRITE_TAC[CONTINUOUS_AT; COMPLEX_SUB_REFL; COMPLEX_INV_0;
+              COMPLEX_MUL_RZERO; COMPLEX_SUB_RZERO]);;
+
 let DIRICHLET_LFUNCTION_POLE = prove
  (`!d c. ~(d = 0)
          ==> ((\s. (s - Cx(&1)) * dirichlet_lfunction d c s) -->
@@ -1484,44 +1550,29 @@ let DIRICHLET_LFUNCTION_POLE = prove
   EXISTS_TAC
    `\s. (s - Cx(&1)) *
         (dirichlet_lfunction d c s -
-         vsum(1..d) c / Cx(&d) cpow s * inv(s - Cx(&1))) +
-        vsum(1..d) c / Cx(&d) cpow s` THEN
+         vsum(1..d) c / Cx(&d) * inv(s - Cx(&1))) +
+        vsum(1..d) c / Cx(&d)` THEN
   EXISTS_TAC `&1` THEN REWRITE_TAC[REAL_LT_01] THEN CONJ_TAC THENL
    [X_GEN_TAC `s:complex` THEN REWRITE_TAC[GSYM DIST_NZ] THEN
     DISCH_THEN(MP_TAC o CONJUNCT1) THEN
-    SPEC_TAC(`vsum(1..d) c / Cx(&d) cpow s`,`w:complex`) THEN
+    SPEC_TAC(`vsum(1..d) c / Cx(&d)`,`w:complex`) THEN
     SPEC_TAC(`dirichlet_lfunction d c s`,`z:complex`) THEN
     CONV_TAC COMPLEX_FIELD;
     ALL_TAC] THEN
-  MP_TAC(SPECL [`d:num`; `c:num->complex`]
-    HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP HOLOMORPHIC_ON_IMP_CONTINUOUS_ON) THEN
-  SIMP_TAC[CONTINUOUS_ON_EQ_CONTINUOUS_AT; OPEN_UNIV; IN_UNIV] THEN
-  DISCH_THEN(MP_TAC o SPEC `Cx(&1)`) THEN REWRITE_TAC[CONTINUOUS_AT] THEN
-  DISCH_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o SPEC `c:num->complex` o
+    MATCH_MP DIRICHLET_LFUNCTION_FINITE_PART) THEN
   GEN_REWRITE_TAC LAND_CONV
-   [SPEC `dirichlet_lfunction d c (Cx(&1)) -
-          vsum(1..d) c / Cx(&d) cpow Cx(&1) * inv(Cx(&1) - Cx(&1))`
+   [SPEC `dirichlet_lfunction d c (Cx(&1))`
      (COMPLEX_RING `!x. y = (Cx(&1) - Cx(&1)) * x + y`)] THEN
-  MATCH_MP_TAC LIM_ADD THEN CONJ_TAC THENL
-   [MATCH_MP_TAC LIM_COMPLEX_MUL THEN ASM_REWRITE_TAC[] THEN
-    MATCH_MP_TAC LIM_SUB THEN REWRITE_TAC[LIM_CONST; LIM_AT_ID];
-    SUBGOAL_THEN
-     `(\s. vsum(1..d) c / Cx(&d) cpow s) continuous at (Cx(&1))`
-    MP_TAC THENL
-     [MATCH_MP_TAC CONTINUOUS_COMPLEX_DIV_AT THEN
-      REWRITE_TAC[CONTINUOUS_CONST] THEN CONJ_TAC THENL
-       [MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT THEN
-        REWRITE_TAC[COMPLEX_DIFFERENTIABLE_CPOW_RIGHT];
-        ASM_REWRITE_TAC[CPOW_EQ_0; CX_INJ; REAL_OF_NUM_EQ]];
-      ASM_REWRITE_TAC[CONTINUOUS_AT; CPOW_N; COMPLEX_POW_1; CX_INJ;
-                      REAL_OF_NUM_EQ]]]);;
+  MATCH_MP_TAC LIM_ADD THEN REWRITE_TAC[LIM_CONST] THEN
+  MATCH_MP_TAC LIM_COMPLEX_MUL THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC LIM_SUB THEN REWRITE_TAC[LIM_CONST; LIM_AT_ID]);;
 
 let DIRICHLET_LFUNCTION_TRIVIAL = prove
  (`dirichlet_lfunction 1 (\n. Cx(&1)) = riemann_zeta`,
   REWRITE_TAC[FUN_EQ_THM; dirichlet_lfunction; riemann_zeta] THEN
-  REWRITE_TAC[VSUM_SING_NUMSEG; CPOW_1; COMPLEX_DIV_1] THEN
+  REWRITE_TAC[VSUM_SING_NUMSEG; CPOW_1; COMPLEX_DIV_1; LOG_1;
+              COMPLEX_MUL_RZERO; COND_ID; COMPLEX_SUB_RZERO] THEN
   CONV_TAC REAL_RAT_REDUCE_CONV THEN REWRITE_TAC[COMPLEX_MUL_LID]);;
 
 let DIRICHLET_LFUNCTION_NEG_NUM = prove
@@ -1529,7 +1580,12 @@ let DIRICHLET_LFUNCTION_NEG_NUM = prove
            ==> dirichlet_lfunction d c (--Cx(&m)) =
                --(Cx(&d) pow m / Cx(&(m + 1))) *
                vsum(1..d) (\r. c r * Cx(bernoulli (m + 1) (&r / &d)))`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[dirichlet_lfunction] THEN
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `~(--Cx(&m) = Cx(&1))` ASSUME_TAC THENL
+   [REWRITE_TAC[GSYM CX_NEG; CX_INJ] THEN
+    MP_TAC(SPEC `m:num` REAL_POS) THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[DIRICHLET_LFUNCTION_HURWITZ] THEN
   SUBGOAL_THEN
    `vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) (--Cx(&m))) =
     vsum(1..d) (\r. --inv(Cx(&(m + 1))) *
@@ -1551,28 +1607,38 @@ let CNJ_DIRICHLET_LFUNCTION = prove
            ==> cnj(dirichlet_lfunction d c s) =
                dirichlet_lfunction d (\n. cnj(c n)) (cnj s)`,
   REPEAT STRIP_TAC THEN
-  REWRITE_TAC[dirichlet_lfunction; CNJ_DIV] THEN BINOP_TAC THENL
-   [SIMP_TAC[CNJ_VSUM; FINITE_NUMSEG] THEN MATCH_MP_TAC VSUM_EQ THEN
-    REWRITE_TAC[IN_NUMSEG; CNJ_MUL] THEN X_GEN_TAC `r:num` THEN
-    STRIP_TAC THEN AP_TERM_TAC THEN
-    ASM_SIMP_TAC[CNJ_HURWITZ_ZETA; RE_CX; REAL_LT_DIV; REAL_OF_NUM_LT;
-                 LE_1; CNJ_CX];
-    W(MP_TAC o PART_MATCH (lhand o rand) CNJ_CPOW o lhand o snd) THEN
-    ASM_SIMP_TAC[RE_CX; IM_CX; REAL_OF_NUM_LT; LE_1; CNJ_CX]]);;
+  REWRITE_TAC[dirichlet_lfunction; CNJ_SUB; CNJ_DIV; CNJ_EQ_CX] THEN
+  BINOP_TAC THENL
+   [BINOP_TAC THENL
+     [SIMP_TAC[CNJ_VSUM; FINITE_NUMSEG] THEN MATCH_MP_TAC VSUM_EQ THEN
+      REWRITE_TAC[IN_NUMSEG; CNJ_MUL] THEN X_GEN_TAC `r:num` THEN
+      STRIP_TAC THEN AP_TERM_TAC THEN
+      ASM_SIMP_TAC[CNJ_HURWITZ_ZETA; RE_CX; REAL_LT_DIV; REAL_OF_NUM_LT;
+                   LE_1; CNJ_CX];
+      W(MP_TAC o PART_MATCH (lhand o rand) CNJ_CPOW o lhand o snd) THEN
+      ASM_SIMP_TAC[RE_CX; IM_CX; REAL_OF_NUM_LT; LE_1; CNJ_CX]];
+    COND_CASES_TAC THEN
+    SIMP_TAC[CNJ_MUL; CNJ_DIV; CNJ_CX; CNJ_VSUM; FINITE_NUMSEG]]);;
 
 let DIRICHLET_LFUNCTION_EQ = prove
  (`!d c c' s. (!r. 1 <= r /\ r <= d ==> c r = c' r)
               ==> dirichlet_lfunction d c s = dirichlet_lfunction d c' s`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[dirichlet_lfunction] THEN
-  AP_THM_TAC THEN AP_TERM_TAC THEN MATCH_MP_TAC VSUM_EQ THEN
-  ASM_SIMP_TAC[IN_NUMSEG]);;
+  SUBGOAL_THEN
+   `vsum(1..d) c = vsum(1..d) c' /\
+    vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) s) =
+    vsum(1..d) (\r. c' r * hurwitz_zeta (Cx(&r / &d)) s)`
+   (fun th -> REWRITE_TAC[th]) THEN
+  CONJ_TAC THEN MATCH_MP_TAC VSUM_EQ THEN ASM_SIMP_TAC[IN_NUMSEG]);;
 
 let DIRICHLET_LFUNCTION_LMUL = prove
  (`!d a c s. dirichlet_lfunction d (\n. a * c n) s =
              a * dirichlet_lfunction d c s`,
   REPEAT GEN_TAC THEN REWRITE_TAC[dirichlet_lfunction] THEN
-  SIMP_TAC[complex_div; GSYM VSUM_COMPLEX_LMUL; GSYM VSUM_COMPLEX_RMUL;
-           FINITE_NUMSEG; COMPLEX_MUL_ASSOC]);;
+  SIMP_TAC[GSYM COMPLEX_MUL_ASSOC; VSUM_COMPLEX_LMUL; FINITE_NUMSEG;
+           ETA_AX] THEN
+  COND_CASES_TAC THEN REWRITE_TAC[complex_div] THEN
+  CONV_TAC COMPLEX_RING);;
 
 let DIRICHLET_LFUNCTION_RMUL = prove
  (`!d a c s. dirichlet_lfunction d (\n. c n * a) s =
@@ -1592,8 +1658,9 @@ let DIRICHLET_LFUNCTION_ADD = prove
  (`!d c c' s. dirichlet_lfunction d (\n. c n + c' n) s =
               dirichlet_lfunction d c s + dirichlet_lfunction d c' s`,
   REPEAT GEN_TAC THEN REWRITE_TAC[dirichlet_lfunction] THEN
-  SIMP_TAC[COMPLEX_ADD_RDISTRIB; VSUM_ADD; FINITE_NUMSEG] THEN
-  REWRITE_TAC[complex_div; COMPLEX_ADD_RDISTRIB]);;
+  SIMP_TAC[COMPLEX_ADD_RDISTRIB; VSUM_ADD; FINITE_NUMSEG; ETA_AX] THEN
+  COND_CASES_TAC THEN REWRITE_TAC[complex_div] THEN
+  CONV_TAC COMPLEX_RING);;
 
 let DIRICHLET_LFUNCTION_SUB = prove
  (`!d c c' s. dirichlet_lfunction d (\n. c n - c' n) s =
@@ -1639,19 +1706,6 @@ let DIRICHLET_LFUNCTION_UNIQUE = prove
     MAP_EVERY EXISTS_TAC [`\n. c n / Cx(&n) cpow s`; `from 1`] THEN
     ASM_SIMP_TAC[DIRICHLET_LFUNCTION_SUMS]]);;
 
-let DIRICHLET_LFUNCTION_PERIOD = prove
- (`!d e c s.
-        ~(d = 0) /\ ~(e = 0) /\
-        (!n. c(n + d) = c n) /\ (!n. c(n + e) = c n) /\ ~(s = Cx(&1))
-        ==> dirichlet_lfunction d c s = dirichlet_lfunction e c s`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`e:num`; `c:num->complex`; `dirichlet_lfunction d c`]
-    DIRICHLET_LFUNCTION_UNIQUE) THEN
-  ASM_SIMP_TAC[DIRICHLET_LFUNCTION_SUMS] THEN ANTS_TAC THENL
-   [MATCH_MP_TAC HOLOMORPHIC_ON_DIRICHLET_LFUNCTION THEN
-    ASM_REWRITE_TAC[IN_DELETE];
-    DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[]]);;
-
 let VSUM_PERIODIC_MULT = prove
  (`!c:num->real^N d m.
         (!n. c(n + d) = c n) ==> vsum(1..m * d) c = &m % vsum(1..d) c`,
@@ -1665,40 +1719,55 @@ let VSUM_PERIODIC_MULT = prove
   FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP PERIODIC_OFFSET_MULT th]) THEN
   REWRITE_TAC[VSUM_CONST_NUMSEG; SUB_0; VSUM_LMUL]);;
 
-let DIRICHLET_LFUNCTION_PERIOD_ZEROSUM = prove
- (`!d e c.
+let DIRICHLET_LFUNCTION_PERIOD = prove
+ (`!d e c s.
         ~(d = 0) /\ ~(e = 0) /\
-        (!n. c(n + d) = c n) /\ (!n. c(n + e) = c n) /\
-        vsum(1..d) c = Cx(&0)
-        ==> dirichlet_lfunction d c = dirichlet_lfunction e c`,
+        (!n. c(n + d) = c n) /\ (!n. c(n + e) = c n)
+        ==> dirichlet_lfunction d c s = dirichlet_lfunction e c s`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `vsum(1..e) c = Cx(&0)` ASSUME_TAC THENL
+  SUBGOAL_THEN
+   `!z. ~(z = Cx(&1))
+        ==> dirichlet_lfunction d c z = dirichlet_lfunction e c z`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`e:num`; `c:num->complex`; `dirichlet_lfunction d c`]
+      DIRICHLET_LFUNCTION_UNIQUE) THEN
+    ASM_SIMP_TAC[DIRICHLET_LFUNCTION_SUMS] THEN DISCH_THEN MATCH_MP_TAC THEN
+    MATCH_MP_TAC HOLOMORPHIC_ON_DIRICHLET_LFUNCTION THEN
+    ASM_REWRITE_TAC[IN_DELETE];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `s = Cx(&1)` THEN ASM_SIMP_TAC[] THEN
+  SUBGOAL_THEN `vsum(1..d) c / Cx(&d) = vsum(1..e) c / Cx(&e)`
+  ASSUME_TAC THENL
    [MP_TAC(ISPECL [`c:num->complex`; `e:num`; `d:num`]
       VSUM_PERIODIC_MULT) THEN
     MP_TAC(ISPECL [`c:num->complex`; `d:num`; `e:num`]
       VSUM_PERIODIC_MULT) THEN
     ASM_REWRITE_TAC[] THEN
     SUBST1_TAC(SPECL [`e:num`; `d:num`] MULT_SYM) THEN
-    DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC[COMPLEX_CMUL; COMPLEX_MUL_RZERO] THEN
-    CONV_TAC(LAND_CONV SYM_CONV) THEN
-    ASM_REWRITE_TAC[COMPLEX_ENTIRE; CX_INJ; REAL_OF_NUM_EQ];
+    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[COMPLEX_CMUL] THEN
+    SUBGOAL_THEN `~(Cx(&d) = Cx(&0)) /\ ~(Cx(&e) = Cx(&0))` MP_TAC THENL
+     [ASM_REWRITE_TAC[CX_INJ; REAL_OF_NUM_EQ]; CONV_TAC COMPLEX_FIELD];
     ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`\s. dirichlet_lfunction d c s - dirichlet_lfunction e c s`;
-    `(:complex)`; `(:complex) DELETE Cx(&1)`; `Cx(&2)`]
-   ANALYTIC_CONTINUATION) THEN
-  REWRITE_TAC[OPEN_UNIV; CONNECTED_UNIV; SUBSET_UNIV; IN_UNIV; IN_DELETE;
-              COMPLEX_SUB_0; FUN_EQ_THM] THEN
-  DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THENL
-   [MATCH_MP_TAC HOLOMORPHIC_ON_SUB THEN REWRITE_TAC[ETA_AX] THEN
-    CONJ_TAC THEN MATCH_MP_TAC HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_ZEROSUM THEN
-    ASM_REWRITE_TAC[];
-    MATCH_MP_TAC INTERIOR_LIMIT_POINT THEN
-    SIMP_TAC[INTERIOR_OPEN; OPEN_DELETE; OPEN_UNIV] THEN
-    REWRITE_TAC[IN_DELETE; IN_UNIV; CX_INJ] THEN REAL_ARITH_TAC;
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC DIRICHLET_LFUNCTION_PERIOD THEN
-    ASM_REWRITE_TAC[]]);;
+  MATCH_MP_TAC(ISPEC `at(Cx(&1))` LIM_UNIQUE) THEN
+  EXISTS_TAC
+   `\s. dirichlet_lfunction e c s -
+        vsum(1..e) c / Cx(&e) * inv(s - Cx(&1))` THEN
+  ASM_SIMP_TAC[TRIVIAL_LIMIT_AT; DIRICHLET_LFUNCTION_FINITE_PART] THEN
+  MATCH_MP_TAC LIM_TRANSFORM_AT THEN
+  EXISTS_TAC
+   `\s. dirichlet_lfunction d c s -
+        vsum(1..d) c / Cx(&d) * inv(s - Cx(&1))` THEN
+  EXISTS_TAC `&1` THEN REWRITE_TAC[REAL_LT_01] THEN CONJ_TAC THENL
+   [X_GEN_TAC `z:complex` THEN REWRITE_TAC[GSYM DIST_NZ] THEN
+    STRIP_TAC THEN ASM_SIMP_TAC[];
+    MATCH_MP_TAC DIRICHLET_LFUNCTION_FINITE_PART THEN ASM_REWRITE_TAC[]]);;
+
+let DIRICHLET_LFUNCTION_ONE = prove
+ (`!d. ~(d = 0) ==> dirichlet_lfunction d (\n. Cx(&1)) = riemann_zeta`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN
+  X_GEN_TAC `s:complex` THEN
+  REWRITE_TAC[GSYM DIRICHLET_LFUNCTION_TRIVIAL] THEN
+  MATCH_MP_TAC DIRICHLET_LFUNCTION_PERIOD THEN ASM_REWRITE_TAC[ARITH_EQ]);;
 
 let VSUM_MULTIPLES = prove
  (`!f:num->real^N p d.
@@ -1730,39 +1799,70 @@ let VSUM_MULTIPLES = prove
 
 let DIRICHLET_LFUNCTION_DELETE_MULTIPLES = prove
  (`!d p c s.
-        ~(d = 0) /\ ~(p = 0)
+        ~(d = 0) /\ ~(p = 0) /\
+        (~(s = Cx(&1)) \/ vsum(1..d) (\n. c(p * n)) = Cx(&0))
         ==> dirichlet_lfunction (p * d)
               (\n. if p divides n then Cx(&0) else c n) s =
             dirichlet_lfunction (p * d) c s -
             dirichlet_lfunction d (\n. c(p * n)) s / Cx(&p) cpow s`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[dirichlet_lfunction] THEN
+  let lemma = prove
+   (`!d p c s.
+        ~(d = 0) /\ ~(p = 0)
+        ==> vsum(1..p * d)
+              (\r. (if p divides r then Cx(&0) else c r) *
+                   hurwitz_zeta (Cx(&r / &(p * d))) s) /
+            Cx(&(p * d)) cpow s =
+            vsum(1..p * d)
+              (\r. c r * hurwitz_zeta (Cx(&r / &(p * d))) s) /
+            Cx(&(p * d)) cpow s -
+            vsum(1..d) (\r. c(p * r) * hurwitz_zeta (Cx(&r / &d)) s) /
+            Cx(&d) cpow s / Cx(&p) cpow s`,
+    REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     `Cx(&(p * d)) cpow s = Cx(&p) cpow s * Cx(&d) cpow s`
+    SUBST1_TAC THENL
+     [REWRITE_TAC[GSYM REAL_OF_NUM_MUL; CX_MUL] THEN
+      MATCH_MP_TAC CPOW_MUL_REAL THEN
+      REWRITE_TAC[REAL_CX; RE_CX; REAL_POS];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL
+     [`\n. (c:num->complex) n * hurwitz_zeta (Cx(&n / &(p * d))) s`;
+      `p:num`; `d:num`] VSUM_MULTIPLES) THEN
+    ASM_REWRITE_TAC[COMPLEX_VEC_0] THEN
+    SUBGOAL_THEN `!r. &(p * r) / &(p * d) = &r / &d`
+     (fun th -> REWRITE_TAC[th])
+    THENL
+     [GEN_TAC THEN REWRITE_TAC[GSYM REAL_OF_NUM_MUL] THEN
+      SUBGOAL_THEN `~(&p = &0) /\ ~(&d = &0)` MP_TAC THENL
+       [ASM_REWRITE_TAC[REAL_OF_NUM_EQ]; CONV_TAC REAL_FIELD];
+      ALL_TAC] THEN
+    DISCH_THEN(SUBST1_TAC o SYM) THEN
+    MATCH_MP_TAC(prove
+     (`!a b c p d. a = b - c ==> a / (p * d) = b / (p * d) - c / d / p`,
+      REPEAT GEN_TAC THEN DISCH_THEN SUBST1_TAC THEN
+      REWRITE_TAC[complex_div; COMPLEX_INV_MUL] THEN
+      CONV_TAC COMPLEX_RING)) THEN
+    REWRITE_TAC[GSYM VSUM_SUB_NUMSEG] THEN
+    MATCH_MP_TAC VSUM_EQ_NUMSEG THEN X_GEN_TAC `r:num` THEN DISCH_TAC THEN
+    REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+    CONV_TAC COMPLEX_RING) in
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+  REWRITE_TAC[dirichlet_lfunction] THEN ASM_SIMP_TAC[lemma] THEN
   SUBGOAL_THEN
-   `Cx(&(p * d)) cpow s = Cx(&p) cpow s * Cx(&d) cpow s`
+   `vsum(1..p * d) (\n. if p divides n then Cx(&0) else c n) =
+    vsum(1..p * d) c - vsum(1..d) (\n. c(p * n))`
   SUBST1_TAC THENL
-   [REWRITE_TAC[GSYM REAL_OF_NUM_MUL; CX_MUL] THEN
-    MATCH_MP_TAC CPOW_MUL_REAL THEN
-    REWRITE_TAC[REAL_CX; RE_CX; REAL_POS];
+   [MP_TAC(ISPECL [`c:num->complex`; `p:num`; `d:num`] VSUM_MULTIPLES) THEN
+    ASM_REWRITE_TAC[COMPLEX_VEC_0] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+    REWRITE_TAC[GSYM VSUM_SUB_NUMSEG] THEN MATCH_MP_TAC VSUM_EQ_NUMSEG THEN
+    X_GEN_TAC `n:num` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
+    COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC COMPLEX_RING;
     ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`\n. (c:num->complex) n * hurwitz_zeta (Cx(&n / &(p * d))) s`;
-    `p:num`; `d:num`] VSUM_MULTIPLES) THEN
-  ASM_REWRITE_TAC[COMPLEX_VEC_0] THEN
-  SUBGOAL_THEN `!r. &(p * r) / &(p * d) = &r / &d`
-   (fun th -> REWRITE_TAC[th])
-  THENL
-   [GEN_TAC THEN REWRITE_TAC[GSYM REAL_OF_NUM_MUL] THEN
-    SUBGOAL_THEN `~(&p = &0) /\ ~(&d = &0)` MP_TAC THENL
-     [ASM_REWRITE_TAC[REAL_OF_NUM_EQ]; CONV_TAC REAL_FIELD];
-    ALL_TAC] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC(prove
-   (`!a b c p d. a = b - c ==> a / (p * d) = b / (p * d) - c / d / p`,
-    REPEAT GEN_TAC THEN DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC[complex_div; COMPLEX_INV_MUL] THEN
-    CONV_TAC COMPLEX_RING)) THEN
-  REWRITE_TAC[GSYM VSUM_SUB_NUMSEG] THEN
-  MATCH_MP_TAC VSUM_EQ_NUMSEG THEN X_GEN_TAC `r:num` THEN DISCH_TAC THEN
-  REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+  ASM_CASES_TAC `s = Cx(&1)` THEN ASM_REWRITE_TAC[COMPLEX_SUB_RZERO] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[complex_div; COMPLEX_MUL_LZERO; COMPLEX_SUB_RZERO] THEN
   CONV_TAC COMPLEX_RING);;
 
 let DIRICHLET_LFUNCTION_EULER_FACTOR = prove
