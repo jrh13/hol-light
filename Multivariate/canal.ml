@@ -614,6 +614,21 @@ let SUMMABLE_COMPLEX_DIV = prove
  (`!f c s. summable s f ==> summable s (\x. f x / c)`,
   REWRITE_TAC[summable] THEN MESON_TAC[SERIES_COMPLEX_DIV]);;
 
+let INFSUM_COMPLEX_LMUL = prove
+ (`!s a c. summable s a ==> infsum s (\m. c * a m) = c * infsum s a`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC INFSUM_UNIQUE THEN
+  MATCH_MP_TAC SERIES_COMPLEX_LMUL THEN ASM_REWRITE_TAC[SUMS_INFSUM]);;
+
+let INFSUM_COMPLEX_RMUL = prove
+ (`!s a c. summable s a ==> infsum s (\m. a m * c) = infsum s a * c`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC INFSUM_UNIQUE THEN
+  MATCH_MP_TAC SERIES_COMPLEX_RMUL THEN ASM_REWRITE_TAC[SUMS_INFSUM]);;
+
+let INFSUM_COMPLEX_DIV = prove
+ (`!s a c. summable s a ==> infsum s (\m. a m / c) = infsum s a / c`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC INFSUM_UNIQUE THEN
+  MATCH_MP_TAC SERIES_COMPLEX_DIV THEN ASM_REWRITE_TAC[SUMS_INFSUM]);;
+
 let SERIES_COMPLEX_MUL = prove
  (`!x y a b.
         (x sums a) (from 0) /\ (y sums b) (from 0) /\
@@ -1154,6 +1169,18 @@ let COMPLEX_DERIVATIVE_UNIQUE_AT = prove
   DISCH_THEN(MP_TAC o MATCH_MP FRECHET_DERIVATIVE_UNIQUE_AT) THEN
   DISCH_THEN(MP_TAC o C AP_THM `Cx(&1)`) THEN
   REWRITE_TAC[COMPLEX_MUL_RID]);;
+
+let COMPLEX_DERIVATIVE_UNIQUE_WITHIN_OPEN = prove
+ (`!f g f' g' s z.
+        (f has_complex_derivative f') (at z) /\
+        (g has_complex_derivative g') (at z) /\
+        open s /\ z IN s /\ (!w. w IN s ==> f w = g w)
+        ==> f' = g'`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC COMPLEX_DERIVATIVE_UNIQUE_AT THEN
+  MAP_EVERY EXISTS_TAC [`g:complex->complex`; `z:complex`] THEN
+  ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC HAS_COMPLEX_DERIVATIVE_TRANSFORM_WITHIN_OPEN THEN
+  ASM_MESON_TAC[]);;
 
 let HIGHER_COMPLEX_DERIVATIVE_1 = prove
  (`!f z. higher_complex_derivative 1 f z = complex_derivative f z`,
@@ -4026,3 +4053,367 @@ let REAL_COMPLEX_ENDOMORPHISM = prove
   SUBST1_TAC(SPEC `z:complex` COMPLEX_EXPAND) THEN
   ASM_REWRITE_TAC[I_THM; CNJ_ADD; CNJ_MUL; CNJ_CX; CNJ_II] THEN
   ASM_MESON_TAC[REAL_CX]);;
+
+(* ========================================================================= *)
+(* Continuous maps from a general topological space into the complex numbers *)
+(* are closed under the complex operations, and their real and imaginary     *)
+(* parts are continuous. The case of inverses is CONTINUOUS_MAP_COMPLEX_INV  *)
+(* above.                                                                    *)
+(* ========================================================================= *)
+
+let CONTINUOUS_MAP_CX = prove
+ (`!top (f:A->real).
+        continuous_map (top,euclideanreal) f
+        ==> continuous_map (top,euclidean) (\x. Cx(f x))`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[CONTINUOUS_MAP_COMPONENTWISE_REAL; DIMINDEX_2; FORALL_2] THEN
+  ASM_REWRITE_TAC[GSYM RE_DEF; GSYM IM_DEF; RE_CX; IM_CX; ETA_AX;
+                  CONTINUOUS_MAP_REAL_CONST]);;
+
+let CONTINUOUS_MAP_RE = prove
+ (`!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclideanreal) (\x. Re(f x))`,
+  REWRITE_TAC[CONTINUOUS_MAP_COMPONENTWISE_REAL; DIMINDEX_2; FORALL_2] THEN
+  SIMP_TAC[GSYM RE_DEF]);;
+
+let CONTINUOUS_MAP_IM = prove
+ (`!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclideanreal) (\x. Im(f x))`,
+  REWRITE_TAC[CONTINUOUS_MAP_COMPONENTWISE_REAL; DIMINDEX_2; FORALL_2] THEN
+  SIMP_TAC[GSYM IM_DEF]);;
+
+let CONTINUOUS_MAP_COMPLEX_MUL = prove
+ (`!top (f:A->complex) g.
+        continuous_map (top,euclidean) f /\ continuous_map (top,euclidean) g
+        ==> continuous_map (top,euclidean) (\x. f x * g x)`,
+  REWRITE_TAC[CONTINUOUS_MAP_COMPONENTWISE_REAL; DIMINDEX_2; FORALL_2] THEN
+  REWRITE_TAC[GSYM RE_DEF; GSYM IM_DEF; complex_mul; RE; IM] THEN
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[CONTINUOUS_MAP_REAL_SUB; CONTINUOUS_MAP_REAL_ADD;
+               CONTINUOUS_MAP_REAL_MUL]);;
+
+let CONTINUOUS_MAP_COMPLEX_LMUL = prove
+ (`!top c (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. c * f x)`,
+  SIMP_TAC[CONTINUOUS_MAP_COMPLEX_MUL; CONTINUOUS_MAP_CONST;
+           TOPSPACE_EUCLIDEAN; IN_UNIV]);;
+
+let CONTINUOUS_MAP_COMPLEX_RMUL = prove
+ (`!top c (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. f x * c)`,
+  SIMP_TAC[CONTINUOUS_MAP_COMPLEX_MUL; CONTINUOUS_MAP_CONST;
+           TOPSPACE_EUCLIDEAN; IN_UNIV]);;
+
+let CONTINUOUS_MAP_COMPLEX_POW = prove
+ (`!top (f:A->complex) n.
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. f x pow n)`,
+  REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN REPEAT GEN_TAC THEN DISCH_TAC THEN
+  INDUCT_TAC THEN
+  ASM_SIMP_TAC[complex_pow; CONTINUOUS_MAP_COMPLEX_MUL; CONTINUOUS_MAP_CONST;
+               TOPSPACE_EUCLIDEAN; IN_UNIV]);;
+
+let CONTINUOUS_MAP_COMPLEX_DIV = prove
+ (`!top (f:A->complex) g.
+        continuous_map (top,euclidean) f /\ continuous_map (top,euclidean) g /\
+        (!x. x IN topspace top ==> ~(g x = Cx(&0)))
+        ==> continuous_map (top,euclidean) (\x. f x / g x)`,
+  SIMP_TAC[complex_div; CONTINUOUS_MAP_COMPLEX_MUL;
+           CONTINUOUS_MAP_COMPLEX_INV]);;
+
+let CONTINUOUS_MAP_CNJ = prove
+ (`!top (f:A->complex).
+        continuous_map (top,euclidean) f
+        ==> continuous_map (top,euclidean) (\x. cnj(f x))`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `(\x. cnj((f:A->complex) x)) = cnj o f` SUBST1_TAC THENL
+   [REWRITE_TAC[o_DEF]; ALL_TAC] THEN
+  MATCH_MP_TAC CONTINUOUS_MAP_COMPOSE THEN
+  EXISTS_TAC `euclidean:complex topology` THEN
+  ASM_REWRITE_TAC[CONTINUOUS_MAP_EUCLIDEAN_EUCLIDEAN; CONTINUOUS_ON_CNJ]);;
+
+let CONTINUOUS_MAP_CPRODUCT = prove
+ (`!top (f:A->K->complex) k.
+        FINITE k /\
+        (!i. i IN k ==> continuous_map (top,euclidean) (\x. f x i))
+        ==> continuous_map (top,euclidean) (\x. cproduct k (f x))`,
+  GEN_TAC THEN GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[CPRODUCT_CLAUSES; FORALL_IN_INSERT; CONTINUOUS_MAP_CONST;
+           TOPSPACE_EUCLIDEAN; IN_UNIV; CONTINUOUS_MAP_COMPLEX_MUL]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Vector derivatives of complex multiples (along any net, as                *)
+(* HAS_VECTOR_DERIVATIVE_CMUL for real multiples) and of a holomorphic       *)
+(* function after a path; and a quadratic remainder estimate gives a complex *)
+(* derivative.                                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let HAS_VECTOR_DERIVATIVE_COMPLEX_LMUL = prove
+ (`!(f:real^1->complex) f' a net.
+        (f has_vector_derivative f') net
+        ==> ((\t. a * f t) has_vector_derivative (a * f')) net`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[has_vector_derivative; has_derivative] THEN
+  STRIP_TAC THEN CONJ_TAC THENL
+   [REWRITE_TAC[linear; DROP_ADD; DROP_CMUL; COMPLEX_CMUL; CX_ADD; CX_MUL] THEN
+    CONV_TAC COMPLEX_RING;
+    FIRST_X_ASSUM(MP_TAC o ISPEC `\z:complex. a * z` o MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] LIM_LINEAR)) THEN
+    REWRITE_TAC[LINEAR_COMPLEX_MUL] THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN BINOP_TAC THENL
+     [REWRITE_TAC[FUN_EQ_THM; COMPLEX_CMUL] THEN CONV_TAC COMPLEX_RING;
+      REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_MUL_RZERO]]]);;
+
+let HAS_VECTOR_DERIVATIVE_COMPLEX_RMUL = prove
+ (`!(f:real^1->complex) f' a net.
+        (f has_vector_derivative f') net
+        ==> ((\t. f t * a) has_vector_derivative (f' * a)) net`,
+  ONCE_REWRITE_TAC[COMPLEX_MUL_SYM] THEN
+  REWRITE_TAC[HAS_VECTOR_DERIVATIVE_COMPLEX_LMUL]);;
+
+let HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_WITHIN = prove
+ (`!(f:real^1->complex) f' (g:complex->complex) g' x s.
+       (f has_vector_derivative f') (at x within s) /\
+       (g has_complex_derivative g') (at (f x))
+       ==> ((g o f) has_vector_derivative (g' * f')) (at x within s)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[has_vector_derivative; has_complex_derivative] THEN
+  STRIP_TAC THEN
+  MP_TAC(ISPECL [`f:real^1->complex`; `g:complex->complex`;
+                 `\y:real^1. drop y % (f':complex)`; `\z:complex. g' * z`;
+                 `x:real^1`; `s:real^1->bool`] DIFF_CHAIN_WITHIN) THEN
+  ASM_SIMP_TAC[HAS_DERIVATIVE_AT_WITHIN] THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+  REWRITE_TAC[FUN_EQ_THM; o_THM; COMPLEX_CMUL] THEN CONV_TAC COMPLEX_RING);;
+
+let HAS_VECTOR_DERIVATIVE_COMPLEX_CHAIN_AT = prove
+ (`!(f:real^1->complex) f' (g:complex->complex) g' x.
+        (f has_vector_derivative f') (at x) /\
+        (g has_complex_derivative g') (at (f x))
+        ==> ((g o f) has_vector_derivative (g' * f')) (at x)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[has_vector_derivative; has_complex_derivative] THEN
+  DISCH_THEN(MP_TAC o MATCH_MP DIFF_CHAIN_AT) THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+  REWRITE_TAC[FUN_EQ_THM; o_THM; COMPLEX_CMUL] THEN CONV_TAC COMPLEX_RING);;
+
+let HAS_COMPLEX_DERIVATIVE_QUADRATIC_REMAINDER = prove
+ (`!(f:complex->complex) f' z0 r K.
+        &0 < r /\
+        (!h. norm h <= r
+             ==> norm(f(z0 + h) - f z0 - f' * h) <= K * norm h pow 2)
+        ==> (f has_complex_derivative f') (at z0)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REWRITE_TAC[has_complex_derivative; HAS_DERIVATIVE_AT;
+              LINEAR_COMPLEX_MUL] THEN
+  X_GEN_TAC `e:real` THEN DISCH_TAC THEN
+  SUBGOAL_THEN `&0 < abs(K:real) + &1` ASSUME_TAC THENL
+   [REAL_ARITH_TAC; ALL_TAC] THEN
+  EXISTS_TAC `min r (e / (abs K + &1))` THEN
+  ASM_SIMP_TAC[REAL_LT_MIN; REAL_LT_DIV] THEN
+  X_GEN_TAC `y:complex` THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `y - z0:complex`) THEN
+  REWRITE_TAC[COMPLEX_RING `z0 + (y - z0):complex = y`] THEN
+  ANTS_TAC THENL [ASM_REAL_ARITH_TAC; DISCH_TAC] THEN
+  ASM_SIMP_TAC[REAL_LT_LDIV_EQ] THEN
+  TRANS_TAC REAL_LET_TRANS `K * norm(y - z0:complex) pow 2` THEN
+  ASM_REWRITE_TAC[] THEN
+  UNDISCH_TAC `norm(y - z0:complex) < e / (abs K + &1)` THEN
+  ASM_SIMP_TAC[REAL_LT_RDIV_EQ] THEN DISCH_TAC THEN
+  TRANS_TAC REAL_LET_TRANS `(abs K + &1) * norm(y - z0:complex) pow 2` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC REAL_LE_RMUL THEN REWRITE_TAC[REAL_LE_POW_2] THEN
+    REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(abs K + &1) * norm(y - z0:complex) pow 2 =
+                (norm(y - z0) * (abs K + &1)) * norm(y - z0)`
+  SUBST1_TAC THENL [CONV_TAC REAL_RING; ALL_TAC] THEN
+  MATCH_MP_TAC REAL_LT_RMUL THEN ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Integer powers (complex_zpow, defined in Multivariate/complex_algebra.ml) *)
+(* of nonvanishing continuous and holomorphic functions.                     *)
+(* ------------------------------------------------------------------------- *)
+
+let CONTINUOUS_ON_COMPLEX_ZPOW = prove
+ (`!f:real^N->complex s n.
+        f continuous_on s /\ (!x. x IN s ==> ~(f x = Cx(&0)))
+        ==> (\x. complex_zpow (f x) n) continuous_on s`,
+  REPEAT STRIP_TAC THEN
+  DISJ_CASES_THEN (X_CHOOSE_THEN `m:num` SUBST1_TAC)
+   (SPEC `n:int` INT_IMAGE) THEN
+  REWRITE_TAC[COMPLEX_ZPOW_POW] THENL
+   [ASM_SIMP_TAC[CONTINUOUS_ON_COMPLEX_POW];
+    MATCH_MP_TAC CONTINUOUS_ON_COMPLEX_INV THEN
+    ASM_SIMP_TAC[CONTINUOUS_ON_COMPLEX_POW; COMPLEX_POW_EQ_0]]);;
+
+let HOLOMORPHIC_ON_COMPLEX_ZPOW = prove
+ (`!f s n. f holomorphic_on s /\ (!z. z IN s ==> ~(f z = Cx(&0)))
+           ==> (\z. complex_zpow (f z) n) holomorphic_on s`,
+  REPEAT STRIP_TAC THEN
+  DISJ_CASES_THEN (X_CHOOSE_THEN `m:num` SUBST1_TAC)
+   (SPEC `n:int` INT_IMAGE) THEN
+  REWRITE_TAC[COMPLEX_ZPOW_POW] THENL
+   [ASM_SIMP_TAC[HOLOMORPHIC_ON_POW];
+    MATCH_MP_TAC HOLOMORPHIC_ON_INV THEN
+    ASM_SIMP_TAC[HOLOMORPHIC_ON_POW; COMPLEX_POW_EQ_0]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The derivative of an integer power (complex_zpow) of a function that is   *)
+(* not zero at the point.                                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_WITHIN = prove
+ (`!f f' z s n.
+        (f has_complex_derivative f') (at z within s) /\ ~(f z = Cx(&0))
+        ==> ((\w. complex_zpow (f w) n) has_complex_derivative
+             Cx(real_of_int n) * complex_zpow (f z) (n - &1) * f')
+            (at z within s)`,
+  let lemma = prove
+   (`!x m. ~(x = Cx(&0))
+           ==> Cx(&m) * x pow (m - 1) = Cx(&m) * x pow m / x`,
+    GEN_TAC THEN INDUCT_TAC THEN
+    REWRITE_TAC[COMPLEX_MUL_LZERO; SUC_SUB1; complex_pow] THEN
+    CONV_TAC COMPLEX_FIELD) in
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[COMPLEX_ZPOW_SUB; COMPLEX_ZPOW_1] THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP HAS_COMPLEX_DERIVATIVE_POW_WITHIN) THEN
+  DISJ_CASES_THEN (X_CHOOSE_THEN `m:num` SUBST1_TAC)
+   (SPEC `n:int` INT_IMAGE) THEN
+  DISCH_THEN(MP_TAC o SPEC `m:num`) THEN
+  REWRITE_TAC[COMPLEX_ZPOW_POW; int_neg_th; int_of_num_th; CX_NEG] THENL
+   [ASM_SIMP_TAC[COMPLEX_MUL_ASSOC; lemma];
+    DISCH_THEN(MP_TAC o MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] HAS_COMPLEX_DERIVATIVE_INV_WITHIN)) THEN
+    ASM_REWRITE_TAC[COMPLEX_POW_EQ_0] THEN
+    MATCH_MP_TAC(MESON[]
+     `d = d' ==> (h has_complex_derivative d) net
+                 ==> (h has_complex_derivative d') net`) THEN
+    ASM_SIMP_TAC[COMPLEX_MUL_ASSOC; lemma] THEN
+    SUBGOAL_THEN `~((f:complex->complex) z pow m = Cx(&0))` MP_TAC THENL
+     [ASM_REWRITE_TAC[COMPLEX_POW_EQ_0]; ALL_TAC] THEN
+    UNDISCH_TAC `~((f:complex->complex) z = Cx(&0))` THEN
+    CONV_TAC COMPLEX_FIELD]);;
+
+let HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_AT = prove
+ (`!f f' z n.
+        (f has_complex_derivative f') (at z) /\ ~(f z = Cx(&0))
+        ==> ((\w. complex_zpow (f w) n) has_complex_derivative
+             Cx(real_of_int n) * complex_zpow (f z) (n - &1) * f') (at z)`,
+  ONCE_REWRITE_TAC[GSYM WITHIN_UNIV] THEN
+  REWRITE_TAC[HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_WITHIN]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The vertical strips a < Re s < b are open, and the strips a <= Re s <= b  *)
+(* are closed.                                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let OPEN_VERTICAL_STRIP = prove
+ (`!a b. open {s | a < Re s /\ Re s < b}`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[SET_RULE
+   `{s:complex | P s /\ Q s} = {s | P s} INTER {s | Q s}`] THEN
+  MATCH_MP_TAC OPEN_INTER THEN
+  REWRITE_TAC[OPEN_HALFSPACE_RE_LT; GSYM real_gt; OPEN_HALFSPACE_RE_GT]);;
+
+let CLOSED_VERTICAL_STRIP = prove
+ (`!a b. closed {s | a <= Re s /\ Re s <= b}`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[SET_RULE
+   `{s:complex | P s /\ Q s} = {s | P s} INTER {s | Q s}`] THEN
+  MATCH_MP_TAC CLOSED_INTER THEN
+  REWRITE_TAC[CLOSED_HALFSPACE_RE_LE; GSYM real_ge; CLOSED_HALFSPACE_RE_GE]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Complex functions that are eventually bounded along a net are closed      *)
+(* under products, powers and finite products, and the product of such a     *)
+(* function and one that tends to zero tends to zero. The function           *)
+(* z |-> cnj(f(--cnj z)) has a complex derivative at z where f has one at    *)
+(* --cnj z.                                                                  *)
+(* ------------------------------------------------------------------------- *)
+
+let EVENTUALLY_BOUNDED_COMPLEX_MUL = prove
+ (`!net:(A)net f g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\
+        (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x * g x) <= B) net`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (X_CHOOSE_TAC `B1:real`) (X_CHOOSE_TAC `B2:real`)) THEN
+  EXISTS_TAC `abs B1 * abs B2:real` THEN
+  POP_ASSUM MP_TAC THEN POP_ASSUM MP_TAC THEN
+  REWRITE_TAC[IMP_IMP; GSYM EVENTUALLY_AND] THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] EVENTUALLY_MONO) THEN
+  REWRITE_TAC[COMPLEX_NORM_MUL] THEN REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC REAL_LE_MUL2 THEN REWRITE_TAC[NORM_POS_LE] THEN
+  ASM_REAL_ARITH_TAC);;
+
+let EVENTUALLY_BOUNDED_COMPLEX_POW = prove
+ (`!net:(A)net f n.
+        (?B. eventually (\x. norm(f x) <= B) net)
+        ==> ?B. eventually (\x. norm(f x pow n) <= B) net`,
+  GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN
+  REWRITE_TAC[complex_pow; EVENTUALLY_BOUNDED_CONST] THEN
+  DISCH_TAC THEN MATCH_MP_TAC EVENTUALLY_BOUNDED_COMPLEX_MUL THEN
+  ASM_SIMP_TAC[]);;
+
+let EVENTUALLY_BOUNDED_CPRODUCT = prove
+ (`!net:(A)net (f:B->A->complex) s.
+        FINITE s /\
+        (!i. i IN s ==> ?B. eventually (\x. norm(f i x) <= B) net)
+        ==> ?B. eventually (\x. norm(cproduct s (\i. f i x)) <= B) net`,
+  GEN_TAC THEN GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  SIMP_TAC[CPRODUCT_CLAUSES; EVENTUALLY_BOUNDED_CONST; FORALL_IN_INSERT] THEN
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`net:(A)net`; `(f:B->A->complex) x`;
+    `\y:A. cproduct s (\i:B. (f:B->A->complex) i y)`]
+   EVENTUALLY_BOUNDED_COMPLEX_MUL) THEN
+  ASM_SIMP_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_MESON_TAC[]);;
+
+let LIM_NULL_COMPLEX_LMUL_EVENTUALLY_BOUNDED = prove
+ (`!net:(A)net f g.
+        (?B. eventually (\x. norm(f x) <= B) net) /\ (g --> Cx(&0)) net
+        ==> ((\x. f x * g x) --> Cx(&0)) net`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `B:real`) ASSUME_TAC) THEN
+  MATCH_MP_TAC LIM_NULL_COMPLEX_LMUL_BOUNDED THEN EXISTS_TAC `B:real` THEN
+  ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ_ALT] EVENTUALLY_MONO)) THEN
+  SIMP_TAC[]);;
+
+let LIM_NULL_COMPLEX_RMUL_EVENTUALLY_BOUNDED = prove
+ (`!net:(A)net f g.
+        (f --> Cx(&0)) net /\ (?B. eventually (\x. norm(g x) <= B) net)
+        ==> ((\x. f x * g x) --> Cx(&0)) net`,
+  REPEAT STRIP_TAC THEN ONCE_REWRITE_TAC[COMPLEX_MUL_SYM] THEN
+  MATCH_MP_TAC LIM_NULL_COMPLEX_LMUL_EVENTUALLY_BOUNDED THEN
+  ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]);;
+
+let HAS_COMPLEX_DERIVATIVE_CNJ_NEG_CNJ = prove
+ (`!f f' z.
+        (f has_complex_derivative f') (at(--cnj z))
+        ==> ((\z. cnj(f(--cnj z))) has_complex_derivative --cnj f') (at z)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[has_complex_derivative] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL
+   [`\z:complex. --cnj z`; `f:complex->complex`; `\z:complex. --cnj z`;
+    `\x:complex. f' * x`; `z:complex`] DIFF_CHAIN_AT) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [MATCH_MP_TAC HAS_DERIVATIVE_LINEAR THEN
+    REWRITE_TAC[linear; CNJ_ADD; COMPLEX_CMUL; CNJ_MUL; CNJ_CX] THEN
+    CONJ_TAC THEN REPEAT GEN_TAC THEN CONV_TAC COMPLEX_RING;
+    DISCH_TAC] THEN
+  MP_TAC(ISPECL
+   [`(f:complex->complex) o (\z:complex. --cnj z)`; `cnj`;
+    `(\x:complex. f' * x) o (\z:complex. --cnj z)`; `cnj`; `z:complex`]
+   DIFF_CHAIN_AT) THEN
+  ASM_SIMP_TAC[HAS_DERIVATIVE_LINEAR; LINEAR_CNJ] THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN BINOP_TAC THEN
+  REWRITE_TAC[FUN_EQ_THM; o_THM; CNJ_MUL; CNJ_NEG; CNJ_CNJ] THEN
+  REPEAT GEN_TAC THEN CONV_TAC COMPLEX_RING);;

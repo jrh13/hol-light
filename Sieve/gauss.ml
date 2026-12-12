@@ -379,3 +379,81 @@ let GAUSS_SUM_CHARACTER_SUM = prove
   DISCH_TAC THEN BETA_TAC THEN
   SUBGOAL_THEN `&b * &n / &q = &n * &b / &q` SUBST1_TAC THENL
    [REWRITE_TAC[real_div] THEN REAL_ARITH_TAC; CONV_TAC COMPLEX_RING]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Gauss sums of Dirichlet characters: the sum at n e, e coprime to q (the   *)
+(* case n = 1 is GAUSS_SUM_COPRIME), and the sum of the conjugate character, *)
+(* with the sign c(-1), written c(m) for any m == -1 (mod q).                *)
+(* ------------------------------------------------------------------------- *)
+
+let GAUSS_SUM_MUL_COPRIME = prove
+ (`!q c n e.
+        dirichlet_character q c /\ coprime(e,q)
+        ==> gauss_sum q c (n * e) = cnj(c e) * gauss_sum q c n`,
+  REPEAT STRIP_TAC THEN ASM_CASES_TAC `q = 0` THENL
+   [ASM_REWRITE_TAC[gauss_sum; LT; EMPTY_GSPEC; VSUM_CLAUSES;
+                    COMPLEX_VEC_0; COMPLEX_MUL_RZERO];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`\a. (c:num->complex) a * expi(&a * &n / &q)`;
+                 `q:num`; `e:num`] VSUM_OVER_RESIDUES_MUL) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN BINOP_TAC THENL
+     [ASM_MESON_TAC[DIRICHLET_CHARACTER_CONG];
+      MATCH_MP_TAC EXPI_CONG THEN ASM_REWRITE_TAC[]];
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM gauss_sum] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP DIRICHLET_CHARACTER_MUL th]) THEN
+  SUBGOAL_THEN
+   `!m. expi(&(e * m) * &n / &q) = expi(&m * &(n * e) / &q)`
+   (fun th -> REWRITE_TAC[th])
+  THENL
+   [GEN_TAC THEN AP_TERM_TAC THEN
+    REWRITE_TAC[GSYM REAL_OF_NUM_MUL; real_div] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM COMPLEX_MUL_ASSOC] THEN
+  SIMP_TAC[VSUM_COMPLEX_LMUL; FINITE_NUMSEG_LT] THEN
+  REWRITE_TAC[GSYM gauss_sum; COMPLEX_MUL_ASSOC] THEN
+  SUBGOAL_THEN `cnj((c:num->complex) e) * c e = Cx(&1)`
+   (fun th -> REWRITE_TAC[th; COMPLEX_MUL_LID]) THEN
+  MP_TAC(SPECL [`q:num`; `c:num->complex`; `e:num`]
+    DIRICHLET_CHARACTER_MUL_CNJ) THEN
+  ANTS_TAC THENL [ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_0]; SIMP_TAC[]]);;
+
+let GAUSS_SUM_CNJ = prove
+ (`!q c m.
+        dirichlet_character q c /\ (m + 1 == 0) (mod q)
+        ==> gauss_sum q (\n. cnj(c n)) 1 = c m * cnj(gauss_sum q c 1)`,
+  REPEAT STRIP_TAC THEN ASM_CASES_TAC `q = 0` THENL
+   [ASM_REWRITE_TAC[gauss_sum; LT; EMPTY_GSPEC; VSUM_CLAUSES;
+                    COMPLEX_VEC_0; CNJ_CX; COMPLEX_MUL_RZERO];
+    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP DIRICHLET_CHARACTER_CNJ) THEN
+  SUBGOAL_THEN
+   `cnj(gauss_sum q c 1) = gauss_sum q (\n. cnj(c n)) (1 * m)`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[gauss_sum; MULT_CLAUSES] THEN
+    SIMP_TAC[CNJ_VSUM; FINITE_NUMSEG_LT; CNJ_MUL; CNJ_EXPI] THEN
+    MATCH_MP_TAC VSUM_EQ THEN X_GEN_TAC `a:num` THEN DISCH_TAC THEN
+    REWRITE_TAC[] THEN AP_TERM_TAC THEN MATCH_MP_TAC EXPI_INTEGER_DIFF THEN
+    SUBGOAL_THEN
+     `--(&a * &1 / &q) - &a * &m / &q = --(&a * (&(m + 1) - &0) / &q)`
+    SUBST1_TAC THENL
+     [REWRITE_TAC[GSYM REAL_OF_NUM_ADD; real_div] THEN REAL_ARITH_TAC;
+      MP_TAC(SPECL [`q:num`; `m + 1`; `0`] CONG_INTEGER_QUOTIENT) THEN
+      ASM_REWRITE_TAC[] THEN SIMP_TAC[INTEGER_CLOSED]];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`q:num`; `\n. cnj((c:num->complex) n)`; `1`; `m:num`]
+    GAUSS_SUM_MUL_COPRIME) THEN
+  ASM_REWRITE_TAC[CNJ_CNJ] THEN ANTS_TAC THENL
+   [UNDISCH_TAC `(m + 1 == 0) (mod q)` THEN CONV_TAC NUMBER_RULE;
+    DISCH_THEN SUBST1_TAC] THEN
+  REWRITE_TAC[COMPLEX_MUL_ASSOC] THEN
+  SUBGOAL_THEN `(c:num->complex) m * c m = Cx(&1)`
+   (fun th -> REWRITE_TAC[th; COMPLEX_MUL_LID]) THEN
+  REWRITE_TAC[GSYM(MATCH_MP DIRICHLET_CHARACTER_MUL
+    (ASSUME `dirichlet_character q c`))] THEN
+  TRANS_TAC EQ_TRANS `(c:num->complex) 1` THEN CONJ_TAC THENL
+   [MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN EXISTS_TAC `q:num` THEN
+    ASM_REWRITE_TAC[] THEN UNDISCH_TAC `(m + 1 == 0) (mod q)` THEN
+    CONV_TAC NUMBER_RULE;
+    ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_1]]);;

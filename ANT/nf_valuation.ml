@@ -32,6 +32,10 @@
 (* at finitely many nonzero primes and v_Q(x) >= 0 at all the others         *)
 (* (NUMBER_FIELD_VALUATION_APPROXIMATION).                                   *)
 (*                                                                           *)
+(* Supplements at the end of the file: a nonzero prime P of O has a          *)
+(* uniformizer in O, an element of valuation 1 at P                          *)
+(* (NUMBER_FIELD_VALUATION_UNIFORMIZER, from the approximation theorem).     *)
+(*                                                                           *)
 (* Routes: the first results are instances of those of                       *)
 (* ANT/dedekind_valuation.ml. For the last two: every ideal class contains   *)
 (* one of the finitely many nonzero ideals of norm at most some c            *)
@@ -624,3 +628,23 @@ let NUMBER_FIELD_ROOT_DENOMINATOR = prove
     MP_TAC(ISPECL [`ring_of_integers k:A ring`; `J:A->bool`]
       IDEAL_NORM_IN_IDEAL) THEN
     ASM_REWRITE_TAC[RING_OF_INTEGERS]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A nonzero prime P of O has a uniformizer in O, an element of valuation 1  *)
+(* at P (NUMBER_FIELD_VALUATION_UNIFORMIZER).                                *)
+(* ------------------------------------------------------------------------- *)
+
+let NUMBER_FIELD_VALUATION_UNIFORMIZER = prove
+ (`!k:A ring P.
+        number_field k /\
+        prime_ideal (ring_of_integers k) P /\ ~(P = {ring_0 k})
+        ==> ?t. t IN ring_carrier(ring_of_integers k) /\ ~(t = ring_0 k) /\
+                dedekind_valuation (ring_of_integers k,k) I P t = &1`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `{P:A->bool}`; `\Q:A->bool. &1:int`]
+    NUMBER_FIELD_VALUATION_APPROXIMATION) THEN
+  ASM_REWRITE_TAC[FINITE_SING; FORALL_IN_INSERT; NOT_IN_EMPTY; IN_SING] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `t:A` THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[NUMBER_FIELD_VALUATION_INTEGRAL] THEN
+  X_GEN_TAC `Q:A->bool` THEN STRIP_TAC THEN
+  ASM_CASES_TAC `Q:A->bool = P` THEN ASM_SIMP_TAC[INT_POS]);;

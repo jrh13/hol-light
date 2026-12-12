@@ -66,6 +66,17 @@ let DECREASING_LOG_OVER_N = prove
     MATCH_MP_TAC LOG_MONO_LE_IMP THEN REWRITE_TAC[REAL_EXP_POS_LT] THEN
     MP_TAC REAL_EXP_1_LE_4 THEN ASM_REAL_ARITH_TAC]);;
 
+let LOG_OVER_NUM_MONO = prove
+ (`!m n. 4 <= m /\ m <= n ==> log(&n) / &n <= log(&m) / &m`,
+  GEN_TAC THEN INDUCT_TAC THENL [ARITH_TAC; ALL_TAC] THEN
+  STRIP_TAC THEN ASM_CASES_TAC `m = SUC n` THENL
+   [ASM_REWRITE_TAC[REAL_LE_REFL]; ALL_TAC] THEN
+  MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC `log(&n) / &n` THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[GSYM REAL_OF_NUM_SUC] THEN
+    MATCH_MP_TAC DECREASING_LOG_OVER_N THEN ASM_ARITH_TAC;
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC]);;
+
 (* ------------------------------------------------------------------------- *)
 (* An ad-hoc fact about complex n'th roots.                                  *)
 (* ------------------------------------------------------------------------- *)
@@ -2080,3 +2091,278 @@ let DIRICHLET = prove
   REPLICATE_TAC 4 AP_TERM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
   REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_NUMSEG] THEN
   GEN_TAC THEN EQ_TAC THEN ASM_SIMP_TAC[] THEN ASM_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* Sums over the residues d < n coprime to n (multiplication by a number e   *)
+(* coprime to n permutes them, the sum of a Dirichlet character mod n over   *)
+(* them is its sum over 1..n, and two Dirichlet characters mod n are         *)
+(* orthogonal on them); characters induced from a divisor of the modulus     *)
+(* (for m dividing n, a character c mod n agrees on the numbers coprime to n *)
+(* with a character c' mod m iff c a = c b whenever a and b are coprime to n *)
+(* and congruent mod m, and then c' is unique; if n divides m and every      *)
+(* prime dividing m divides n, a character mod n is a character mod m); and  *)
+(* forms of Dirichlet's theorem (a set of natural numbers that meets every   *)
+(* reduced residue class infinitely often meets every reduced residue class  *)
+(* of integers above any bound; so every reduced residue class of integers   *)
+(* holds infinitely many primes, and every reduced residue class of natural  *)
+(* numbers holds infinitely many primes above any bound).                    *)
+(* ------------------------------------------------------------------------- *)
+
+let VSUM_REDUCED_RESIDUES_MUL = prove
+ (`!n e (f:num->real^N).
+        coprime(e,n)
+        ==> vsum {d | d < n /\ coprime(d,n)} (\d. f((e * d) MOD n)) =
+            vsum {d | d < n /\ coprime(d,n)} f`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`f:num->real^N`; `\d. (e * d) MOD n`; `{d:num | d < n /\ coprime(d,n)}`]
+   VSUM_INJECTION) THEN
+  REWRITE_TAC[o_DEF; FINITE_REDUCED_RESIDUES; IN_ELIM_THM] THEN
+  DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
+   [X_GEN_TAC `d:num` THEN STRIP_TAC THEN
+    SUBGOAL_THEN `~(n = 0)` ASSUME_TAC THENL
+     [UNDISCH_TAC `d:num < n` THEN ARITH_TAC; ALL_TAC] THEN
+    ASM_REWRITE_TAC[MOD_LT_EQ] THEN
+    MP_TAC(SPECL [`e * d:num`; `n:num`] CONG_MOD) THEN
+    MAP_EVERY UNDISCH_TAC [`coprime(d:num,n)`; `coprime(e:num,n)`] THEN
+    CONV_TAC NUMBER_RULE;
+    MAP_EVERY X_GEN_TAC [`d:num`; `d':num`] THEN STRIP_TAC THEN
+    MATCH_MP_TAC CONG_IMP_EQ THEN EXISTS_TAC `n:num` THEN
+    ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC `(e * d) MOD n = (e * d') MOD n` THEN
+    REWRITE_TAC[GSYM CONG] THEN UNDISCH_TAC `coprime(e:num,n)` THEN
+    CONV_TAC NUMBER_RULE]);;
+
+let DIRICHLET_CHARACTER_SUM_REDUCED_RESIDUES = prove
+ (`!n c. ~(n = 0) /\ dirichlet_character n c
+         ==> vsum {d | d < n /\ coprime(d,n)} c = vsum (1..n) c`,
+  REPEAT STRIP_TAC THEN
+  TRANS_TAC EQ_TRANS `vsum {d:num | d < n} (c:num->complex)` THEN
+  CONJ_TAC THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC VSUM_SUPERSET THEN
+    REWRITE_TAC[SUBSET; IN_ELIM_THM; COMPLEX_VEC_0] THEN
+    ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_0];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[NUMSEG_LT] THEN
+  MP_TAC(ISPECL [`c:num->complex`; `1`; `n:num`] VSUM_CLAUSES_RIGHT) THEN
+  MP_TAC(ISPECL [`c:num->complex`; `0`; `n - 1`] VSUM_CLAUSES_LEFT) THEN
+  ASM_SIMP_TAC[LE_0; LE_1; ADD_CLAUSES] THEN
+  REPEAT(DISCH_THEN SUBST1_TAC) THEN
+  FIRST_ASSUM(MP_TAC o SPEC `0` o MATCH_MP DIRICHLET_CHARACTER_PERIODIC) THEN
+  REWRITE_TAC[ADD_CLAUSES] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[COMPLEX_ADD_SYM]);;
+
+let DIRICHLET_CHARACTER_ORTHOGONALITY = prove
+ (`!n c c'.
+        ~(n = 0) /\ dirichlet_character n c /\ dirichlet_character n c'
+        ==> vsum {d | d < n /\ coprime(d,n)} (\d. cnj(c d) * c' d) =
+            if c = c' then Cx(&(phi n)) else Cx(&0)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `dirichlet_character n (\d. cnj(c d) * c' d)` ASSUME_TAC THENL
+   [MATCH_MP_TAC DIRICHLET_CHARACTER_GROUPMUL THEN
+    ASM_SIMP_TAC[DIRICHLET_CHARACTER_CNJ];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[DIRICHLET_CHARACTER_SUM_REDUCED_RESIDUES;
+               DIRICHLET_CHARACTER_SUM_OVER_NUMBERS] THEN
+  AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN EQ_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM; chi_0] THEN DISCH_TAC THEN
+    X_GEN_TAC `m:num` THEN FIRST_X_ASSUM(MP_TAC o SPEC `m:num`) THEN
+    ASM_CASES_TAC `coprime(m:num,n)` THEN ASM_REWRITE_TAC[] THENL
+     [MP_TAC(SPECL [`n:num`; `c:num->complex`; `m:num`]
+        DIRICHLET_CHARACTER_MUL_CNJ) THEN
+      ANTS_TAC THENL
+       [ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_0]; CONV_TAC COMPLEX_RING];
+      ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_0]];
+    DISCH_THEN(SUBST1_TAC o SYM) THEN
+    MATCH_MP_TAC DIRICHLET_CHARACTER_GROUPINV THEN ASM_REWRITE_TAC[]]);;
+
+let DIRICHLET_CHARACTER_INDUCED_BY = prove
+ (`!n m c.
+        ~(n = 0) /\ m divides n /\ dirichlet_character n c
+        ==> ((?c'. dirichlet_character m c' /\
+                   !j. coprime(j,n) ==> c j = c' j) <=>
+             (!a b. coprime(a,n) /\ coprime(b,n) /\ (a == b) (mod m)
+                    ==> c a = c b))`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_THEN(X_CHOOSE_THEN `c':num->complex` STRIP_ASSUME_TAC) THEN
+    REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+    MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN EXISTS_TAC `m:num` THEN
+    ASM_REWRITE_TAC[];
+    DISCH_TAC] THEN
+  ABBREV_TAC
+   `c' = \j. if coprime(j,m)
+             then (c:num->complex)(@x. (x == j) (mod m) /\ coprime(x,n))
+             else Cx(&0)` THEN
+  SUBGOAL_THEN
+   `!j x. coprime(j,m) /\ (x == j) (mod m) /\ coprime(x,n)
+          ==> (c':num->complex) j = c x`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN EXPAND_TAC "c'" THEN ASM_REWRITE_TAC[] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+    MP_TAC(SPECL [`n:num`; `m:num`; `j:num`] COPRIME_RESIDUE_LIFT) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SELECT_RULE) THEN
+    SPEC_TAC(`@x:num. (x == j) (mod m) /\ coprime(x,n)`,`y:num`) THEN
+    GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+    MAP_EVERY UNDISCH_TAC
+     [`(y:num == j) (mod m)`; `(x:num == j) (mod m)`] THEN
+    CONV_TAC NUMBER_RULE;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `!j. ~coprime(j,m) ==> (c':num->complex) j = Cx(&0)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN EXPAND_TAC "c'" THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!j. coprime(j,m)
+        ==> ?x. (x == j) (mod m) /\ coprime(x,n) /\
+                (c':num->complex) j = c x`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(SPECL [`n:num`; `m:num`; `j:num`] COPRIME_RESIDUE_LIFT) THEN
+    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
+    X_GEN_TAC `x:num` THEN STRIP_TAC THEN ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  EXISTS_TAC `c':num->complex` THEN CONJ_TAC THENL
+   [ALL_TAC;
+    X_GEN_TAC `j:num` THEN DISCH_TAC THEN CONV_TAC SYM_CONV THEN
+    FIRST_X_ASSUM(MATCH_MP_TAC o SPECL [`j:num`; `j:num`] o
+      check (is_conj o lhand o snd o strip_forall o concl)) THEN
+    ASM_REWRITE_TAC[] THEN
+    MAP_EVERY UNDISCH_TAC [`coprime(j:num,n)`; `(m:num) divides n`] THEN
+    CONV_TAC NUMBER_RULE] THEN
+  REWRITE_TAC[dirichlet_character] THEN REPEAT CONJ_TAC THENL
+   [X_GEN_TAC `j:num` THEN ASM_CASES_TAC `coprime(j:num,m)` THENL
+     [FIRST_X_ASSUM(MP_TAC o SPEC `j:num`) THEN ASM_REWRITE_TAC[] THEN
+      DISCH_THEN(X_CHOOSE_THEN `x:num` STRIP_ASSUME_TAC) THEN
+      ASM_REWRITE_TAC[] THEN
+      FIRST_X_ASSUM(MATCH_MP_TAC o SPECL [`j + m:num`; `x:num`] o
+        check (is_conj o lhand o snd o strip_forall o concl)) THEN
+      ASM_REWRITE_TAC[] THEN
+      MAP_EVERY UNDISCH_TAC
+       [`coprime(j:num,m)`; `(x:num == j) (mod m)`] THEN
+      CONV_TAC NUMBER_RULE;
+      SUBGOAL_THEN `~coprime(j + m:num,m)` ASSUME_TAC THENL
+       [UNDISCH_TAC `~coprime(j:num,m)` THEN REWRITE_TAC[CONTRAPOS_THM] THEN
+        CONV_TAC NUMBER_RULE;
+        ASM_SIMP_TAC[]]];
+    X_GEN_TAC `j:num` THEN ASM_CASES_TAC `coprime(j:num,m)` THEN
+    ASM_SIMP_TAC[] THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `j:num`) THEN ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `x:num` STRIP_ASSUME_TAC) THEN
+    ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_0];
+    MAP_EVERY X_GEN_TAC [`a:num`; `b:num`] THEN
+    MAP_EVERY ASM_CASES_TAC [`coprime(a:num,m)`; `coprime(b:num,m)`] THEN
+    TRY(SUBGOAL_THEN `~coprime(a * b:num,m)` ASSUME_TAC THENL
+         [ASM_REWRITE_TAC[COPRIME_LMUL];
+          ASM_SIMP_TAC[COMPLEX_MUL_LZERO; COMPLEX_MUL_RZERO]] THEN
+        NO_TAC) THEN
+    FIRST_X_ASSUM(fun th ->
+      MP_TAC(SPEC `a:num` th) THEN MP_TAC(SPEC `b:num` th)) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `y:num` STRIP_ASSUME_TAC) THEN
+    DISCH_THEN(X_CHOOSE_THEN `x:num` STRIP_ASSUME_TAC) THEN
+    ASM_REWRITE_TAC[] THEN
+    FIRST_ASSUM(fun th ->
+      REWRITE_TAC[GSYM(MATCH_MP DIRICHLET_CHARACTER_MUL th)]) THEN
+    FIRST_X_ASSUM(MATCH_MP_TAC o SPECL [`a * b:num`; `x * y:num`] o
+      check (is_conj o lhand o snd o strip_forall o concl)) THEN
+    ASM_REWRITE_TAC[COPRIME_LMUL] THEN
+    MAP_EVERY UNDISCH_TAC
+     [`(x:num == a) (mod m)`; `(y:num == b) (mod m)`] THEN
+    CONV_TAC NUMBER_RULE]);;
+
+let DIRICHLET_CHARACTER_INDUCED_UNIQUE = prove
+ (`!n m c1 c2.
+        ~(n = 0) /\ m divides n /\
+        dirichlet_character m c1 /\ dirichlet_character m c2 /\
+        (!j. coprime(j,n) ==> c1 j = c2 j)
+        ==> c1 = c2`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `j:num` THEN
+  ASM_CASES_TAC `coprime(j:num,m)` THENL
+   [MP_TAC(SPECL [`n:num`; `m:num`; `j:num`] COPRIME_RESIDUE_LIFT) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `x:num` STRIP_ASSUME_TAC) THEN
+    TRANS_TAC EQ_TRANS `(c1:num->complex) x` THEN CONJ_TAC THENL
+     [CONV_TAC SYM_CONV; ASM_SIMP_TAC[]] THEN
+    MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN EXISTS_TAC `m:num` THEN
+    ASM_REWRITE_TAC[];
+    ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_0]]);;
+
+let DIRICHLET_CHARACTER_SAME_PRIMES = prove
+ (`!n m c.
+        dirichlet_character n c /\ n divides m /\
+        (!p. prime p /\ p divides m ==> p divides n)
+        ==> dirichlet_character m c`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[dirichlet_character] THEN
+  REPEAT CONJ_TAC THENL
+   [X_GEN_TAC `j:num` THEN MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN
+    EXISTS_TAC `n:num` THEN ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC `(n:num) divides m` THEN CONV_TAC NUMBER_RULE;
+    X_GEN_TAC `j:num` THEN
+    MP_TAC(ISPECL [`n:num`; `c:num->complex`; `j:num`]
+      DIRICHLET_CHARACTER_EQ_0) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+    AP_TERM_TAC THEN EQ_TAC THENL
+     [REWRITE_TAC[COPRIME_PRIME_EQ] THEN ASM_MESON_TAC[];
+      UNDISCH_TAC `(n:num) divides m` THEN CONV_TAC NUMBER_RULE];
+    ASM_MESON_TAC[DIRICHLET_CHARACTER_MUL]]);;
+
+let INFINITE_RESIDUE_CLASSES_INT = prove
+ (`!s. (!m r. ~(m = 0) /\ coprime(r,m)
+              ==> INFINITE {p | p IN s /\ (p == r) (mod m)})
+       ==> !a c b. ~(c = &0) /\ coprime(a,c)
+                   ==> ?p. p IN s /\ b < p /\ (&p == a) (mod c)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!x y. ((x == y) (mod abs c) <=> (x == y) (mod c)) /\
+          (coprime(x,abs(c:int)) <=> coprime(x,c))`
+  ASSUME_TAC THENL
+   [REPEAT GEN_TAC THEN
+    DISJ_CASES_TAC(INT_ARITH `abs(c:int) = c \/ abs c = --c`) THEN
+    ASM_REWRITE_TAC[] THEN CONJ_TAC THEN CONV_TAC INTEGER_RULE;
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`a:int`; `c:int`] INT_CONG_NUM_EXISTS) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `n:num`) THEN
+  SUBGOAL_THEN `&(num_of_int(abs c)) = abs c` ASSUME_TAC THENL
+   [MATCH_MP_TAC INT_OF_NUM_OF_INT THEN REWRITE_TAC[INT_ABS_POS];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`num_of_int(abs c)`; `n:num`]) THEN
+  ANTS_TAC THENL
+   [REWRITE_TAC[GSYM INT_OF_NUM_EQ; num_coprime] THEN
+    ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [UNDISCH_TAC `~(c:int = &0)` THEN INT_ARITH_TAC;
+      UNDISCH_TAC `(&n == (a:int)) (mod c)` THEN
+      UNDISCH_TAC `coprime(a:int,c)` THEN
+      CONV_TAC INTEGER_RULE];
+    ALL_TAC] THEN
+  REWRITE_TAC[INFINITE; num_FINITE; NOT_EXISTS_THM; NOT_FORALL_THM; NOT_IMP;
+              IN_ELIM_THM; NOT_LE] THEN
+  DISCH_THEN(X_CHOOSE_THEN `p:num` STRIP_ASSUME_TAC o SPEC `b:num`) THEN
+  EXISTS_TAC `p:num` THEN ASM_REWRITE_TAC[] THEN
+  UNDISCH_TAC `(p == n) (mod num_of_int(abs c))` THEN
+  ASM_REWRITE_TAC[num_congruent] THEN
+  UNDISCH_TAC `(&n == (a:int)) (mod c)` THEN CONV_TAC INTEGER_RULE);;
+
+let INFINITE_PRIMES_RESIDUE_CLASS_INT = prove
+ (`!(a:int) c. ~(c = &0) /\ coprime(a,c)
+               ==> INFINITE {p | prime p /\ (&p == a) (mod c)}`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC `{p | prime p}` INFINITE_RESIDUE_CLASSES_INT) THEN
+  REWRITE_TAC[IN_ELIM_THM] THEN ANTS_TAC THENL
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC DIRICHLET THEN ASM_SIMP_TAC[LE_1];
+    ALL_TAC] THEN
+  DISCH_THEN(MP_TAC o SPECL [`a:int`; `c:int`]) THEN ASM_REWRITE_TAC[] THEN
+  REWRITE_TAC[INFINITE; num_FINITE; IN_ELIM_THM] THEN
+  MESON_TAC[NOT_LT]);;
+
+let INFINITE_PRIMES_RESIDUE_CLASS_GT = prove
+ (`!m r b. ~(m = 0) /\ coprime(r,m)
+           ==> INFINITE {p | prime p /\ b < p /\ (p == r) (mod m)}`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`m:num`; `r:num`] DIRICHLET) THEN
+  ASM_SIMP_TAC[LE_1] THEN
+  REWRITE_TAC[INFINITE; CONTRAPOS_THM] THEN DISCH_TAC THEN
+  MATCH_MP_TAC FINITE_SUBSET THEN
+  EXISTS_TAC
+   `{p | prime p /\ b < p /\ (p == r) (mod m)} UNION {p | p <= b}` THEN
+  ASM_REWRITE_TAC[FINITE_UNION; FINITE_NUMSEG_LE] THEN
+  REWRITE_TAC[SUBSET; IN_UNION; IN_ELIM_THM] THEN MESON_TAC[NOT_LE]);;

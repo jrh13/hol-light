@@ -3352,3 +3352,88 @@ let CARD_EQ_CARTESIAN_PRODUCT_DISJOINT_UNION = prove
   SIMP_TAC[FORALL_IN_UNION] THEN
   REWRITE_TAC[EXTENSIONAL; IN_ELIM_THM] THEN
   REWRITE_TAC[FUN_EQ_THM; RESTRICTION] THEN ASM SET_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The size of a finite set of dependent pairs (x,y), with x in s and y in a *)
+(* finite set t(x), is the sum over x in s of the sizes of the sets t(x)     *)
+(* (compare HAS_SIZE_PRODUCT_DEPENDENT, where all t(x) have the same size).  *)
+(* ------------------------------------------------------------------------- *)
+
+let HAS_SIZE_PRODUCT_DEPENDENT_NSUM = prove
+ (`!(s:A->bool) (t:A->B->bool).
+        FINITE s /\ (!x. x IN s ==> FINITE(t x))
+        ==> {(x,y) | x IN s /\ y IN t x} HAS_SIZE nsum s (\x. CARD(t x))`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `FINITE {(x:A,y:B) | x IN s /\ y IN t x}` ASSUME_TAC THENL
+   [MATCH_MP_TAC FINITE_PRODUCT_DEPENDENT THEN ASM_REWRITE_TAC[];
+    ASM_REWRITE_TAC[HAS_SIZE]] THEN
+  MP_TAC(ISPECL [`s:A->bool`; `t:A->B->bool`; `\(x:A) (y:B). 1`]
+    NSUM_NSUM_PRODUCT) THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `(\(i:A,j:B). 1) = (\p. 1)` SUBST1_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM]; ALL_TAC] THEN
+  ASM_SIMP_TAC[GSYM CARD_EQ_NSUM] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MATCH_MP_TAC NSUM_EQ THEN ASM_SIMP_TAC[CARD_EQ_NSUM]);;
+
+let CARD_PRODUCT_DEPENDENT_NSUM = prove
+ (`!(s:A->bool) (t:A->B->bool).
+        FINITE s /\ (!x. x IN s ==> FINITE(t x))
+        ==> CARD {(x,y) | x IN s /\ y IN t x} = nsum s (\x. CARD(t x))`,
+  MESON_TAC[HAS_SIZE_PRODUCT_DEPENDENT_NSUM; HAS_SIZE]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A set is countable iff it is the union of an ascending sequence of finite *)
+(* sets; and a countable set has a sequence of finite subsets that contains  *)
+(* every finite subset from some index on.                                   *)
+(* ------------------------------------------------------------------------- *)
+
+let COUNTABLE_AS_ASCENDING_FINITE = prove
+ (`!s:A->bool.
+        COUNTABLE s <=>
+        ?t. (!n. FINITE(t n)) /\
+            (!n. t n SUBSET t(SUC n)) /\
+            UNIONS {t n | n IN (:num)} = s`,
+  GEN_TAC THEN EQ_TAC THENL
+   [DISCH_TAC THEN ASM_CASES_TAC `s:A->bool = {}` THENL
+     [EXISTS_TAC `(\n. {}):num->A->bool` THEN
+      ASM_REWRITE_TAC[FINITE_EMPTY; SUBSET_REFL; UNIONS_GSPEC; NOT_IN_EMPTY;
+                      EMPTY_GSPEC];
+      ALL_TAC] THEN
+    MP_TAC(ISPEC `s:A->bool` COUNTABLE_AS_IMAGE) THEN ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `e:num->A` SUBST1_TAC) THEN
+    EXISTS_TAC `\n. IMAGE (e:num->A) (0..n)` THEN
+    SIMP_TAC[FINITE_IMAGE; FINITE_NUMSEG] THEN CONJ_TAC THENL
+     [GEN_TAC THEN MATCH_MP_TAC IMAGE_SUBSET THEN
+      REWRITE_TAC[SUBSET; IN_NUMSEG] THEN ARITH_TAC;
+      REWRITE_TAC[UNIONS_GSPEC; EXTENSION; IN_ELIM_THM; IN_IMAGE; IN_UNIV;
+                  IN_NUMSEG; LE_0] THEN
+      MESON_TAC[LE_REFL]];
+    DISCH_THEN(X_CHOOSE_THEN `t:num->A->bool` STRIP_ASSUME_TAC) THEN
+    FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN MATCH_MP_TAC COUNTABLE_UNIONS THEN
+    ASM_SIMP_TAC[SIMPLE_IMAGE; COUNTABLE_IMAGE; NUM_COUNTABLE;
+                 FORALL_IN_IMAGE; FINITE_IMP_COUNTABLE]]);;
+
+let COUNTABLE_EXHAUSTION = prove
+ (`!s:A->bool.
+        COUNTABLE s
+        ==> ?t. (!n. FINITE(t n) /\ t n SUBSET s) /\
+                !u. FINITE u /\ u SUBSET s
+                    ==> ?N. !n:num. N <= n ==> u SUBSET t n`,
+  GEN_TAC THEN REWRITE_TAC[COUNTABLE_AS_ASCENDING_FINITE] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `t:num->A->bool` THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN `!m n. m <= n ==> (t:num->A->bool) m SUBSET t n`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC TRANSITIVE_STEPWISE_LE THEN
+    ASM_REWRITE_TAC[SUBSET_REFL] THEN SET_TAC[];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+  X_GEN_TAC `u:A->bool` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`{(t:num->A->bool) n | n IN (:num)}`; `u:A->bool`]
+    FINITE_SUBSET_UNIONS_CHAIN) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [CONJ_TAC THENL [SET_TAC[]; ALL_TAC] THEN
+    REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC; IN_UNIV] THEN
+    ASM_MESON_TAC[LE_CASES];
+    REWRITE_TAC[EXISTS_IN_GSPEC; IN_UNIV] THEN
+    MATCH_MP_TAC MONO_EXISTS THEN ASM_MESON_TAC[SUBSET_TRANS]]);;

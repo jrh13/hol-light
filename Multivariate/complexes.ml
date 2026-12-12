@@ -198,3 +198,73 @@ let COMPLEX_POLYFUN_EXTREMAL = prove
     MATCH_MP_TAC REAL_LE_TRANS THEN EXISTS_TAC `norm(z:complex) pow 1` THEN
     CONJ_TAC THENL [ASM_REWRITE_TAC[REAL_POW_1]; ALL_TAC] THEN
     MATCH_MP_TAC REAL_POW_MONO THEN ASM_SIMP_TAC[LE_1]]);;
+
+(* ========================================================================= *)
+(* Lagrange's identity for two pairs of complex numbers,                     *)
+(* |u1 v2 - u2 v1|^2 = (|u1|^2 + |u2|^2) (|v1|^2 + |v2|^2) -                 *)
+(* |u1 cnj(v1) + u2 cnj(v2)|^2, and the bound it gives.                      *)
+(* ========================================================================= *)
+
+let COMPLEX_NORM_POW_2_CROSS = prove
+ (`!u1 u2 v1 v2:complex.
+        norm(u1 * v2 - u2 * v1) pow 2 =
+        (norm u1 pow 2 + norm u2 pow 2) * (norm v1 pow 2 + norm v2 pow 2) -
+        norm(u1 * cnj v1 + u2 * cnj v2) pow 2`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[COMPLEX_SQNORM; RE_SUB; IM_SUB; RE_ADD; IM_ADD; complex_mul;
+              RE; IM; RE_CNJ; IM_CNJ] THEN
+  CONV_TAC REAL_RING);;
+
+let COMPLEX_NORM_POW_2_CROSS_LE = prove
+ (`!u1 u2 v1 v2:complex.
+        norm(u1 * v2 - u2 * v1) pow 2 <=
+        (norm u1 pow 2 + norm u2 pow 2) * (norm v1 pow 2 + norm v2 pow 2)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[COMPLEX_NORM_POW_2_CROSS] THEN
+  MATCH_MP_TAC(REAL_ARITH `&0 <= y ==> x - y <= x`) THEN
+  REWRITE_TAC[REAL_LE_POW_2]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A complex number whose square is real and nonnegative is real.            *)
+(* ------------------------------------------------------------------------- *)
+
+let COMPLEX_POW_2_POS_REAL = prove
+ (`!z r. z pow 2 = Cx r /\ &0 <= r ==> real z`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[COMPLEX_POW_2; COMPLEX_EQ; real; complex_mul; RE; IM;
+              RE_CX; IM_CX] THEN
+  STRIP_TAC THEN ASM_CASES_TAC `Re z = &0` THENL
+   [UNDISCH_TAC `Re z * Re z - Im z * Im z = r` THEN
+    ASM_REWRITE_TAC[REAL_MUL_LZERO] THEN DISCH_TAC THEN
+    SUBGOAL_THEN `Im z * Im z = &0` MP_TAC THENL
+     [MP_TAC(SPEC `Im z` REAL_LE_SQUARE) THEN ASM_REAL_ARITH_TAC;
+      REWRITE_TAC[REAL_ENTIRE]];
+    UNDISCH_TAC `Re z * Im z + Im z * Re z = &0` THEN
+    REWRITE_TAC[REAL_ARITH `(a:real) * b + b * a = &0 <=> a * b = &0`;
+                REAL_ENTIRE] THEN
+    ASM_REWRITE_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The determinant of multiplication by a complex number c, as a real linear *)
+(* map, is |c|^2.                                                            *)
+(* ------------------------------------------------------------------------- *)
+
+let DET_MATRIX_COMPLEX_MUL = prove
+ (`!c. det(matrix(\h:complex. c * h)) = norm c pow 2`,
+  GEN_TAC THEN
+  SIMP_TAC[matrix; DET_2; LAMBDA_BETA; DIMINDEX_2; ARITH; COMPLEX_BASIS] THEN
+  REWRITE_TAC[GSYM RE_DEF; GSYM IM_DEF; COMPLEX_MUL_RID; RE_MUL_II;
+              IM_MUL_II; COMPLEX_SQNORM] THEN
+  REWRITE_TAC[complex_mul; RE; IM; RE_II; IM_II] THEN REAL_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* A sum of complex numbers that are integers is an integer.                 *)
+(* ------------------------------------------------------------------------- *)
+
+let INTEGER_VSUM_CX = prove
+ (`!(f:A->complex) s.
+        (!i. i IN s ==> ?x. integer x /\ f i = Cx x)
+        ==> ?x. integer x /\ vsum s f = Cx x`,
+  REPEAT STRIP_TAC THEN EXISTS_TAC `sum s (\i:A. Re(f i))` THEN CONJ_TAC THENL
+   [MATCH_MP_TAC INTEGER_SUM THEN ASM_MESON_TAC[RE_CX];
+    REWRITE_TAC[GSYM VSUM_CX] THEN MATCH_MP_TAC VSUM_EQ THEN
+    ASM_MESON_TAC[RE_CX]]);;

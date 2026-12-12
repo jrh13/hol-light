@@ -1419,7 +1419,7 @@ The Baker-Heegner-Stark theorem for abstract number fields: a number field of de
 ```
 |- forall k.
        number_field k /\
-       extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+       extension_degree (subfield_generated k {},k) I = 2 /\
        number_field_discriminant k < &0
        ==> (class_number (ring_of_integers k) = 1 <=>
             number_field_discriminant k IN
@@ -1511,7 +1511,7 @@ Every number field of degree 2 with negative discriminant is isomorphic to a com
 ```
 |- forall k.
        number_field k /\
-       extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+       extension_degree (subfield_generated k {},k) I = 2 /\
        number_field_discriminant k < &0
        ==> (exists d.
                 squarefree d /\
@@ -1792,12 +1792,12 @@ Baker/ load the ANT files they use through their needs lines (57 of the 91).
 
 The conventions (ANT/README): number fields are abstract, number_field k for
 a ring k : A ring, a field of characteristic 0 that is a finite extension of
-its prime subfield Q = subfield_generated k {ring_0 k}; the embeddings into
+its prime subfield Q = subfield_generated k {}; the embeddings into
 C are a separate notion, complex_embeddings k; the ring of integers
 ring_of_integers k is the subring of the elements integral over Z
 (integer_ring along ring_of_int k). Extensions are ring homomorphisms
 (k,l) h; the relative notions take these arguments and the absolute ones are
-their instances over the prime subfield, (subfield_generated k {ring_0 k},k)
+their instances over the prime subfield, (subfield_generated k {},k)
 I. Theorems carry the plain names in the general form; an absolute form is a
 separate theorem only when it is not a one-step instance of the general one,
 with the suffix _Q (or _IN_C for subfields of C). Dedekind domains are
@@ -1911,7 +1911,7 @@ The field of an nf_data is a number field of degree n.
        nf_data n c r
        ==> number_field (subfield_generated complex_ring {r 1}) /\
            extension_degree
-           (subfield_generated complex_ring {Cx (&0)},
+           (subfield_generated complex_ring {},
             subfield_generated complex_ring {r 1})
            I =
            n
@@ -1994,8 +1994,7 @@ The norm is the product of the conjugates (NUMBER_FIELD_NORM_COMPLEX_EMBEDDINGS 
        nf_data n c r /\
        x IN ring_carrier (subfield_generated complex_ring {r 1})
        ==> algebra_norm
-           (subfield_generated (subfield_generated complex_ring {r 1})
-            {ring_0 (subfield_generated complex_ring {r 1})},
+           (subfield_generated (subfield_generated complex_ring {r 1}) {},
             subfield_generated complex_ring {r 1})
            I
            x =
@@ -2010,8 +2009,7 @@ The trace is the sum of the conjugates (NUMBER_FIELD_TRACE_COMPLEX_EMBEDDINGS of
        nf_data n c r /\
        x IN ring_carrier (subfield_generated complex_ring {r 1})
        ==> algebra_trace
-           (subfield_generated (subfield_generated complex_ring {r 1})
-            {ring_0 (subfield_generated complex_ring {r 1})},
+           (subfield_generated (subfield_generated complex_ring {r 1}) {},
             subfield_generated complex_ring {r 1})
            I
            x =

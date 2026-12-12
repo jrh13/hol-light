@@ -307,7 +307,7 @@ let VALUATION_SUBRING_NUMBER_SUBFIELD_RATIO = prove
 let ALGEBRAIC_VALUATION_SUBRING_RANK_ONE = prove
  (`!(k:A ring) v m p.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m /\
         prime p /\ (!n. ring_of_int k n IN m <=> &p divides n)
         ==> ?w:A->real.
@@ -352,7 +352,7 @@ let ALGEBRAIC_VALUATION_SUBRING_RANK_ONE = prove
     MATCH_MP_TAC NUMBER_FIELD_SUBFIELD_GENERATED_ALGEBRAIC THEN
     ASM_REWRITE_TAC[] THEN
     UNDISCH_TAC
-     `algebraic_extension(subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+     `algebraic_extension(subfield_generated k {},k) (I:A->A)` THEN
     REWRITE_TAC[algebraic_extension] THEN ASM SET_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
@@ -560,7 +560,7 @@ let ALGEBRAIC_VALUATION_SUBRING_RANK_ONE = prove
 let ALGEBRAIC_VALUATION_SUBRING_ABSOLUTE_VALUE = prove
  (`!(k:A ring) v m p.
         ring_char k = 0 /\
-        algebraic_extension(subfield_generated k {ring_0 k},k) I /\
+        algebraic_extension(subfield_generated k {},k) I /\
         valuation_subring k v /\ maximal_ideal (subring_generated k v) m /\
         prime p /\ (!n. ring_of_int k n IN m <=> &p divides n)
         ==> ?f:A->real.

@@ -246,7 +246,7 @@ let IMAG_QUADRATIC_FIELD_RING_SUM_LT_2 = prove
 
 let IMAG_QUADRATIC_FIELD_FREE_BASIS = prove
  (`!d. ~(d = 0)
-       ==> free_basis (subfield_generated complex_ring {Cx(&0)},
+       ==> free_basis (subfield_generated complex_ring {},
                        subring_generated complex_ring (imag_quadratic_field d))
                       I 2 (\i. (ii * Cx(sqrt(&d))) pow i)`,
   REPEAT STRIP_TAC THEN
@@ -284,9 +284,8 @@ let IMAG_QUADRATIC_FIELD_FREE_BASIS = prove
 
 let IMAG_QUADRATIC_FIELD_PRIME_SUBFIELD = prove
  (`!d. subfield_generated
-         (subring_generated complex_ring (imag_quadratic_field d))
-         {ring_0 (subring_generated complex_ring (imag_quadratic_field d))} =
-       subfield_generated complex_ring {Cx(&0)}`,
+         (subring_generated complex_ring (imag_quadratic_field d)) {} =
+       subfield_generated complex_ring {}`,
   GEN_TAC THEN REWRITE_TAC[CONJUNCT2 SUBRING_GENERATED] THEN
   SIMP_TAC[PRIME_SUBFIELD_SUBFIELD; IMAG_QUADRATIC_FIELD_SUBFIELD] THEN
   REWRITE_TAC[COMPLEX_RING_CLAUSES]);;
@@ -294,7 +293,7 @@ let IMAG_QUADRATIC_FIELD_PRIME_SUBFIELD = prove
 let IMAG_QUADRATIC_FIELD_DEGREE = prove
  (`!d. ~(d = 0)
        ==> extension_degree
-             (subfield_generated complex_ring {Cx(&0)},
+             (subfield_generated complex_ring {},
               subring_generated complex_ring (imag_quadratic_field d)) I = 2`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`subring_generated complex_ring (imag_quadratic_field d)`;

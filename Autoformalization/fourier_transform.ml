@@ -5867,7 +5867,7 @@ let ETA_SUPPORT = prove
      [MATCH_MP_TAC RTHETA_ZERO THEN
        ASM_REAL_ARITH_TAC; REWRITE_TAC[REAL_MUL_RZERO]]]);;
 
-let ETA_ONE = prove
+let ETA_EQ_1 = prove
  (`!R x. abs x <= R ==> eta R x = &1`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[eta] THEN
   SUBGOAL_THEN `rtheta(x + (R + &1)) = &1 /\ rtheta((R + &1) - x) = &1`
@@ -6101,7 +6101,7 @@ let LSPACE_APPROXIMATE_SCHWARTZ = prove
    [X_GEN_TAC `x:real^1` THEN
     ASM_CASES_TAC `norm(x:real^1) <= abs R` THENL
      [SUBGOAL_THEN `eta (abs R) (drop x) = &1` SUBST1_TAC THENL
-       [MATCH_MP_TAC ETA_ONE THEN
+       [MATCH_MP_TAC ETA_EQ_1 THEN
         POP_ASSUM MP_TAC THEN REWRITE_TAC[NORM_REAL; GSYM drop] THEN
           REAL_ARITH_TAC;
         REWRITE_TAC[COMPLEX_MUL_LID]];

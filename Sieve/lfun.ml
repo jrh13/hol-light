@@ -11,13 +11,15 @@
 (* THREE_FOUR_ONE: for real x > 1 and every character c                      *)
 (*   |zeta(x)|^3 |L(x + it,c)|^4 |L(x + 2it,c^2)| >= 1                       *)
 (* (DSERIES_EXP and Re(3 + 4z + z^2) >= 0 for |z| <= 1, TRIG_341_LEMMA).     *)
-(* Bounds on Re s > 1 for zeta (ZETA_REAL_BOUND, ZETA_LINE_BOUND) and for    *)
-(* the principal character (PRINCIPAL_LFUN_BOUND, via L(s,chi_0) = zeta(s)   *)
-(* sum_{e | d} mu(e) e^-s).  LFUN_LOWER_ABSTRACT: if |L(y + 2it,c^2)| <= M2  *)
-(* for 1 < y <= 2 and |L'| <= M1 on the line Im z = t, then |L(x + it,c)|    *)
-(* >= 2 eta M1 for 1 - eta <= x <= 2, where eta = 1/(2048 M1^4 M2) (the      *)
-(* 3-4-1 inequality at x = 1 + eta and the mean value theorem along the      *)
-(* line).  Real characters: L(x,c) is real and positive for x > 1            *)
+(* Here zeta is riemann_zeta of Multivariate/zeta.ml; for Re s > 1 it is     *)
+(* dseries (\n. Cx(&1)) s (DSERIES_ZETA).  Bounds on Re s > 1 for zeta       *)
+(* (ZETA_REAL_BOUND, ZETA_LINE_BOUND) and for the principal character        *)
+(* (PRINCIPAL_LFUN_BOUND, via L(s,chi_0) = zeta(s) sum_{e | d} mu(e) e^-s).  *)
+(* LFUN_LOWER_ABSTRACT: if |L(y + 2it,c^2)| <= M2 for 1 < y <= 2 and         *)
+(* |L'| <= M1 on the line Im z = t, then |L(x + it,c)| >= 2 eta M1 for       *)
+(* 1 - eta <= x <= 2, where eta = 1/(2048 M1^4 M2) (the 3-4-1 inequality at  *)
+(* x = 1 + eta and the mean value theorem along the line).  Real             *)
+(* characters: L(x,c) is real and positive for x > 1                         *)
 (* (LFUN_REAL_GT1, from DSERIES_EXP) and for x = 1 (LFUN_1_POS, by           *)
 (* continuity and LFUNCTION_NONZERO_NONPRINCIPAL; DSERIES_AT_1 identifies    *)
 (* dseries c (Cx(&1)) with the library's Lfunction c).                       *)
@@ -411,26 +413,54 @@ let THREE_FOUR_ONE = prove
 (* ------------------------------------------------------------------------- *)
 
 let DSERIES_ZETA = prove
- (`!s. &1 < Re s ==> dseries (\n. Cx(&1)) s = zeta s`,
+ (`!s. &1 < Re s ==> dseries (\n. Cx(&1)) s = riemann_zeta s`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[dseries] THEN
   MATCH_MP_TAC INFSUM_UNIQUE THEN ASM_SIMP_TAC[ZETA_CONVERGES]);;
 
+let NEARZETA_BOUND_SHARP_1 = prove
+ (`!s. &0 < Re s
+       ==> norm((s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1)))) <=
+           norm(s * (s - Cx(&1))) * (&1 + &1 / Re s)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`1`; `s:complex`] NEARZETA_BOUND_SHARP) THEN
+  ASM_REWRITE_TAC[ARITH; LOG_1; REAL_MUL_RZERO; REAL_EXP_0; REAL_DIV_1] THEN
+  REWRITE_TAC[VSUM_CLAUSES_NUMSEG; ARITH; VECTOR_SUB_RZERO; CPOW_1] THEN
+  REWRITE_TAC[COMPLEX_DIV_1; COMPLEX_SUB_REFL; COMPLEX_ADD_RID]);;
+
 let ZETA_REAL_BOUND = prove
- (`!x. &1 < x ==> norm(zeta(Cx x)) <= x / (x - &1)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[zeta] THEN
+ (`!x. &1 < x ==> norm(riemann_zeta(Cx x)) <= x / (x - &1)`,
+  REPEAT STRIP_TAC THEN
   MP_TAC(SPECL [`1`; `Cx x`] GENZETA_BOUND) THEN
   ASM_REWRITE_TAC[RE_CX; ARITH; LOG_1; REAL_MUL_RZERO; REAL_EXP_0] THEN
+  REWRITE_TAC[VSUM_CLAUSES_NUMSEG; ARITH; VECTOR_SUB_RZERO] THEN
   MATCH_MP_TAC(REAL_ARITH `a = b ==> x <= a ==> x <= b:real`) THEN
   UNDISCH_TAC `&1 < x` THEN CONV_TAC REAL_FIELD);;
 
 let ZETA_LINE_BOUND = prove
  (`!s N. &1 < Re s /\ 1 <= N /\ norm s <= &N /\ ~(Im s = &0)
-         ==> norm(zeta s) <= &3 + log(&N) + inv(abs(Im s))`,
+         ==> norm(riemann_zeta s) <= &3 + log(&N) + inv(abs(Im s))`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `zeta s = vsum(1..N) (\k. Cx(&1) / Cx(&k) cpow s) +
-                         genzeta (N + 1) s` SUBST1_TAC THENL
-   [MP_TAC(SPECL [`1`; `N:num`; `s:complex`] GENZETA_OFFSET) THEN
-    ASM_REWRITE_TAC[zeta] THEN CONV_TAC COMPLEX_RING;
+  SUBGOAL_THEN `~(s = Cx(&1))` ASSUME_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC `~(Im(Cx(&1)) = &0)` THEN
+    REWRITE_TAC[IM_CX];
+    ALL_TAC] THEN
+  MP_TAC(SPECL [`N + 1`; `s:complex`] NEARZETA_BOUND_SHARP) THEN
+  ANTS_TAC THENL
+   [CONJ_TAC THENL [ARITH_TAC; ASM_REAL_ARITH_TAC]; ALL_TAC] THEN
+  REWRITE_TAC[ADD_SUB] THEN
+  ABBREV_TAC
+   `nz = (s - Cx(&1)) *
+         (riemann_zeta s - inv(s - Cx(&1)) -
+          vsum(1..N) (\m. Cx(&1) / Cx(&m) cpow s)) +
+         Cx(&1) - Cx(&1) / Cx(&(N + 1)) cpow (s - Cx(&1))` THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN
+   `riemann_zeta s =
+    vsum(1..N) (\m. Cx(&1) / Cx(&m) cpow s) +
+    (nz + Cx(&1) / Cx(&(N + 1)) cpow (s - Cx(&1))) / (s - Cx(&1))`
+  SUBST1_TAC THENL
+   [EXPAND_TAC "nz" THEN UNDISCH_TAC `~(s = Cx(&1))` THEN
+    CONV_TAC COMPLEX_FIELD;
     ALL_TAC] THEN
   MATCH_MP_TAC(NORM_ARITH
    `!x y:complex a b e. norm x <= a /\ norm y <= b /\ a + b <= e
@@ -451,11 +481,6 @@ let ZETA_LINE_BOUND = prove
       ASM_REAL_ARITH_TAC;
       REWRITE_TAC[RPOW_NEG; RPOW_POW; REAL_POW_1; REAL_LE_REFL]];
     ALL_TAC] THEN
-  SUBGOAL_THEN `~(s = Cx(&1))` ASSUME_TAC THENL
-   [DISCH_THEN SUBST_ALL_TAC THEN UNDISCH_TAC `~(Im(Cx(&1)) = &0)` THEN
-    REWRITE_TAC[IM_CX];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[genzeta] THEN
   SUBGOAL_THEN `abs(Im s) <= norm(s - Cx(&1))` ASSUME_TAC THENL
    [MP_TAC(SPEC `s - Cx(&1)` COMPLEX_NORM_GE_RE_IM) THEN
     REWRITE_TAC[IM_SUB; IM_CX; REAL_SUB_RZERO] THEN REAL_ARITH_TAC;
@@ -473,9 +498,10 @@ let ZETA_LINE_BOUND = prove
    [REWRITE_TAC[REAL_OF_NUM_LT] THEN ARITH_TAC; ALL_TAC] THEN
   CONJ_TAC THENL
    [ASM_SIMP_TAC[REAL_LE_LDIV_EQ] THEN
-    MP_TAC(SPECL [`N + 1`; `s:complex`] NEARZETA_BOUND_SHARP) THEN
-    ANTS_TAC THENL
-     [CONJ_TAC THENL [ARITH_TAC; ASM_REAL_ARITH_TAC]; ALL_TAC] THEN
+    UNDISCH_TAC
+     `norm(nz:complex) <=
+      norm(s * (s - Cx(&1))) *
+      (&1 / &(N + 1) + &1 / Re s) / exp(Re s * log(&(N + 1)))` THEN
     MATCH_MP_TAC(REAL_ARITH `y <= z ==> x <= y ==> x <= z:real`) THEN
     REWRITE_TAC[COMPLEX_NORM_MUL] THEN
     ONCE_REWRITE_TAC[REAL_ARITH `(a * b) * c / d = (a * c / d) * b:real`] THEN
@@ -601,7 +627,8 @@ let DSERIES_DIVISOR_SUPPORT_BOUND = prove
 
 let PRINCIPAL_LFUN_BOUND = prove
  (`!d s. 1 <= d /\ &1 < Re s
-         ==> norm(dseries (chi_0 d) s) <= (&1 + log(&d)) * norm(zeta s)`,
+         ==> norm(dseries (chi_0 d) s) <=
+             (&1 + log(&d)) * norm(riemann_zeta s)`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`\e. if e divides d then Cx(mobius e) else Cx(&0)`;
                  `\n:num. Cx(&1)`; `&1`; `&1`; `0`; `s:complex`]
@@ -641,7 +668,7 @@ let LFUN_LOWER_RIGHT = prove
   MP_TAC(SPECL [`d:num`; `c:num->complex`; `y:real`; `t:real`]
     THREE_FOUR_ONE) THEN
   ASM_SIMP_TAC[DSERIES_ZETA; RE_CX] THEN
-  ABBREV_TAC `Z = norm(zeta(Cx y))` THEN
+  ABBREV_TAC `Z = norm(riemann_zeta(Cx y))` THEN
   ABBREV_TAC `B = norm(dseries c (Cx y + ii * Cx t))` THEN
   ABBREV_TAC `C = norm(dseries (\n. c n pow 2) (Cx y + Cx(&2) * ii * Cx t))`
     THEN

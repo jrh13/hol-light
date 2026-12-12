@@ -10673,3 +10673,81 @@ let PARTIAL_EXPAND_QUANTS_CONV avoid th =
   conv;;
 
 let EXPAND_QUANTS_CONV = PARTIAL_EXPAND_QUANTS_CONV [];;
+
+(* ------------------------------------------------------------------------- *)
+(* A sum over a product of two finite sets as an iterated sum.               *)
+(* ------------------------------------------------------------------------- *)
+
+let VSUM_CROSS = prove
+ (`!(s:A->bool) (t:C->bool) (f:A#C->real^N).
+     FINITE s /\ FINITE t
+     ==> vsum (s CROSS t) f = vsum s (\x. vsum t (\y. f(x,y)))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`s:A->bool`; `\x:A. (t:C->bool)`;
+                 `\(x:A) (y:C). (f:A#C->real^N)(x,y)`] VSUM_VSUM_PRODUCT) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[CROSS] THEN AP_TERM_TAC THEN
+  REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A sum over 0..n of terms that vanish off the multiples of d is the sum    *)
+(* over 0..n DIV d of the terms at the multiples.                            *)
+(* ------------------------------------------------------------------------- *)
+
+let VSUM_DILATION = prove
+ (`!(f:num->real^N) d n.
+        vsum(0..n) (\m. if d divides m then f(m DIV d) else vec 0) =
+        vsum(0..n DIV d) f`,
+  REPEAT GEN_TAC THEN ASM_CASES_TAC `d = 0` THENL
+   [ASM_REWRITE_TAC[DIV_ZERO; NUMBER_RULE `0 divides m <=> m = 0`;
+                    VSUM_SING_NUMSEG; VSUM_DELTA; IN_NUMSEG; LE_0];
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM VSUM_RESTRICT_SET] THEN
+  SUBGOAL_THEN
+   `{m | m IN 0..n /\ d divides m} = IMAGE (\j. d * j) (0..n DIV d)`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_IMAGE; IN_NUMSEG; LE_0;
+                divides] THEN
+    X_GEN_TAC `m:num` THEN EQ_TAC THENL
+     [DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+        (X_CHOOSE_THEN `j:num` SUBST_ALL_TAC)) THEN
+      EXISTS_TAC `j:num` THEN ASM_SIMP_TAC[LE_RDIV_EQ];
+      DISCH_THEN(X_CHOOSE_THEN `j:num` STRIP_ASSUME_TAC) THEN
+      ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+       [ASM_MESON_TAC[LE_RDIV_EQ]; MESON_TAC[]]];
+    ALL_TAC] THEN
+  W(MP_TAC o PART_MATCH (lhs o rand) VSUM_IMAGE o lhs o snd) THEN
+  ANTS_TAC THENL
+   [REWRITE_TAC[FINITE_NUMSEG; EQ_MULT_LCANCEL] THEN ASM_MESON_TAC[];
+    DISCH_THEN SUBST1_TAC] THEN
+  MATCH_MP_TAC VSUM_EQ THEN REWRITE_TAC[o_THM] THEN
+  ASM_SIMP_TAC[DIV_MULT]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A sum whose terms vanish except at one point (VSUM_SUPERSET for a         *)
+(* singleton), and a sum over a finite subset of a sum type.                 *)
+(* ------------------------------------------------------------------------- *)
+
+let VSUM_SING_GEN = prove
+ (`!(f:A->real^N) s a.
+        a IN s /\ (!x. x IN s /\ ~(x = a) ==> f x = vec 0)
+        ==> vsum s f = f a`,
+  REPEAT STRIP_TAC THEN
+  TRANS_TAC EQ_TRANS `vsum {a:A} (f:A->real^N)` THEN CONJ_TAC THENL
+   [MATCH_MP_TAC VSUM_SUPERSET THEN ASM_REWRITE_TAC[SING_SUBSET; IN_SING];
+    REWRITE_TAC[VSUM_SING]]);;
+
+let VSUM_INL_INR = prove
+ (`!(f:A+B->real^N) s t.
+        FINITE s /\ FINITE t
+        ==> vsum (IMAGE INL s UNION IMAGE INR t) f =
+            vsum s (\x. f(INL x)) + vsum t (\y. f(INR y))`,
+  REPEAT STRIP_TAC THEN
+  W(MP_TAC o PART_MATCH (lhs o rand) VSUM_UNION o lhs o snd) THEN
+  ASM_SIMP_TAC[FINITE_IMAGE] THEN ANTS_TAC THENL
+   [REWRITE_TAC[DISJOINT; EXTENSION; IN_INTER; IN_IMAGE; NOT_IN_EMPTY] THEN
+    MESON_TAC[distinctness "sum"];
+    DISCH_THEN SUBST1_TAC] THEN
+  BINOP_TAC THEN
+  W(MP_TAC o PART_MATCH (lhs o rand) VSUM_IMAGE o lhs o snd) THEN
+  ASM_SIMP_TAC[injectivity "sum"; o_DEF]);;

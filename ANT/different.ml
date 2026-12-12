@@ -29,7 +29,7 @@
 (* ANT/discriminant_extension.ml.                                            *)
 (*                                                                           *)
 (* The different of a number field k is the case of its prime subfield,      *)
-(* (k,l) h = (subfield_generated k {ring_0 k},k) I; there C = {x IN k |      *)
+(* (k,l) h = (subfield_generated k {},k) I; there C = {x IN k |              *)
 (* Tr(x O) SUBSET O} with O = ring_of_integers k and Tr the trace over the   *)
 (* prime subfield (NUMBER_FIELD_CODIFFERENT_PRIME_SUBFIELD), the dual of O   *)
 (* under the trace form. With d = number_field_discriminant k:               *)
@@ -127,10 +127,10 @@ let RING_IDEAL_NUMBER_FIELD_DIFFERENT = prove
 (* SUBSET O}.                                                                *)
 let NUMBER_FIELD_CODIFFERENT_PRIME_SUBFIELD = prove
  (`!k:A ring.
-        number_field_codifferent (subfield_generated k {ring_0 k},k) I =
+        number_field_codifferent (subfield_generated k {},k) I =
         {x | x IN ring_carrier k /\
              !y. y IN ring_carrier(ring_of_integers k)
-                 ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+                 ==> algebra_trace (subfield_generated k {},k) I
                        (ring_mul k x y) IN
                      ring_carrier(ring_of_integers k)}`,
   REWRITE_TAC[number_field_codifferent; RING_OF_INTEGERS_SUBFIELD_GENERATED;
@@ -676,10 +676,10 @@ let NUMBER_FIELD_CODIFFERENT_INTEGRAL_BASIS = prove
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w
         ==> (x IN
-             number_field_codifferent (subfield_generated k {ring_0 k},k) I <=>
+             number_field_codifferent (subfield_generated k {},k) I <=>
              x IN ring_carrier k /\
              !i. i < n
-                 ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+                 ==> algebra_trace (subfield_generated k {},k) I
                        (ring_mul k x (w i)) IN
                      ring_carrier(ring_of_integers k))`,
   REPEAT STRIP_TAC THEN
@@ -711,15 +711,15 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_SPAN = prove
  (`!k:A ring n w g a.
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w /\
-        a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        a IN ring_carrier(subfield_generated k {}) /\
         ~(a = ring_0 k) /\
         (!j. j < n ==> g j IN ring_carrier k) /\
         (!i j. i < n /\ j < n
-               ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+               ==> algebra_trace (subfield_generated k {},k) I
                      (ring_mul k (w i) (g j)) =
                    if i = j then a else ring_0 k)
         ==> IMAGE (ring_mul k a)
-             (number_field_codifferent (subfield_generated k {ring_0 k},k) I) =
+             (number_field_codifferent (subfield_generated k {},k) I) =
             {ring_sum k {i | i < n}
                       (\i. ring_mul k (ring_of_int k (c i)) (g i)) |
              c IN (:num->int)}`,
@@ -731,7 +731,7 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_SPAN = prove
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP FREE_BASIS_IN_CARRIER) THEN
   SUBGOAL_THEN
    `(a:A) IN ring_carrier k /\
-    ring_inv k a IN ring_carrier(subfield_generated k {ring_0 k}) /\
+    ring_inv k a IN ring_carrier(subfield_generated k {}) /\
     ring_inv k a IN ring_carrier k /\ ring_mul k (ring_inv k a) a = ring_1 k`
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[RING_INV_IN_SUBFIELD_GENERATED; FIELD_SUBFIELD_GENERATED] THEN
@@ -742,7 +742,7 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_SPAN = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!c m. m < n
-          ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+          ==> algebra_trace (subfield_generated k {},k) I
                 (ring_mul k (w m)
                   (ring_sum k {i | i < n}
                      (\i. ring_mul k (ring_of_int k (c i)) ((g:num->A) i)))) =
@@ -768,7 +768,7 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_SPAN = prove
    [DISCH_THEN(X_CHOOSE_THEN `x:A` (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC)) THEN
     ASM_SIMP_TAC[NUMBER_FIELD_CODIFFERENT_INTEGRAL_BASIS] THEN STRIP_TAC THEN
     SUBGOAL_THEN
-     `?c. !i:num. i < n ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+     `?c. !i:num. i < n ==> algebra_trace (subfield_generated k {},k) I
                           (ring_mul k x (w i)) =
                         ring_of_int (k:A ring) (c i)`
     STRIP_ASSUME_TAC THENL
@@ -840,7 +840,7 @@ let NUMBER_FIELD_CODIFFERENT_ADJUGATE = prove
         ==> ?M. ring_det integer_ring {i | i < n} M =
                 number_field_discriminant k pow (n - 1) /\
                 !i j. i < n /\ j < n
-                      ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+                      ==> algebra_trace (subfield_generated k {},k) I
                             (ring_mul k (w i)
                                (ring_sum k {m | m < n}
                                   (\m. ring_mul k (ring_of_int k (M j m))
@@ -897,11 +897,11 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_BASIS = prove
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w
         ==> ?w'. (!i j. i < n /\ j < n
-                        ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+                        ==> algebra_trace (subfield_generated k {},k) I
                               (ring_mul k (w i) (w' j)) =
                             if i = j then ring_1 k else ring_0 k) /\
                  number_field_codifferent
-                   (subfield_generated k {ring_0 k},k) I =
+                   (subfield_generated k {},k) I =
                  {ring_sum k {i | i < n}
                            (\i. ring_mul k (ring_of_int k (c i)) (w' i)) |
                   c IN (:num->int)}`,
@@ -921,7 +921,7 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_BASIS = prove
      (\m. ring_mul k (ring_of_int k ((M:num->num->int) j m))
                      ((w:num->A) m))` THEN
   SUBGOAL_THEN
-   `(d:A) IN ring_carrier(subfield_generated k {ring_0 k}) /\
+   `(d:A) IN ring_carrier(subfield_generated k {}) /\
     ~(d = ring_0 k) /\ (!j. (g:num->A) j IN ring_carrier k)`
   STRIP_ASSUME_TAC THENL
    [MAP_EVERY EXPAND_TAC ["d"; "g"] THEN
@@ -930,7 +930,7 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_BASIS = prove
     ASM_SIMP_TAC[RING_OF_INT_EQ_0_CHAR_0; NUMBER_FIELD_DISCRIMINANT_NONZERO];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `ring_inv k d IN ring_carrier(subfield_generated k {ring_0 k}) /\
+   `ring_inv k d IN ring_carrier(subfield_generated k {}) /\
     ring_inv k d IN ring_carrier k /\
     ring_mul k (ring_inv k d) d = ring_1 (k:A ring)`
   STRIP_ASSUME_TAC THENL
@@ -960,7 +960,7 @@ let NUMBER_FIELD_CODIFFERENT_DUAL_BASIS = prove
     NUMBER_FIELD_CODIFFERENT_DUAL_SPAN) THEN
   ASM_SIMP_TAC[RING_MUL; RING_1; FIELD_NONTRIVIAL] THEN
   ANTS_TAC THENL
-   [MP_TAC(ISPEC `subfield_generated k {ring_0 k}:A ring` RING_1) THEN
+   [MP_TAC(ISPEC `subfield_generated k {}:A ring` RING_1) THEN
     REWRITE_TAC[CONJUNCT1(CONJUNCT2(CONJUNCT2 SUBFIELD_GENERATED))];
     DISCH_THEN(SUBST1_TAC o SYM)] THEN
   MATCH_MP_TAC(SET_RULE
@@ -975,26 +975,26 @@ let NUMBER_FIELD_CODIFFERENT_IDEAL = prove
         ==> ring_ideal (ring_of_integers k)
               (IMAGE (ring_mul k (ring_of_int k (number_field_discriminant k)))
                      (number_field_codifferent
-                        (subfield_generated k {ring_0 k},k) I))`,
+                        (subfield_generated k {},k) I))`,
   let lmul,ladd = (CONJ_PAIR o prove)
    (`(!k:A ring a x.
         a IN ring_carrier(ring_of_integers k) /\
-        x IN number_field_codifferent (subfield_generated k {ring_0 k},k) I
+        x IN number_field_codifferent (subfield_generated k {},k) I
         ==> ring_mul k a x IN
-            number_field_codifferent (subfield_generated k {ring_0 k},k) I) /\
+            number_field_codifferent (subfield_generated k {},k) I) /\
      (!k:A ring x y.
         number_field k /\
-        x IN number_field_codifferent (subfield_generated k {ring_0 k},k) I /\
-        y IN number_field_codifferent (subfield_generated k {ring_0 k},k) I
+        x IN number_field_codifferent (subfield_generated k {},k) I /\
+        y IN number_field_codifferent (subfield_generated k {},k) I
         ==> ring_add k x y IN
-            number_field_codifferent (subfield_generated k {ring_0 k},k) I)`,
+            number_field_codifferent (subfield_generated k {},k) I)`,
     SIMP_TAC[NUMBER_FIELD_CODIFFERENT_MUL; NUMBER_FIELD_CODIFFERENT_ADD;
              RING_HOMOMORPHISM_SUBFIELD_INCLUSION]) in
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP FREE_BASIS_IN_CARRIER) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   MP_TAC(ISPECL [`k:A ring`; `n:num`; `w:num->A`]
     NUMBER_FIELD_CODIFFERENT_ADJUGATE) THEN
   ASM_REWRITE_TAC[] THEN
@@ -1005,7 +1005,7 @@ let NUMBER_FIELD_CODIFFERENT_IDEAL = prove
                      ((w:num->A) m))` THEN
   SUBGOAL_THEN
    `(d:A) IN ring_carrier(ring_of_integers k) /\
-    d IN ring_carrier(subfield_generated k {ring_0 k}) /\ ~(d = ring_0 k) /\
+    d IN ring_carrier(subfield_generated k {}) /\ ~(d = ring_0 k) /\
     !j. (g:num->A) j IN ring_carrier(ring_of_integers k)`
   STRIP_ASSUME_TAC THENL
    [MAP_EVERY EXPAND_TAC ["d"; "g"] THEN
@@ -1020,7 +1020,7 @@ let NUMBER_FIELD_CODIFFERENT_IDEAL = prove
     ASM_SIMP_TAC[RING_OF_INTEGERS_SUBRING; RING_OF_INT_IN_RING_OF_INTEGERS];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `!x. x IN number_field_codifferent (subfield_generated k {ring_0 k},k) I
+   `!x. x IN number_field_codifferent (subfield_generated k {},k) I
         ==> x IN ring_carrier (k:A ring)`
   ASSUME_TAC THENL
    [SIMP_TAC[NUMBER_FIELD_CODIFFERENT_PRIME_SUBFIELD; IN_ELIM_THM];
@@ -1076,7 +1076,7 @@ let NUMBER_FIELD_DISCRIMINANT_IN_DIFFERENT = prove
  (`!k:A ring.
         number_field k
         ==> ring_of_int k (number_field_discriminant k) IN
-            number_field_different (subfield_generated k {ring_0 k},k) I`,
+            number_field_different (subfield_generated k {},k) I`,
   REPEAT STRIP_TAC THEN
   REWRITE_TAC[number_field_different; IN_ELIM_THM;
               RING_OF_INT_IN_RING_OF_INTEGERS] THEN
@@ -1090,14 +1090,14 @@ let NUMBER_FIELD_DIFFERENT_CODIFFERENT_Q = prove
  (`!k:A ring.
         number_field k
         ==> ideal_prod (ring_of_integers k)
-              (number_field_different (subfield_generated k {ring_0 k},k) I)
+              (number_field_different (subfield_generated k {},k) I)
               (IMAGE (ring_mul k (ring_of_int k (number_field_discriminant k)))
                      (number_field_codifferent
-                        (subfield_generated k {ring_0 k},k) I)) =
+                        (subfield_generated k {},k) I)) =
             ideal_generated (ring_of_integers k)
               {ring_of_int k (number_field_discriminant k)}`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                  `I:A->A`; `ring_of_int k (number_field_discriminant k):A`]
     NUMBER_FIELD_DIFFERENT_CODIFFERENT) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; NUMBER_FIELD_IMP_FIELD;
@@ -1122,13 +1122,13 @@ let NUMBER_FIELD_IDEAL_NORM_DIFFERENT = prove
  (`!k:A ring.
         number_field k
         ==> ideal_norm (ring_of_integers k)
-              (number_field_different (subfield_generated k {ring_0 k},k) I) =
+              (number_field_different (subfield_generated k {},k) I) =
             num_of_int(abs(number_field_discriminant k))`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_DEGREE_POS) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP FREE_BASIS_IN_CARRIER) THEN
   MP_TAC(ISPECL [`k:A ring`; `n:num`; `w:num->A`]
     NUMBER_FIELD_CODIFFERENT_ADJUGATE) THEN
@@ -1165,7 +1165,7 @@ let NUMBER_FIELD_IDEAL_NORM_DIFFERENT = prove
   ABBREV_TAC `D = number_field_discriminant (k:A ring)` THEN
   ABBREV_TAC `J = IMAGE (ring_mul k (ring_of_int k D))
                         (number_field_codifferent
-                          (subfield_generated k {ring_0 k},k) I:A->bool)` THEN
+                          (subfield_generated k {},k) I:A->bool)` THEN
   DISCH_THEN(LABEL_TAC "J") THEN REPEAT DISCH_TAC THEN
   SUBGOAL_THEN
    `ideal_norm (ring_of_integers k) (J:A->bool) =
@@ -1191,7 +1191,7 @@ let NUMBER_FIELD_IDEAL_NORM_DIFFERENT = prove
     REMOVE_THEN "J" (K ALL_TAC)] THEN
   MP_TAC(ISPECL
    [`k:A ring`;
-    `number_field_different (subfield_generated k {ring_0 k},k) I:A->bool`;
+    `number_field_different (subfield_generated k {},k) I:A->bool`;
     `J:A->bool`]
     NUMBER_FIELD_IDEAL_NORM_MUL_Q) THEN
   ASM_SIMP_TAC[RING_OF_INTEGERS_IDEAL_NORM_INTEGER;
@@ -1205,7 +1205,7 @@ let NUMBER_FIELD_IDEAL_NORM_DIFFERENT = prove
     ASM_SIMP_TAC[RING_OF_INT_EQ_0_CHAR_0] THEN
     EXISTS_TAC `ring_1 k:A` THEN
     SIMP_TAC[RING_MUL_RID; RING_OF_INT] THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+    MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                    `I:A->A`] RING_OF_INTEGERS_SUBSET_CODIFFERENT) THEN
     ANTS_TAC THENL
      [ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; NUMBER_FIELD_IMP_FIELD;
@@ -1221,7 +1221,7 @@ let NUMBER_FIELD_IDEAL_NORM_DIFFERENT = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(SPECL
    [`ideal_norm (ring_of_integers k)
-      (number_field_different (subfield_generated k {ring_0 k},k) I:A->bool)`;
+      (number_field_different (subfield_generated k {},k) I:A->bool)`;
     `a:num`; `a EXP (n - 1)`] EQ_MULT_RCANCEL) THEN
   ASM_REWRITE_TAC[EXP_EQ_0] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
   TRANS_TAC EQ_TRANS `a EXP n` THEN CONJ_TAC THENL
@@ -1232,7 +1232,7 @@ let NUMBER_FIELD_IDEAL_NORM_DIFFERENT = prove
 let NUMBER_FIELD_DIFFERENT_EQ_CARRIER = prove
  (`!k:A ring.
         number_field k
-        ==> (number_field_different (subfield_generated k {ring_0 k},k) I =
+        ==> (number_field_different (subfield_generated k {},k) I =
              ring_carrier(ring_of_integers k) <=>
              abs(number_field_discriminant k) = &1)`,
   REPEAT STRIP_TAC THEN
@@ -1244,7 +1244,7 @@ let NUMBER_FIELD_DIFFERENT_EQ_CARRIER = prove
     SIMP_TAC[INT_OF_NUM_OF_INT; INT_ABS_POS];
     DISCH_TAC THEN MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN DISCH_TAC THEN
     SUBGOAL_THEN
-     `~(number_field_different (subfield_generated k {ring_0 k},k) I =
+     `~(number_field_different (subfield_generated k {},k) I =
         {ring_0 k:A})`
     ASSUME_TAC THENL
      [MATCH_MP_TAC NUMBER_FIELD_DIFFERENT_NONZERO THEN
@@ -1253,7 +1253,7 @@ let NUMBER_FIELD_DIFFERENT_EQ_CARRIER = prove
       ALL_TAC] THEN
     MP_TAC(ISPECL [`ring_of_integers k:A ring`;
                    `number_field_different
-                      (subfield_generated k {ring_0 k},k) I:A->bool`]
+                      (subfield_generated k {},k) I:A->bool`]
       IDEAL_NORM_GT_1) THEN
     ASM_SIMP_TAC[RING_IDEAL_NUMBER_FIELD_DIFFERENT;
                  RING_OF_INTEGERS_FINITE_QUOTIENT] THEN
@@ -1271,7 +1271,7 @@ let NUMBER_FIELD_CODIFFERENT_DIV_NUM = prove
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w /\
         ~(p = 0) /\ x IN ring_carrier(ring_of_integers k)
         ==> (ring_mul k (ring_inv k (ring_of_num k p)) x IN
-             number_field_codifferent (subfield_generated k {ring_0 k},k) I <=>
+             number_field_codifferent (subfield_generated k {},k) I <=>
              !y. y IN ring_carrier(ring_of_integers k)
                  ==> &p divides
                      algebra_trace (integer_ring,ring_of_integers k)
@@ -1283,7 +1283,7 @@ let NUMBER_FIELD_CODIFFERENT_DIV_NUM = prove
    [ASM_REWRITE_TAC[RING_OF_NUM_EQ_0; DIVIDES_ZERO]; ALL_TAC] THEN
   SUBGOAL_THEN
    `ring_inv k (ring_of_num k p) IN
-    ring_carrier(subfield_generated k {ring_0 (k:A ring)})`
+    ring_carrier(subfield_generated (k:A ring) {})`
   ASSUME_TAC THENL
    [MATCH_MP_TAC RING_INV_IN_SUBFIELD_GENERATED THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED] THEN
@@ -1326,7 +1326,7 @@ let NUMBER_FIELD_CODIFFERENT_DIV_NUM = prove
    `t = algebra_trace (integer_ring,ring_of_integers k) (ring_of_int k)
           (ring_mul k x y:A)` THEN
   SUBGOAL_THEN
-   `algebra_trace (subfield_generated k {ring_0 k},k) I
+   `algebra_trace (subfield_generated k {},k) I
       (ring_mul k (ring_mul k (ring_inv k (ring_of_num k p)) x) y) =
     ring_mul k (ring_inv k (ring_of_num k p)) (ring_of_int (k:A ring) t)`
   ASSUME_TAC THENL

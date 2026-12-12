@@ -536,7 +536,7 @@ let NF_EMBEDDING_DISTINCT = prove
 let NF_DATA_FREE_BASIS = prove
  (`!n c r.
         nf_data n c r
-        ==> free_basis (subfield_generated complex_ring {Cx(&0)},
+        ==> free_basis (subfield_generated complex_ring {},
                         subfield_generated complex_ring {r 1})
                        I n (\i. r 1 pow i)`,
   REPEAT STRIP_TAC THEN FIRST_ASSUM(ASSUME_TAC o MATCH_MP NF_DATA_1_IN) THEN
@@ -625,7 +625,7 @@ let NF_DATA_NUMBER_FIELD = prove
  (`!n c r.
         nf_data n c r
         ==> number_field (subfield_generated complex_ring {r 1}) /\
-            extension_degree (subfield_generated complex_ring {Cx(&0)},
+            extension_degree (subfield_generated complex_ring {},
                               subfield_generated complex_ring {r 1}) I = n`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NF_DATA_FREE_BASIS) THEN
@@ -839,16 +839,14 @@ let NF_NORM_NUMBER_FIELD_NORM,
         nf_data n c r /\
         x IN ring_carrier(subfield_generated complex_ring {r 1})
         ==> algebra_norm
-              (subfield_generated (subfield_generated complex_ring {r 1})
-                 {ring_0 (subfield_generated complex_ring {r 1})},
+              (subfield_generated (subfield_generated complex_ring {r 1}) {},
                subfield_generated complex_ring {r 1}) I x =
             cproduct(1..n) (\k. nf_embedding n r k x)) /\
    (!n c r x.
         nf_data n c r /\
         x IN ring_carrier(subfield_generated complex_ring {r 1})
         ==> algebra_trace
-              (subfield_generated (subfield_generated complex_ring {r 1})
-                 {ring_0 (subfield_generated complex_ring {r 1})},
+              (subfield_generated (subfield_generated complex_ring {r 1}) {},
                subfield_generated complex_ring {r 1}) I x =
             vsum(1..n) (\k. nf_embedding n r k x))`,
   REWRITE_TAC[AND_FORALL_THM;
@@ -878,8 +876,7 @@ let NF_NORM_NUMBER_FIELD_NORM,
    `g IN complex_embeddings(subfield_generated complex_ring
                               {(r:num->complex) 1}) /\
     !y. y IN ring_carrier(subfield_generated
-                           (subfield_generated complex_ring {r 1})
-                           {ring_0 (subfield_generated complex_ring {r 1})})
+                           (subfield_generated complex_ring {r 1}) {})
         ==> g y = y`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "g" THEN

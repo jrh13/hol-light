@@ -324,3 +324,12 @@ let th = prove
   REPEAT STRIP_TAC THEN MATCH_MP_TAC ISUM_EQ THEN
   ASM_SIMP_TAC[IN_ELIM_THM; IN_NUMSEG]) in
   extend_basic_congs (map SPEC_ALL (CONJUNCTS th));;
+
+(* ------------------------------------------------------------------------- *)
+(* The sum of a restricted function.                                         *)
+(* ------------------------------------------------------------------------- *)
+
+let ISUM_RESTRICTION = prove
+ (`!(s:K->bool) f. isum s (RESTRICTION s f) = isum s f`,
+  REPEAT GEN_TAC THEN MATCH_MP_TAC ISUM_EQ THEN
+  SIMP_TAC[RESTRICTION_DEFINED]);;

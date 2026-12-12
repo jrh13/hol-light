@@ -2523,3 +2523,46 @@ let POINTWISE_TOPOLOGY_FINITE = prove
   REPEAT STRIP_TAC THEN MATCH_MP_TAC FINITE_T1_SPACE_IMP_DISCRETE_TOPOLOGY THEN
   ASM_SIMP_TAC[TOPSPACE_POINTWISE_TOPOLOGY; HAUSDORFF_IMP_T1_SPACE;
                HAUSDORFF_SPACE_POINTWISE_TOPOLOGY]);;
+
+(* ------------------------------------------------------------------------- *)
+(* An open subgroup of a compact topological group has finitely many cosets. *)
+(* ------------------------------------------------------------------------- *)
+
+let COMPACT_TOPOLOGICAL_GROUP_FINITE_LEFT_COSETS = prove
+ (`!G (top:A topology) h.
+        topological_group G top /\ compact_space top /\
+        h subgroup_of G /\ open_in top h
+        ==> FINITE {left_coset G x h |x| x IN group_carrier G}`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [topological_group])
+  THEN FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  FIRST_X_ASSUM(MP_TAC o
+    SPEC `{left_coset G x h |x| (x:A) IN group_carrier G}` o CONJUNCT2 o
+    GEN_REWRITE_RULE I [compact_in] o GEN_REWRITE_RULE I [compact_space]) THEN
+  ASM_SIMP_TAC[FORALL_IN_GSPEC; UNIONS_LEFT_COSETS; SUBSET_REFL] THEN
+  ANTS_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`G:A group`; `top:A topology`; `x:A`; `h:A->bool`]
+                  OPEN_IN_TOPOLOGICAL_GROUP_TRANSLATES) THEN
+    ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `v:(A->bool)->bool` STRIP_ASSUME_TAC) THEN
+  MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC `v:(A->bool)->bool` THEN
+  ASM_REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN
+  X_GEN_TAC `x:A` THEN DISCH_TAC THEN
+  UNDISCH_TAC `group_carrier G SUBSET UNIONS (v:(A->bool)->bool)` THEN
+  REWRITE_TAC[SUBSET; IN_UNIONS] THEN
+  DISCH_THEN(MP_TAC o SPEC `x:A`) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `c:A->bool` STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN `?y:A. y IN group_carrier G /\ c = left_coset G y h`
+  (X_CHOOSE_THEN `y:A` (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC)) THENL
+   [UNDISCH_TAC `(v:(A->bool)->bool) SUBSET
+                 {left_coset G x h |x| (x:A) IN group_carrier G}` THEN
+    REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `left_coset G (x:A) h = left_coset G y h`
+   (fun th -> ASM_REWRITE_TAC[th]) THEN
+  MP_TAC(ISPECL [`G:A group`; `h:A->bool`; `x:A`; `y:A`] LEFT_COSETS_EQ) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[DISJOINT; GSYM MEMBER_NOT_EMPTY; IN_INTER] THEN
+  EXISTS_TAC `x:A` THEN ASM_SIMP_TAC[IN_LEFT_COSET_SELF]);;

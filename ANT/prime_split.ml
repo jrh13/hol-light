@@ -35,6 +35,21 @@
 (* (NUMBER_FIELD_PRIME_FACTORIZATION_SUBSET_EQ); if pO is prime, pO = P Q    *)
 (* for primes P, Q forces P = Q (NUMBER_FIELD_PRIME_IDEAL_PROD_EQ).          *)
 (*                                                                           *)
+(* Supplements at the end of the file: a prime ideal of the ring of integers *)
+(* of a number field that contains the rational prime p contains no integer  *)
+(* prime to p (RING_OF_NUM_COPRIME_NOT_IN_PRIME); and if the maximal ideal   *)
+(* M1 of r generates the e-th power of the maximal ideal M2 of a Dedekind    *)
+(* domain s, then M2 lies over M1 with ramification index e                  *)
+(* (RAMIFICATION_INDEX_FROM_IDEAL_POW).                                      *)
+(*                                                                           *)
+(* Further supplements at the end of the file: the residue degree and the    *)
+(* ramification index depend only on the values of the map on the carrier    *)
+(* (RESIDUE_DEGREE_EQ_ON_CARRIER, RAMIFICATION_INDEX_EQ_ON_CARRIER).         *)
+(*                                                                           *)
+(* Still further supplements at the end of the file: every rational prime    *)
+(* lies in a prime ideal of the integers of a number field, and the quotient *)
+(* by it is finite (NUMBER_FIELD_PRIME_IDEAL_ABOVE_Q_EXISTS).                *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml (extension_degree,    *)
 (* CARD_EXTENSION_DEGREE, PRIME_SUBFIELD_EQ_SUBRING), Library/products.ml    *)
 (* (EXP_NSUM, NPRODUCT_EQ), ANT/ideal_arith.ml, ANT/dedekind.ml              *)
@@ -119,8 +134,7 @@ let RESIDUE_DEGREE_INTEGER_RING = prove
         prime_ideal r P /\ ~(ring_char(quotient_ring r P) = 0)
         ==> residue_degree (integer_ring,r) (ring_of_int r) P =
             extension_degree
-             (subfield_generated (quotient_ring r P)
-                {ring_0(quotient_ring r P)},
+             (subfield_generated (quotient_ring r P) {},
               quotient_ring r P) I`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[residue_degree] THEN
   AP_THM_TAC THEN AP_TERM_TAC THEN REWRITE_TAC[PAIR_EQ] THEN
@@ -201,7 +215,7 @@ let IDEAL_NORM_RESIDUE_DEGREE_Q = prove
   ASM_SIMP_TAC[RESIDUE_DEGREE_INTEGER_RING; ideal_norm] THEN
   ABBREV_TAC `R = quotient_ring r (P:A->bool)` THEN
   MP_TAC(ISPECL [`I:(A->bool)->(A->bool)`;
-                 `subfield_generated R {ring_0 R:A->bool}`; `R:(A->bool)ring`]
+                 `subfield_generated (R:(A->bool) ring) {}`; `R:(A->bool)ring`]
     CARD_EXTENSION_DEGREE) THEN
   ASM_SIMP_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED; PRIME_SUBFIELD_EQ_SUBRING;
                CARD_PRIME_SUBRING; PRIME_IMP_NZ; FINITE_INTEGRAL_DOMAIN_CHAR;
@@ -398,7 +412,7 @@ let NUMBER_FIELD_FUNDAMENTAL_IDENTITY_Q = prove
                         (ring_of_int k) P *
                       residue_degree (integer_ring,ring_of_integers k)
                         (ring_of_int k) P) =
-            extension_degree (subfield_generated k {ring_0 k},k) I`,
+            extension_degree (subfield_generated k {},k) I`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `p:num`]
     RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN
@@ -446,7 +460,7 @@ let NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q = prove
             ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P *
             residue_degree (integer_ring,ring_of_integers k) (ring_of_int k) P
-            <= extension_degree (subfield_generated k {ring_0 k},k) I`,
+            <= extension_degree (subfield_generated k {},k) I`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `p:num`]
     RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN
@@ -478,7 +492,7 @@ let NUMBER_FIELD_RAMIFICATION_RESIDUE_BOUNDS_Q = prove
              (ring_of_int k) P *
            residue_degree (integer_ring,ring_of_integers (k:A ring))
              (ring_of_int (k:A ring)) P`;
-      `extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)`;
+      `extension_degree (subfield_generated k {},k) (I:A->A)`;
       `{P | prime_ideal (ring_of_integers k) P /\
             ring_of_num k p IN (P:A->bool)}`] NSUM_POS_BOUND) THEN
     ASM_SIMP_TAC[NUMBER_FIELD_FUNDAMENTAL_IDENTITY_Q; LE_REFL] THEN
@@ -493,7 +507,7 @@ let NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q = prove
                    ring_of_num k p IN P} = {}) /\
             CARD {P | prime_ideal (ring_of_integers k) P /\
                       ring_of_num k p IN P}
-            <= extension_degree (subfield_generated k {ring_0 k},k) I`,
+            <= extension_degree (subfield_generated k {},k) I`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `p:num`]
     RING_OF_INTEGERS_IDEAL_GENERATED_PRIME) THEN
@@ -617,7 +631,7 @@ let NUMBER_FIELD_PRIME_FACTORIZATION_SUBSET_EQ = prove
         ideal_generated (ring_of_integers k) {ring_of_num k p} /\
         nsum s (\i. residue_degree (integer_ring,ring_of_integers k)
                       (ring_of_int k) (P i) * e i) =
-        extension_degree (subfield_generated k {ring_0 k},k) I
+        extension_degree (subfield_generated k {},k) I
         ==> ideal_generated (ring_of_integers k) {ring_of_num k p} =
             ideal_product (ring_of_integers k) s
               (\i. ideal_pow (ring_of_integers k) (P i) (e i)) /\
@@ -684,3 +698,166 @@ let NUMBER_FIELD_PRIME_IDEAL_PROD_EQ = prove
   CONJ_TAC THEN MATCH_MP_TAC(SET_RULE
    `!j k:A->bool. j SUBSET k /\ ~(j PSUBSET k) ==> j = k`) THEN
   ASM_MESON_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A prime ideal of the ring of integers of a number field that contains the *)
+(* rational prime p contains no integer prime to p                           *)
+(* (RING_OF_NUM_COPRIME_NOT_IN_PRIME); and if the maximal ideal M1 of r      *)
+(* generates the e-th power of the maximal ideal M2 of a Dedekind domain s,  *)
+(* then M2 lies over M1 with ramification index e                            *)
+(* (RAMIFICATION_INDEX_FROM_IDEAL_POW).                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let RING_OF_NUM_COPRIME_NOT_IN_PRIME = prove
+ (`!k:A ring P p n.
+        prime_ideal (ring_of_integers k) P /\
+        prime p /\ ring_of_num k p IN P /\ coprime(n,p)
+        ==> ~(ring_of_num k n IN P)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP
+               (REWRITE_RULE[IMP_CONJ] COPRIME_BEZOUT_ALT)) THEN
+  ANTS_TAC THENL
+   [DISCH_THEN SUBST_ALL_TAC THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[COPRIME_0]) THEN ASM_MESON_TAC[PRIME_1];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `u:num` (X_CHOOSE_TAC `v:num`)) THEN
+  SUBGOAL_THEN
+   `ring_ideal (ring_of_integers k) (P:A->bool) /\
+    ~(ring_1 (k:A ring) IN P)`
+  STRIP_ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`ring_of_integers k:A ring`; `P:A->bool`]
+           PROPER_IDEAL) THEN
+    ASM_SIMP_TAC[PRIME_IMP_PROPER_IDEAL; RING_OF_INTEGERS];
+    ALL_TAC] THEN
+  UNDISCH_TAC `~(ring_1 (k:A ring) IN P)` THEN REWRITE_TAC[] THEN
+  SUBGOAL_THEN
+   `ring_1 (k:A ring) =
+    ring_sub k (ring_of_num k (n * u)) (ring_of_num k (p * v))`
+  SUBST1_TAC THENL
+   [ASM_REWRITE_TAC[RING_OF_NUM_ADD; RING_OF_NUM_1] THEN
+    MP_TAC(ISPECL [`k:A ring`; `p * v:num`] RING_OF_NUM) THEN
+    CONV_TAC RING_RULE;
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`ring_of_integers k:A ring`; `P:A->bool`;
+                 `ring_of_num (k:A ring) (n * u)`;
+                 `ring_of_num (k:A ring) (p * v)`]
+    IN_RING_IDEAL_SUB) THEN
+  REWRITE_TAC[RING_OF_INTEGERS] THEN DISCH_THEN MATCH_MP_TAC THEN
+  ASM_REWRITE_TAC[RING_OF_NUM_MUL] THEN CONJ_TAC THEN
+  MATCH_MP_TAC(REWRITE_RULE[RING_OF_INTEGERS]
+   (ISPEC `ring_of_integers k:A ring` IN_RING_IDEAL_RMUL)) THEN
+  MP_TAC(ISPEC `ring_of_integers k:A ring` RING_OF_NUM) THEN
+  REWRITE_TAC[RING_OF_INTEGERS] THEN ASM_SIMP_TAC[]);;
+
+let RAMIFICATION_INDEX_FROM_IDEAL_POW = prove
+ (`!(r:A ring) (s:B ring) (h:A->B) M1 M2 e.
+        dedekind_domain s /\ ring_homomorphism(r,s) h /\
+        maximal_ideal r M1 /\ maximal_ideal s M2 /\ ~(M2 = {ring_0 s}) /\
+        ~(e = 0) /\ ideal_generated s (IMAGE h M1) = ideal_pow s M2 e
+        ==> {a | a IN ring_carrier r /\ h a IN M2} = M1 /\
+            ramification_index (r,s) h M2 = e`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [ALL_TAC;
+    DISCH_TAC THEN ASM_REWRITE_TAC[ramification_index] THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP MAXIMAL_IMP_PRIME_IDEAL o
+      check (fun th ->
+      concl th = `maximal_ideal (s:B ring) M2`)) THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP PRIME_IMP_RING_IDEAL) THEN
+    ASM_SIMP_TAC[IDEAL_VALUATION_IDEAL_POW; IDEAL_VALUATION_PRIME] THEN
+    REWRITE_TAC[MULT_CLAUSES]] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MAXIMAL_IMP_PROPER_IDEAL o check (fun th ->
+    concl th = `maximal_ideal (s:B ring) M2`)) THEN
+  SUBGOAL_THEN `(M1:A->bool) SUBSET ring_carrier r` ASSUME_TAC THENL
+   [ASM_MESON_TAC[MAXIMAL_IMP_PROPER_IDEAL; PROPER_IMP_RING_IDEAL;
+                  RING_IDEAL_IMP_SUBSET];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(M1:A->bool) SUBSET
+    {a | a IN ring_carrier r /\ (h:A->B) a IN (M2:B->bool)}`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN X_GEN_TAC `a:A` THEN DISCH_TAC THEN
+    CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+    SUBGOAL_THEN `ideal_pow s M2 e SUBSET (M2:B->bool)` MP_TAC THENL
+     [MP_TAC(ISPECL [`s:B ring`; `M2:B->bool`; `M2:B->bool`; `e:num`]
+        IDEAL_POW_SUBSET_PRIME_IDEAL) THEN
+      ASM_SIMP_TAC[MAXIMAL_IMP_PRIME_IDEAL; SUBSET_REFL] THEN
+      DISCH_THEN MATCH_MP_TAC THEN
+      ASM_MESON_TAC[MAXIMAL_IMP_PROPER_IDEAL; PROPER_IMP_RING_IDEAL;
+                    RING_IDEAL_IMP_SUBSET];
+      ALL_TAC] THEN
+    FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+      is_eq(concl th) &&
+      (try fst(dest_const(fst(strip_comb(rhs(concl th))))) = "ideal_pow"
+       with Failure _ -> false))) THEN
+    REWRITE_TAC[SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
+    MATCH_MP_TAC IDEAL_GENERATED_INC THEN CONJ_TAC THENL
+     [UNDISCH_TAC `ring_homomorphism(r:A ring,s:B ring) h` THEN
+      REWRITE_TAC[ring_homomorphism] THEN
+      UNDISCH_TAC `(M1:A->bool) SUBSET ring_carrier r` THEN SET_TAC[];
+      ASM SET_TAC[]];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `M2:B->bool`]
+    PROPER_IDEAL_HOMOMORPHIC_PREIMAGE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [maximal_ideal] o check (fun th ->
+    concl th = `maximal_ideal (r:A ring) M1`)) THEN
+  REWRITE_TAC[NOT_EXISTS_THM] THEN
+  DISCH_THEN(MP_TAC o SPEC
+          `{a | a IN ring_carrier r /\ (h:A->B) a IN (M2:B->bool)}` o
+    CONJUNCT2) THEN
+  ASM_REWRITE_TAC[PSUBSET] THEN ASM SET_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The residue degree and the ramification index depend only on the values   *)
+(* of the map on the carrier (RESIDUE_DEGREE_EQ_ON_CARRIER,                  *)
+(* RAMIFICATION_INDEX_EQ_ON_CARRIER).                                        *)
+(* ------------------------------------------------------------------------- *)
+
+let RESIDUE_DEGREE_EQ_ON_CARRIER = prove
+ (`!r s (h:A->B) h' P.
+        (!x. x IN ring_carrier r ==> h x = h' x)
+        ==> residue_degree (r,s) h P = residue_degree (r,s) h' P`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[residue_degree] THEN
+  SUBGOAL_THEN
+   `IMAGE (ring_coset s P o (h:A->B)) (ring_carrier r) =
+    IMAGE (ring_coset s P o h') (ring_carrier r)`
+   (fun th -> REWRITE_TAC[th]) THEN
+  MATCH_MP_TAC IMAGE_EQ THEN ASM_SIMP_TAC[o_THM]);;
+
+let RAMIFICATION_INDEX_EQ_ON_CARRIER = prove
+ (`!r s (h:A->B) h' P.
+        (!x. x IN ring_carrier r ==> h x = h' x)
+        ==> ramification_index (r,s) h P = ramification_index (r,s) h' P`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[ramification_index] THEN
+  AP_TERM_TAC THEN AP_TERM_TAC THEN
+  SUBGOAL_THEN
+   `{x | x IN ring_carrier r /\ (h:A->B) x IN P} =
+    {x | x IN ring_carrier r /\ h' x IN P}`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN ASM_MESON_TAC[];
+    MATCH_MP_TAC IMAGE_EQ THEN ASM_SIMP_TAC[IN_ELIM_THM]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Still further supplements: every rational prime p lies in a prime ideal   *)
+(* of the ring of integers of a number field, and the quotient by it is      *)
+(* finite (NUMBER_FIELD_PRIME_IDEAL_ABOVE_Q_EXISTS: the existence part of    *)
+(* NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q in the form that uses need).            *)
+(* ------------------------------------------------------------------------- *)
+
+let NUMBER_FIELD_PRIME_IDEAL_ABOVE_Q_EXISTS = prove
+ (`!(k:A ring) p.
+        number_field k /\ prime p
+        ==> ?P. prime_ideal (ring_of_integers k) P /\ ring_of_num k p IN P /\
+                FINITE(ring_carrier(quotient_ring (ring_of_integers k) P))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `p:num`] NUMBER_FIELD_PRIME_IDEALS_ABOVE_Q) THEN
+  ASM_REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; IN_ELIM_THM] THEN
+  DISCH_THEN(X_CHOOSE_THEN `P:A->bool` STRIP_ASSUME_TAC o
+    CONJUNCT1 o CONJUNCT2) THEN
+  EXISTS_TAC `P:A->bool` THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC RING_OF_INTEGERS_FINITE_QUOTIENT THEN
+  ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL] THEN
+  DISCH_THEN SUBST_ALL_TAC THEN
+  UNDISCH_TAC `ring_of_num (k:A ring) p IN {ring_0 k}` THEN
+  ASM_SIMP_TAC[IN_SING; NOT_IN_EMPTY; NUMBER_FIELD_RING_OF_NUM_EQ_0] THEN
+  ASM_MESON_TAC[PRIME_0]);;

@@ -47,11 +47,17 @@
 (* that of f, so the two are equivalent; distinct nonzero primes are         *)
 (* separated by an element of P not in Q (maximality).                       *)
 (*                                                                           *)
+(* The last part of the file: the metric (x,y) |-> f(x - y) of an absolute   *)
+(* value f on a ring, absolute_value_metric k f, with the continuity of the  *)
+(* absolute value and of the ring operations for its topology, and the       *)
+(* ultrametric case, where balls are open and closed.                        *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml, Library/floor.ml     *)
 (* (REAL_NUM_FRACTIONS_EQ), ANT/dedekind.ml, ANT/dedekind_valuation.ml,      *)
 (* ANT/dedekind_absolute.ml, Multivariate/transcendentals.ml (rpow, log,     *)
 (* REAL_ZPOW_RPOW, RPOW_ADD_LE) and Multivariate/realanalysis.ml             *)
-(* (REAL_POW_EVENTUALLY_LT).                                                 *)
+(* (REAL_POW_EVENTUALLY_LT); the last part also Multivariate/metric.ml       *)
+(* (metric spaces and their topologies).                                     *)
 (* ========================================================================= *)
 
 needs "Library/ringtheory.ml";;
@@ -1045,3 +1051,476 @@ let DEDEKIND_NONARCHIMEDEAN_ABSOLUTE_VALUE = prove
   FIRST_X_ASSUM(MP_TAC o SPEC `x:B`) THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `x:B`) THEN
   ASM_REWRITE_TAC[] THEN MESON_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The metric of an absolute value. For an absolute value f on a ring k      *)
+(* (absolute_value k f of ANT/dedekind_absolute.ml), the function (x,y) |->  *)
+(* f(x - y) is a metric on ring_carrier k (IS_METRIC_SPACE_ABSOLUTE_VALUE),  *)
+(* since f(-x) = f(x) (ABSOLUTE_VALUE_NEG); absolute_value_metric k f is     *)
+(* that metric (ABSOLUTE_VALUE_METRIC). For its topology the absolute value  *)
+(* itself is continuous (CONTINUOUS_MAP_ABSOLUTE_VALUE, from abs(f x - f y)  *)
+(* <= f(x - y)), and so are addition, subtraction and multiplication on the  *)
+(* product (CONTINUOUS_MAP_ABSOLUTE_VALUE_ADD,                               *)
+(* CONTINUOUS_MAP_ABSOLUTE_VALUE_SUB, CONTINUOUS_MAP_ABSOLUTE_VALUE_MUL, by  *)
+(* the estimate f(xy - ab) <= f(a) f(y - b) + f(x - a) f(y)), negation       *)
+(* (CONTINUOUS_MAP_ABSOLUTE_VALUE_NEG) and, on a field, inversion on the     *)
+(* nonzero elements (CONTINUOUS_MAP_ABSOLUTE_VALUE_INV, since f(1/a - 1/x)   *)
+(* f(a) f(x) = f(a - x)).                                                    *)
+(*                                                                           *)
+(* When f is nonarchimedean the metric is an ultrametric                     *)
+(* (NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC), so every closed ball of positive  *)
+(* radius is open (OPEN_IN_NONARCHIMEDEAN_MCBALL), every open ball is closed *)
+(* (CLOSED_IN_NONARCHIMEDEAN_MBALL), and the unit sphere {x | f x = 1} is    *)
+(* open and closed (CLOPEN_IN_NONARCHIMEDEAN_UNIT_SPHERE).                   *)
+(*                                                                           *)
+(* The hypothesis that k is a field is needed only for inversion.            *)
+(*                                                                           *)
+(* Also: the closed ball about 0 is the set where the absolute value is at   *)
+(* most the radius (MCBALL_ABSOLUTE_VALUE_METRIC_0), and the open ball about *)
+(* 0 is the set where it is below the radius                                 *)
+(* (MBALL_ABSOLUTE_VALUE_METRIC_0).                                          *)
+(* ------------------------------------------------------------------------- *)
+
+(* ------------------------------------------------------------------------- *)
+(* The metric and its basic properties.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let absolute_value_metric = new_definition
+ `absolute_value_metric (k:A ring) (f:A->real) =
+        metric(ring_carrier k,\(x,y). f(ring_sub k x y))`;;
+
+let IS_METRIC_SPACE_ABSOLUTE_VALUE = prove
+ (`!k (f:A->real).
+        absolute_value k f
+        ==> is_metric_space(ring_carrier k,\(x,y). f(ring_sub k x y))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[is_metric_space] THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [absolute_value]) THEN
+  ASM_SIMP_TAC[RING_SUB; RING_SUB_EQ_0] THEN CONJ_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `ring_sub k y x:A`]
+      ABSOLUTE_VALUE_NEG) THEN
+    ASM_SIMP_TAC[RING_SUB; RING_NEG_SUB];
+    MAP_EVERY X_GEN_TAC [`x:A`; `y:A`; `z:A`] THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)`
+    SUBST1_TAC THENL
+     [MATCH_MP_TAC(RING_RULE
+       `ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)`) THEN
+      ASM_REWRITE_TAC[];
+      ASM_SIMP_TAC[RING_SUB]]]);;
+
+let ABSOLUTE_VALUE_METRIC = prove
+ (`!k (f:A->real).
+        absolute_value k f
+        ==> mspace(absolute_value_metric k f) = ring_carrier k /\
+            mdist(absolute_value_metric k f) =
+              \(x,y). f(ring_sub k x y)`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[absolute_value_metric] THEN
+  MATCH_MP_TAC METRIC THEN ASM_SIMP_TAC[IS_METRIC_SPACE_ABSOLUTE_VALUE]);;
+
+let CONTINUOUS_MAP_ABSOLUTE_VALUE = prove
+ (`!k (f:A->real).
+        absolute_value k f
+        ==> continuous_map
+             (mtopology(absolute_value_metric k f),euclideanreal) f`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM MTOPOLOGY_REAL_EUCLIDEAN_METRIC; METRIC_CONTINUOUS_MAP] THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_METRIC; REAL_EUCLIDEAN_METRIC; IN_UNIV] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `e:real`] THEN STRIP_TAC THEN
+  EXISTS_TAC `e:real` THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `x:A` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `a:A`; `x:A`]
+    ABSOLUTE_VALUE_ABS_SUB_LE) THEN
+  ASM_REWRITE_TAC[] THEN ASM_REAL_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* The ring operations are continuous.                                       *)
+(* ------------------------------------------------------------------------- *)
+
+let CONTINUOUS_MAP_ABSOLUTE_VALUE_ADD = prove
+ (`!k (f:A->real).
+        absolute_value k f
+        ==> continuous_map
+             (prod_topology (mtopology(absolute_value_metric k f))
+                            (mtopology(absolute_value_metric k f)),
+              mtopology(absolute_value_metric k f))
+             (\(x,y). ring_add k x y)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM MTOPOLOGY_PROD_METRIC; METRIC_CONTINUOUS_MAP] THEN
+  REWRITE_TAC[CONJUNCT1 PROD_METRIC; FORALL_PAIR_THM; IN_CROSS] THEN
+  MP_TAC(ISPECL [`absolute_value_metric k (f:A->real)`;
+                 `absolute_value_metric k (f:A->real)`]
+    COMPONENT_LE_PROD_METRIC) THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_METRIC; RING_ADD] THEN DISCH_TAC THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `b:A`; `e:real`] THEN STRIP_TAC THEN
+  EXISTS_TAC `(e:real) / &2` THEN ASM_REWRITE_TAC[REAL_HALF] THEN
+  MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`a:A`; `b:A`; `x:A`; `y:A`]) THEN
+  SUBGOAL_THEN
+   `ring_sub k (ring_add k a b) (ring_add k x y):A =
+    ring_add k (ring_sub k a x) (ring_sub k b y)`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC(RING_RULE
+     `ring_sub k (ring_add k a b) (ring_add k x y):A =
+      ring_add k (ring_sub k a x) (ring_sub k b y)`) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  FIRST_ASSUM(MP_TAC o SPECL [`ring_sub k a x:A`; `ring_sub k b y:A`] o
+    CONJUNCT2 o CONJUNCT2 o GEN_REWRITE_RULE I [absolute_value]) THEN
+  ASM_SIMP_TAC[RING_SUB] THEN ASM_REAL_ARITH_TAC);;
+
+let CONTINUOUS_MAP_ABSOLUTE_VALUE_SUB = prove
+ (`!k (f:A->real).
+        absolute_value k f
+        ==> continuous_map
+             (prod_topology (mtopology(absolute_value_metric k f))
+                            (mtopology(absolute_value_metric k f)),
+              mtopology(absolute_value_metric k f))
+             (\(x,y). ring_sub k x y)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM MTOPOLOGY_PROD_METRIC; METRIC_CONTINUOUS_MAP] THEN
+  REWRITE_TAC[CONJUNCT1 PROD_METRIC; FORALL_PAIR_THM; IN_CROSS] THEN
+  MP_TAC(ISPECL [`absolute_value_metric k (f:A->real)`;
+                 `absolute_value_metric k (f:A->real)`]
+    COMPONENT_LE_PROD_METRIC) THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_METRIC; RING_SUB] THEN DISCH_TAC THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `b:A`; `e:real`] THEN STRIP_TAC THEN
+  EXISTS_TAC `(e:real) / &2` THEN ASM_REWRITE_TAC[REAL_HALF] THEN
+  MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`a:A`; `b:A`; `x:A`; `y:A`]) THEN
+  SUBGOAL_THEN
+   `ring_sub k (ring_sub k a b) (ring_sub k x y):A =
+    ring_sub k (ring_sub k a x) (ring_sub k b y)`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC(RING_RULE
+     `ring_sub k (ring_sub k a b) (ring_sub k x y):A =
+      ring_sub k (ring_sub k a x) (ring_sub k b y)`) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `ring_sub k a x:A`;
+                 `ring_sub k b y:A`] ABSOLUTE_VALUE_SUB_LE) THEN
+  ASM_SIMP_TAC[RING_SUB] THEN ASM_REAL_ARITH_TAC);;
+
+let CONTINUOUS_MAP_ABSOLUTE_VALUE_NEG = prove
+ (`!k (f:A->real).
+        absolute_value k f
+        ==> continuous_map (mtopology(absolute_value_metric k f),
+                            mtopology(absolute_value_metric k f))
+                           (ring_neg k)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[METRIC_CONTINUOUS_MAP] THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_METRIC; RING_NEG] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `e:real`] THEN STRIP_TAC THEN
+  EXISTS_TAC `e:real` THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `x:A` THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `ring_sub k (ring_neg k a) (ring_neg k x):A =
+    ring_neg k (ring_sub k a x)`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC(RING_RULE
+     `ring_sub k (ring_neg k a) (ring_neg k x):A =
+      ring_neg k (ring_sub k a x)`) THEN
+    ASM_REWRITE_TAC[];
+    ASM_SIMP_TAC[ABSOLUTE_VALUE_NEG; RING_SUB]]);;
+
+let CONTINUOUS_MAP_ABSOLUTE_VALUE_MUL = prove
+ (`!k (f:A->real).
+        absolute_value k f
+        ==> continuous_map
+             (prod_topology (mtopology(absolute_value_metric k f))
+                            (mtopology(absolute_value_metric k f)),
+              mtopology(absolute_value_metric k f))
+             (\(x,y). ring_mul k x y)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM MTOPOLOGY_PROD_METRIC; METRIC_CONTINUOUS_MAP] THEN
+  REWRITE_TAC[CONJUNCT1 PROD_METRIC; FORALL_PAIR_THM; IN_CROSS] THEN
+  MP_TAC(ISPECL [`absolute_value_metric k (f:A->real)`;
+                 `absolute_value_metric k (f:A->real)`]
+    COMPONENT_LE_PROD_METRIC) THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_METRIC; RING_MUL] THEN DISCH_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [absolute_value]) THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `b:A`; `e:real`] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `&0 <= (f:A->real) a /\ &0 <= f b` STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[]; ALL_TAC] THEN
+  EXISTS_TAC `min (&1) (e / ((f:A->real) a + f b + &1))` THEN
+  ASM_SIMP_TAC[REAL_LT_MIN; REAL_LT_01; REAL_LT_DIV;
+               REAL_ARITH `&0 <= x /\ &0 <= y ==> &0 < x + y + &1:real`] THEN
+  MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPECL [`a:A`; `b:A`; `x:A`; `y:A`] o
+    check (fun th -> length(fst(strip_forall(concl th))) = 4)) THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN
+   `ring_sub k (ring_mul k a b) (ring_mul k x y):A =
+    ring_add k (ring_mul k a (ring_sub k b y))
+               (ring_mul k (ring_sub k a x) y)`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC(RING_RULE
+     `ring_sub k (ring_mul k a b) (ring_mul k x y):A =
+      ring_add k (ring_mul k a (ring_sub k b y))
+                 (ring_mul k (ring_sub k a x) y)`) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(f:A->real) y <= f b + f(ring_sub k b y)` ASSUME_TAC THENL
+   [SUBGOAL_THEN `y:A = ring_add k b (ring_neg k (ring_sub k b y))`
+     (fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th])
+    THENL
+     [MATCH_MP_TAC(RING_RULE
+       `y:A = ring_add k b (ring_neg k (ring_sub k b y))`) THEN
+      ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `ring_sub k b y:A`]
+      ABSOLUTE_VALUE_NEG) THEN
+    ASM_SIMP_TAC[RING_SUB] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+    FIRST_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[RING_SUB; RING_NEG];
+    ALL_TAC] THEN
+  MATCH_MP_TAC REAL_LET_TRANS THEN
+  EXISTS_TAC
+   `(f:A->real) a * f(ring_sub k b y) + f(ring_sub k a x) * f y` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC REAL_LE_TRANS THEN
+    EXISTS_TAC
+     `(f:A->real)(ring_mul k a (ring_sub k b y)) +
+      f(ring_mul k (ring_sub k a x) y)` THEN
+    CONJ_TAC THENL
+     [FIRST_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[RING_MUL; RING_SUB];
+      ASM_SIMP_TAC[RING_SUB; REAL_LE_REFL]];
+    ALL_TAC] THEN
+  MATCH_MP_TAC(REAL_ARITH
+   `!fa fb u v w d e:real.
+        &0 <= fa /\ &0 <= fb /\ &0 <= u /\ &0 <= v /\
+        fa * u <= fa * d /\ v * w <= v * (fb + &1) /\
+        v * (fb + &1) < d * (fb + &1) /\ d * (fa + fb + &1) <= e
+        ==> fa * u + v * w < e`) THEN
+  MAP_EVERY EXISTS_TAC
+   [`(f:A->real) b`;
+    `min (&1) (e / ((f:A->real) a + f b + &1))`] THEN
+  ASM_SIMP_TAC[RING_SUB] THEN
+  REPEAT CONJ_TAC THENL
+   [MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REAL_ARITH_TAC;
+    MATCH_MP_TAC REAL_LE_LMUL THEN ASM_SIMP_TAC[RING_SUB] THEN
+    ASM_REAL_ARITH_TAC;
+    MATCH_MP_TAC REAL_LT_RMUL THEN ASM_REAL_ARITH_TAC;
+    ASM_SIMP_TAC[GSYM REAL_LE_RDIV_EQ;
+                 REAL_ARITH `&0 <= x /\ &0 <= y ==> &0 < x + y + &1:real`] THEN
+    REAL_ARITH_TAC]);;
+
+let CONTINUOUS_MAP_ABSOLUTE_VALUE_INV = prove
+ (`!k (f:A->real).
+        field k /\ absolute_value k f
+        ==> continuous_map
+             (subtopology (mtopology(absolute_value_metric k f))
+                          (ring_carrier k DELETE ring_0 k),
+              mtopology(absolute_value_metric k f))
+             (ring_inv k)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM MTOPOLOGY_SUBMETRIC; METRIC_CONTINUOUS_MAP] THEN
+  ASM_SIMP_TAC[SUBMETRIC; ABSOLUTE_VALUE_METRIC; RING_INV; IN_INTER;
+               IN_DELETE] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `e:real`] THEN STRIP_TAC THEN
+  FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [absolute_value]) THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "pos")
+   (CONJUNCTS_THEN2 (LABEL_TAC "mul") (LABEL_TAC "add"))) THEN
+  SUBGOAL_THEN `&0 < (f:A->real) a` ASSUME_TAC THENL
+   [USE_THEN "pos" (MP_TAC o SPEC `a:A`) THEN
+    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  EXISTS_TAC `min ((f:A->real) a / &2) (e * f a * f a / &2)` THEN
+  ASM_SIMP_TAC[REAL_LT_MIN; REAL_HALF; REAL_LT_MUL] THEN
+  X_GEN_TAC `x:A` THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `ring_mul k (ring_sub k (ring_inv k a) (ring_inv k x)) (ring_mul k a x) =
+    ring_neg k (ring_sub k a x):A`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC(REWRITE_RULE[IMP_IMP] (RING_RULE
+     `ring_mul k a a' = ring_1 k /\ ring_mul k x x' = ring_1 k
+      ==> ring_mul k (ring_sub k a' x') (ring_mul k a x):A =
+          ring_neg k (ring_sub k a x)`)) THEN
+    ASM_SIMP_TAC[FIELD_MUL_RINV; RING_INV];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(f:A->real)(ring_sub k (ring_inv k a) (ring_inv k x)) * (f a * f x) =
+    f(ring_sub k a x)`
+  ASSUME_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o AP_TERM `f:A->real`) THEN
+    ASM_SIMP_TAC[ABSOLUTE_VALUE_NEG; RING_SUB; RING_INV; RING_MUL];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(f:A->real) a <= f(ring_sub k a x) + f x` ASSUME_TAC THENL
+   [USE_THEN "add" (MP_TAC o SPECL [`ring_sub k a x:A`; `x:A`]) THEN
+    ANTS_TAC THENL [ASM_SIMP_TAC[RING_SUB]; ALL_TAC] THEN
+    MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+    AP_TERM_TAC THEN MATCH_MP_TAC(RING_RULE
+     `ring_add k (ring_sub k a x) x = a:A`) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `&0 < (f:A->real) a * f x /\ f(ring_sub k a x) < e * (f a * f x)`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC REAL_LT_MUL THEN ASM_REAL_ARITH_TAC;
+      MATCH_MP_TAC REAL_LTE_TRANS THEN
+      EXISTS_TAC `e * (f:A->real) a * f a / &2` THEN ASM_REWRITE_TAC[] THEN
+      MATCH_MP_TAC REAL_LE_LMUL THEN
+      CONJ_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
+      MATCH_MP_TAC REAL_LE_LMUL THEN ASM_REAL_ARITH_TAC];
+    ALL_TAC] THEN
+  ONCE_REWRITE_TAC[GSYM(MATCH_MP REAL_LT_RMUL_EQ
+    (ASSUME `&0 < (f:A->real) a * f x`))] THEN
+  ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Discrete valuation rings. For a DVR r with maximal ideal m and a field of *)
+(* fractions k, and c > 1, the function f x = c zpow --v_m(x) (with f 0 = 0) *)
+(* is a nonarchimedean absolute value (DEDEKIND_VALUATION_ABSOLUTE_VALUE of  *)
+(* ANT/dedekind_absolute.ml), the image of r is its closed unit ball and the *)
+(* image of the units of r is its unit sphere (DVR_DEDEKIND_VALUATION of     *)
+(* ANT/dedekind_valuation.ml). So, by the theorems below, both are open and  *)
+(* closed.                                                                   *)
+(* ------------------------------------------------------------------------- *)
+
+(* ------------------------------------------------------------------------- *)
+(* Nonarchimedean absolute values: the metric is an ultrametric, so balls    *)
+(* and the unit sphere are open and closed.                                  *)
+(* ------------------------------------------------------------------------- *)
+
+let NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC = prove
+ (`!k (f:A->real) x y z.
+        nonarchimedean_absolute_value k f /\
+        x IN ring_carrier k /\ y IN ring_carrier k /\ z IN ring_carrier k
+        ==> mdist(absolute_value_metric k f) (x,z) <=
+            max (mdist(absolute_value_metric k f) (x,y))
+                (mdist(absolute_value_metric k f) (y,z))`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE) THEN
+  ASM_SIMP_TAC[ABSOLUTE_VALUE_METRIC] THEN
+  SUBGOAL_THEN
+   `ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC(RING_RULE
+     `ring_sub k x z:A = ring_add k (ring_sub k x y) (ring_sub k y z)`) THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
+    GEN_REWRITE_RULE I [nonarchimedean_absolute_value]) THEN
+  ASM_SIMP_TAC[RING_SUB]);;
+
+let OPEN_IN_NONARCHIMEDEAN_MCBALL = prove
+ (`!k (f:A->real) a r.
+        nonarchimedean_absolute_value k f /\ &0 < r
+        ==> open_in (mtopology(absolute_value_metric k f))
+                    (mcball (absolute_value_metric k f) (a,r))`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[OPEN_IN_MTOPOLOGY; MCBALL_SUBSET_MSPACE] THEN
+  X_GEN_TAC `y:A` THEN REWRITE_TAC[IN_MCBALL] THEN STRIP_TAC THEN
+  EXISTS_TAC `r:real` THEN ASM_REWRITE_TAC[SUBSET; IN_MBALL; IN_MCBALL] THEN
+  X_GEN_TAC `z:A` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ABSOLUTE_VALUE_METRIC]) THEN
+  MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `a:A`; `y:A`; `z:A`]
+    NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC) THEN
+  ANTS_TAC THENL
+   [ASM_SMT_TAC[ABSOLUTE_VALUE_METRIC]; ALL_TAC] THEN
+  ASM_REAL_ARITH_TAC);;
+
+let CLOSED_IN_NONARCHIMEDEAN_MBALL = prove
+ (`!k (f:A->real) a r.
+        nonarchimedean_absolute_value k f
+        ==> closed_in (mtopology(absolute_value_metric k f))
+                      (mball (absolute_value_metric k f) (a,r))`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE) THEN
+  REWRITE_TAC[closed_in; TOPSPACE_MTOPOLOGY; MBALL_SUBSET_MSPACE] THEN
+  REWRITE_TAC[OPEN_IN_MTOPOLOGY; SUBSET_DIFF] THEN
+  X_GEN_TAC `y:A` THEN REWRITE_TAC[IN_DIFF; IN_MBALL] THEN STRIP_TAC THEN
+  ASM_CASES_TAC `&0 < (r:real)` THENL
+   [EXISTS_TAC `r:real` THEN ASM_REWRITE_TAC[SUBSET; IN_DIFF; IN_MBALL] THEN
+    X_GEN_TAC `z:A` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o check (is_neg o concl)) THEN ASM_REWRITE_TAC[] THEN
+    MP_TAC(ISPECL [`k:A ring`; `f:A->real`; `a:A`; `z:A`; `y:A`]
+      NONARCHIMEDEAN_ABSOLUTE_VALUE_METRIC) THEN
+    ANTS_TAC THENL [ASM_SMT_TAC[ABSOLUTE_VALUE_METRIC]; ALL_TAC] THEN
+    MP_TAC(ISPECL [`absolute_value_metric k (f:A->real)`; `y:A`; `z:A`]
+      MDIST_SYM) THEN
+    ASM_REWRITE_TAC[] THEN ASM_REAL_ARITH_TAC;
+    EXISTS_TAC `&1:real` THEN
+    REWRITE_TAC[REAL_LT_01; SUBSET; IN_DIFF; IN_MBALL] THEN
+    X_GEN_TAC `z:A` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`absolute_value_metric k (f:A->real)`; `a:A`; `z:A`]
+      MDIST_POS_LE) THEN
+    ASM_REWRITE_TAC[] THEN ASM_REAL_ARITH_TAC]);;
+
+let CLOPEN_IN_NONARCHIMEDEAN_UNIT_SPHERE = prove
+ (`!k (f:A->real).
+        nonarchimedean_absolute_value k f
+        ==> open_in (mtopology(absolute_value_metric k f))
+                    {x | x IN ring_carrier k /\ f x = &1} /\
+            closed_in (mtopology(absolute_value_metric k f))
+                      {x | x IN ring_carrier k /\ f x = &1}`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP NONARCHIMEDEAN_IMP_ABSOLUTE_VALUE) THEN
+  CONJ_TAC THENL
+   [ASM_SIMP_TAC[OPEN_IN_MTOPOLOGY; ABSOLUTE_VALUE_METRIC; SUBSET;
+                 IN_ELIM_THM; IN_MBALL] THEN
+    X_GEN_TAC `x:A` THEN STRIP_TAC THEN EXISTS_TAC `&1:real` THEN
+    REWRITE_TAC[REAL_LT_01] THEN X_GEN_TAC `y:A` THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[] THEN
+    FIRST_ASSUM(MP_TAC o CONJUNCT2 o
+      GEN_REWRITE_RULE I [nonarchimedean_absolute_value]) THEN
+    DISCH_THEN(fun th ->
+      MP_TAC(SPECL [`x:A`; `ring_neg k (ring_sub k x y):A`] th) THEN
+      MP_TAC(SPECL [`y:A`; `ring_sub k x y:A`] th)) THEN
+    ASM_SIMP_TAC[RING_SUB; RING_NEG; ABSOLUTE_VALUE_NEG] THEN
+    SUBGOAL_THEN
+     `ring_add k y (ring_sub k x y) = x /\
+      ring_add k x (ring_neg k (ring_sub k x y)) = y:A`
+    (CONJUNCTS_THEN SUBST1_TAC) THENL
+     [MATCH_MP_TAC(RING_RULE
+       `ring_add k y (ring_sub k x y) = x /\
+        ring_add k x (ring_neg k (ring_sub k x y)) = y:A`) THEN
+      ASM_REWRITE_TAC[];
+      ASM_REAL_ARITH_TAC];
+    SUBGOAL_THEN
+     `{x | x IN ring_carrier k /\ (f:A->real) x = &1} =
+      mcball (absolute_value_metric k f) (ring_0 k,&1) DIFF
+      mball (absolute_value_metric k f) (ring_0 k,&1)`
+    SUBST1_TAC THENL
+     [REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_DIFF; IN_MCBALL; IN_MBALL] THEN
+      ASM_SIMP_TAC[ABSOLUTE_VALUE_METRIC; RING_0] THEN
+      X_GEN_TAC `x:A` THEN ASM_CASES_TAC `(x:A) IN ring_carrier k` THEN
+      ASM_SIMP_TAC[RING_SUB_LZERO; ABSOLUTE_VALUE_NEG] THEN REAL_ARITH_TAC;
+      MATCH_MP_TAC CLOSED_IN_DIFF THEN
+      REWRITE_TAC[CLOSED_IN_MCBALL; OPEN_IN_MBALL]]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The closed ball about 0 is the set where the absolute value is at most    *)
+(* the radius (MCBALL_ABSOLUTE_VALUE_METRIC_0).                              *)
+(* ------------------------------------------------------------------------- *)
+
+let MCBALL_ABSOLUTE_VALUE_METRIC_0 = prove
+ (`!k (f:A->real) r.
+        absolute_value k f
+        ==> {x | x IN ring_carrier k /\ f x <= r} =
+            mcball (absolute_value_metric k f) (ring_0 k,r)`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[mcball; ABSOLUTE_VALUE_METRIC; RING_0; EXTENSION;
+               IN_ELIM_THM] THEN
+  X_GEN_TAC `x:A` THEN CONV_TAC(DEPTH_CONV GEN_BETA_CONV) THEN
+  ASM_CASES_TAC `(x:A) IN ring_carrier k` THEN
+  ASM_SIMP_TAC[RING_SUB_LZERO; ABSOLUTE_VALUE_NEG]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The open ball about 0 is the set where the absolute value is below the    *)
+(* radius (MBALL_ABSOLUTE_VALUE_METRIC_0, the companion of                   *)
+(* MCBALL_ABSOLUTE_VALUE_METRIC_0).                                          *)
+(* ------------------------------------------------------------------------- *)
+
+let MBALL_ABSOLUTE_VALUE_METRIC_0 = prove
+ (`!k (f:A->real) r.
+        absolute_value k f
+        ==> {x | x IN ring_carrier k /\ f x < r} =
+            mball (absolute_value_metric k f) (ring_0 k,r)`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[mball; ABSOLUTE_VALUE_METRIC; RING_0; EXTENSION;
+               IN_ELIM_THM] THEN
+  X_GEN_TAC `x:A` THEN CONV_TAC(DEPTH_CONV GEN_BETA_CONV) THEN
+  ASM_CASES_TAC `(x:A) IN ring_carrier k` THEN
+  ASM_SIMP_TAC[RING_SUB_LZERO; ABSOLUTE_VALUE_NEG]);;

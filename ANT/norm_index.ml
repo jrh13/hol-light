@@ -209,9 +209,9 @@ let FREE_BASIS_IDEAL_NORM_PRINCIPAL = prove
 let MUL_MATRIX_RING_OF_INTEGERS = prove
  (`!k:A ring n w a i j.
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w /\
-        free_basis (subfield_generated k {ring_0 k},k) I n w /\
+        free_basis (subfield_generated k {},k) I n w /\
         a IN ring_carrier(ring_of_integers k) /\ i < n /\ j < n
-        ==> mul_matrix (subfield_generated k {ring_0 k},k) I n w a i j =
+        ==> mul_matrix (subfield_generated k {},k) I n w a i j =
             ring_of_int k
              (mul_matrix (integer_ring,ring_of_integers k)
                 (ring_of_int k) n w a i j)`,
@@ -240,7 +240,7 @@ let MUL_MATRIX_RING_OF_INTEGERS = prove
     ASM_SIMP_TAC[RING_OF_INT_IN_RING_OF_INTEGERS];
     DISCH_THEN SUBST1_TAC] THEN
   REWRITE_TAC[RING_OF_INTEGERS] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k}:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {}:A ring`;
                  `k:A ring`; `n:num`; `w:num->A`; `ring_mul k a ((w:num->A) j)`;
                  `\i. ring_of_int k ((z:num->int) i):A`]
     BASIS_COORDINATES_UNIQUE) THEN
@@ -254,7 +254,7 @@ let NUMBER_FIELD_NORM_INTEGRAL_BASIS = prove
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w /\
         a IN ring_carrier(ring_of_integers k)
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I a =
+        ==> algebra_norm (subfield_generated k {},k) I a =
             ring_of_int k
               (algebra_norm (integer_ring,ring_of_integers k)
                             (ring_of_int k) a)`,
@@ -264,7 +264,7 @@ let NUMBER_FIELD_NORM_INTEGRAL_BASIS = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP
    (REWRITE_RULE[SUBSET] (SPEC `k:A ring` RING_OF_INTEGERS_SUBSET))) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `n:num`; `w:num->A`; `a:A`] ALGEBRA_NORM_FREE_BASIS) THEN
   MP_TAC(ISPECL [`ring_of_int k:int->A`; `integer_ring`;
                  `ring_of_integers k:A ring`; `n:num`; `w:num->A`; `a:A`]
@@ -276,14 +276,14 @@ let NUMBER_FIELD_NORM_INTEGRAL_BASIS = prove
     REWRITE_TAC[RING_OF_INTEGERS];
     REPEAT(DISCH_THEN SUBST1_TAC)] THEN
   MP_TAC(ISPECL
-   [`integer_ring`; `subfield_generated k {ring_0 k}:A ring`;
+   [`integer_ring`; `subfield_generated k {}:A ring`;
     `ring_of_int k:int->A`; `{i:num | i < n}`;
     `mul_matrix (integer_ring,ring_of_integers k) (ring_of_int k)
        n w (a:A)`]
    RING_DET_HOMOMORPHISM) THEN
   REWRITE_TAC[FINITE_NUMSEG_LT; INTEGER_RING; IN_UNIV] THEN
   ANTS_TAC THENL
-   [MP_TAC(ISPEC `subfield_generated k {ring_0 k}:A ring`
+   [MP_TAC(ISPEC `subfield_generated k {}:A ring`
       RING_HOMOMORPHISM_INTEGER_RING_OF_INT) THEN
     REWRITE_TAC[RING_OF_INT_SUBFIELD_GENERATED];
     DISCH_THEN SUBST1_TAC] THEN
@@ -298,7 +298,7 @@ let NUMBER_FIELD_TRACE_INTEGRAL_BASIS = prove
         number_field k /\
         free_basis (integer_ring,ring_of_integers k) (ring_of_int k) n w /\
         x IN ring_carrier(ring_of_integers k)
-        ==> algebra_trace (subfield_generated k {ring_0 k},k) I x =
+        ==> algebra_trace (subfield_generated k {},k) I x =
             ring_of_int k
               (algebra_trace (integer_ring,ring_of_integers k)
                              (ring_of_int k) x)`,
@@ -308,7 +308,7 @@ let NUMBER_FIELD_TRACE_INTEGRAL_BASIS = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP
    (REWRITE_RULE[SUBSET] (SPEC `k:A ring` RING_OF_INTEGERS_SUBSET))) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `n:num`; `w:num->A`; `x:A`] ALGEBRA_TRACE_FREE_BASIS) THEN
   MP_TAC(ISPECL [`ring_of_int k:int->A`; `integer_ring`;
                  `ring_of_integers k:A ring`; `n:num`; `w:num->A`; `x:A`]
@@ -319,7 +319,7 @@ let NUMBER_FIELD_TRACE_INTEGRAL_BASIS = prove
       RING_HOMOMORPHISM_INTEGER_RING_OF_INT) THEN
     REWRITE_TAC[RING_OF_INTEGERS];
     REPEAT(DISCH_THEN SUBST1_TAC)] THEN
-  MP_TAC(ISPEC `subfield_generated k {ring_0 k}:A ring`
+  MP_TAC(ISPEC `subfield_generated k {}:A ring`
       RING_HOMOMORPHISM_INTEGER_RING_OF_INT) THEN
   REWRITE_TAC[RING_OF_INT_SUBFIELD_GENERATED] THEN
   DISCH_THEN(fun th -> W(MP_TAC o PART_MATCH (lhand o rand)
@@ -335,14 +335,14 @@ let NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_Q = prove
  (`!k:A ring a.
         number_field k /\ a IN ring_carrier(ring_of_integers k) /\
         ~(a = ring_0 k)
-        ==> ?m. algebra_norm (subfield_generated k {ring_0 k},k) I a =
+        ==> ?m. algebra_norm (subfield_generated k {},k) I a =
                 ring_of_int k m /\
                 &(ideal_norm (ring_of_integers k)
                     (ideal_generated (ring_of_integers k) {a})) = abs m`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   EXISTS_TAC `algebra_norm (integer_ring,ring_of_integers k)
                 (ring_of_int k) (a:A)` THEN
   MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
@@ -387,9 +387,9 @@ let NUMBER_FIELD_IDEAL_NORM_PRIME_IMP_PRIME = prove
 let NUMBER_FIELD_NORM_PRIME_IMP_RING_PRIME = prove
  (`!k x:A p.
         number_field k /\ x IN ring_carrier(ring_of_integers k) /\ prime p /\
-        (algebra_norm (subfield_generated k {ring_0 k},k) I x =
+        (algebra_norm (subfield_generated k {},k) I x =
          ring_of_num k p \/
-         algebra_norm (subfield_generated k {ring_0 k},k) I x =
+         algebra_norm (subfield_generated k {},k) I x =
          ring_neg k (ring_of_num k p))
         ==> ring_prime (ring_of_integers k) x`,
   REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC

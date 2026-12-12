@@ -249,20 +249,20 @@ let INTEGER_POLY_PRIME_DIVISORS_INFINITE = prove
 let NUMBER_FIELD_GALOIS_CONJUGATES_POLY = prove
  (`!l:B ring a.
         number_field l /\
-        galois_extension(subfield_generated l {ring_0 l},l) I /\
+        galois_extension(subfield_generated l {},l) I /\
         a IN ring_carrier(ring_of_integers l) /\
         subring_generated l
-          (a INSERT ring_carrier(subfield_generated l {ring_0 l})) = l
+          (a INSERT ring_carrier(subfield_generated l {})) = l
         ==> ?q. q IN ring_carrier(poly_ring integer_ring (:1)) /\
                 poly_deg integer_ring q =
-                extension_degree(subfield_generated l {ring_0 l},l) I /\
+                extension_degree(subfield_generated l {},l) I /\
                 !n. ring_of_int l (poly_eval integer_ring q n) =
                     ring_product l
                       (group_carrier
-                        (galois_group(subfield_generated l {ring_0 l},l) I))
+                        (galois_group(subfield_generated l {},l) I))
                       (\f. ring_sub l (ring_of_int l n) (f a))`,
   REPEAT STRIP_TAC THEN
-  ABBREV_TAC `Q = subfield_generated l {ring_0(l:B ring)}` THEN
+  ABBREV_TAC `Q = subfield_generated (l:B ring) {}` THEN
   ABBREV_TAC `G = group_carrier(galois_group(Q,l) (I:B->B))` THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   SUBGOAL_THEN `finite_extension(Q,l) (I:B->B) /\ field Q /\
@@ -400,12 +400,12 @@ let NUMBER_FIELD_GALOIS_CONJUGATES_POLY = prove
 let NUMBER_FIELD_GALOIS_RATIONAL_TOTALLY_SPLIT = prove
  (`!l:B ring p P.
         number_field l /\
-        galois_extension(subfield_generated l {ring_0 l},l) I /\
+        galois_extension(subfield_generated l {},l) I /\
         prime p /\ prime_ideal (ring_of_integers l) P /\ ring_of_num l p IN P
         ==> (totally_split (integer_ring,ring_of_integers l) (ring_of_int l)
               (ideal_generated integer_ring {&p}) <=>
              group_carrier
-              (decomposition_group(subfield_generated l {ring_0 l},l) I P) =
+              (decomposition_group(subfield_generated l {},l) I P) =
              {I})`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -415,7 +415,7 @@ let NUMBER_FIELD_GALOIS_RATIONAL_TOTALLY_SPLIT = prove
   MP_TAC(ISPECL [`l:B ring`; `p:num`]
     RING_OF_INTEGERS_PRIME_SUBFIELD_IDEAL) THEN
   ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC `Q = subfield_generated l {ring_0(l:B ring)}` THEN
+  ABBREV_TAC `Q = subfield_generated (l:B ring) {}` THEN
   ABBREV_TAC
    `p0 = ideal_generated (ring_of_integers Q) {ring_of_num (l:B ring) p}` THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
@@ -479,14 +479,14 @@ let NUMBER_FIELD_RATIONAL_PRIMES_CONTAINING_FINITE = prove
 let NUMBER_FIELD_GALOIS_TOTALLY_SPLIT_INFINITE = prove
  (`!l:B ring.
         number_field l /\
-        galois_extension(subfield_generated l {ring_0 l},l) I
+        galois_extension(subfield_generated l {},l) I
         ==> INFINITE {p | prime p /\
                           totally_split (integer_ring,ring_of_integers l)
                             (ring_of_int l) (ideal_generated integer_ring
                               {&p})}`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-  ABBREV_TAC `Q = subfield_generated l {ring_0(l:B ring)}` THEN
+  ABBREV_TAC `Q = subfield_generated (l:B ring) {}` THEN
   ABBREV_TAC `G = group_carrier(galois_group(Q,l) (I:B->B))` THEN
   SUBGOAL_THEN `field Q /\ ring_homomorphism(Q,l) (I:B->B) /\
                 finite_extension(Q,l) (I:B->B) /\ FINITE(G:(B->B)->bool)`
@@ -735,16 +735,16 @@ let NUMBER_FIELD_GALOIS_CLOSURE_Q = prove
         number_field l
         ==> ?(m:(B#num)ring) j.
                 number_field m /\ ring_homomorphism(l,m) j /\
-                galois_extension(subfield_generated m {ring_0 m},m) I`,
+                galois_extension(subfield_generated m {},m) I`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   SUBGOAL_THEN `ring_char(l:B ring) = 0` ASSUME_TAC THENL
    [ASM_MESON_TAC[number_field]; ALL_TAC] THEN
-  ABBREV_TAC `Q = subfield_generated l {ring_0(l:B ring)}` THEN
+  ABBREV_TAC `Q = subfield_generated (l:B ring) {}` THEN
   SUBGOAL_THEN
    `field Q /\ ring_homomorphism(Q,l) (I:B->B) /\
     finite_extension(Q,l) (I:B->B) /\ number_field Q /\
-    subfield_generated Q {ring_0 Q} = Q`
+    subfield_generated Q {} = Q`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "Q" THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
@@ -817,7 +817,7 @@ let NUMBER_FIELD_GALOIS_CLOSURE_Q = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `IMAGE (f:B->B#num) (ring_carrier Q) =
-    IMAGE I (ring_carrier(subfield_generated N {ring_0 N}))`
+    IMAGE I (ring_carrier(subfield_generated N {}))`
   ASSUME_TAC THENL
    [REWRITE_TAC[IMAGE_I] THEN
     MP_TAC(ISPECL [`Q:B ring`; `N:(B#num)ring`; `f:B->B#num`]
@@ -827,17 +827,17 @@ let NUMBER_FIELD_GALOIS_CLOSURE_Q = prove
     ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`I:(B#num)->(B#num)`;
-                 `subfield_generated N {ring_0(N:(B#num)ring)}`;
+                 `subfield_generated (N:(B#num)ring) {}`;
                  `N:(B#num)ring`] GALOIS_EXTENSION_EQ_CARD) THEN
   ANTS_TAC THENL [ASM_MESON_TAC[number_field]; DISCH_THEN SUBST1_TAC] THEN
   MP_TAC(ISPECL [`f:B->B#num`; `Q:B ring`; `N:(B#num)ring`]
     GALOIS_EXTENSION_EQ_CARD) THEN
   ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPECL [`f:B->B#num`; `I:(B#num)->(B#num)`; `Q:B ring`;
-                 `subfield_generated N {ring_0(N:(B#num)ring)}`;
+                 `subfield_generated (N:(B#num)ring) {}`;
                  `N:(B#num)ring`] GALOIS_GROUP_EQ_IMAGE) THEN
   MP_TAC(ISPECL [`f:B->B#num`; `I:(B#num)->(B#num)`; `Q:B ring`;
-                 `subfield_generated N {ring_0(N:(B#num)ring)}`;
+                 `subfield_generated (N:(B#num)ring) {}`;
                  `N:(B#num)ring`] EXTENSION_DEGREE_EQ_IMAGE) THEN
   ASM_REWRITE_TAC[] THEN REPEAT(DISCH_THEN SUBST1_TAC) THEN REWRITE_TAC[]);;
 
@@ -863,48 +863,48 @@ let NUMBER_FIELD_GALOIS_CLOSURE = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP FINITE_IMP_FIELD_EXTENSION) THEN
   MP_TAC(ISPECL [`I:A->A`; `g:A->B#num`;
-                 `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+                 `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `m:(B#num)ring`] GALOIS_EXTENSION_INTERMEDIATE) THEN
   ASM_REWRITE_TAC[I_O_ID; FIELD_EXTENSION_SUBFIELD_GENERATED] THEN
   DISCH_THEN MATCH_MP_TAC THEN
   SUBGOAL_THEN
-   `IMAGE (g:A->B#num) (ring_carrier(subfield_generated k {ring_0 k})) =
-    IMAGE I (ring_carrier(subfield_generated m {ring_0 m}))`
+   `IMAGE (g:A->B#num) (ring_carrier(subfield_generated k {})) =
+    IMAGE I (ring_carrier(subfield_generated m {}))`
   ASSUME_TAC THENL
    [REWRITE_TAC[IMAGE_I] THEN MATCH_MP_TAC PRIME_SUBFIELD_MONOMORPHIC_IMAGE THEN
     ASM_MESON_TAC[field_extension];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `field_extension(subfield_generated k {ring_0 k},m:(B#num)ring)
+   `field_extension(subfield_generated k {},m:(B#num)ring)
       (g:A->B#num) /\
-    finite_extension(subfield_generated m {ring_0 m},m:(B#num)ring) I`
+    finite_extension(subfield_generated m {},m:(B#num)ring) I`
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[FIELD_EXTENSION_FROM_SUBFIELD_GENERATED] THEN
     ASM_MESON_TAC[number_field];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `finite_extension(subfield_generated k {ring_0 k},m:(B#num)ring)
+   `finite_extension(subfield_generated k {},m:(B#num)ring)
       (g:A->B#num)`
   ASSUME_TAC THENL
    [MP_TAC(ISPECL [`g:A->B#num`; `I:B#num->B#num`;
-                   `subfield_generated k {ring_0 k:A}`;
-                   `subfield_generated m {ring_0 m:B#num}`; `m:(B#num)ring`]
+                   `subfield_generated (k:A ring) {}`;
+                   `subfield_generated (m:(B#num) ring) {}`; `m:(B#num)ring`]
       FINITE_EXTENSION_EQ_IMAGE) THEN
     ASM_REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
     ASM_MESON_TAC[finite_extension];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`g:A->B#num`; `subfield_generated k {ring_0 k:A}`;
+  MP_TAC(ISPECL [`g:A->B#num`; `subfield_generated (k:A ring) {}`;
                  `m:(B#num)ring`] GALOIS_EXTENSION_EQ_CARD) THEN
-  MP_TAC(ISPECL [`I:B#num->B#num`; `subfield_generated m {ring_0 m:B#num}`;
+  MP_TAC(ISPECL [`I:B#num->B#num`; `subfield_generated (m:(B#num) ring) {}`;
                  `m:(B#num)ring`] GALOIS_EXTENSION_EQ_CARD) THEN
   ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPECL [`g:A->B#num`; `I:B#num->B#num`;
-                 `subfield_generated k {ring_0 k:A}`;
-                 `subfield_generated m {ring_0 m:B#num}`; `m:(B#num)ring`]
+                 `subfield_generated (k:A ring) {}`;
+                 `subfield_generated (m:(B#num) ring) {}`; `m:(B#num)ring`]
     GALOIS_GROUP_EQ_IMAGE) THEN
   MP_TAC(ISPECL [`g:A->B#num`; `I:B#num->B#num`;
-                 `subfield_generated k {ring_0 k:A}`;
-                 `subfield_generated m {ring_0 m:B#num}`; `m:(B#num)ring`]
+                 `subfield_generated (k:A ring) {}`;
+                 `subfield_generated (m:(B#num) ring) {}`; `m:(B#num)ring`]
     EXTENSION_DEGREE_EQ_IMAGE) THEN
   ASM_REWRITE_TAC[] THEN REPEAT(DISCH_THEN SUBST1_TAC) THEN
   REWRITE_TAC[]);;

@@ -1,7 +1,7 @@
 (* ========================================================================= *)
 (* Quadratic fields: the Galois group, the norm and the trace, conjugate     *)
 (* ideals and conjugate prime ideals. Let k be a number field of degree 2    *)
-(* over its prime field Q = subfield_generated k {ring_0 k}.                 *)
+(* over its prime field Q = subfield_generated k {}.                         *)
 (*                                                                           *)
 (* k is Galois over Q with a Galois group of 2 elements                      *)
 (* (QUADRATIC_FIELD_GALOIS_EXTENSION, QUADRATIC_FIELD_CONJUGATION_EXISTS);   *)
@@ -60,9 +60,9 @@ needs "ANT/conjugate_ideals.ml";;
 let QUADRATIC_FIELD_SUBFIELD_GENERATED = prove
  (`!k:A ring x.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k}))
+        ~(x IN ring_carrier(subfield_generated k {}))
         ==> subfield_generated k {x} = k`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -72,7 +72,7 @@ let QUADRATIC_FIELD_SUBFIELD_GENERATED = prove
   ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
   MAP_EVERY X_GEN_TAC [`a:A`; `b:A`] THEN STRIP_TAC THEN
   SUBGOAL_THEN
-   `ring_carrier(subfield_generated k {ring_0 k}) SUBSET
+   `ring_carrier(subfield_generated k {}) SUBSET
     ring_carrier(subfield_generated k {x:A})`
   ASSUME_TAC THENL
    [MATCH_MP_TAC PRIME_SUBFIELD_MINIMAL THEN
@@ -95,17 +95,17 @@ let QUADRATIC_FIELD_SUBFIELD_GENERATED = prove
 let QUADRATIC_FIELD_GALOIS_EXTENSION = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2
-        ==> finite_extension (subfield_generated k {ring_0 k},k) I /\
-            galois_extension (subfield_generated k {ring_0 k},k) I /\
-            group_carrier(galois_group(subfield_generated k {ring_0 k},k) I)
+        extension_degree (subfield_generated k {},k) I = 2
+        ==> finite_extension (subfield_generated k {},k) I /\
+            galois_extension (subfield_generated k {},k) I /\
+            group_carrier(galois_group(subfield_generated k {},k) I)
             HAS_SIZE 2`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   MP_TAC(ISPEC `k:A ring` QUADRATIC_FIELD_INTEGER_SQUARE) THEN
   ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
   MAP_EVERY X_GEN_TAC [`w:A`; `m:int`] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `w:A`; `2`] KUMMER_EXTENSION_ABELIAN) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[FIELD_EXTENSION_SUBFIELD_GENERATED; IMAGE_I] THEN
@@ -113,13 +113,13 @@ let QUADRATIC_FIELD_GALOIS_EXTENSION = prove
      [REWRITE_TAC[RING_POW_SUBFIELD_GENERATED;
                   CONJUNCT2 SUBFIELD_GENERATED] THEN
       SUBGOAL_THEN
-       `{y | y IN ring_carrier(subfield_generated k {ring_0 k}) /\
+       `{y | y IN ring_carrier(subfield_generated k {}) /\
              ring_pow k y 2 = ring_1 k} =
         {ring_1 k, ring_neg k (ring_1 k:A)}`
       SUBST1_TAC THENL
        [REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_INSERT; NOT_IN_EMPTY] THEN
         X_GEN_TAC `y:A` THEN
-        ASM_CASES_TAC `(y:A) IN ring_carrier(subfield_generated k {ring_0 k})`
+        ASM_CASES_TAC `(y:A) IN ring_carrier(subfield_generated k {})`
         THENL
          [MP_TAC(ISPECL [`k:A ring`; `y:A`] (INTEGRAL_DOMAIN_RULE
            `!r x:A. integral_domain r /\ x IN ring_carrier r
@@ -127,7 +127,7 @@ let QUADRATIC_FIELD_GALOIS_EXTENSION = prove
                          x = ring_1 r \/ x = ring_neg r (ring_1 r))`)) THEN
           ANTS_TAC THENL
            [ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN] THEN
-            MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+            MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
               RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
             ASM SET_TAC[];
             DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[]];
@@ -153,24 +153,24 @@ let QUADRATIC_FIELD_GALOIS_EXTENSION = prove
       MATCH_MP_TAC SUBFIELD_GENERATED_MONO THEN SET_TAC[]];
     STRIP_TAC] THEN
   ASM_SIMP_TAC[HAS_SIZE; FINITE_GALOIS_GROUP] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`]
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`]
     GALOIS_EXTENSION_EQ_CARD) THEN
   ASM_SIMP_TAC[]);;
 
 let QUADRATIC_FIELD_GALOIS_GROUP = prove
  (`!k:A ring x s.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
-        ring_pow k x 2 IN ring_carrier(subfield_generated k {ring_0 k}) /\
-        s IN group_carrier(galois_group(subfield_generated k {ring_0 k},k) I) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
+        ring_pow k x 2 IN ring_carrier(subfield_generated k {}) /\
+        s IN group_carrier(galois_group(subfield_generated k {},k) I) /\
         ~(s = I)
-        ==> group_carrier(galois_group(subfield_generated k {ring_0 k},k) I) =
+        ==> group_carrier(galois_group(subfield_generated k {},k) I) =
             {I,s} /\
             s x = ring_neg k x /\
-            !a b. a IN ring_carrier(subfield_generated k {ring_0 k}) /\
-                  b IN ring_carrier(subfield_generated k {ring_0 k})
+            !a b. a IN ring_carrier(subfield_generated k {}) /\
+                  b IN ring_carrier(subfield_generated k {})
                   ==> s(ring_add k a (ring_mul k b x)) =
                       ring_sub k a (ring_mul k b x)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
@@ -180,14 +180,14 @@ let QUADRATIC_FIELD_GALOIS_GROUP = prove
   SUBGOAL_THEN `ring_homomorphism(k,k) (s:A->A)` ASSUME_TAC THENL
    [ASM_MESON_TAC[GALOIS_GROUP_RING_HOMOMORPHISM]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `!y. y IN ring_carrier(subfield_generated k {ring_0 k}) ==> (s:A->A) y = y`
+   `!y. y IN ring_carrier(subfield_generated k {}) ==> (s:A->A) y = y`
   ASSUME_TAC THENL
    [X_GEN_TAC `y:A` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`I:A->A`; `s:A->A`; `subfield_generated k {ring_0 k:A}`;
+    MP_TAC(ISPECL [`I:A->A`; `s:A->A`; `subfield_generated (k:A ring) {}`;
                    `k:A ring`; `y:A`] GALOIS_GROUP_FIXES) THEN
     ASM_REWRITE_TAC[I_THM];
     ALL_TAC] THEN
-  SUBGOAL_THEN `ring_carrier(subfield_generated k {ring_0 k}) SUBSET
+  SUBGOAL_THEN `ring_carrier(subfield_generated k {}) SUBSET
                 ring_carrier(k:A ring)`
   ASSUME_TAC THENL
    [REWRITE_TAC[RING_CARRIER_SUBFIELD_GENERATED_SUBSET]; ALL_TAC] THEN
@@ -210,7 +210,7 @@ let QUADRATIC_FIELD_GALOIS_GROUP = prove
     MATCH_MP_TAC(TAUT `~p ==> p \/ q ==> q`) THEN DISCH_TAC THEN
     UNDISCH_TAC `~(s:A->A = I)` THEN REWRITE_TAC[] THEN
     MATCH_MP_TAC GALOIS_GROUP_EQ_ON_GENERATORS THEN
-    MAP_EVERY EXISTS_TAC [`I:A->A`; `subfield_generated k {ring_0 k:A}`;
+    MAP_EVERY EXISTS_TAC [`I:A->A`; `subfield_generated (k:A ring) {}`;
                           `k:A ring`; `{x:A}`] THEN
     ASM_REWRITE_TAC[GALOIS_GROUP_I; IN_SING; I_THM; FORALL_UNWIND_THM2] THEN
     REWRITE_TAC[SUBFIELD_GENERATED_SUPERSET] THEN
@@ -244,9 +244,9 @@ let QUADRATIC_FIELD_GALOIS_GROUP = prove
 let QUADRATIC_FIELD_CONJUGATION_EXISTS = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2
+        extension_degree (subfield_generated k {},k) I = 2
         ==> ?s. s IN group_carrier
-                  (galois_group(subfield_generated k {ring_0 k},k) I) /\
+                  (galois_group(subfield_generated k {},k) I) /\
                 ~(s = I)`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
   FIRST_ASSUM(MP_TAC o CONJUNCT2 o CONJUNCT2 o
@@ -266,12 +266,12 @@ let QUADRATIC_FIELD_CONJUGATION_EXISTS = prove
 let QUADRATIC_FIELD_NORM_TRACE_CONJUGATE = prove
  (`!k:A ring s z.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
-        s IN group_carrier(galois_group(subfield_generated k {ring_0 k},k) I) /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
+        s IN group_carrier(galois_group(subfield_generated k {},k) I) /\
         ~(s = I) /\ z IN ring_carrier k
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I z =
+        ==> algebra_norm (subfield_generated k {},k) I z =
             ring_mul k z (s z) /\
-            algebra_trace (subfield_generated k {ring_0 k},k) I z =
+            algebra_trace (subfield_generated k {},k) I z =
             ring_add k z (s z)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -283,7 +283,7 @@ let QUADRATIC_FIELD_NORM_TRACE_CONJUGATE = prove
   DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
   MP_TAC(ISPEC `k:A ring` QUADRATIC_FIELD_GALOIS_EXTENSION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `z:A`] ALGEBRA_TRACE_NORM_GALOIS) THEN
   ASM_REWRITE_TAC[I_THM] THEN DISCH_THEN(CONJUNCTS_THEN SUBST1_TAC) THEN
   SUBGOAL_THEN `(s:A->A) z IN ring_carrier k` ASSUME_TAC THENL
@@ -295,13 +295,13 @@ let QUADRATIC_FIELD_NORM_TRACE_CONJUGATE = prove
 let QUADRATIC_FIELD_NORM = prove
  (`!k:A ring x a b.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
-        ring_pow k x 2 IN ring_carrier(subfield_generated k {ring_0 k}) /\
-        a IN ring_carrier(subfield_generated k {ring_0 k}) /\
-        b IN ring_carrier(subfield_generated k {ring_0 k})
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+        ~(x IN ring_carrier(subfield_generated k {})) /\
+        ring_pow k x 2 IN ring_carrier(subfield_generated k {}) /\
+        a IN ring_carrier(subfield_generated k {}) /\
+        b IN ring_carrier(subfield_generated k {})
+        ==> algebra_norm (subfield_generated k {},k) I
               (ring_add k a (ring_mul k b x)) =
             ring_sub k (ring_pow k a 2)
                        (ring_mul k (ring_pow k b 2) (ring_pow k x 2))`,
@@ -331,14 +331,14 @@ let QUADRATIC_FIELD_NORM = prove
 let QUADRATIC_FIELD_NORM_TRACE_SQRT = prove
  (`!k:A ring x d a b.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+        ==> algebra_norm (subfield_generated k {},k) I
               (ring_add k (ring_of_int k a) (ring_mul k (ring_of_int k b) x)) =
             ring_of_int k (a pow 2 - d * b pow 2) /\
-            algebra_trace (subfield_generated k {ring_0 k},k) I
+            algebra_trace (subfield_generated k {},k) I
               (ring_add k (ring_of_int k a) (ring_mul k (ring_of_int k b) x)) =
             ring_of_int k (&2 * a)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
@@ -359,17 +359,17 @@ let QUADRATIC_FIELD_NORM_TRACE_SQRT = prove
 let QUADRATIC_FIELD_NORM_TRACE_HALF = prove
  (`!k:A ring x d a b.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d /\ (d == &1) (mod &4)
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+        ==> algebra_norm (subfield_generated k {},k) I
               (ring_add k (ring_of_int k a)
                  (ring_mul k (ring_of_int k b)
                     (ring_div k (ring_add k (ring_1 k) x)
                                 (ring_of_num k 2)))) =
             ring_of_int k (a pow 2 + a * b + ((&1 - d) div &4) * b pow 2) /\
-            algebra_trace (subfield_generated k {ring_0 k},k) I
+            algebra_trace (subfield_generated k {},k) I
               (ring_add k (ring_of_int k a)
                  (ring_mul k (ring_of_int k b)
                     (ring_div k (ring_add k (ring_1 k) x)
@@ -382,7 +382,7 @@ let QUADRATIC_FIELD_NORM_TRACE_HALF = prove
                 ~(ring_of_num k 4 = ring_0 (k:A ring))`
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[NUMBER_FIELD_RING_OF_NUM_EQ_0; ARITH_EQ]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`; `x:A`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`; `x:A`]
     SUBFIELD_GENERATED_HALF_SUCC) THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
@@ -485,19 +485,19 @@ let QUADRATIC_FIELD_NORM_TRACE_HALF = prove
 let QUADRATIC_FIELD_NORM_TRACE_INTEGRAL_BASIS = prove
  (`!k:A ring x d w a b.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d /\
         w = (if (d == &1) (mod &4)
              then ring_div k (ring_add k (ring_1 k) x) (ring_of_num k 2)
              else x)
-        ==> algebra_norm (subfield_generated k {ring_0 k},k) I
+        ==> algebra_norm (subfield_generated k {},k) I
               (ring_add k (ring_of_int k a) (ring_mul k (ring_of_int k b) w)) =
             ring_of_int k (if (d == &1) (mod &4)
                            then a pow 2 + a * b + ((&1 - d) div &4) * b pow 2
                            else a pow 2 - d * b pow 2) /\
-            algebra_trace (subfield_generated k {ring_0 k},k) I
+            algebra_trace (subfield_generated k {},k) I
               (ring_add k (ring_of_int k a) (ring_mul k (ring_of_int k b) w)) =
             ring_of_int k (if (d == &1) (mod &4) then &2 * a + b else &2 * a)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
@@ -515,8 +515,8 @@ let QUADRATIC_FIELD_NORM_TRACE_INTEGRAL_BASIS = prove
 let QUADRATIC_FIELD_IDEAL_MUL_CONJUGATE = prove
  (`!k:A ring s j.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
-        s IN group_carrier(galois_group(subfield_generated k {ring_0 k},k) I) /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
+        s IN group_carrier(galois_group(subfield_generated k {},k) I) /\
         ~(s = I) /\
         ring_ideal (ring_of_integers k) j /\ ~(j = {ring_0 k})
         ==> ideal_prod (ring_of_integers k) j (IMAGE s j) =
@@ -534,7 +534,7 @@ let QUADRATIC_FIELD_IDEAL_MUL_CONJUGATE = prove
   MP_TAC(ISPECL [`k:A ring`; `j:A->bool`]
     NUMBER_FIELD_GALOIS_PRODUCT_IDEAL) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `s:A->A`; `j:A->bool`]
     GALOIS_GROUP_RING_OF_INTEGERS_IDEAL) THEN
   ANTS_TAC THENL [ASM_REWRITE_TAC[]; STRIP_TAC] THEN
@@ -548,10 +548,10 @@ let QUADRATIC_FIELD_IDEAL_MUL_CONJUGATE = prove
 let QUADRATIC_FIELD_CONJUGATE_PRIME_PAIR = prove
  (`!k:A ring x d s p y.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
-        s IN group_carrier(galois_group(subfield_generated k {ring_0 k},k) I) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
+        s IN group_carrier(galois_group(subfield_generated k {},k) I) /\
         ~(s = I)
         ==> IMAGE s (ideal_generated (ring_of_integers k)
                        {ring_of_num k p, ring_sub k x (ring_of_int k y)}) =
@@ -583,7 +583,7 @@ let QUADRATIC_FIELD_CONJUGATE_PRIME_PAIR = prove
     REWRITE_TAC[RING_OF_INTEGERS] THEN REPEAT DISCH_TAC THEN
     ASM_SIMP_TAC[];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `s:A->A`;
                  `{ring_of_num k p, ring_sub k x (ring_of_int k y):A}`]
     GALOIS_GROUP_IMAGE_IDEAL_GENERATED) THEN

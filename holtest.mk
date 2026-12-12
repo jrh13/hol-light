@@ -23,6 +23,7 @@ STANDALONE_EXAMPLES:=\
 	Examples/cong \
 	Examples/cooper \
 	Library/cyclotomic \
+	Library/dedekind_sums \
 	Examples/dickson \
 	Examples/digit_serial_methods \
 	Examples/division_algebras \
@@ -71,6 +72,7 @@ STANDALONE_EXAMPLES:=\
 	Examples/prover9 \
 	Examples/pseudoprime \
 	Autoformalization/puiseux \
+	Library/pythagorean \
 	Library/q \
 	Examples/rectypes \
 	Library/ring_det \
@@ -84,6 +86,7 @@ STANDALONE_EXAMPLES:=\
 	Examples/ste \
 	Examples/sylvester_gallai \
 	Library/symmetric_group \
+	Library/symmetric_sums \
 	Library/szemeredi \
 	Autoformalization/three_squares \
 	Examples/vitali \
@@ -140,8 +143,11 @@ EXTENDED_EXAMPLES:=\
 	Multivariate/lpspaces \
 	Multivariate/msum \
 	Multivariate/paracompact \
+	Multivariate/periodic_holomorphic \
+	Multivariate/qseries \
 	Multivariate/specialtopologies \
 	Multivariate/tarski \
+	Multivariate/zeta_functional_equation \
 	RichterHilbertAxiomGeometry/Topology \
 	RichterHilbertAxiomGeometry/TarskiAxiomGeometry_read \
 	Functionspaces/make \

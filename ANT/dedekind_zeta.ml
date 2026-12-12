@@ -497,7 +497,7 @@ let NUMBER_FIELD_IDEAL_COUNT_UPPER = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   MP_TAC(ISPECL
    [`\p. abs(mul_matrix (integer_ring,ring_of_integers k)
                (ring_of_int k) n w ((w:num->A)(FST p)) (SND(SND p))
@@ -1057,7 +1057,7 @@ let NUMBER_FIELD_IDEAL_COUNT_LOWER = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   MP_TAC(ISPECL
    [`\g:A->complex. sum {i:num | i < n} (\i. norm(g((w:num->A) i)))`;
     `complex_embeddings(k:A ring)`] UPPER_BOUND_FINITE_SET_REAL) THEN
@@ -2189,10 +2189,10 @@ let NUMBER_FIELD_NONPRIME_NORM_SUM_LE = prove
                      ~prime(ideal_norm (ring_of_integers k) q) /\
                      ideal_norm (ring_of_integers k) q <= N}
                 (\q. inv(&(ideal_norm (ring_of_integers k) q) rpow s))
-            <= &2 * &(extension_degree (subfield_generated k {ring_0 k},k) I)`,
+            <= &2 * &(extension_degree (subfield_generated k {},k) I)`,
   REPEAT STRIP_TAC THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   ABBREV_TAC
    `Cc = {q | prime_ideal (ring_of_integers k) q /\ ~(q = {ring_0 k}) /\
               ~prime(ideal_norm (ring_of_integers k) q) /\
@@ -2420,7 +2420,7 @@ let NUMBER_FIELD_DEGREE_ONE_PRIMES_LOG = prove
   FIRST_ASSUM(X_CHOOSE_TAC `C:real` o
     MATCH_MP NUMBER_FIELD_PRIME_IDEALS_LOG) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k) (I:A->A)` THEN
+   `n = extension_degree (subfield_generated k {},k) (I:A->A)` THEN
   EXISTS_TAC `(C:real) + &2 * &n` THEN X_GEN_TAC `s:real` THEN STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `s:real`) THEN ASM_REWRITE_TAC[] THEN
   ABBREV_TAC

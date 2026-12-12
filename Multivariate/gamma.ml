@@ -857,6 +857,13 @@ let CGAMMA_POLES = prove
  (`!n. cgamma(--(Cx(&n))) = Cx(&0)`,
   REWRITE_TAC[CGAMMA_EQ_0] THEN MESON_TAC[COMPLEX_ADD_LINV]);;
 
+let CGAMMA_NONZERO_RE_POS = prove
+ (`!z. &0 < Re z ==> ~(cgamma z = Cx(&0))`,
+  GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[CGAMMA_EQ_0] THEN
+  DISCH_THEN(X_CHOOSE_THEN `n:num` (MP_TAC o AP_TERM `Re`)) THEN
+  REWRITE_TAC[RE_ADD; RE_CX] THEN MP_TAC(SPEC `n:num` REAL_POS) THEN
+  ASM_REAL_ARITH_TAC);;
+
 let COMPLEX_DIFFERENTIABLE_AT_CGAMMA = prove
  (`!z. (!n. ~(z + Cx(&n) = Cx(&0))) ==> cgamma complex_differentiable at z`,
   let lemma = prove
@@ -935,6 +942,18 @@ let HOLOMORPHIC_ON_CGAMMA = prove
   REPEAT STRIP_TAC THEN REWRITE_TAC[HOLOMORPHIC_ON_DIFFERENTIABLE] THEN
   REPEAT STRIP_TAC THEN MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_WITHIN_CGAMMA THEN
   ASM SET_TAC[]);;
+
+let OPEN_CGAMMA_DOMAIN = prove
+ (`open {z | !n. ~(z + Cx(&n) = Cx(&0))}`,
+  REWRITE_TAC[SET_RULE
+   `{z:complex | !n:num. P n z} = UNIV DIFF {z | ?n. ~P n z}`] THEN
+  REWRITE_TAC[GSYM closed] THEN MATCH_MP_TAC DISCRETE_IMP_CLOSED THEN
+  EXISTS_TAC `&1` THEN REWRITE_TAC[REAL_LT_01; IMP_CONJ] THEN
+  REWRITE_TAC[IN_ELIM_THM; LEFT_IMP_EXISTS_THM] THEN
+  SIMP_TAC[COMPLEX_RING `x + y = Cx(&0) <=> x = --y`] THEN
+  REWRITE_TAC[COMPLEX_RING `--x - --y:complex = y - x`] THEN
+  REWRITE_TAC[COMPLEX_EQ_NEG2; CX_INJ; GSYM CX_SUB; COMPLEX_NORM_CX] THEN
+  SIMP_TAC[GSYM REAL_EQ_INTEGERS; INTEGER_CLOSED]);;
 
 let CONTINUOUS_AT_CGAMMA = prove
  (`!z. (!n. ~(z + Cx(&n) = Cx(&0))) ==> cgamma continuous at z`,
@@ -3773,3 +3792,196 @@ let GAUSSIAN_INTEGRAL = prove
   ASM_REWRITE_TAC[] THEN TRANS_TAC REAL_LE_TRANS `(b:real) pow 1` THEN
   CONJ_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
   MATCH_MP_TAC REAL_POW_MONO THEN ASM_REWRITE_TAC[ARITH]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integral of exp(a t) exp(-c exp t) over the line is gamma(a) / c^a.   *)
+(* ------------------------------------------------------------------------- *)
+
+let GAMMA_EXP_HAS_REAL_INTEGRAL = prove
+ (`!a c. &0 < a /\ &0 < c
+        ==> ((\t. exp(a * t) * exp(--(c * exp t))) has_real_integral
+             (gamma a / c rpow a)) (:real)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `((\t. t rpow (a - &1) / exp t) has_real_integral gamma a)
+                {t | &0 < t}` MP_TAC THENL
+   [MATCH_MP_TAC HAS_REAL_INTEGRAL_SPIKE_SET THEN
+    EXISTS_TAC `{t:real | &0 <= t}` THEN
+    ASM_SIMP_TAC[EULER_HAS_REAL_INTEGRAL_GAMMA] THEN
+    MATCH_MP_TAC REAL_NEGLIGIBLE_SUBSET THEN EXISTS_TAC `{(&0:real)}` THEN
+    REWRITE_TAC[REAL_NEGLIGIBLE_SING] THEN
+    REWRITE_TAC[SUBSET; IN_DIFF; IN_UNION; IN_ELIM_THM; IN_SING] THEN
+    REAL_ARITH_TAC;
+    REWRITE_TAC[has_real_integral] THEN DISCH_TAC] THEN
+  MP_TAC(ISPECL [`lift o (\t. t rpow (a - &1) / exp t) o drop`;
+                 `\x:real^1. lift(c * exp(drop x))`; `\x. c * exp x`;
+                 `(:real^1)`; `lift(gamma a)`]
+                HAS_ABSOLUTE_INTEGRAL_CHANGE_OF_VARIABLES_1) THEN
+  ANTS_TAC THENL
+   [REWRITE_TAC[LEBESGUE_MEASURABLE_UNIV; IN_UNIV; WITHIN_UNIV] THEN
+    CONJ_TAC THENL
+     [REWRITE_TAC[LIFT_EQ; GSYM DROP_EQ] THEN
+      ASM_SIMP_TAC[REAL_EQ_MUL_LCANCEL; REAL_LT_IMP_NZ; REAL_EXP_INJ];
+      X_GEN_TAC `x:real^1` THEN
+      MP_TAC(ISPECL [`\t. c * exp t`; `c * exp(drop x)`; `drop x`]
+        (GEN_ALL HAS_REAL_VECTOR_DERIVATIVE_AT)) THEN
+      REWRITE_TAC[LIFT_DROP; o_DEF] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+      MATCH_MP_TAC HAS_REAL_DERIVATIVE_LMUL_ATREAL THEN
+      REWRITE_TAC[HAS_REAL_DERIVATIVE_EXP]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `IMAGE (\x:real^1. lift(c * exp(drop x))) (:real^1) =
+                IMAGE lift {t | &0 < t}` SUBST1_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_IMAGE; IN_UNIV; IN_ELIM_THM] THEN
+    X_GEN_TAC `y:real^1` THEN EQ_TAC THENL
+     [DISCH_THEN(X_CHOOSE_THEN `x:real^1` SUBST1_TAC) THEN
+      EXISTS_TAC `c * exp(drop x)` THEN
+      ASM_SIMP_TAC[REAL_LT_MUL; REAL_EXP_POS_LT];
+      DISCH_THEN(X_CHOOSE_THEN `t:real`
+       (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) THEN
+      EXISTS_TAC `lift(log(t / c))` THEN
+      ASM_SIMP_TAC[LIFT_DROP; EXP_LOG; REAL_LT_DIV; REAL_DIV_LMUL;
+                   REAL_LT_IMP_NZ]];
+    ALL_TAC] THEN
+  MATCH_MP_TAC(TAUT `b /\ (a ==> c) ==> (a <=> b) ==> c`) THEN
+  CONJ_TAC THENL
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC NONNEGATIVE_ABSOLUTELY_INTEGRABLE THEN CONJ_TAC THENL
+       [REWRITE_TAC[DIMINDEX_1; IN_IMAGE; IN_ELIM_THM] THEN
+        MAP_EVERY X_GEN_TAC [`x:real^1`; `i:num`] THEN
+        DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_THEN `t:real`
+          (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC)) STRIP_ASSUME_TAC) THEN
+        SUBGOAL_THEN `i = 1` SUBST1_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+        REWRITE_TAC[GSYM drop; o_THM; LIFT_DROP] THEN
+        MATCH_MP_TAC REAL_LE_DIV THEN
+        ASM_SIMP_TAC[RPOW_POS_LE; REAL_LT_IMP_LE; REAL_EXP_POS_LE];
+        ASM_MESON_TAC[integrable_on]];
+      ASM_MESON_TAC[INTEGRAL_UNIQUE]];
+    STRIP_TAC] THEN
+  REWRITE_TAC[IMAGE_LIFT_UNIV] THEN
+  SUBGOAL_THEN `((\x:real^1. abs ((\x. c * exp x) (drop x)) %
+       (lift o (\t. t rpow (a - &1) / exp t) o drop)
+       ((\x. lift (c * exp (drop x))) x)) has_integral lift(gamma a))
+       (:real^1)` MP_TAC THENL
+   [ASM_MESON_TAC[HAS_INTEGRAL_INTEGRAL; ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE];
+    ALL_TAC] THEN
+  DISCH_THEN(MP_TAC o SPEC `inv(c rpow a)` o MATCH_MP HAS_INTEGRAL_CMUL) THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN BINOP_TAC THENL
+   [REWRITE_TAC[FUN_EQ_THM; o_THM; LIFT_DROP] THEN X_GEN_TAC `x:real^1` THEN
+    REWRITE_TAC[GSYM LIFT_CMUL; LIFT_EQ] THEN
+    ABBREV_TAC `t = drop x` THEN
+    SUBGOAL_THEN `c * exp t = exp(log c + t)` SUBST1_TAC THENL
+     [ASM_SIMP_TAC[REAL_EXP_ADD; EXP_LOG]; ALL_TAC] THEN
+    ASM_SIMP_TAC[rpow; REAL_EXP_POS_LT; LOG_EXP] THEN
+    REWRITE_TAC[REAL_ABS_EXP; real_div; GSYM REAL_EXP_NEG] THEN
+    REWRITE_TAC[GSYM REAL_EXP_ADD; REAL_EXP_INJ] THEN REAL_ARITH_TAC;
+    REWRITE_TAC[GSYM LIFT_CMUL; LIFT_EQ; real_div; REAL_MUL_SYM]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Bounds for the gamma function (by logarithmic convexity its values on an  *)
+(* interval [a,b] with 0 < a are at most the larger of gamma(a) and          *)
+(* gamma(b), hence at most gamma(a) + gamma(b); norm(cgamma z) <=            *)
+(* norm(cgamma(z + Cx(&n))) when 1 <= |Im z|; and on the line Re z = 1/2 the *)
+(* reflection formula gives |Gamma(1/2 + i t)|^2 = 2 pi / (exp(pi t) +       *)
+(* exp(-pi t)), hence an exponential bound there).                           *)
+(* ------------------------------------------------------------------------- *)
+
+let GAMMA_LE_MAX = prove
+ (`!a b x. &0 < a /\ a <= x /\ x <= b ==> gamma x <= max (gamma a) (gamma b)`,
+  REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC REAL_CONVEX_LOWER_REAL_INTERVAL THEN
+  ASM_REWRITE_TAC[IN_REAL_INTERVAL] THEN
+  MATCH_MP_TAC REAL_LOG_CONVEX_IMP_CONVEX THEN
+  MATCH_MP_TAC REAL_LOG_CONVEX_GAMMA THEN
+  REWRITE_TAC[IN_REAL_INTERVAL] THEN ASM_REAL_ARITH_TAC);;
+
+let GAMMA_CONVEX_BOUND = prove
+ (`!a b x. &0 < a /\ a <= x /\ x <= b ==> gamma x <= gamma a + gamma b`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`a:real`; `b:real`; `x:real`] GAMMA_LE_MAX) THEN
+  MP_TAC(SPEC `a:real` GAMMA_POS_LT) THEN
+  MP_TAC(SPEC `b:real` GAMMA_POS_LT) THEN
+  ASM_REWRITE_TAC[] THEN ASM_REAL_ARITH_TAC);;
+
+let NORM_CGAMMA_SHIFT_LE = prove
+ (`!n z. &1 <= abs(Im z)
+         ==> norm(cgamma z) <= norm(cgamma(z + Cx(&n)))`,
+  INDUCT_TAC THENL
+   [REWRITE_TAC[COMPLEX_ADD_RID; REAL_LE_REFL]; ALL_TAC] THEN
+  X_GEN_TAC `z:complex` THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `z:complex`) THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC(REAL_ARITH `y <= z ==> x <= y ==> x <= z`) THEN
+  REWRITE_TAC[GSYM REAL_OF_NUM_SUC; CX_ADD; COMPLEX_ADD_ASSOC] THEN
+  SUBGOAL_THEN `~(z + Cx(&n) = Cx(&0))` ASSUME_TAC THENL
+   [DISCH_THEN(MP_TAC o AP_TERM `Im`) THEN
+    REWRITE_TAC[IM_ADD; IM_CX] THEN ASM_REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[CGAMMA_RECURRENCE; COMPLEX_NORM_MUL] THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM REAL_MUL_LID] THEN
+  MATCH_MP_TAC REAL_LE_RMUL THEN REWRITE_TAC[NORM_POS_LE] THEN
+  MP_TAC(SPEC `z + Cx(&n)` COMPLEX_NORM_GE_RE_IM) THEN
+  REWRITE_TAC[IM_ADD; IM_CX; REAL_ADD_RID] THEN ASM_REAL_ARITH_TAC);;
+
+let NORM_CGAMMA_HALF_LINE = prove
+ (`!t. norm(cgamma(Cx(&1 / &2) + ii * Cx t)) pow 2 =
+       &2 * pi / (exp(pi * t) + exp(--(pi * t)))`,
+  GEN_TAC THEN
+  MP_TAC(SPEC `Cx(&1 / &2) + ii * Cx t` CGAMMA_REFLECTION) THEN
+  SUBGOAL_THEN
+   `Cx(&1) - (Cx(&1 / &2) + ii * Cx t) = cnj(Cx(&1 / &2) + ii * Cx t)`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[COMPLEX_EQ; RE_SUB; IM_SUB; RE_CNJ; IM_CNJ; RE_ADD; IM_ADD;
+                RE_CX; IM_CX; RE_MUL_II; IM_MUL_II] THEN
+    REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM CNJ_CGAMMA; COMPLEX_MUL_CNJ] THEN
+  SUBGOAL_THEN
+   `csin(Cx pi * (Cx(&1 / &2) + ii * Cx t)) =
+    Cx((exp(pi * t) + exp(--(pi * t))) / &2)`
+  SUBST1_TAC THENL
+   [SUBGOAL_THEN
+     `Cx pi * (Cx(&1 / &2) + ii * Cx t) = Cx(pi / &2) + ii * Cx(pi * t)`
+    SUBST1_TAC THENL
+     [REWRITE_TAC[CX_DIV; CX_MUL] THEN CONV_TAC COMPLEX_FIELD; ALL_TAC] THEN
+    REWRITE_TAC[CSIN_ADD; GSYM CX_SIN; GSYM CX_COS; SIN_PI2; COS_PI2;
+                COMPLEX_MUL_LID; COMPLEX_MUL_LZERO; COMPLEX_ADD_RID; ccos] THEN
+    REWRITE_TAC[COMPLEX_RING `ii * ii * z = --z /\ --ii * ii * z = z`] THEN
+    REWRITE_TAC[GSYM CX_NEG; GSYM CX_EXP; GSYM CX_ADD; GSYM CX_DIV] THEN
+    AP_TERM_TAC THEN REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM CX_POW; GSYM CX_DIV; CX_INJ] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  REWRITE_TAC[real_div; REAL_INV_MUL; REAL_INV_INV] THEN REAL_ARITH_TAC);;
+
+let NORM_CGAMMA_HALF_LINE_BOUND = prove
+ (`!z. Re z = &1 / &2
+       ==> norm(cgamma z) <= &3 * exp(--(pi / &2) * abs(Im z))`,
+  REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC REAL_POW_LE2_REV THEN EXISTS_TAC `2` THEN
+  REWRITE_TAC[ARITH_EQ] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC REAL_LE_MUL THEN REWRITE_TAC[REAL_EXP_POS_LE] THEN
+    REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  SUBGOAL_THEN `z = Cx(&1 / &2) + ii * Cx(Im z)` SUBST1_TAC THENL
+   [FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+    MATCH_ACCEPT_TAC COMPLEX_EXPAND;
+    ALL_TAC] THEN
+  REWRITE_TAC[NORM_CGAMMA_HALF_LINE] THEN
+  REWRITE_TAC[GSYM COMPLEX_TRAD; IM] THEN
+  SPEC_TAC(`Im z`,`t:real`) THEN GEN_TAC THEN
+  REWRITE_TAC[REAL_POW_MUL; GSYM REAL_EXP_N] THEN
+  SUBGOAL_THEN `&2 * --(pi / &2) * abs t = --(pi * abs t)` SUBST1_TAC THENL
+   [REAL_ARITH_TAC; ALL_TAC] THEN
+  MATCH_MP_TAC REAL_LE_TRANS THEN
+  EXISTS_TAC `&2 * pi / exp(pi * abs t)` THEN CONJ_TAC THENL
+   [MATCH_MP_TAC REAL_LE_LMUL THEN REWRITE_TAC[REAL_POS] THEN
+    REWRITE_TAC[real_div] THEN MATCH_MP_TAC REAL_LE_LMUL THEN
+    SIMP_TAC[PI_POS_LE] THEN MATCH_MP_TAC REAL_LE_INV2 THEN
+    REWRITE_TAC[REAL_EXP_POS_LT] THEN
+    MP_TAC(SPEC `pi * t` REAL_EXP_POS_LT) THEN
+    MP_TAC(SPEC `--(pi * t)` REAL_EXP_POS_LT) THEN
+    DISJ_CASES_TAC(REAL_ARITH `abs t = t \/ abs t = --t`) THEN
+    ASM_REWRITE_TAC[REAL_MUL_RNEG] THEN REAL_ARITH_TAC;
+    REWRITE_TAC[REAL_EXP_NEG; real_div; REAL_MUL_ASSOC] THEN
+    MATCH_MP_TAC REAL_LE_RMUL THEN
+    REWRITE_TAC[REAL_LE_INV_EQ; REAL_EXP_POS_LE] THEN
+    MP_TAC PI_APPROX_32 THEN CONV_TAC REAL_RAT_REDUCE_CONV THEN
+    REAL_ARITH_TAC]);;

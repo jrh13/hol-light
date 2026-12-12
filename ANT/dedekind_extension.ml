@@ -30,6 +30,11 @@
 (* primes of r (INTEGRAL_EXTENSION_PRIME_NONZERO,                            *)
 (* INTEGRAL_EXTENSION_MAXIMAL_IDEAL).                                        *)
 (*                                                                           *)
+(* Supplements at the end of the file: the integral closure of a Dedekind    *)
+(* domain in a finite extension of its field of fractions is a Dedekind      *)
+(* domain as soon as it is noetherian                                        *)
+(* (DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN).                                   *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml (ring_span, finite    *)
 (* and separable extensions, ALGEBRA_TRACE_SURJECTIVE,                       *)
 (* NOETHERIAN_RING_SPAN_SUBMODULE), Library/ring_det.ml (free bases,         *)
@@ -491,3 +496,87 @@ let DEDEKIND_INTEGRAL_CLOSURE = prove
       MATCH_MP_TAC INTEGRAL_EXTENSION_PRIME_NONZERO THEN
       EXISTS_TAC `subring_generated l (S:C->bool)` THEN
       ASM_SIMP_TAC[ETA_AX]]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integral closure of a Dedekind domain in a finite extension of its    *)
+(* field of fractions is a Dedekind domain as soon as it is noetherian       *)
+(* (DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN).                                   *)
+(* ------------------------------------------------------------------------- *)
+
+let DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN = prove
+ (`!r k l (h:A->B) (g:B->C).
+        dedekind_domain r /\ field_of_fractions (r,k) h /\
+        finite_extension (k,l) g /\
+        noetherian_ring
+         (subring_generated l {y | integral_element (r,l) (g o h) y})
+        ==> dedekind_domain
+              (subring_generated l {y | integral_element (r,l) (g o h) y})`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_of_fractions]) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension] o
+    MATCH_MP FINITE_IMP_FIELD_EXTENSION) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM o
+    check (fun th -> concl th = `ring_monomorphism(k:B ring,l:C ring) g`)) THEN
+  SUBGOAL_THEN `ring_monomorphism(r,l) ((g:B->C) o (h:A->B))` ASSUME_TAC THENL
+   [MATCH_MP_TAC RING_MONOMORPHISM_COMPOSE THEN EXISTS_TAC `k:B ring` THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM o
+    check (fun th -> concl th =
+      `ring_monomorphism(r:A ring,l:C ring) ((g:B->C) o (h:A->B))`)) THEN
+  ABBREV_TAC `S = {y | integral_element (r,l) ((g:B->C) o (h:A->B)) y}` THEN
+  SUBGOAL_THEN
+   `(!y. y IN S <=> integral_element (r,l) ((g:B->C) o (h:A->B)) y) /\
+    S subring_of l /\ IMAGE ((g:B->C) o (h:A->B)) (ring_carrier r) SUBSET S /\
+    integrally_closed(subring_generated l S)`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "S" THEN REWRITE_TAC[IN_ELIM_THM] THEN
+    ASM_SIMP_TAC[INTEGRAL_CLOSURE_SUBRING; INTEGRAL_CLOSURE_SUPSET_IMAGE;
+                 INTEGRALLY_CLOSED_INTEGRAL_CLOSURE];
+    FIRST_X_ASSUM(K ALL_TAC o check (fun th ->
+      is_eq(concl th) && rand(concl th) = `S:C->bool`))] THEN
+  SUBGOAL_THEN `ring_carrier(subring_generated l S) = (S:C->bool)`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[CARRIER_SUBRING_GENERATED_SUBRING]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ring_homomorphism(r,subring_generated l S) ((g:B->C) o (h:A->B))`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[RING_HOMOMORPHISM_INTO_SUBRING_EQ]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ring_monomorphism(r,subring_generated l S) ((g:B->C) o (h:A->B))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC RING_MONOMORPHISM_INTO_SUBRING THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!y. y IN S
+        ==> integral_element (r,subring_generated l S)
+                             ((g:B->C) o (h:A->B)) y`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[INTEGRAL_ELEMENT_SUBRING_GENERATED]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!y. integral_element (r,l) ((g:B->C) o (h:A->B)) y
+        ==> integral_element (r,subring_generated l S) (g o h) y`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `integral_domain(subring_generated l (S:C->bool))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC INTEGRAL_DOMAIN_SUBRING_GENERATED THEN
+    ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN];
+    ALL_TAC] THEN
+  REWRITE_TAC[dedekind_domain] THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `q:C->bool` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `subring_generated l (S:C->bool)`;
+                 `(g:B->C) o (h:A->B)`; `q:C->bool`]
+    INTEGRAL_EXTENSION_MAXIMAL_IDEAL) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+  FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
+    GEN_REWRITE_RULE I [dedekind_domain] o check (fun th ->
+      concl th = `dedekind_domain(r:A ring)`)) THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC PRIME_IDEAL_HOMOMORPHIC_PREIMAGE THEN
+    EXISTS_TAC `subring_generated l (S:C->bool)` THEN
+    ASM_REWRITE_TAC[ETA_AX];
+    MATCH_MP_TAC INTEGRAL_EXTENSION_PRIME_NONZERO THEN
+    EXISTS_TAC `subring_generated l (S:C->bool)` THEN
+    ASM_SIMP_TAC[ETA_AX]]);;

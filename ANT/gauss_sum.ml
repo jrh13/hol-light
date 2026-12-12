@@ -294,15 +294,15 @@ let QUADRATIC_GAUSS_SUM_HOMOMORPHISM = prove
 let NUMBER_FIELD_SQRT_DEGREE = prove
  (`!k:A ring x.
         number_field k /\ x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
-        ring_pow k x 2 IN ring_carrier(subfield_generated k {ring_0 k})
-        ==> extension_degree (subfield_generated k {ring_0 k},
+        ~(x IN ring_carrier(subfield_generated k {})) /\
+        ring_pow k x 2 IN ring_carrier(subfield_generated k {})
+        ==> extension_degree (subfield_generated k {},
                               subfield_generated k {x}) I = 2`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   MP_TAC(ISPECL [`k:A ring`; `x:A`] NUMBER_FIELD_ALGEBRAIC) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  ABBREV_TAC `q = subfield_generated (k:A ring) {ring_0 k}` THEN
+  ABBREV_TAC `q = subfield_generated (k:A ring) {}` THEN
   SUBGOAL_THEN `field(q:A ring) /\ field_extension(q,k) (I:A->A)`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "q" THEN
@@ -353,17 +353,17 @@ let CYCLOTOMIC_FIELD_QUADRATIC_SUBFIELD = prove
         prime p /\ ~(p = 2) /\ subfield_generated k {z} = k /\
         y IN ring_carrier k /\
         ring_pow k y 2 = ring_of_int k (--(&1) pow ((p - 1) DIV 2) * &p)
-        ==> extension_degree (subfield_generated k {ring_0 k},
+        ==> extension_degree (subfield_generated k {},
                               subfield_generated k {y}) I = 2 /\
             !s. s subfield_of k /\
-                extension_degree (subfield_generated k {ring_0 k},
+                extension_degree (subfield_generated k {},
                                   subfield_generated k s) I = 2
                 ==> s = ring_carrier(subfield_generated k {y})`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP PRIME_IMP_NZ) THEN
   SUBGOAL_THEN
-   `~((y:A) IN ring_carrier(subfield_generated k {ring_0 k}))`
+   `~((y:A) IN ring_carrier(subfield_generated k {}))`
   ASSUME_TAC THENL
    [MP_TAC(ISPECL [`k:A ring`; `y:A`;
                    `--(&1) pow ((p - 1) DIV 2) * &p:int`]
@@ -397,7 +397,7 @@ let CYCLOTOMIC_FIELD_QUADRATIC_SUBFIELD_GAUSS_SUM = prove
         number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
         prime p /\ ~(p = 2) /\ subfield_generated k {z} = k
         ==> (s subfield_of k /\
-             extension_degree (subfield_generated k {ring_0 k},
+             extension_degree (subfield_generated k {},
                                subfield_generated k s) I = 2 <=>
              s = ring_carrier
                    (subfield_generated k

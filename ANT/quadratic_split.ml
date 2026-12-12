@@ -244,7 +244,7 @@ let QUADRATIC_POLY_INTEGER_ROOT = prove
 let QUADRATIC_DEDEKIND_KUMMER_SPLIT_PRIMES = prove
  (`!k:A ring a p b c y1 y2 P1 P2.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         prime p /\ a IN ring_carrier k /\
         ring_pow k a 2 =
         ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -389,7 +389,7 @@ let QUADRATIC_DEDEKIND_KUMMER_SPLIT_PRIMES = prove
 let QUADRATIC_DEDEKIND_KUMMER_RAMIFIED_PRIME = prove
  (`!k:A ring a p b c y P.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         prime p /\ a IN ring_carrier k /\
         ring_pow k a 2 =
         ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -496,7 +496,7 @@ let QUADRATIC_DEDEKIND_KUMMER_RAMIFIED_PRIME = prove
 let QUADRATIC_DEDEKIND_KUMMER_SPLIT = prove
  (`!k:A ring a p b c y1 y2.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         prime p /\ a IN ring_carrier k /\
         ring_pow k a 2 =
         ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -527,7 +527,7 @@ let QUADRATIC_DEDEKIND_KUMMER_SPLIT = prove
 let QUADRATIC_DEDEKIND_KUMMER_INERT = prove
  (`!k:A ring a p b c.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         prime p /\ a IN ring_carrier k /\
         ring_pow k a 2 =
         ring_add k (ring_mul k (ring_of_int k b) a) (ring_of_int k c) /\
@@ -603,7 +603,7 @@ let QUADRATIC_DEDEKIND_KUMMER_INERT = prove
 let QUADRATIC_FIELD_RING_OF_INTEGERS = prove
  (`!k:A ring x d w.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         w = (if (d == &1) (mod &4)
@@ -713,7 +713,7 @@ let RING_OF_INTEGERS_SETADD_SUBRING_GENERATED_LINEAR = prove
 let QUADRATIC_FIELD_SETADD_ODD = prove
  (`!k:A ring x d p.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ ODD p
         ==> ring_setadd (ring_of_integers k)
@@ -827,7 +827,7 @@ let QUADRATIC_FIELD_SETADD_ODD = prove
 let QUADRATIC_FIELD_RAMIFIED_PRIME = prove
  (`!k:A ring p P.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         prime p /\ prime_ideal (ring_of_integers k) P /\ ring_of_num k p IN P /\
         1 < ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P
@@ -894,11 +894,9 @@ let QUADRATIC_FIELD_RAMIFIED_PRIME = prove
   ASM_REWRITE_TAC[]);;
 
 let QUADRATIC_FIELD_RAMIFIED = prove
- (`!k:A ring x d p.
+ (`!k:A ring p.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
-        x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
-        squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ prime p
+        extension_degree (subfield_generated k {},k) I = 2 /\ prime p
         ==> ((?P. prime_ideal (ring_of_integers k) P /\
                   ideal_generated (ring_of_integers k) {ring_of_num k p} =
                   ideal_pow (ring_of_integers k) P 2) <=>
@@ -947,7 +945,7 @@ let QUADRATIC_FIELD_RAMIFIED = prove
 let QUADRATIC_FIELD_ODD_PRIME = prove
  (`!k:A ring x d p.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         prime p /\ ~(p = 2) /\ ~(&p divides d)
@@ -1021,7 +1019,7 @@ let QUADRATIC_FIELD_ODD_PRIME = prove
 let QUADRATIC_FIELD_PRIME_TWO = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ (d == &1) (mod &4)
         ==> ((?P Q. prime_ideal (ring_of_integers k) P /\
@@ -1156,7 +1154,7 @@ let QUADRATIC_FIELD_PRIME_TWO = prove
 let QUADRATIC_FIELD_SPLIT_ODD_PRIME = prove
  (`!k:A ring x d p y.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         prime p /\ ~(p = 2) /\ ~(&p divides d) /\ (y pow 2 == d) (mod &p)
@@ -1250,7 +1248,7 @@ let QUADRATIC_FIELD_SPLIT_ODD_PRIME = prove
 let QUADRATIC_FIELD_RAMIFIED_ODD_PRIME = prove
  (`!k:A ring x d p.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         prime p /\ ~(p = 2) /\ &p divides d
@@ -1292,7 +1290,7 @@ let QUADRATIC_FIELD_RAMIFIED_ODD_PRIME = prove
 let QUADRATIC_FIELD_RAMIFIED_TWO = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ ~((d == &1) (mod &4))
         ==> prime_ideal (ring_of_integers k)
@@ -1366,7 +1364,7 @@ let QUADRATIC_FIELD_RAMIFIED_TWO = prove
 let QUADRATIC_FIELD_SPLIT_TWO = prove
  (`!k:A ring x d w.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ (d == &1) (mod &8) /\
         w = ring_div k (ring_add k (ring_1 k) x) (ring_of_num k 2)

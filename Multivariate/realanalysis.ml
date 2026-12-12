@@ -17793,3 +17793,177 @@ let LEBESGUE_DENSITY_THEOREM = prove
   REWRITE_TAC[FORALL_LIFT; IN_ELIM_THM; LIFT_DROP; DIST_1] THEN
   GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [COND_RAND] THEN
   REWRITE_TAC[DROP_VEC]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A continuous function of period 2 pi composed with Arg is continuous away *)
+(* from the origin.                                                          *)
+(* ------------------------------------------------------------------------- *)
+
+let REAL_CONTINUOUS_AT_PERIODIC_ARG = prove
+ (`!(r:real->real) (z:complex).
+        r real_continuous_on (:real) /\ (!x:real. r(x + &2 * pi) = r x) /\
+        ~(z = Cx(&0))
+        ==> (\w:complex. r(Arg w)) real_continuous (at z)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `!y:real. (r:real->real) real_continuous (atreal y)`
+  ASSUME_TAC THENL
+   [X_GEN_TAC `y:real` THEN
+    MP_TAC(ISPECL [`r:real->real`; `(:real)`]
+      REAL_CONTINUOUS_ON_EQ_REAL_CONTINUOUS_AT) THEN
+    ASM_REWRITE_TAC[REAL_OPEN_UNIV; IN_UNIV] THEN SIMP_TAC[];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `real z /\ &0 <= Re z` THENL
+   [MATCH_MP_TAC REAL_CONTINUOUS_TRANSFORM_AT THEN
+    EXISTS_TAC `\w:complex. (r:real->real)(Arg(--w) + pi)` THEN
+    EXISTS_TAC `norm(z:complex)` THEN
+    ASM_REWRITE_TAC[COMPLEX_NORM_NZ] THEN CONJ_TAC THENL
+     [X_GEN_TAC `w:complex` THEN DISCH_TAC THEN
+      SUBGOAL_THEN `~(w = Cx(&0))` ASSUME_TAC THENL
+       [DISCH_TAC THEN UNDISCH_TAC `dist(w:complex,z) < norm z` THEN
+        ASM_REWRITE_TAC[dist; COMPLEX_SUB_LZERO; NORM_NEG; REAL_LT_REFL];
+        ALL_TAC] THEN
+      BETA_TAC THEN ASM_SIMP_TAC[ARG_NEG] THEN COND_CASES_TAC THEN
+      ASM_REWRITE_TAC[REAL_ARITH `((a:real) + pi) + pi = a + &2 * pi`;
+                      REAL_ARITH `((a:real) - pi) + pi = a`];
+      SUBGOAL_THEN
+       `(\w:complex. (r:real->real)(Arg(--w) + pi)) =
+        r o (\w:complex. Arg(--w) + pi)`
+      SUBST1_TAC THENL [REWRITE_TAC[FUN_EQ_THM; o_THM]; ALL_TAC] THEN
+      MATCH_MP_TAC REAL_CONTINUOUS_AT_COMPOSE THEN CONJ_TAC THENL
+       [MATCH_MP_TAC REAL_CONTINUOUS_ADD THEN
+        REWRITE_TAC[REAL_CONTINUOUS_CONST] THEN
+        REWRITE_TAC[REAL_CONTINUOUS_CONTINUOUS] THEN
+        SUBGOAL_THEN
+         `Cx o (\w:complex. Arg(--w)) = (Cx o Arg) o (\w:complex. --w)`
+        SUBST1_TAC THENL [REWRITE_TAC[FUN_EQ_THM; o_THM]; ALL_TAC] THEN
+        MATCH_MP_TAC CONTINUOUS_AT_COMPOSE THEN CONJ_TAC THENL
+         [MATCH_MP_TAC CONTINUOUS_NEG THEN REWRITE_TAC[CONTINUOUS_AT_ID];
+          BETA_TAC THEN MATCH_MP_TAC CONTINUOUS_AT_ARG THEN
+          UNDISCH_TAC `real z /\ &0 <= Re z` THEN
+          UNDISCH_TAC `~(z = Cx(&0))` THEN
+          REWRITE_TAC[real; RE_NEG; IM_NEG; COMPLEX_EQ; RE_CX; IM_CX] THEN
+          REAL_ARITH_TAC];
+        MATCH_MP_TAC REAL_CONTINUOUS_ATREAL_WITHINREAL THEN
+        ASM_REWRITE_TAC[]]];
+    SUBGOAL_THEN `(\w:complex. (r:real->real)(Arg w)) = r o Arg`
+    SUBST1_TAC THENL [REWRITE_TAC[FUN_EQ_THM; o_THM]; ALL_TAC] THEN
+    MATCH_MP_TAC REAL_CONTINUOUS_AT_COMPOSE THEN CONJ_TAC THENL
+     [ASM_SIMP_TAC[REAL_CONTINUOUS_CONTINUOUS; CONTINUOUS_AT_ARG];
+      MATCH_MP_TAC REAL_CONTINUOUS_ATREAL_WITHINREAL THEN
+      ASM_REWRITE_TAC[]]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Real_continuous_on as continuity of a map between the corresponding       *)
+(* topologies (CONTINUOUS_MAP_EUCLIDEANREAL is the case of the whole line).  *)
+(* ------------------------------------------------------------------------- *)
+
+let REAL_CONTINUOUS_ON_EQ_CONTINUOUS_MAP = prove
+ (`!f s.
+        f real_continuous_on s <=>
+        continuous_map
+         (subtopology euclideanreal s,euclideanreal) f`,
+  REWRITE_TAC[GSYM MTOPOLOGY_REAL_EUCLIDEAN_METRIC;
+              GSYM MTOPOLOGY_SUBMETRIC] THEN
+  REWRITE_TAC[METRIC_CONTINUOUS_MAP; real_continuous_on] THEN
+  REWRITE_TAC[SUBMETRIC; REAL_EUCLIDEAN_METRIC; IN_UNIV; IN_INTER] THEN
+  REPEAT GEN_TAC THEN
+  GEN_REWRITE_TAC (RAND_CONV o ONCE_DEPTH_CONV) [REAL_ABS_SUB] THEN
+  EQ_TAC THENL
+   [DISCH_TAC THEN MAP_EVERY X_GEN_TAC [`a:real`; `e:real`] THEN
+    STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `a:real`) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SPEC `e:real`) THEN
+    ASM_REWRITE_TAC[REAL_ABS_SUB];
+    DISCH_TAC THEN X_GEN_TAC `a:real` THEN DISCH_TAC THEN
+    X_GEN_TAC `e:real` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`a:real`; `e:real`]) THEN
+    ASM_REWRITE_TAC[REAL_ABS_SUB]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integral over the whole line of the derivative of a real function     *)
+(* that has limits at both ends; the limits of atn at both ends, and the     *)
+(* integral of 1 / (1 + x^2) over the line, which is pi.                     *)
+(* ------------------------------------------------------------------------- *)
+
+let HAS_REAL_INTEGRAL_DERIVATIVE_UNIV = prove
+ (`!f f' l m.
+        (!x. (f has_real_derivative f' x) (atreal x)) /\
+        (f ---> l) at_posinfinity /\
+        (f ---> m) at_neginfinity
+        ==> (f' has_real_integral (l - m)) (:real)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[TENDSTO_REAL; has_real_integral; IMAGE_LIFT_UNIV; LIFT_SUB] THEN
+  REWRITE_TAC[o_DEF] THEN STRIP_TAC THEN
+  MATCH_MP_TAC HAS_INTEGRAL_DERIVATIVE_UNIV THEN
+  EXISTS_TAC `\x. lift((f:real->real)(drop x))` THEN
+  ASM_REWRITE_TAC[LIFT_DROP] THEN
+  X_GEN_TAC `x:real^1` THEN FIRST_X_ASSUM(MP_TAC o SPEC `drop x`) THEN
+  REWRITE_TAC[HAS_REAL_VECTOR_DERIVATIVE_AT; LIFT_DROP; o_DEF]);;
+
+let REALLIM_ATN_AT_POSINFINITY = prove
+ (`(atn ---> pi / &2) at_posinfinity`,
+  REWRITE_TAC[REALLIM_AT_POSINFINITY] THEN X_GEN_TAC `e:real` THEN
+  DISCH_TAC THEN EXISTS_TAC `tan(pi / &2 - min e (pi / &2) / &2)` THEN
+  X_GEN_TAC `x:real` THEN REWRITE_TAC[real_ge] THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM ATN_MONO_LE_EQ] THEN
+  MP_TAC(SPEC `pi / &2 - min e (pi / &2) / &2` TAN_ATN) THEN
+  ANTS_TAC THENL
+   [MP_TAC PI_POS THEN ASM_REAL_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+  MP_TAC(SPEC `x:real` ATN_BOUNDS) THEN MP_TAC PI_POS THEN
+  ASM_REAL_ARITH_TAC);;
+
+let REALLIM_ATN_AT_NEGINFINITY = prove
+ (`(atn ---> --(pi / &2)) at_neginfinity`,
+  REWRITE_TAC[REALLIM_AT_NEGINFINITY] THEN X_GEN_TAC `e:real` THEN
+  DISCH_TAC THEN EXISTS_TAC `--tan(pi / &2 - min e (pi / &2) / &2)` THEN
+  X_GEN_TAC `x:real` THEN
+  GEN_REWRITE_TAC LAND_CONV [REAL_ARITH `x <= --t <=> t <= --x`] THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM ATN_MONO_LE_EQ] THEN
+  REWRITE_TAC[ATN_NEG] THEN
+  MP_TAC(SPEC `pi / &2 - min e (pi / &2) / &2` TAN_ATN) THEN
+  ANTS_TAC THENL
+   [MP_TAC PI_POS THEN ASM_REAL_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+  MP_TAC(SPEC `x:real` ATN_BOUNDS) THEN MP_TAC PI_POS THEN
+  ASM_REAL_ARITH_TAC);;
+
+let HAS_REAL_INTEGRAL_INV_ONE_PLUS_SQUARE = prove
+ (`((\x. inv(&1 + x pow 2)) has_real_integral pi) (:real)`,
+  MP_TAC(SPECL [`atn`; `\x. inv(&1 + x pow 2)`; `pi / &2`; `--(pi / &2)`]
+    HAS_REAL_INTEGRAL_DERIVATIVE_UNIV) THEN
+  REWRITE_TAC[HAS_REAL_DERIVATIVE_ATN; REALLIM_ATN_AT_POSINFINITY;
+              REALLIM_ATN_AT_NEGINFINITY] THEN
+  REWRITE_TAC[REAL_ARITH `p / &2 - --(p / &2) = p`]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A uniform limit of real continuous functions is continuous, and the real  *)
+(* and imaginary parts of the integral of a complex function over a set of   *)
+(* real numbers.                                                             *)
+(* ------------------------------------------------------------------------- *)
+
+let REAL_CONTINUOUS_UNIFORM_LIMIT = prove
+ (`!net f:A->real->real g s.
+        ~(trivial_limit net) /\
+        eventually (\n. (f n) real_continuous_on s) net /\
+        (!e. &0 < e
+             ==> eventually (\n. !x. x IN s ==> abs(f n x - g x) < e) net)
+        ==> g real_continuous_on s`,
+  REWRITE_TAC[REAL_CONTINUOUS_ON] THEN REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC CONTINUOUS_UNIFORM_LIMIT THEN
+  MAP_EVERY EXISTS_TAC
+   [`net:A net`; `\n:A. lift o (f n:real->real) o drop`] THEN
+  ASM_REWRITE_TAC[FORALL_IN_IMAGE; o_THM; LIFT_DROP; GSYM LIFT_SUB;
+                  NORM_LIFT]);;
+
+let HAS_REAL_INTEGRAL_RE_IM = prove
+ (`!f:real^1->complex l s.
+        (f has_integral l) (IMAGE lift s)
+        ==> ((\x. Re(f(lift x))) has_real_integral Re l) s /\
+            ((\x. Im(f(lift x))) has_real_integral Im l) s`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  REWRITE_TAC[has_real_integral; o_DEF; LIFT_DROP] THEN
+  CONJ_TAC THENL
+   [FIRST_ASSUM(MP_TAC o ISPEC `\z:complex. lift(Re z)` o
+      MATCH_MP (REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_LINEAR));
+    FIRST_ASSUM(MP_TAC o ISPEC `\z:complex. lift(Im z)` o
+      MATCH_MP (REWRITE_RULE[IMP_CONJ] HAS_INTEGRAL_LINEAR))] THEN
+  REWRITE_TAC[o_DEF] THEN DISCH_THEN MATCH_MP_TAC THEN
+  REWRITE_TAC[linear; RE_ADD; RE_CMUL; IM_ADD; IM_CMUL; LIFT_ADD; LIFT_CMUL]);;

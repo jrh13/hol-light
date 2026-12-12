@@ -73,6 +73,10 @@
 (* (MAX) and products (sums), zero ideals separately; for elements, x IN p^n *)
 (* iff (x) SUBSET p^n (DEDEKIND_IDEAL_SUBSET_POW_VALUATION).                 *)
 (*                                                                           *)
+(* Supplements at the end of the file: the product of powers of finitely     *)
+(* many distinct nonzero primes is the intersection of these powers          *)
+(* (DEDEKIND_IDEAL_PRODUCT_PRIME_POWERS_INTERS).                             *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml (QUOTIENT_RING_REDUCED),                      *)
 (* ANT/integral.ml (integrally_closed, INTEGRAL_ELEMENT_FINITE_MODULE,       *)
 (* PID_IMP_INTEGRALLY_CLOSED) and ANT/ideal_arith.ml (products, quotients,   *)
@@ -2462,3 +2466,34 @@ let DEDEKIND_SUBRING_DENSE = prove
   ASM_REWRITE_TAC[RING_IDEAL_IDEAL_POW] THEN
   MATCH_MP_TAC RING_MUL_IN_IDEAL_POW THEN
   ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET; RING_POW_IN_IDEAL_POW; IDEAL_POW_1]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The product of powers of finitely many distinct nonzero primes of a       *)
+(* Dedekind domain is the intersection of these powers (they are pairwise    *)
+(* comaximal: IDEAL_PRODUCT_COMAXIMAL of ANT/ideal_arith.ml).                *)
+(* ------------------------------------------------------------------------- *)
+
+let DEDEKIND_IDEAL_PRODUCT_PRIME_POWERS_INTERS = prove
+ (`!r t (e:(A->bool)->num).
+        dedekind_domain r /\ FINITE t /\
+        (!P. P IN t ==> prime_ideal r P /\ ~(P = {ring_0 r}))
+        ==> ideal_product r t (\P. ideal_pow r P (e P)) =
+            ring_carrier r INTER INTERS {ideal_pow r P (e P) | P IN t}`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `t:(A->bool)->bool`;
+                 `\P:A->bool. ideal_pow r P (e P)`]
+    IDEAL_PRODUCT_COMAXIMAL) THEN
+  ASM_REWRITE_TAC[RING_IDEAL_IDEAL_POW] THEN DISCH_THEN MATCH_MP_TAC THEN
+  REWRITE_TAC[pairwise] THEN
+  MAP_EVERY X_GEN_TAC [`P:A->bool`; `Q:A->bool`] THEN STRIP_TAC THEN
+  MATCH_MP_TAC COMAXIMAL_IDEAL_POW THEN ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL] THEN
+  MP_TAC(ISPECL [`r:A ring`; `P:A->bool`; `Q:A->bool`]
+    MAXIMAL_IDEAL_COMAXIMAL) THEN
+  ASM_SIMP_TAC[DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL; PRIME_IMP_RING_IDEAL] THEN
+  DISCH_THEN(K ALL_TAC) THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `Q:A->bool`]
+    DEDEKIND_NONZERO_PRIME_IMP_MAXIMAL) THEN
+  ASM_SIMP_TAC[maximal_ideal] THEN
+  DISCH_THEN(MP_TAC o SPEC `P:A->bool` o
+    GEN_REWRITE_RULE I [NOT_EXISTS_THM] o CONJUNCT2) THEN
+  ASM_REWRITE_TAC[PSUBSET] THEN ASM_MESON_TAC[prime_ideal]);;

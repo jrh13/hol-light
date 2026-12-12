@@ -109,6 +109,10 @@
 (* phi^(m j) for an integer j, d == m j modulo the order f(Q|p) of phi, and  *)
 (* m divides f(Q|p) (NUMBER_FIELD_RESIDUE_DEGREE_TOWER).                     *)
 (*                                                                           *)
+(* Supplements at the end of the file: two primes Q, Q' of O_l above p lie   *)
+(* above the same prime of M (Q INTER s = Q' INTER s) iff they are conjugate *)
+(* under Gal(l/M) (NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE_CONJUGATE).        *)
+(*                                                                           *)
 (* Uses: Library/grouptheory.ml (CARD_IMAGE_SUBGROUP_KERNEL),                *)
 (* Library/fieldtheory.ml (SEPARABLE_EXTENSION_CHAR0), Library/galois.ml     *)
 (* (GALOIS_GROUP_RESTRICTION), ANT/decomposition.ml,                         *)
@@ -297,10 +301,10 @@ let NUMBER_FIELD_SUBFIELD_PRIME_IDEALS_ABOVE = prove
                PRIME_SUBFIELD_SUBFIELD_GENERATED;
                RING_OF_NUM_SUBFIELD_GENERATED] THEN
   ABBREV_TAC
-   `p0 = ideal_generated (ring_of_integers(subfield_generated k {ring_0 k}))
+   `p0 = ideal_generated (ring_of_integers(subfield_generated k {}))
                          {ring_of_num k p:A}` THEN
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `ring_carrier(subfield_generated k (s:A->bool))`;
                  `p0:A->bool`] NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
@@ -2202,3 +2206,52 @@ let NUMBER_FIELD_UNRAMIFIED_INERTIA_FIXED_FIELD = prove
     MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `p:A->bool`;
                    `Q:B->bool`] NUMBER_FIELD_PRIME_IDEAL_ABOVE) THEN
     ASM_SIMP_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Two primes of O_l above p lie above the same prime of an intermediate     *)
+(* field M = subfield_generated l s (Q INTER s = Q' INTER s) if and only if  *)
+(* they are conjugate under the Galois group of l over M.                    *)
+(* ------------------------------------------------------------------------- *)
+
+let NUMBER_FIELD_PRIME_IDEALS_INTERMEDIATE_CONJUGATE = prove
+ (`!(h:A->B) k l s p Q Q'.
+        number_field l /\ galois_extension(k,l) h /\
+        s subfield_of l /\ IMAGE h (ring_carrier k) SUBSET s /\
+        prime_ideal (ring_of_integers k) p /\ ~(p = {ring_0 k}) /\
+        prime_ideal (ring_of_integers l) Q /\ IMAGE h p SUBSET Q /\
+        prime_ideal (ring_of_integers l) Q'
+        ==> (Q INTER s = Q' INTER s <=>
+             ?f. f IN group_carrier
+                       (galois_group(subfield_generated l s,l) I) /\
+                 IMAGE f Q = Q')`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension] o
+    MATCH_MP GALOIS_IMP_FIELD_EXTENSION) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `s:B->bool`;
+                 `p:A->bool`; `Q:B->bool`]
+    NUMBER_FIELD_PRIME_IDEAL_INTERMEDIATE) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `s:B->bool`]
+    GALOIS_EXTENSION_SUBFIELD_GENERATED) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`I:B->B`; `subfield_generated l s:B ring`; `l:B ring`;
+                 `Q INTER s:B->bool`; `Q:B->bool`; `Q':B->bool`]
+    NUMBER_FIELD_GALOIS_GROUP_TRANSITIVE) THEN
+  ASM_REWRITE_TAC[IMAGE_I; el 1 (CONJUNCTS SUBFIELD_GENERATED);
+                  INTER_SUBSET] THEN
+  DISCH_THEN(LABEL_TAC "trans") THEN
+  EQ_TAC THENL
+   [DISCH_TAC THEN REMOVE_THEN "trans" MATCH_MP_TAC THEN ASM SET_TAC[];
+    DISCH_THEN(X_CHOOSE_THEN `f:B->B` STRIP_ASSUME_TAC) THEN
+    MP_TAC(ISPECL [`h:A->B`; `f:B->B`; `k:A ring`; `l:B ring`; `s:B->bool`]
+      IN_GALOIS_GROUP_INTERMEDIATE) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP PERMUTES_INJECTIVE o
+      MATCH_MP GALOIS_GROUP_PERMUTES) THEN
+    FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+      is_eq(concl th) && rand(concl th) = `Q':B->bool`)) THEN
+    REWRITE_TAC[EXTENSION; IN_INTER; IN_IMAGE] THEN X_GEN_TAC `x:B` THEN
+    ASM_CASES_TAC `(x:B) IN s` THEN ASM_REWRITE_TAC[] THEN
+    ASM_MESON_TAC[]]);;

@@ -8,6 +8,1097 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 11th Dec 2026       ANT/valuation_ring.ml, ANT/make.ml, ANT/README
+
+Renamed the constant discrete_valuation of ANT/valuation_ring.ml to
+normalized_discrete_valuation, and the six theorems DISCRETE_VALUATION,
+DISCRETE_VALUATION_VALUATION_SUBRING, DISCRETE_VALUATION_MAXIMAL_IDEAL,
+DISCRETE_VALUATION_DVR, DISCRETE_VALUATION_UNIQUE and
+DISCRETE_VALUATION_DEDEKIND_VALUATION to the same names with the prefix
+NORMALIZED_. The notion is the normalized one: w:A->int has its values in
+the integers and takes the value 1, so that every integer is a value; a
+discrete valuation in the wider sense, whose values on the nonzero
+elements form a subgroup c Z of the reals with c > 0, is c times a
+normalized one, with the same valuation ring. The statements are unchanged
+but for the name of the constant; DEDEKIND_VALUATION_DISCRETE and
+DVR_VALUATION_SUBRING_DISCRETE keep their names. No other file of the
+distribution names the constant or the six theorems.
+
+Fri 11th Dec 2026       Autoformalization/carleson.ml, Baker/twolog_det.ml
+
+Removed two duplicate proofs. COMPLEX_UNIT_PHASE of
+Autoformalization/carleson.ml is now bound to COMPLEX_PHASE_EXISTS of
+Multivariate/complex_algebra.ml, and TL_RING_HOMOMORPHISM_CX of
+Baker/twolog_det.ml to RING_HOMOMORPHISM_CX of
+Multivariate/complex_ring.ml; the names and the statements are unchanged.
+FINITE_INT_ABS_LE is still proved both in Multivariate/family_sums.ml and
+in Autoformalization/carleson.ml, which do not load each other: the two
+statements are the same up to the names of bound variables, so that
+loading both files binds the name to the same theorem in either order.
+
+Fri 11th Dec 2026       Multivariate/cauchy.ml, ANT/number_field_places.ml
+
+Added two notes on conventions to comments. The comment on zero_order in
+Multivariate/cauchy.ml says what the definition gives when every
+derivative of f vanishes at z: the value of "minimal" for a predicate that
+never holds, one unspecified number and not an infinite order; the
+theorems that determine the order exclude this case by their hypotheses.
+The comment of ANT/number_field_places.ml says that a place is one
+absolute value and not a class of equivalent ones: the normalized P-adic
+absolute value at a nonzero prime, and x |-> |g x| for an embedding g at
+an infinite place, also at a complex place, where the normalized absolute
+value would be its square. The note on genzeta in the entry of Thu 10th
+Dec 2026 on the zeta function has its exception at s = Cx(&1) now: for
+n >= 2 the old genzeta n (Cx(&1)) was the term that replaces it plus
+Cx(log(&n)).
+
+Fri 11th Dec 2026       Library/dedekind_sums.ml
+
+Made the residue variables of INT_CONG_RESIDUE_TAC fresh. The tactic names
+the residue of an integer variable x of the goal k_x, and it failed with
+"X_CHOOSE_TAC: invalid variable" when the goal or one of its assumptions
+already had a variable of that name. The names are now variants that
+avoid the variables of the goal, of its assumptions and each other.
+
+Fri 11th Dec 2026       Library/ringtheory.ml
+
+Guarded the numbering of the variables that RING_RULE generates for the
+atoms of a goal. The helper that finds the first number multiplied a
+power of ten by 10 until it passed genvar_index of the goal, and did not
+return when that index was near max_int (a variable named _v<n> with n =
+max_int - 1 gives the index max_int). No power of ten above max_int is
+formed now: from the largest one on all numbers have the same length, so
+the numbering starts at the index itself, or at that power if the numbers
+would straddle it, and RING_RULE fails if they would pass max_int (with
+Failure "tryfind", as for a goal that it does not prove). For every other
+goal the numbers, and so the results, are as before.
+
+The entry of Thu 10th Dec 2026 on RING_RULE is reworded with this: the
+change that it describes puts the atoms back into the order that RING_RULE
+had before the generated variables were named afresh for each call, for
+any number of atoms. It is not a repair for goals with ten or more atoms,
+since the success of RING_RULE depends on the order of the atoms for any
+number of them, and FIELD_TAC, which goes through INTEGRAL_DOMAIN_RULE,
+was never concerned.
+
+Fri 11th Dec 2026       Multivariate/zeta.ml
+
+Made the value of dirichlet_lfunction d c at s = Cx(&1) the finite part
+there, the constant term of the Laurent expansion, for every sequence c,
+as it is for riemann_zeta and hurwitz_zeta. So far it was the finite part
+only when the sum of c over a period is 0 (or d = 1); otherwise it
+differed from it by the mean of c over a period times log d, and so
+depended on which period d of c was used: for the constant sequence 1 it
+was Euler's constant with period 1 and Euler's constant plus log 2 with
+period 2. The definition is now
+
+  |- dirichlet_lfunction d (c:num->complex) s =
+          vsum(1..d) (\r. c r * hurwitz_zeta (Cx(&r / &d)) s) /
+          Cx(&d) cpow s -
+          (if s = Cx(&1) then vsum(1..d) c / Cx(&d) * Cx(log(&d))
+           else Cx(&0))
+
+and the function minus its pole is entire as it stands, with the residue
+as the coefficient (HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE, in a
+new form):
+
+  |- !d c. ~(d = 0)
+           ==> (\s. dirichlet_lfunction d c s -
+                    vsum(1..d) c / Cx(&d) * inv(s - Cx(&1)))
+               holomorphic_on (:complex)
+
+The function no longer depends on the period at any s, and the constant
+sequence 1 gives riemann_zeta for every period (DIRICHLET_LFUNCTION_PERIOD,
+without its former hypothesis ~(s = Cx(&1)), and DIRICHLET_LFUNCTION_ONE):
+
+  |- !d e c s.
+          ~(d = 0) /\ ~(e = 0) /\
+          (!n. c(n + d) = c n) /\ (!n. c(n + e) = c n)
+          ==> dirichlet_lfunction d c s = dirichlet_lfunction e c s
+
+  |- !d. ~(d = 0) ==> dirichlet_lfunction d (\n. Cx(&1)) = riemann_zeta
+
+DIRICHLET_LFUNCTION_HURWITZ and DIRICHLET_LFUNCTION_1 are the formulas of
+the definition for s other than 1 and at 1, and
+DIRICHLET_LFUNCTION_FINITE_PART says that the value at 1 is the limit
+there of the function minus its pole.
+
+What a user must do. A proof that rewrote with the definition
+dirichlet_lfunction at an s other than 1 uses DIRICHLET_LFUNCTION_HURWITZ.
+The old form of HOLOMORPHIC_ON_DIRICHLET_LFUNCTION_MINUS_POLE, with the
+coefficient vsum(1..d) c / Cx(&d) cpow s, does not hold for the new
+function unless the sum is 0 or d = 1. DIRICHLET_LFUNCTION_PERIOD_ZEROSUM
+is removed: it is DIRICHLET_LFUNCTION_PERIOD with FUN_EQ_THM.
+DIRICHLET_LFUNCTION_DELETE_MULTIPLES has a new hypothesis,
+~(s = Cx(&1)) \/ vsum(1..d) (\n. c(p * n)) = Cx(&0): at s = Cx(&1) its two
+sides differ by the mean of n |-> c(p * n) times log p / p. The other
+statements of the file and all of
+Multivariate/zeta_functional_equation.ml are unchanged.
+
+Thu 10th Dec 2026       Multivariate/zeta.ml [new file],
+                        Multivariate/zeta_functional_equation.ml [new file],
+                        100/pnt.ml, Sieve/*, Examples/apery.ml
+
+Added the Riemann zeta function on the whole complex plane, as the constant
+riemann_zeta of the new file Multivariate/zeta.ml, together with the Hurwitz
+zeta function hurwitz_zeta a s for Re a > 0 and the L-function
+dirichlet_lfunction d c s of a sequence c:num->complex of period d. The
+continuation is by Euler-Maclaurin summation (HURWITZ_ZETA_EM), and the
+value of riemann_zeta at 1 is the finite part there, Euler's constant
+(RIEMANN_ZETA_1), so that \s. riemann_zeta s - inv(s - Cx(&1)) is an entire
+function as it stands (HOLOMORPHIC_ON_RIEMANN_ZETA_MINUS_POLE). The theorems
+RIEMANN_ZETA_SUMS, HOLOMORPHIC_ON_RIEMANN_ZETA and RIEMANN_ZETA_POLE say
+that it is the sum of its series for Re s > 1 and holomorphic away from 1,
+where it has a simple pole with residue 1:
+
+  |- !s. &1 < Re s
+         ==> ((\n. Cx(&1) / Cx(&n) cpow s) sums riemann_zeta s) (from 1)
+
+  |- !t. ~(Cx(&1) IN t) ==> riemann_zeta holomorphic_on t
+
+  |- ((\s. (s - Cx(&1)) * riemann_zeta s) --> Cx(&1)) (at(Cx(&1)))
+
+RIEMANN_ZETA_0 and RIEMANN_ZETA_NEG_NUM give the values at 0 and at the
+negative integers (by Bernoulli polynomials), and RIEMANN_ZETA_NEG_EVEN the
+trivial zeros. For a sequence c of period d, DIRICHLET_LFUNCTION_SUMS is
+the series of the c n / n^s for Re s > 1, HOLOMORPHIC_ON_DIRICHLET_LFUNCTION
+the holomorphy away from 1, and DIRICHLET_LFUNCTION_UNIQUE says that a
+function holomorphic away from 1 with that series is dirichlet_lfunction d c
+there.
+
+The new file Multivariate/zeta_functional_equation.ml proves the functional
+equation, RIEMANN_ZETA_FUNCTIONAL_EQUATION:
+
+  |- !s. (!n. ~(s = --Cx(&(2 * n)))) /\ (!n. ~(s = Cx(&(2 * n + 1))))
+         ==> Cx pi cpow (--(s / Cx(&2))) * cgamma(s / Cx(&2)) *
+             riemann_zeta s =
+             Cx pi cpow (--((Cx(&1) - s) / Cx(&2))) *
+             cgamma((Cx(&1) - s) / Cx(&2)) * riemann_zeta(Cx(&1) - s)
+
+(the points left out are the poles of the two gamma factors, where cgamma
+is 0 in HOL Light), with the form RIEMANN_ZETA_FUNCTIONAL_EQUATION_ALT that
+has sin(pi s / 2) and Gamma(1 - s), and the functional equations of the
+L-functions of even and odd periodic sequences
+(DIRICHLET_LFUNCTION_FUNCTIONAL_EQUATION_EVEN and
+DIRICHLET_LFUNCTION_FUNCTIONAL_EQUATION_ODD). The proof is the classical
+one from the transformation formula of the theta series and Hecke's lemma,
+for which see the next entry. Consequences are Euler's formula for the
+values at the even numbers 2n >= 2 (RIEMANN_ZETA_EVEN, REAL_SUMS_ZETA_EVEN;
+RIEMANN_ZETA_2 is riemann_zeta(Cx(&2)) = Cx(pi pow 2 / &6)), the zeros to
+the left of the critical strip (RIEMANN_ZETA_EQ_0_RE_NEG)
+
+  |- !s. Re s < &0
+         ==> (riemann_zeta s = Cx(&0) <=> ?n. 1 <= n /\ s = --Cx(&(2 * n)))
+
+and Riemann's function riemann_xi, which is entire and has riemann_xi(Cx(&1)
+- s) = riemann_xi s (HOLOMORPHIC_ON_RIEMANN_XI, RIEMANN_XI_REFLECT).
+
+The second part of zeta.ml is about Dirichlet series in general, written
+as series of the terms a n / Cx(&n) cpow s over (from 1): absolute
+convergence for coefficients O(n^j) (REAL_SUMMABLE_DIRICHLET_SERIES_BOUND),
+the product of two absolutely convergent series as the series of the
+convolution of the coefficients (DIRICHLET_SERIES_MUL), and Euler products
+for multiplicative functions (EULER_PRODUCT_MULTIPLICATIVE) and for
+sequences with a recursion of Hecke type at the prime powers
+(EULER_PRODUCT_HECKE_RECURRENCE). DIRICHLET_SERIES_DIVISOR_SUM sums the
+series of the divisor power sums to riemann_zeta s * riemann_zeta(s -
+Cx(&j)), and DIRICHLET_SERIES_MOBIUS the series of the Moebius function to
+inv(riemann_zeta s) for Re s > 1, so that zeta has no zero there
+(RIEMANN_ZETA_NONZERO_RE_GT_1).
+
+The zeta function of 100/pnt.ml is now riemann_zeta. That file loads
+Multivariate/zeta.ml, and its constants zeta, genzeta and nearzeta, which
+were made from series for the right half-plane, no longer exist. The
+theorems of 100/pnt.ml and of Sieve (lfun.ml, pnt_error.ml, siegel.ml and
+titchmarsh.ml) keep their names and have riemann_zeta where they had zeta,
+for example ZETA_NONZERO:
+
+  |- !s. &1 <= Re s ==> ~(riemann_zeta s = Cx(&0))
+
+and where a statement had genzeta n s or nearzeta n s it has the term for
+it written out (riemann_zeta s - vsum(1..n - 1) (\m. Cx(&1) / Cx(&m) cpow s)
+for genzeta n s; the comment at the head of the section in 100/pnt.ml gives
+both). For n >= 1 and Re s > 0 that term is the old genzeta n s, except at
+s = Cx(&1) when n >= 2: the old genzeta n (Cx(&1)) was the derivative of
+nearzeta n there, which is euler_mascheroni - sum(1..n - 1) (\m. inv(&m)) +
+log(&n), and the new term at Cx(&1) is that number without log(&n). So a
+proof that used genzeta n at s = Cx(&1) with n >= 2 has to add Cx(log(&n)).
+(The term for nearzeta n s has the old value at Cx(&1), which is Cx(&0).)
+ZETA of Examples/apery.ml is Re(riemann_zeta(Cx x)). The theorems
+that only built up the old constants are removed: ZETA_CONVERGES_LEMMA,
+ZETADIFF_CONVERGES, NEARZETA_CONVERGES_LEMMA, HOLOMORPHIC_NEARZETA_LEMMA,
+HOLOMORPHIC_NEARZETA_STRONG, SUMS_COMPLEX_DERIVATIVE_NEARZETA, NEARZETA_1
+and GENZETA_OFFSET of 100/pnt.ml, NEARZETA_OFFSET and ZETA_OFFSET_GEN of
+Sieve/pnt_error.ml, and ZETA_NEARZETA of Sieve/siegel.ml; NEARZETA_TERMS_SUM
+has moved from Sieve/pnt_error.ml to 100/pnt.ml.
+
+Eight theorems of 100/pnt.ml and Sieve/pnt_error.ml that were stated on
+the half-plane Re s > 0, where the old construction worked, are now
+stated as far as riemann_zeta allows: on the whole plane away from 1, or
+with no restriction at all. HOLOMORPHIC_ZETA and
+COMPLEX_DIFFERENTIABLE_AT_ZETA are now
+
+  |- riemann_zeta holomorphic_on {s | ~(s = Cx(&1))}
+
+  |- !s. ~(s = Cx(&1)) ==> riemann_zeta complex_differentiable at s
+
+where the first had the set {s | Re(s) > &0 /\ ~(s = Cx(&1))} and the
+second the antecedent &0 < Re s (it is now the statement of
+COMPLEX_DIFFERENTIABLE_AT_RIEMANN_ZETA of zeta.ml, and keeps its name for
+its users). COMPLEX_DERIVATIVE_ZETA (the second theorem of that name in
+100/pnt.ml), ZETA_DERIV_NEARZETA, PNT_ZETAF_EQ and
+COMPLEX_DIFFERENTIABLE_NEARZETA lose the antecedent &0 < Re s in the same
+way, PNT_ZETAF_HOLOMORPHIC loses U SUBSET {s | Re s > &0}, and
+HOLOMORPHIC_NEARZETA is stated with holomorphic_on t for every set t, as
+for an entire function, where it had the set {s | Re(s) > &0}. The names
+are unchanged, and each new statement implies the old one. What a user
+must do: a proof that applies one of these theorems with MATCH_MP_TAC and
+then proves the dropped antecedent drops that branch; a proof that writes
+the old set of HOLOMORPHIC_ZETA writes the new one, or passes to a subset
+by HOLOMORPHIC_ON_SUBSET; a use of HOLOMORPHIC_NEARZETA at the half-plane
+specializes t. Uses by SIMP_TAC or ASM_SIMP_TAC are not affected. Six
+proofs of the two files are adapted in this way. New definitions:
+
+        dirichlet_lfunction
+        hurwitz_zeta
+        hurwitz_zeta_em
+        riemann_xi
+        riemann_zeta
+
+Thu 10th Dec 2026       Multivariate/mellin.ml [new file],
+                        Multivariate/poisson_summation.ml [new file],
+                        Multivariate/gamma.ml, Multivariate/integration.ml,
+                        Multivariate/realanalysis.ml, Multivariate/measure.ml
+
+Added Mellin transforms and Poisson summation: the tools that turn a
+transformation formula of a theta series into a functional equation of a
+Dirichlet series and back, as the entry above does for the zeta function.
+
+In the new file Multivariate/mellin.ml a Mellin transform is an integral
+"has_integral" over {t | &0 <= drop t} with the kernel Cx(drop t) cpow (z -
+Cx(&1)), in the style of EULER_HAS_INTEGRAL_CGAMMA. Hecke's lemma,
+HECKE_MELLIN, says: if f and g are continuous on t > 0, decay exponentially
+at infinity and satisfy f(t) + A = eps t^(-k) (g(1/t) + B) for all t > 0,
+then for Re u > k their Mellin transforms are X(u) - A/u - eps B/(k - u)
+and (X(k - u) - A/(k - u))/eps - B/u for one entire function X that is
+bounded on vertical strips. The second part of the file is about integrals
+along vertical lines, integral (:real^1) (\t. f(Cx a + ii * Cx(drop t))) for
+the line Re s = a. It has the Phragmen-Lindelof principle for a strip,
+PHRAGMEN_LINDELOF_VERTICAL_STRIP:
+
+  |- !f a b B C D.
+          f continuous_on {s | a <= Re s /\ Re s <= b} /\
+          f holomorphic_on {s | a < Re s /\ Re s < b} /\
+          (!s. a <= Re s /\ Re s <= b
+               ==> norm(f s) <= C * exp(D * abs(Im s))) /\
+          (!s. Re s = a \/ Re s = b ==> norm(f s) <= B)
+          ==> !s. a <= Re s /\ Re s <= b ==> norm(f s) <= B
+
+the Cahen-Mellin integral, HAS_INTEGRAL_CAHEN_MELLIN:
+
+  |- !x c. &0 < x /\ &0 < c
+           ==> ((\t. cgamma(Cx c + ii * Cx(drop t)) *
+                     Cx x cpow (--(Cx c + ii * Cx(drop t))))
+                has_integral Cx(&2 * pi * exp(--x))) (:real^1)
+
+Mellin inversion for exponential and Dirichlet series
+(MELLIN_INVERSION_EXP_SERIES, MELLIN_INVERSION_DIRICHLET_SERIES), and the
+converse of Hecke's lemma, from a functional equation of two series back
+to the relation between their exponential series (HECKE_MELLIN_CONVERSE,
+HECKE_MELLIN_CONVERSE_DIRICHLET_SERIES).
+
+The new file Multivariate/poisson_summation.ml proves Poisson summation on
+the line for a continuous f with abs(f x) <= C / (&1 + x pow 2)
+(POISSON_SUMMATION: it is stated with real series over the natural numbers,
+the terms for n and -n - 1 taken together, and with the Fourier transform
+as cosine integrals), the Fourier transform of the Gaussian,
+GAUSSIAN_FOURIER_TRANSFORM:
+
+  |- !t k. &0 < t
+           ==> ((\x. exp(--(pi * t * x pow 2)) * cos(&2 * pi * k * x))
+                has_real_integral exp(--(pi * k pow 2 / t)) / sqrt t) (:real)
+
+and the transformation formula of the theta series, THETA_INVERSION:
+
+  |- !t. &0 < t
+         ==> real_summable (from 1) (\n. exp(--(pi * t * &n pow 2))) /\
+             real_summable (from 1) (\n. exp(--(pi * &n pow 2 / t))) /\
+             &1 + &2 * real_infsum (from 1) (\n. exp(--(pi * t * &n pow 2))) =
+             inv(sqrt t) *
+             (&1 + &2 * real_infsum (from 1) (\n. exp(--(pi * &n pow 2 / t))))
+
+The file loads 100/fourier.ml, for Fejer's theorem. Further theorems, with
+those added to existing files of Multivariate on the way:
+
+        HAS_INTEGRAL_MELLIN_EXP, MELLIN_EXP_SERIES (the Mellin transforms
+          of exp(-c t) and of exponential series)
+        VERTICAL_LINE_INTEGRAL_SHIFT, VERTICAL_LINE_INTEGRAL_SHIFT_POLES
+          (moving a vertical line across a strip, and over simple poles)
+        NORM_CGAMMA_LE_GAMMA, CGAMMA_EXP_DECAY_VERTICAL_STRIP (the gamma
+          function in vertical strips, without Stirling's formula)
+        THETA_INVERSION_EVEN, THETA_INVERSION_ODD (theta series with a
+          real shift)
+        GAUSSIAN_INTEGRAL_COMPLEX_SHIFT
+        NORM_CGAMMA_HALF_LINE, CGAMMA_NONZERO_RE_POS, GAMMA_LE_MAX
+          (Multivariate/gamma.ml)
+        HAS_INTEGRAL_DERIVATIVE_UNIV, HAS_REAL_INTEGRAL_DERIVATIVE_UNIV,
+          HAS_REAL_INTEGRAL_INV_ONE_PLUS_SQUARE (integrals over the whole
+          line)
+        INTEGRAL_EVEN_HALFLINE, INTEGRAL_ODD
+
+Thu 10th Dec 2026       Multivariate/family_sums.ml [new file]
+
+Added sums and products of families over arbitrary index sets (unordered
+sums and products), the analogues of "sums", "infsum" and "summable" without
+an order of the index set. The partial sums are taken along the finite
+subsets of the index set:
+
+  |- ((f:A->real^N) family_sums l) s <=>
+          !e. &0 < e
+              ==> ?t. FINITE t /\ t SUBSET s /\
+                      !u. FINITE u /\ t SUBSET u /\ u SUBSET s
+                          ==> dist(vsum u f,l) < e
+
+with family_sum s f for the limit and family_summable s f for its
+existence. Such a sum is invariant under bijections of the index set and
+can be regrouped freely, which makes it the natural notion for sums over
+all integers, over pairs of integers or over the numbers with prime factors
+in a given set: the Euler products of Multivariate/zeta.ml and the Lambert
+series of Multivariate/qseries.ml are proved with it. The price is that
+summability is absolute summability, FAMILY_SUMMABLE_BOUNDED:
+
+  |- !s f:A->real^N.
+          family_summable s f <=>
+          ?B. !t. FINITE t /\ t SUBSET s ==> sum t (\x. norm(f x)) <= B
+
+The file has the Cauchy criterion (FAMILY_SUMMABLE_CAUCHY), comparison and
+dominated convergence (FAMILY_SUMMABLE_COMPARISON,
+FAMILY_SUM_DOMINATED_CONVERGENCE), linearity, reindexing along an injective
+map (FAMILY_SUMS_REINDEX), grouping by the fibres of a map
+(FAMILY_SUMS_PARTITION), sums over a product of index sets as iterated sums
+in either order, FAMILY_SUM_SWAP:
+
+  |- !s t f:A#B->real^N.
+          family_summable (s CROSS t) f
+          ==> family_sum s (\i. family_sum t (\j. f(i,j))) =
+              family_sum t (\j. family_sum s (\i. f(i,j)))
+
+and the product of two summable families (FAMILY_SUMS_COMPLEX_MUL). A
+summable family indexed by natural numbers is an absolutely convergent
+series with the same sum (FAMILY_SUMS_SERIES, FAMILY_SUM_INFSUM), and one
+indexed by the integers a two-sided series (FAMILY_SUM_INT).
+
+For families indexed by integers there is also summation in symmetric
+order, the limit of the sums over abs i <= n ("Eisenstein summation"):
+(f symmetric_sums l) s, symmetric_sum and symmetric_summable. A summable
+family has the same symmetric sum (FAMILY_SUMS_IMP_SYMMETRIC_SUMS), but so
+may a two-sided series that converges only conditionally, such as the
+partial fractions of the cotangent: by SYMMETRIC_SUMS_SERIES the symmetric
+sum over all integers is the sum of the series of the f(&k) + f(--(&k)).
+
+Products of families of complex numbers are treated in the same way:
+(f family_products z) s, family_product and family_multipliable. If the
+family of the f x - Cx(&1) is summable the product exists, and it is zero
+exactly when a factor is (FAMILY_PRODUCTS_ABSCONV); the exponentials of a
+summable family have the exponential of its sum as their product
+(FAMILY_PRODUCTS_CEXP). The last part is on sums over pairs of integers: a
+family over (:int#int) that is bounded by a multiple of max(|c|,|d|)^-k
+with k >= 3 is summable (FAMILY_SUMMABLE_INT_PAIRS), and sums over all
+pairs are invariant under the substitutions (m,n) |-> (m a + n c,m b + n d)
+with a d - b c = 1 (FAMILY_SUM_INT_PAIRS_UNIMODULAR). New definitions:
+
+        family_multipliable
+        family_product
+        family_products
+        family_sum
+        family_summable
+        family_sums
+        symmetric_sum
+        symmetric_summable
+        symmetric_sums
+
+Thu 10th Dec 2026       Multivariate/qseries.ml [new file],
+                        Multivariate/periodic_holomorphic.ml [new file]
+
+Added the classical series and products in q = exp(2 pi i w), and the
+expansion of a periodic holomorphic function in such a q: the formulas from
+which the expansions of Eisenstein series and of the eta function are
+usually derived, proved here for their own sake.
+
+The new file Multivariate/qseries.ml starts from the partial fractions of
+the cotangent (there is no constant for the complex cotangent: it is
+written ccos z / csin z, and a sum over all integers n as the series over
+n >= 1 of the terms for n and -n), CCOT_PI_PARTIAL_FRACTIONS:
+
+  |- !w. ~(csin(Cx pi * w) = Cx(&0))
+         ==> ((\n. inv(w + Cx(&n)) + inv(w - Cx(&n))) sums
+              (Cx pi * ccos(Cx pi * w) / csin(Cx pi * w) - inv w)) (from 1)
+
+From it come the cotangent as a rational function of q on the upper
+half-plane (CCOT_PI_UPPER_HALFPLANE), the sum of the (w + n)^-2 over the
+integers, which is pi^2 / sin^2(pi w) (INV_CSIN_PI_POW_2_PARTIAL_FRACTIONS),
+and the Lipschitz summation formula, LIPSCHITZ_FORMULA: for k >= 2 and
+Im w > 0 the sum of the (w + n)^-k over all integers n is (-2 pi i)^k /
+(k - 1)! times the sum of the m^(k-1) q^m over m >= 1. The same sums are
+also given over (:int), the cotangent in symmetric order and the higher
+powers as unordered sums in the sense of the entry above
+(CCOT_PI_SYMMETRIC_SUMS, LIPSCHITZ_FORMULA_FAMILY_SUMS). The second part is
+on Lambert series: for norm q < &1 a Lambert series is the power series
+whose coefficients are the sums of its coefficients over divisors,
+LAMBERT_SERIES_DIVISORS:
+
+  |- !a q. norm q < &1 /\
+           summable (from 1) (\m. lift(norm(a m * q pow m)))
+           ==> ((\n. vsum {d | d divides n} a * q pow n) sums
+                infsum (from 1) (\m. a m * q pow m / (Cx(&1) - q pow m)))
+               (from 1)
+
+with the divisor power sums, the Moebius function and Euler's totient as
+examples (LAMBERT_SERIES_DIVISOR_SUM, LAMBERT_SERIES_MOBIUS,
+LAMBERT_SERIES_PHI). The third part defines Euler's function, the product
+of the 1 - q^n over n >= 1,
+
+  |- euler_function q =
+          lim sequentially (\n. cproduct (1..n) (\m. Cx(&1) - q pow m))
+
+which is holomorphic and without zeros on the unit disc
+(HOLOMORPHIC_ON_EULER_FUNCTION, EULER_FUNCTION_NONZERO), and whose
+logarithmic derivative is a Lambert series, so that the sums of divisors
+appear (COMPLEX_DERIVATIVE_EULER_FUNCTION_DIVISOR_SUM).
+
+The new file Multivariate/periodic_holomorphic.ml has the net
+at_im_posinfinity, "Im z -> +oo" in the style of at_posinfinity, the nome
+of period h, nome h z = cexp(Cx(&2) * Cx pi * ii * z / Cx h), and the
+coefficients qcoefficient h f of the expansion of f in the nome. The main
+theorem is HOLOMORPHIC_PERIODIC_QSERIES: a function of period h > 0 that is
+holomorphic on a half-plane b < Im z and bounded as Im z -> +oo is the sum
+of a power series in the nome there:
+
+  |- !h f b.
+          &0 < h /\ f holomorphic_on {z | b < Im z} /\
+          (!z. b < Im z ==> f(z + Cx h) = f z) /\
+          (?B. eventually (\z. norm(f z) <= B) at_im_posinfinity)
+          ==> ?a. !z. b < Im z
+                      ==> ((\n. a n * nome h z pow n) sums f z) (from 0)
+
+(HOLOMORPHIC_PERIODIC_QSERIES_POLE allows a pole of finite order at +i oo).
+The rest of the file is a calculus of such series: the coefficients are
+unique and are qcoefficient h f (QSERIES_UNIQUE, QCOEFFICIENT_UNIQUE); the
+Cauchy product (QSERIES_MUL, QCOEFFICIENT_MUL); Cauchy's inequality for
+the coefficients (QSERIES_COEFFICIENT_BOUND); termwise differentiation
+(QSERIES_COMPLEX_DERIVATIVE); the expansions of z |-> f(d z) and of
+z |-> cnj(f(--cnj z)) (QSERIES_DILATION, QSERIES_CNJ); and the closure of
+the series with integer coefficients under sums and products
+(INTEGER_QSERIES_ADD, INTEGER_QSERIES_MUL). New definitions:
+
+        at_im_posinfinity
+        euler_function
+        nome
+        qcoefficient
+
+Thu 10th Dec 2026       Multivariate/cauchy.ml, Multivariate/canal.ml,
+                        Multivariate/complex_algebra.ml,
+                        Multivariate/metric.ml, Multivariate/topology.ml,
+                        Multivariate/transcendentals.ml
+
+Added two sections to Multivariate/cauchy.ml, on integrals that depend on a
+complex parameter and on the orders of the zeros of holomorphic functions,
+and a number of smaller results in the Multivariate files that the
+analysis of the entries above called for.
+
+After the section on Cauchy's inequality: an integral over any set k of
+real^N of functions that are holomorphic in a parameter and dominated by
+one integrable function is holomorphic in the parameter,
+HOLOMORPHIC_ON_INTEGRAL:
+
+  |- !f:complex->real^N->complex s k g.
+          open s /\
+          (!t. t IN k ==> (\z. f z t) holomorphic_on s) /\
+          (!z. z IN s ==> (f z) integrable_on k) /\
+          g integrable_on k /\
+          (!z t. z IN s /\ t IN k ==> norm(f z t) <= drop(g t))
+          ==> (\z. integral k (f z)) holomorphic_on s
+
+and its derivative is the integral of the derivative
+(HAS_COMPLEX_DERIVATIVE_INTEGRAL, COMPLEX_DERIVATIVE_INTEGRAL);
+HOLOMORPHIC_ON_INTEGRAL_LOCAL and its two companions only ask for a
+dominating function near each point of s. The integral is the gauge
+integral, and neither joint measurability nor an interchange of integrals
+is needed.
+
+After the inverse function theorem: the order of a zero as a function,
+
+  |- zero_order (f:complex->complex) z =
+          minimal n. ~(higher_complex_derivative n f z = Cx(&0))
+
+for f holomorphic near z and not identically zero near z, which is written
+~(eventually (\w. f w = Cx(&0)) (at z)). ZERO_ORDER_FACTOR and
+ZERO_ORDER_UNIQUE say that it is the n with f w = (w - z)^n g w near z for
+a holomorphic g with g z nonzero; ZERO_ORDER_MUL and ZERO_ORDER_COMPOSE are
+the laws for products and for composition with a map whose derivative at
+z is not zero. HOLOMORPHIC_LOCAL_NORMAL_FORM is the local normal form of a
+nonconstant holomorphic function: with n the order of f - f z0 at z0 there
+are a neighbourhood u of z0 and an injective holomorphic p from u onto a
+disc about 0 with f z - f z0 = (p z)^n on u; so f takes every value near
+f z0 other than f z0 at exactly n points of u (HOLOMORPHIC_LOCAL_VALENCY).
+The orders of the zeros of a polynomial add up to its degree,
+NSUM_ZERO_ORDER_COMPLEX_POLYFUN:
+
+  |- !c n. ~(c n = Cx(&0))
+           ==> nsum {z | vsum (0..n) (\i. c i * z pow i) = Cx(&0)}
+                    (zero_order (\z. vsum (0..n) (\i. c i * z pow i))) = n
+
+The end of the file has rectangles with sides parallel to the axes as
+intervals of the plane, with the winding number of the boundary
+(WINDING_NUMBER_RECTANGLE) and path integrals along vertical and
+horizontal segments as integrals over a real interval
+(HAS_PATH_INTEGRAL_VERTICAL_LINEPATH, HAS_PATH_INTEGRAL_HORIZONTAL_LINEPATH).
+
+Elsewhere in Multivariate: integer powers of complex numbers, complex_zpow
+z n, with the laws that real_zpow has (COMPLEX_ZPOW_ADD and the like in
+Multivariate/complex_algebra.ml, HAS_COMPLEX_DERIVATIVE_COMPLEX_ZPOW_AT in
+Multivariate/canal.ml; the overloadable infix zpow is left to real_zpow
+alone); functions that are eventually bounded along a net, in the
+form ?B. eventually (\x. norm(f x) <= B) net, with their closure
+properties (LIM_IMP_EVENTUALLY_BOUNDED, EVENTUALLY_BOUNDED_ADD and others
+in Multivariate/topology.ml, the complex ones in canal.ml); continuity of
+the complex operations for maps from a topological space
+(CONTINUOUS_MAP_COMPLEX_MUL and others); in Multivariate/metric.ml local
+criteria for a map to be continuous and to be a homeomorphism
+(CONTINUOUS_MAP_LOCALLY, HOMEOMORPHIC_MAP_OPEN_COVER) and limits at a
+point of a first countable space by sequences
+(LIMIT_ATPOINTOF_SEQUENTIALLY_FIRST_COUNTABLE); and in
+Multivariate/transcendentals.ml the conjugate and a bound for the norm of
+a complex power (CNJ_CPOW, NORM_CPOW_RE_POS) and RPOW_ZPOW, RPOW_LE_MAX.
+Also:
+
+        COMPACT_TOPOLOGICAL_GROUP_FINITE_LEFT_COSETS (an open subgroup of
+          a compact topological group has finitely many cosets)
+        CONTINUOUS_ADDITIVE_CHARACTER_EQ_CEXP_LINEAR (the continuous
+          characters of real^N of absolute value 1)
+        CONTINUOUS_MAP_ATTAINS_SUP, CONTINUOUS_MAP_ATTAINS_INF
+        LOCALLY_COMPACT_SECOND_COUNTABLE_IMP_SIGMA_COMPACT
+        RING_HOMOMORPHISM_CX, RING_MONOMORPHISM_CX
+        VSUM_COMPLEX_ROOT_UNITY, VSUM_DILATION, SERIES_DILATION
+
+New definitions:
+
+        complex_zpow
+        zero_order
+
+Thu 10th Dec 2026       Library/grouptheory.ml, Library/ringtheory.ml,
+                        Library/fieldtheory.ml, Library/galois.ml,
+                        Library/ring_det.ml, Library/ring_groups.ml,
+                        Library/finite_fields.ml, Library/symmetric_group.ml
+
+Added to the algebra files of Library, in new sections at the ends of the
+files and without new dependencies: the derived subgroup and the
+abelianization of a group, algebraic closures as a predicate, composita of
+Galois extensions, and about 280 lemmas in all in these eight files, on
+groups, rings, fields and determinants.
+
+Library/grouptheory.ml defines derived_subgroup G, the subgroup generated
+by the commutators, and abelianization G = quotient_group G
+(derived_subgroup G). The derived subgroup is the least normal subgroup
+with abelian quotient, ABELIAN_QUOTIENT_GROUP_DERIVED_SUBGROUP:
+
+  |- !G (n:A->bool).
+          n normal_subgroup_of G
+          ==> (abelian_group(quotient_group G n) <=>
+               derived_subgroup G SUBSET n)
+
+so it lies in the kernel of every homomorphism into an abelian group
+(DERIVED_SUBGROUP_SUBSET_KERNEL), and an epimorphism maps it onto the
+derived subgroup of the image (DERIVED_SUBGROUP_EPIMORPHIC_IMAGE). The
+other new sections are on transversals and sets of representatives of
+cosets (EXISTS_LEFT_TRANSVERSAL, RIGHT_COSET_REPRESENTATIVES_EXIST), the
+index in a tower of subgroups (CARD_GROUP_COSETS_TOWER), double cosets
+written with group_setmul, subgroups of index 2
+(SUBGROUP_INDEX_2_IMP_NORMAL), maps of quotient groups induced by
+homomorphisms (QUOTIENT_GROUP_HOMOMORPHISM_INDUCED), and
+FINITE_PGROUP_IMP_SOLVABLE_GROUP.
+
+Library/fieldtheory.ml gets a predicate for the conjunction that
+ALGEBRAIC_CLOSURE_EXISTS and ALGEBRAIC_CLOSURE_UNIQUE_EXPLICIT write out,
+
+  |- algebraic_closure (k:A ring,c:B ring) (j:A->B) <=>
+          algebraic_extension (k,c) j /\ algebraically_closed_field c
+
+with the existence and the uniqueness of algebraic closures in terms of it
+(EXISTS_ALGEBRAIC_CLOSURE; ALGEBRAIC_CLOSURE_ISOMORPHIC in
+Library/galois.ml). New facts are that an algebraically closed algebraic
+extension of a field of characteristic zero is a Galois extension
+(ALGEBRAICALLY_CLOSED_IMP_GALOIS_EXTENSION,
+ALGEBRAIC_CLOSURE_IMP_GALOIS_EXTENSION), and that an integral domain
+embeds into an algebraically closed field on any infinite type that is
+large enough (INTEGRAL_DOMAIN_ALGEBRAICALLY_CLOSED_EMBEDDING).
+
+The section on composita at the end of Library/galois.ml works inside one
+field l with subfields s and t, s finite Galois and t normal over the
+image of k. The intersection of s and t is again finite Galois
+(GALOIS_EXTENSION_INTER; NORMAL_EXTENSION_INTER for two normal ones), and
+the Galois group of the compositum is the fibre product of the two
+groups: elements f and f' of the groups of s and t are the restrictions
+of one element of the group of subfield_generated l (s UNION t) if and
+only if they agree on s INTER t (GALOIS_COMPOSITUM_COMMON_EXTENSION,
+GALOIS_COMPOSITUM_PROD_GROUP_IMAGE). The derived subgroup of a Galois
+group fixes every normal subextension with abelian group
+(GALOIS_GROUP_DERIVED_SUBGROUP_ABELIAN) and every root of unity
+(GALOIS_GROUP_DERIVED_SUBGROUP_ROOT_OF_UNITY); automorphisms of an
+overfield restrict to a normal extension embedded in it
+(GALOIS_GROUP_RESTRICTION_OVERFIELD); and adjoining a root of unity to a
+finite Galois extension gives a finite Galois extension
+(GALOIS_EXTENSION_ADJOIN_ROOT_OF_UNITY). Further theorems:
+
+        ALGEBRA_NORM_GALOIS_TRANSVERSAL (the norm from an intermediate
+          field as a product over a transversal)
+        GALOIS_GROUP_FINITE_FIELD_FROBENIUS_POW, QUADRATIC_IMP_GALOIS_EXTENSION
+        TRANSCENDENTAL_POWERS_INDEPENDENT, PERFECT_FIELD_ROOT_PRIME_POW
+        FIELD_OF_FRACTIONS_LOCAL_GLOBAL (an element of the field of
+          fractions that is a fraction with denominator outside m for every
+          maximal ideal m lies in the ring)
+        RING_EPIMORPHISM_NOETHERIAN_ISOMORPHISM,
+          PRIME_IDEAL_FINITE_QUOTIENT_IMP_MAXIMAL
+        POLY_RING_SPLIT_ISOMORPHISM (polynomials in the variables u as
+          polynomials in u DIFF t over those in t)
+        RING_DET_UNIT_INVERSE, RING_DET_INVERSE_UNIT (a matrix is
+          invertible iff its determinant is a unit)
+        ALGEBRA_CAYLEY_HAMILTON_FREE_BASIS_2 (x^2 - Tr(x) x + N(x) = 0 for
+          a free basis of size 2)
+        GROUP_ZPOW_RING_ADDITIVE_GROUP, UNIT_GROUP_INTEGER_MOD_RING_PRIME
+        RIGHT_COSET_REPRESENTATIVES_PERMUTES (Library/symmetric_group.ml)
+
+New definitions:
+
+        abelianization
+        algebraic_closure
+        derived_subgroup
+
+Thu 10th Dec 2026       Library/fieldtheory.ml, Library/ringtheory.ml,
+                        Library/finite_fields.ml, ANT/*, Baker/*
+
+Changed the way the prime subfield of a field k is written, from
+subfield_generated k {ring_0 k} to subfield_generated k {}. The two are
+equal, by the new theorem SUBFIELD_GENERATED_INSERT_ZERO:
+
+  |- !r s:A->bool.
+          subfield_generated r (ring_0 r INSERT s) = subfield_generated r s
+
+but the new form needs no element of k and says directly that nothing is
+adjoined. No theorem changes its name. Every statement of the distribution
+that mentions the prime subfield changes in this one respect, 322 in all:
+PRIME_SUBFIELD_MINIMAL, ISOMORPHIC_PRIME_SUBFIELDS,
+ISOMORPHIC_PRIME_SUBFIELD_RATIONAL_FIELD and the other theorems on prime
+subfields in Library/fieldtheory.ml; the definition of a number field in
+ANT/numfield.ml, which is now
+
+  |- number_field (k:A ring) <=>
+     ring_char k = 0 /\ finite_extension (subfield_generated k {},k) I
+
+and with it the absolute statements of ANT and their uses in Baker, for
+example REAL_PRIME_SUBFIELD:
+
+  |- ring_carrier(subfield_generated real_ring {}) = rational
+
+A proof outside the distribution that names the old term, or matches a
+goal in the old form against one of these theorems, has to be changed in
+the same way; rewriting with SUBFIELD_GENERATED_INSERT_ZERO turns the old
+form into the new one. Also new are SUBFIELD_GENERATED_INSERT_ONE,
+SUBRING_GENERATED_INSERT_ONE and RING_CARRIER_SUBRING_GENERATED_EMPTY (the
+subring generated by the empty set is the image of the integers).
+
+Thu 10th Dec 2026       Library/symmetric_sums.ml [new file],
+                        Library/dedekind_sums.ml [new file],
+                        Library/pythagorean.ml [new file],
+                        Library/multiplicative.ml, Library/binomial.ml,
+                        Library/pocklington.ml, Library/permutations.ml
+
+Added three new files of elementary algebra and number theory to Library,
+and classical supplements to the existing ones.
+
+Library/symmetric_sums.ml has the elementary symmetric functions of a
+finite family of elements of a commutative ring, indexed by any finite
+set as ring_sum and ring_product are:
+
+  |- ring_esymm (r:A ring) (s:K->bool) (x:K->A) k =
+          ring_sum r {t | t SUBSET s /\ t HAS_SIZE k}
+                     (\t. ring_product r t x)
+
+with Vieta's formula for the product of the y - x i (RING_PRODUCT_SUB_ESYMM)
+and Newton's identities k e_k = sum_{i = 1..k} (-1)^(i-1) e_(k-i) p_i
+between them and the power sums p_i, valid in every commutative ring
+(RING_ESYMM_NEWTON). Where the integers 1, ..., m are not zero divisors
+the power sums p_1, ..., p_m determine e_1, ..., e_m
+(RING_ESYMM_EQ_POWER_SUMS), and where they are units the e_n are given as
+explicit sums of monomials in the power sums
+(RING_ESYMM_POWER_SUM_EXPANSION).
+
+Library/dedekind_sums.ml defines the sawtooth function dedekind_saw and
+the Dedekind sums dedekind_sum h k for an integer h and a natural number
+k, and proves Dedekind's reciprocity law, DEDEKIND_SUM_RECIPROCITY:
+
+  |- !h k. 0 < h /\ 0 < k /\ coprime(h,k)
+           ==> dedekind_sum (&h) k + dedekind_sum (&k) h =
+               (&h / &k + &k / &h + &1 / (&h * &k)) / &12 - &1 / &4
+
+by counting lattice points, the congruences for 12 k s(h,k) modulo 3 and
+modulo 8, the latter with the Jacobi symbol (DEDEKIND_SUM_12K_MOD_3,
+DEDEKIND_SUM_JACOBI_MOD_8), and the integrality and the congruences of
+Rademacher's function (a + d) / c - 12 s(d,c) (RADEMACHER_PHI_INTEGER,
+RADEMACHER_PHI_CONG_3, RADEMACHER_PHI_CONG_8). The tactic
+INT_CONG_RESIDUE_TAC n proves that one congruence between integer
+polynomials modulo n implies another, by running through the residues of
+the variables.
+
+Library/pythagorean.ml has Euclid's formula for all Pythagorean triples of
+natural numbers, PYTHAGOREAN_TRIPLE:
+
+  |- !a b c:num.
+          a EXP 2 + b EXP 2 = c EXP 2 <=>
+          ?k m n. n <= m /\
+                  (a = k * (m EXP 2 - n EXP 2) /\ b = k * 2 * m * n \/
+                   a = k * 2 * m * n /\ b = k * (m EXP 2 - n EXP 2)) /\
+                  c = k * (m EXP 2 + n EXP 2)
+
+and Fermat's theorem that a sum of two nonzero fourth powers is not a
+square (FERMAT_QUARTIC), with the case of exponent 4 of his last theorem,
+FLT4:
+
+  |- !x y z:num. x EXP 4 + y EXP 4 = z EXP 4 ==> x = 0 \/ y = 0
+
+Over the integers these are FERMAT_QUARTIC_INT and FLT4_INT, named as FLT3
+and FLT3_INT are in Baker/flt3.ml.
+
+In Library/multiplicative.ml there are now the divisor power sums,
+
+  |- divisor_sum k n = nsum {d | d divides n} (\d. d EXP k)
+
+which are multiplicative (MULTIPLICATIVE_DIVISOR_SUM), with their values
+at prime powers (DIVISOR_SUM_PRIMEPOW) and the product formula
+DIVISOR_SUM_MUL, and the Chinese remainder theorem for a finite family of
+pairwise coprime moduli, CHINESE_REMAINDER_FAMILY:
+
+  |- !s (m:A->num) b.
+          FINITE s /\ pairwise (\i j. coprime(m i,m j)) s
+          ==> ?x. !i. i IN s ==> (x == b i) (mod m i)
+
+with the uniqueness modulo the product (CONG_CHINESE_FAMILY_EQ). Further
+theorems:
+
+        INT_CONG_BINOM_PRIME_PRED (binom(p - 1,k) is (-1)^k modulo a prime
+          p), BINOM_2
+        ORDER_EXP_DIVIDES (order n (a EXP f) divides e iff order n a
+          divides e * f)
+        EVENPERM_INVERSIONS (a permutation is even iff it has an even
+          number of inversions), INJECTIVE_SORTING_PERMUTATION
+        CARD_PRODUCT_DEPENDENT_NSUM, COUNTABLE_AS_ASCENDING_FINITE
+        PRODUCT_IMAGE_GEN, PRODUCT_POW
+        REAL_INT_FRACTION_BETWEEN
+
+New definitions:
+
+        dedekind_saw
+        dedekind_sum
+        divisor_sum
+        ring_esymm
+
+Thu 10th Dec 2026       ANT/valuation_absolute.ml [new file],
+                        ANT/number_field_places.ml [new file],
+                        ANT/ray_class_group.ml [new file],
+                        ANT/frobenius_congruence.ml [new file],
+                        ANT/valuation_ring.ml, ANT/absolute_values.ml,
+                        ANT/*
+
+Added to the algebraic number theory of ANT the links between valuations
+and absolute values, the places of a number field as a set, ray class
+groups, and a form of the Frobenius density theorem with a congruence
+condition; ANT/make.ml loads the four new files.
+
+Valuations and absolute values. ANT/valuation_ring.ml now defines the
+normalized discrete valuations w:A->int of a field,
+normalized_discrete_valuation k w, and shows that they correspond to the
+valuation subrings of k that are DVRs (NORMALIZED_DISCRETE_VALUATION_DVR,
+NORMALIZED_DISCRETE_VALUATION_UNIQUE, DVR_VALUATION_SUBRING_DISCRETE).
+ANT/absolute_values.ml has the metric of an absolute value,
+
+  |- absolute_value_metric (k:A ring) (f:A->real) =
+          metric(ring_carrier k,\(x,y). f(ring_sub k x y))
+
+in whose topology the ring operations are continuous
+(CONTINUOUS_MAP_ABSOLUTE_VALUE_ADD, CONTINUOUS_MAP_ABSOLUTE_VALUE_MUL,
+CONTINUOUS_MAP_ABSOLUTE_VALUE_INV) and, for a nonarchimedean absolute
+value, balls are open and closed (OPEN_IN_NONARCHIMEDEAN_MCBALL,
+CLOSED_IN_NONARCHIMEDEAN_MBALL). The new file ANT/valuation_absolute.ml
+proves that the valuation subrings of rank one are the unit balls of the
+nonarchimedean absolute values, VALUATION_SUBRING_RANK_ONE_ABSOLUTE_VALUE:
+
+  |- !k v (m:A->bool).
+          valuation_subring k v /\ maximal_ideal (subring_generated k v) m /\
+          ~(m = {ring_0 k})
+          ==> ((!x y. x IN ring_carrier k /\ ~(x = ring_0 k) /\ y IN m
+                      ==> ?n. ring_div k (ring_pow k y n) x IN v) <=>
+               ?f. nonarchimedean_absolute_value k f /\
+                   !x. x IN ring_carrier k ==> (x IN v <=> f x <= &1))
+
+(rank one is written out, as the first side of the equivalence), and that
+rank one means Krull dimension one (VALUATION_SUBRING_RANK_ONE_PRIME).
+
+Places. ANT/number_field_places.ml defines finite_place k P, the
+normalized absolute value at a nonzero prime P of the ring of integers,
+the set finite_places k, and
+
+  |- places (k:A ring) = finite_places k UNION infinite_places k
+
+(places is a constant from now on: a file that is loaded after ANT/make.ml
+cannot use it as a variable). There are infinitely many finite places
+(INFINITE_FINITE_PLACES), the product formula holds over the places
+(NUMBER_FIELD_PRODUCT_FORMULA_PLACES), and every nontrivial absolute
+value of a number field is a power of exactly one place, the theorem of
+Ostrowski, NUMBER_FIELD_ABSOLUTE_VALUE_PLACE:
+
+  |- !k (f:A->real).
+          number_field k /\ absolute_value k f /\
+          (?x. x IN ring_carrier k /\ ~(x = ring_0 k) /\ ~(f x = &1))
+          ==> ?!v. v IN places k /\
+                   ?s. &0 < s /\ !x. x IN ring_carrier k ==> f x = v x rpow s
+
+with weak approximation at finitely many places
+(NUMBER_FIELD_WEAK_APPROXIMATION_PLACES). The S-units for a set S of
+places, s_unit_group_places k S, are for finite S containing the infinite
+places the roots of unity times a free abelian group of rank CARD S - 1
+(S_UNIT_GROUP_PLACES_FUNDAMENTAL).
+
+Ray class groups. ANT/ray_class_group.ml defines ray_class_group k m s for
+a nonzero ideal m of the ring of integers and a set s of real embeddings:
+the fractional ideals prime to m modulo the subgroup generated by the
+principal ideals (a) with a == 1 (mod m) and a positive at the embeddings
+in s. It maps onto the class group (RAY_CLASS_GROUP_EPIMORPHISM), is
+isomorphic to it for the trivial modulus
+(RAY_CLASS_GROUP_TRIVIAL_MODULUS), and is finite, FINITE_RAY_CLASS_GROUP:
+
+  |- !k:A ring m s.
+          number_field k /\ ring_ideal (ring_of_integers k) m /\
+          ~(m = {ring_0 k}) /\ s SUBSET real_embeddings k
+          ==> FINITE(group_carrier(ray_class_group k m s))
+
+Frobenius elements. ANT/frobenius_congruence.ml proves that the Frobenius
+element at a prime Q over p raises an n-th root of unity, n not in p, to
+the power N(p) (NUMBER_FIELD_FROBENIUS_ROOT_OF_UNITY), and with it the
+Frobenius density theorem with a congruence, NUMBER_FIELD_FROBENIUS_CONGRUENCE:
+for a Galois extension l / k of number fields, an element a of its group
+and a root of unity z of order n in l with a z = z^c, where c^2 == 1
+(mod n), infinitely many primes p of k, unramified in l, have norm
+N(p) == c (mod n) and Frobenius elements that generate conjugates of the
+group generated by a. Further theorems, in the existing files:
+
+        NUMBER_FIELD_CLASS_GROUP_BOUND (if every ideal class has an
+          ideal of norm within a bound, the primes of norm within it
+          generate the class group)
+        COMPLEX_EMBEDDINGS_ABOVE_HAS_SIZE (an embedding of k has [l:k]
+          extensions to l)
+        DEDEKIND_VALUATION_RING_PRODUCT (the valuation of a finite product)
+        NUMBER_FIELD_IDEAL_VALUATION_CONJUGATE, NUMBER_FIELD_GALOIS_FIXED_UNIT
+        CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT (cyclotomic units)
+        DVR_UNIFORMIZER_EXISTS, VALUATION_SUBRING_ROOT_OF_UNITY
+
+New definitions:
+
+        absolute_value_metric
+        coprime_fractional_ideals
+        finite_place
+        finite_places
+        normalized_discrete_valuation
+        places
+        ray_class_group
+        ray_principal_ideals
+        s_unit_group_places
+
+Thu 10th Dec 2026       Sieve/jacobi_character.ml [new file],
+                        Sieve/polya_vinogradov.ml [new file],
+                        Sieve/bernoulli_primorial.ml [new file],
+                        Sieve/make.ml, Sieve/README.md, 100/dirichlet.ml
+
+Added three files to Sieve, on Dirichlet characters and on the Bernoulli
+numbers, and a few theorems on characters to 100/dirichlet.ml and to the
+files of Sieve that the new ones build on; Sieve/make.ml loads the new
+files and Sieve/README.md lists them.
+
+Sieve/jacobi_character.ml makes the Jacobi symbol a Dirichlet character:
+jacobi_character k n = Cx(real_of_int(jacobi(n,k))) is a character modulo
+k for every k, even k included (DIRICHLET_CHARACTER_JACOBI), and it is not
+principal unless k is a square or twice a square, in the form
+JACOBI_CHARACTER_NONPRINCIPAL:
+
+  |- !k. ~(?e m. k = 2 EXP e * m EXP 2)
+         ==> ~(jacobi_character k = chi_0 k)
+
+Sieve/polya_vinogradov.ml proves the Polya-Vinogradov inequality for the
+sums of a nonprincipal character over an interval, POLYA_VINOGRADOV:
+
+  |- !d c m n. dirichlet_character d c /\ ~(c = chi_0 d)
+               ==> norm(vsum(m..n) c) <= &2 * sqrt(&d) * (&1 + log(&d))
+
+with the constant 1 in place of 2 for a primitive character
+(POLYA_VINOGRADOV_PRIMITIVE).
+
+Sieve/bernoulli_primorial.ml is on the denominators of Bernoulli numbers
+and of the values of Bernoulli polynomials at rational points. With
+primorial n the product of the primes up to n, primorial (k + 1) times
+the Bernoulli number B_i is an integer for i <= k
+(INTEGER_PRIMORIAL_MUL_BERNOULLI), proved directly and not from the
+theorem of von Staudt and Clausen, and so is primorial (k + 1) m^k times
+the value of the k-th Bernoulli polynomial at x / m, for an integer x and
+m > 0 (INTEGER_PRIMORIAL_MUL_POW_MUL_BERNOULLI).
+BERNOULLI_PROGRESSION_SECOND_ORDER gives the power sums along an
+arithmetic progression modulo u^2: for N > 0, primorial (n + 1) (n + 1)
+times the sum of the n-th powers of a, a + N, ..., a + (u - 1) N differs
+from (n + 1) primorial (n + 1) N^n B_n(a / N) u by u^2 times an integer.
+The absolute value of B_n is at most n! (BERNOULLI_NUMBER_ABS_LE_FACT).
+
+In 100/dirichlet.ml there are now the orthogonality of the characters
+modulo n over the reduced residues, DIRICHLET_CHARACTER_ORTHOGONALITY:
+
+  |- !n c c'.
+          ~(n = 0) /\ dirichlet_character n c /\ dirichlet_character n c'
+          ==> vsum {d | d < n /\ coprime(d,n)} (\d. cnj(c d) * c' d) =
+              if c = c' then Cx(&(phi n)) else Cx(&0)
+
+the criterion for a character modulo n to come from one modulo a divisor
+of n (DIRICHLET_CHARACTER_INDUCED_BY, DIRICHLET_CHARACTER_INDUCED_UNIQUE),
+and Dirichlet's theorem for a residue class of integers,
+INFINITE_PRIMES_RESIDUE_CLASS_INT:
+
+  |- !(a:int) c. ~(c = &0) /\ coprime(a,c)
+                 ==> INFINITE {p | prime p /\ (&p == a) (mod c)}
+
+Further theorems:
+
+        LFUN_NONZERO_RE_GE_1 (Sieve/zerofree.ml: the L-function of a
+          nonprincipal character has no zero with Re s >= 1)
+        PRIMITIVE_CHARACTER_PRIME (modulo a prime the primitive characters
+          are the nonprincipal ones)
+        JACOBI_CHARACTER_NONPRINCIPAL_PRIME, JACOBI_NONRESIDUE_EXISTS
+        GAUSS_SUM_MUL_COPRIME, GAUSS_SUM_CNJ
+        DIRICHLET_CHARACTER_SUM_REDUCED_RESIDUES
+        INFINITE_PRIMES_RESIDUE_CLASS_GT, LOG_OVER_NUM_MONO
+
+New definitions:
+
+        jacobi_character
+        pintegral
+        primorial
+
+Thu 10th Dec 2026       Library/ringtheory.ml, Library/fieldtheory.ml,
+                        Library/floor.ml, Multivariate/metric.ml,
+                        Multivariate/vectors.ml,
+                        Multivariate/complex_ring.ml,
+                        Multivariate/realanalysis.ml,
+                        Multivariate/multivariate_database.ml,
+                        Multivariate/complex_database.ml, 100/fourier.ml,
+                        ANT/hermite.ml, ANT/infinite_places.ml,
+                        ANT/quadratic_split.ml, Baker/lemmas.ml,
+                        Autoformalization/puiseux.ml,
+                        Autoformalization/fourier_transform.ml,
+                        Autoformalization/carleson.ml,
+                        Autoformalization/sarkovskii.ml
+
+A change of an order of variables, two statements that change, a few
+small repairs, one renaming and some housekeeping that came with the
+entries above.
+
+RING_RULE in Library/ringtheory.ml, and so RING_TAC, again takes the
+atoms of a goal in the order in which they occur, for any number of
+atoms. It puts variables for the atoms, and the ring procedure takes its
+variables in their order as terms. These variables were named _v1, _v2,
+... by consecutive numbers, so that with ten or more atoms the tenth came
+between the first and the second; the numbers now all have the same
+length. This is the order that RING_RULE had when genvar drew its names
+from one global counter. It is a change of the order and not a repair of
+the method: RING_RULE needs cofactors with integer coefficients, and
+whether the ones that are found are integers depends on the order of the
+atoms, for any number of them (when they are not, the call fails with
+Failure "tryfind" after the line "n basis elements and 0 critical
+pairs"). There are goals with ten atoms that were proved with the plain
+numbers and are not proved now, and others the other way round.
+INTEGRAL_DOMAIN_RULE, and so FIELD_TAC, names the atoms by their own
+names and is not affected.
+
+The statement of PURELY_INSEPARABLE_OVER_FROBENIUS_IMAGE in
+Library/fieldtheory.ml has changed: its set comprehension lacked a binder
+list, so that the field l was bound in it as well as x. It is now
+
+  |- !l:A ring.
+          field l /\ prime(ring_char l)
+          ==> purely_inseparable_extension
+                (subfield_generated l
+                   {ring_pow l x (ring_char l) | x | x IN ring_carrier l},l) I
+
+QUADRATIC_FIELD_RAMIFIED in ANT/quadratic_split.ml is now stated for any
+number field k of degree 2 over its prime subfield:
+
+  |- !k:A ring p.
+          number_field k /\
+          extension_degree (subfield_generated k {},k) I = 2 /\ prime p
+          ==> ((?P. prime_ideal (ring_of_integers k) P /\
+                    ideal_generated (ring_of_integers k) {ring_of_num k p} =
+                    ideal_pow (ring_of_integers k) P 2) <=>
+               &p divides number_field_discriminant k)
+
+It used to name an element x with x^2 = d, and to assume x IN ring_carrier
+k, ring_pow k x 2 = ring_of_int k d, squarefree(num_of_int(abs d)) and
+~(d = &1), none of which its proof used. The variables x and d are gone
+with these antecedents: a use that specializes x and d must drop them.
+
+In Multivariate/metric.ml the bound variable ii of two proofs
+(CHAIN_REFINEMENT_STEP, MCOMPLETE_DYADIC_APPROXIMATION) is renamed, since
+ii is a constant once the complex numbers are loaded, and in
+Autoformalization/puiseux.ml eleven terms get the type annotation :num
+that they used to take from the numeral priority of the caller
+(PUISEUX_EMBED_COMMON has it in its statement).
+
+Renamed the theorem |- !R x. abs x <= R ==> eta R x = &1 on the cutoff
+function of Autoformalization/fourier_transform.ml from ETA_ONE to
+ETA_EQ_1, with its three uses there and in Autoformalization/carleson.ml.
+The core has its own ETA_ONE (trivia.ml: |- !f:1->A. (\x. f one) = f), and
+a file loaded after fourier_transform.ml got the other theorem under that
+name.
+
+Five theorems have moved to the files of their subjects and keep their
+names; each old home loads the new one, so files that load the old homes
+still find them. VSUM_CROSS and COMPLEX_BINOMIAL_THEOREM, which
+Baker/lemmas.ml proved for itself, are now in Multivariate/vectors.ml
+(for vectors of any dimension, where it was for complex numbers) and in
+Multivariate/complex_ring.ml; REAL_CONTINUOUS_ON_EQ_CONTINUOUS_MAP has
+moved from Autoformalization/sarkovskii.ml to Multivariate/realanalysis.ml
+and RING_OF_INTEGERS_NORM_PRODUCT_GE_1 from ANT/hermite.ml to
+ANT/infinite_places.ml, with the same statements; and
+REAL_PERIODIC_INTEGER_MULTIPLE of 100/fourier.ml, which was for functions
+f:real->real, is replaced by the theorem of the same name in
+Library/floor.ml for f:real->A:
+
+  |- !(f:real->A) a.
+          (!x. f(x + a) = f x) <=> (!x n. integer n ==> f(x + n * a) = f x)
+
+The two theorem databases of Multivariate, multivariate_database.ml and
+complex_database.ml, are made again by make_database_assignment. They now
+list the theorems of the entries above, and also 184 and 203 theorems of
+earlier changes that the files lacked; no name is removed.
+
+Thu 10th Dec 2026       hol_gc.ml [new file], hol_debug_info.ml [new file],
+                        settings.mk [new file], Makefile, hol_4.14.sh, README
+
+Incorporated Juneyoung Lee's changes to reduce the memory use of the
+toplevel "ocaml-hol" and of "hol.sh compile" (pull request #227). The
+toplevel now discards the typing information that OCaml saves for every
+phrase and that HOL Light never uses (hol_gc.ml), which matters in long
+sessions. Building with "make HOLLIGHT_DEBUG_INFO=0" (OCaml 4.14 or later)
+also makes it compile phrases without debug information, which saves more
+memory but leaves exception backtraces without file names and line
+numbers; the default keeps them (hol_debug_info.ml). The build settings
+that are remembered in config.mk are now handled by settings.mk, and
+"hol.sh compile" uses ocamlopt.opt with the linear-scan register
+allocator.
+
 Sat  5th Dec 2026       realarith.ml, UnitTests/basic_tests.ml
 
 Fixed a fault in the linear arithmetic procedures that came in with the

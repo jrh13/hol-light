@@ -31910,3 +31910,265 @@ let STEPANOV_UNIV = prove
   GEN_TAC THEN
   MP_TAC(ISPECL [`f:real^M->real^N`; `(:real^M)`] STEPANOV) THEN
   ASM_REWRITE_TAC[OPEN_UNIV; IN_UNIV]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integral of an even absolutely integrable function over the line is   *)
+(* twice the integral over the half-line, and the integral of an odd         *)
+(* function over a set that is symmetric about the origin is zero.           *)
+(* ------------------------------------------------------------------------- *)
+
+let INTEGRAL_EVEN_HALFLINE = prove
+ (`!g:real^1->real^N.
+      (!u. g(--u) = g u) /\ g absolutely_integrable_on (:real^1)
+      ==> integral (:real^1) g = &2 % integral {u | &0 <= drop u} g`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `IMAGE (--) {u:real^1 | &0 <= drop u} = {u | drop u <= &0}`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN
+    X_GEN_TAC `x:real^1` THEN EQ_TAC THENL
+     [STRIP_TAC THEN ASM_REWRITE_TAC[DROP_NEG] THEN ASM_REAL_ARITH_TAC;
+      DISCH_TAC THEN EXISTS_TAC `--x:real^1` THEN
+      REWRITE_TAC[VECTOR_NEG_NEG; DROP_NEG] THEN ASM_REAL_ARITH_TAC];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!s:real^1->bool. closed s ==> (g:real^1->real^N) integrable_on s`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE THEN
+    MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_ON_LEBESGUE_MEASURABLE_SUBSET THEN
+    EXISTS_TAC `(:real^1)` THEN
+    ASM_SIMP_TAC[SUBSET_UNIV; LEBESGUE_MEASURABLE_CLOSED];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(:real^1) = {u | &0 <= drop u} UNION {u | drop u <= &0}`
+  SUBST1_TAC THENL
+   [REWRITE_TAC[EXTENSION; IN_UNIV; IN_UNION; IN_ELIM_THM] THEN
+     REAL_ARITH_TAC;
+    ALL_TAC] THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) INTEGRAL_UNION o lhand o snd) THEN
+  ANTS_TAC THENL
+   [REPEAT CONJ_TAC THEN TRY(FIRST_X_ASSUM MATCH_MP_TAC) THEN
+    REWRITE_TAC[drop; CLOSED_HALFSPACE_COMPONENT_LE;
+      ONCE_REWRITE_RULE[real_ge] CLOSED_HALFSPACE_COMPONENT_GE] THEN
+    MATCH_MP_TAC NEGLIGIBLE_SUBSET THEN EXISTS_TAC `{vec 0:real^1}` THEN
+    REWRITE_TAC[NEGLIGIBLE_SING; SUBSET; IN_INTER; IN_ELIM_THM; IN_SING] THEN
+    REWRITE_TAC[GSYM DROP_EQ; DROP_VEC; GSYM drop] THEN REAL_ARITH_TAC;
+    DISCH_THEN SUBST1_TAC] THEN
+  FIRST_X_ASSUM(K ALL_TAC) THEN FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  REWRITE_TAC[GSYM INTEGRAL_REFLECT_GEN] THEN ASM_REWRITE_TAC[ETA_AX] THEN
+  MATCH_MP_TAC(VECTOR_ARITH `a:real^N = b ==> a + b = &2 % a`) THEN
+  REWRITE_TAC[]);;
+
+let INTEGRAL_ODD = prove
+ (`!(g:real^M->real^N) s.
+        (!x. x IN s ==> --x IN s /\ g(--x) = --(g x)) /\ g integrable_on s
+        ==> integral s g = vec 0`,
+  REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC(VECTOR_ARITH `a:real^N = --a ==> a = vec 0`) THEN
+  FIRST_ASSUM(SUBST1_TAC o SYM o MATCH_MP INTEGRAL_NEG) THEN
+  SUBGOAL_THEN `s = IMAGE (--) (s:real^M->bool)`
+   (fun th -> GEN_REWRITE_TAC (LAND_CONV o RATOR_CONV o RAND_CONV) [th])
+  THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC SURJECTIVE_IMAGE_EQ THEN
+    ASM_MESON_TAC[VECTOR_NEG_NEG];
+    REWRITE_TAC[GSYM INTEGRAL_REFLECT_GEN] THEN
+    MATCH_MP_TAC INTEGRAL_EQ THEN ASM_SIMP_TAC[]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Counting with multiplicity. If almost every point of s lies in finitely   *)
+(* many, at most m, of the measurable sets a i, i in k, then the integrals   *)
+(* of an absolutely integrable f over the sets s INTER a i sum to the        *)
+(* integral over s of f times the number of the a i containing the point, by *)
+(* dominated convergence for the partial sums. If that number is m almost    *)
+(* everywhere, the sum is m times the integral of f over s.                  *)
+(* ------------------------------------------------------------------------- *)
+
+let INTEGRAL_MULTIPLICITY_SERIES = prove
+ (`!(f:real^M->real^N) s (a:num->real^M->bool) k m.
+        f absolutely_integrable_on s /\
+        (!i. i IN k ==> lebesgue_measurable(a i)) /\
+        (?t. negligible t /\
+             !x. x IN s DIFF t
+                 ==> FINITE {i | i IN k /\ x IN a i} /\
+                     CARD {i | i IN k /\ x IN a i} <= m)
+        ==> (!i. i IN k ==> f absolutely_integrable_on (s INTER a i)) /\
+            (\x. &(CARD {i | i IN k /\ x IN a i}) % f x)
+            absolutely_integrable_on s /\
+            ((\i. integral (s INTER a i) f) sums
+             integral s (\x. &(CARD {i | i IN k /\ x IN a i}) % f x)) k`,
+  let lemma = prove
+   (`!(k:num->bool) p (c:real^N).
+          FINITE k
+          ==> vsum k (\i. if p i then c else vec 0) =
+              &(CARD {i | i IN k /\ p i}) % c`,
+    REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM VSUM_RESTRICT_SET] THEN
+    MATCH_MP_TAC VSUM_CONST THEN ASM_SIMP_TAC[FINITE_RESTRICT]) in
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (X_CHOOSE_THEN `t:real^M->bool` STRIP_ASSUME_TAC))) THEN
+  CONJ_TAC THENL
+   [ASM_SIMP_TAC[ABSOLUTELY_INTEGRABLE_ON_LEBESGUE_MEASURABLE_INTER];
+    ALL_TAC] THEN
+  ABBREV_TAC `e = s DIFF t:real^M->bool` THEN
+  SUBGOAL_THEN
+   `!u:real^M->bool. negligible((s INTER u) DIFF (e INTER u) UNION
+                                (e INTER u) DIFF (s INTER u))`
+  ASSUME_TAC THENL
+   [GEN_TAC THEN MATCH_MP_TAC NEGLIGIBLE_SUBSET THEN
+    EXISTS_TAC `t:real^M->bool` THEN ASM_REWRITE_TAC[] THEN
+    EXPAND_TAC "e" THEN SET_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `negligible(s DIFF e UNION e DIFF s:real^M->bool)`
+  ASSUME_TAC THENL
+   [FIRST_X_ASSUM(MP_TAC o SPEC `(:real^M)`) THEN REWRITE_TAC[INTER_UNIV];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!i. integral (s INTER (a:num->real^M->bool) i) (f:real^M->real^N) =
+        integral e (\x. if x IN a i then f x else vec 0)`
+  (fun th -> REWRITE_TAC[th]) THENL
+   [GEN_TAC THEN REWRITE_TAC[INTEGRAL_RESTRICT_INTER] THEN
+    GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [INTER_COMM] THEN
+    MATCH_MP_TAC INTEGRAL_SPIKE_SET THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(\x. &(CARD {i | i IN k /\ x IN (a:num->real^M->bool) i}) %
+         (f:real^M->real^N) x) absolutely_integrable_on e /\
+    ((\i. integral e (\x. if x IN a i then f x else vec 0)) sums
+     integral e (\x. &(CARD {i | i IN k /\ x IN a i}) % f x)) k`
+  MP_TAC THENL
+   [ALL_TAC;
+    MATCH_MP_TAC MONO_AND THEN CONJ_TAC THENL
+     [MATCH_MP_TAC EQ_IMP THEN CONV_TAC SYM_CONV THEN
+      MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_SPIKE_SET_EQ THEN
+      ASM_REWRITE_TAC[];
+      MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+      CONV_TAC SYM_CONV THEN MATCH_MP_TAC INTEGRAL_SPIKE_SET THEN
+      ASM_REWRITE_TAC[]]] THEN
+  SUBGOAL_THEN `(f:real^M->real^N) absolutely_integrable_on e`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC(REWRITE_RULE[IMP_IMP] ABSOLUTELY_INTEGRABLE_SPIKE_SET) THEN
+    EXISTS_TAC `s:real^M->bool` THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!i. i IN k
+        ==> (\x. if x IN (a:num->real^M->bool) i then (f:real^M->real^N) x
+                 else vec 0) absolutely_integrable_on e`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    REWRITE_TAC[ABSOLUTELY_INTEGRABLE_RESTRICT_INTER] THEN
+    ONCE_REWRITE_TAC[INTER_COMM] THEN
+    ASM_SIMP_TAC[ABSOLUTELY_INTEGRABLE_ON_LEBESGUE_MEASURABLE_INTER];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(!n. (\x. vsum (k INTER (0..n))
+                   (\i. if x IN (a:num->real^M->bool) i
+                        then (f:real^M->real^N) x else vec 0))
+         absolutely_integrable_on e) /\
+    (\x. lift(&m * norm((f:real^M->real^N) x))) integrable_on e /\
+    (!n x. x IN e
+           ==> norm(vsum (k INTER (0..n))
+                         (\i. if x IN (a:num->real^M->bool) i then f x
+                              else vec 0))
+               <= drop(lift(&m * norm(f x)))) /\
+    (!x. x IN e
+         ==> ((\n. vsum (k INTER (0..n))
+                        (\i. if x IN (a:num->real^M->bool) i then f x
+                             else vec 0)) -->
+              &(CARD {i | i IN k /\ x IN a i}) % f x) sequentially)`
+  STRIP_ASSUME_TAC THENL
+   [REPEAT CONJ_TAC THENL
+     [GEN_TAC THEN MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_VSUM THEN
+      ASM_SIMP_TAC[FINITE_INTER; FINITE_NUMSEG; IN_INTER];
+      REWRITE_TAC[LIFT_CMUL] THEN MATCH_MP_TAC INTEGRABLE_CMUL THEN
+      MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE THEN
+      MATCH_MP_TAC ABSOLUTELY_INTEGRABLE_NORM THEN ASM_REWRITE_TAC[];
+      REPEAT STRIP_TAC THEN
+      SIMP_TAC[lemma; FINITE_INTER; FINITE_NUMSEG; NORM_MUL; LIFT_DROP;
+               REAL_ABS_NUM] THEN
+      MATCH_MP_TAC REAL_LE_RMUL THEN
+      REWRITE_TAC[NORM_POS_LE; REAL_OF_NUM_LE] THEN
+      MATCH_MP_TAC LE_TRANS THEN
+      EXISTS_TAC `CARD {i | i IN k /\ x IN (a:num->real^M->bool) i}` THEN
+      ASM_SIMP_TAC[] THEN MATCH_MP_TAC CARD_SUBSET THEN
+      ASM_SIMP_TAC[] THEN SET_TAC[];
+      X_GEN_TAC `x:real^M` THEN DISCH_TAC THEN
+      MATCH_MP_TAC LIM_EVENTUALLY THEN
+      SIMP_TAC[lemma; FINITE_INTER; FINITE_NUMSEG;
+               EVENTUALLY_SEQUENTIALLY] THEN
+      SUBGOAL_THEN `FINITE {i | i IN k /\ x IN (a:num->real^M->bool) i}`
+      MP_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
+      DISCH_THEN(MP_TAC o MATCH_MP (ISPEC `\i:num. i`
+        UPPER_BOUND_FINITE_SET)) THEN
+      REWRITE_TAC[IN_ELIM_THM] THEN MATCH_MP_TAC MONO_EXISTS THEN
+      X_GEN_TAC `p:num` THEN DISCH_TAC THEN X_GEN_TAC `n:num` THEN
+      DISCH_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
+      AP_TERM_TAC THEN
+      REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_INTER; IN_NUMSEG; LE_0] THEN
+      X_GEN_TAC `i:num` THEN EQ_TAC THEN SIMP_TAC[] THEN STRIP_TAC THEN
+      FIRST_X_ASSUM(MP_TAC o SPEC `i:num`) THEN ASM_REWRITE_TAC[] THEN
+      ASM_ARITH_TAC];
+    ALL_TAC] THEN
+  CONJ_TAC THENL
+   [MP_TAC(ISPECL
+     [`\n x. vsum (k INTER (0..n))
+                  (\i. if x IN (a:num->real^M->bool) i
+                       then (f:real^M->real^N) x else vec 0)`;
+      `\x. &(CARD {i | i IN k /\ x IN (a:num->real^M->bool) i}) %
+           (f:real^M->real^N) x`;
+      `\x. lift(&m * norm((f:real^M->real^N) x))`;
+      `e:real^M->bool`] DOMINATED_CONVERGENCE_ABSOLUTELY_INTEGRABLE) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
+    REPEAT STRIP_TAC THEN
+    REWRITE_TAC[NORM_MUL; LIFT_DROP; REAL_ABS_NUM] THEN
+    MATCH_MP_TAC REAL_LE_RMUL THEN
+    ASM_SIMP_TAC[NORM_POS_LE; REAL_OF_NUM_LE];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL
+   [`\n x. vsum (k INTER (0..n))
+                (\i. if x IN (a:num->real^M->bool) i
+                     then (f:real^M->real^N) x else vec 0)`;
+    `\x. &(CARD {i | i IN k /\ x IN (a:num->real^M->bool) i}) %
+         (f:real^M->real^N) x`;
+    `\x. lift(&m * norm((f:real^M->real^N) x))`;
+    `e:real^M->bool`] DOMINATED_CONVERGENCE) THEN
+  ASM_SIMP_TAC[ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE] THEN
+  DISCH_THEN(MP_TAC o CONJUNCT2) THEN REWRITE_TAC[sums] THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+  REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `n:num` THEN
+  MP_TAC(ISPECL
+   [`\i x. if x IN (a:num->real^M->bool) i then (f:real^M->real^N) x
+           else vec 0`;
+    `e:real^M->bool`; `k INTER (0..n)`] INTEGRAL_VSUM) THEN
+  REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
+  ASM_SIMP_TAC[FINITE_INTER; FINITE_NUMSEG; IN_INTER;
+               ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE]);;
+
+let INTEGRAL_CONSTANT_MULTIPLICITY_SERIES = prove
+ (`!(f:real^M->real^N) s (a:num->real^M->bool) k m.
+        f absolutely_integrable_on s /\
+        (!i. i IN k ==> lebesgue_measurable(a i)) /\
+        (?t. negligible t /\
+             !x. x IN s DIFF t ==> {i | i IN k /\ x IN a i} HAS_SIZE m)
+        ==> ((\i. integral (s INTER a i) f) sums (&m % integral s f)) k`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (X_CHOOSE_THEN `t:real^M->bool` STRIP_ASSUME_TAC))) THEN
+  MP_TAC(ISPECL
+   [`f:real^M->real^N`; `s:real^M->bool`; `a:num->real^M->bool`;
+    `k:num->bool`; `m:num`] INTEGRAL_MULTIPLICITY_SERIES) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [EXISTS_TAC `t:real^M->bool` THEN ASM_REWRITE_TAC[] THEN
+    X_GEN_TAC `x:real^M` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `x:real^M`) THEN ASM_REWRITE_TAC[] THEN
+    SIMP_TAC[HAS_SIZE; LE_REFL];
+    DISCH_THEN(MP_TAC o CONJUNCT2 o CONJUNCT2)] THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+  MATCH_MP_TAC EQ_TRANS THEN
+  EXISTS_TAC `integral s (\x. &m % (f:real^M->real^N) x)` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC INTEGRAL_SPIKE THEN EXISTS_TAC `t:real^M->bool` THEN
+    ASM_REWRITE_TAC[] THEN X_GEN_TAC `x:real^M` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `x:real^M`) THEN ASM_REWRITE_TAC[] THEN
+    SIMP_TAC[HAS_SIZE];
+    MATCH_MP_TAC INTEGRAL_CMUL THEN
+    ASM_SIMP_TAC[ABSOLUTELY_INTEGRABLE_IMP_INTEGRABLE]]);;

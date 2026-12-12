@@ -125,10 +125,10 @@ let RING_OF_INTEGERS_MINIMAL_POLYNOMIAL_Q = prove
         number_field k /\ x IN ring_carrier k
         ==> (x IN ring_carrier(ring_of_integers k) <=>
              !i. ?m. coeff i (minimal_polynomial
-                                (subfield_generated k {ring_0 k},k) I x) =
+                                (subfield_generated k {},k) I x) =
                      ring_of_int k m)`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                  `I:A->A`; `x:A`] RING_OF_INTEGERS_MINIMAL_POLYNOMIAL) THEN
   ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; NUMBER_FIELD_IMP_FIELD;
                RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
@@ -187,9 +187,9 @@ let RING_OF_INTEGERS_UNIT_NORM_Q = prove
         number_field k
         ==> (ring_unit (ring_of_integers k) x <=>
              x IN ring_carrier(ring_of_integers k) /\
-             (algebra_norm (subfield_generated k {ring_0 k},k) I x =
+             (algebra_norm (subfield_generated k {},k) I x =
               ring_1 k \/
-              algebra_norm (subfield_generated k {ring_0 k},k) I x =
+              algebra_norm (subfield_generated k {},k) I x =
               ring_neg k (ring_1 k)))`,
   REPEAT STRIP_TAC THEN
   ASM_CASES_TAC `(x:A) IN ring_carrier(ring_of_integers k)` THENL
@@ -205,7 +205,7 @@ let RING_OF_INTEGERS_UNIT_NORM_Q = prove
     DISCH_THEN(SUBST1_TAC o SYM)] THEN
   MP_TAC(ISPECL
    [`k:A ring`;
-    `extension_degree (subfield_generated k {ring_0 k},k:A ring) I`;
+    `extension_degree (subfield_generated k {},k:A ring) I`;
     `w:num->A`; `x:A`] NUMBER_FIELD_NORM_INTEGRAL_BASIS) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
   REWRITE_TAC[INTEGER_RING_UNIT; GSYM RING_OF_INT_1] THEN
@@ -435,7 +435,7 @@ let NUMBER_FIELD_INTEGRAL_PRIMITIVE_ELEMENT_Q = prove
                 subfield_generated k {a} = k`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `k:A ring`; `I:A->A`]
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`; `I:A->A`]
     NUMBER_FIELD_INTEGRAL_PRIMITIVE_ELEMENT) THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_SUBFIELD_INCLUSION; FIELD_SUBFIELD_GENERATED;
                IMAGE_I] THEN
@@ -450,5 +450,4 @@ let NUMBER_FIELD_INTEGRAL_PRIMITIVE_ELEMENT_Q = prove
   REWRITE_TAC[SUBRING_SUBFIELD_GENERATED; INSERT_SUBSET] THEN CONJ_TAC THENL
    [MATCH_MP_TAC SUBFIELD_GENERATED_INC_GEN THEN ASM_REWRITE_TAC[IN_SING];
     MATCH_MP_TAC SUBFIELD_GENERATED_MINIMAL THEN
-    ASM_SIMP_TAC[SUBFIELD_SUBFIELD_GENERATED; SING_SUBSET] THEN
-    MATCH_MP_TAC IN_SUBRING_0 THEN REWRITE_TAC[SUBRING_SUBFIELD_GENERATED]]);;
+    ASM_SIMP_TAC[SUBFIELD_SUBFIELD_GENERATED; EMPTY_SUBSET]]);;

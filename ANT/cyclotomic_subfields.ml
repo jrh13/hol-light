@@ -53,6 +53,13 @@
 (* (RING_ASSOCIATES_PRIME_POWER_ORDER), which is not a unit of O_k (it lies  *)
 (* in a prime above p).                                                      *)
 (*                                                                           *)
+(* Supplements at the end of the file: cyclotomic units for an element z of  *)
+(* prime order p in a number field: 1 - z^d for p not dividing d, and z^i -  *)
+(* z^j for distinct i, j < p, are units times 1 - z                          *)
+(* (CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT,                                *)
+(* CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT), and 1 + z is a unit for odd p  *)
+(* (CYCLOTOMIC_FIELD_ONE_ADD_UNIT).                                          *)
+(*                                                                           *)
 (* Uses: Library/multiplicative.ml (PHI_LCM_GCD), Library/pocklington.ml     *)
 (* (phi), Library/prime.ml (lcm, prime factors), Library/ringtheory.ml (ring *)
 (* orders, roots of unity, products, FIELD_ADD_INV_EQ), Library/ring_det.ml  *)
@@ -152,7 +159,7 @@ let CYCLOTOMIC_SUBFIELD_DEGREE = prove
         ring_order l z = n /\ ~(n = 0)
         ==> number_field(subfield_generated l {z}) /\
             extension_degree
-              (subfield_generated l {ring_0 l},subfield_generated l {z}) I =
+              (subfield_generated l {},subfield_generated l {z}) I =
             phi n`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
@@ -221,7 +228,7 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
   SUBGOAL_THEN
    `!x:A. x IN ring_carrier l
           ==> ring_carrier(subfield_generated l {x}) subfield_of l /\
-              ring_carrier(subfield_generated l {ring_0 l}) SUBSET
+              ring_carrier(subfield_generated l {}) SUBSET
               ring_carrier(subfield_generated l {x})`
   ASSUME_TAC THENL
    [REPEAT STRIP_TAC THEN
@@ -252,9 +259,9 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
   MP_TAC(ISPECL [`l:A ring`; `v:A`; `N:num`] CYCLOTOMIC_SUBFIELD_DEGREE) THEN
   ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
   SUBGOAL_THEN
-   `finite_extension(subfield_generated l {ring_0 l},
+   `finite_extension(subfield_generated l {},
                      subfield_generated l {z:A}) I /\
-    galois_extension(subfield_generated l {ring_0 l},
+    galois_extension(subfield_generated l {},
                      subfield_generated l {z:A}) I`
   STRIP_ASSUME_TAC THENL
    [MP_TAC(ISPECL [`subfield_generated l {z:A}`; `z:A`; `m:num`]
@@ -265,7 +272,7 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
     ASM_SIMP_TAC[RING_ORDER_SUBFIELD_GENERATED; SUBFIELD_GENERATED_INC;
                  SING_SUBSET; IN_SING];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated l {ring_0 l:A}`; `l:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (l:A ring) {}`; `l:A ring`;
                  `ring_carrier(subfield_generated l {z:A})`;
                  `ring_carrier(subfield_generated l {w:A})`]
     GALOIS_COMPOSITUM_DEGREE) THEN
@@ -276,7 +283,7 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
   SUBGOAL_THEN
    `ring_carrier(subfield_generated l {w:A}) SUBSET
     ring_carrier(subfield_generated l {v}) /\
-    ring_carrier(subfield_generated l {ring_0 l}) SUBSET J /\
+    ring_carrier(subfield_generated l {}) SUBSET J /\
     J SUBSET ring_carrier(subfield_generated l {z:A})`
   STRIP_ASSUME_TAC THENL
    [REPEAT CONJ_TAC THENL
@@ -286,14 +293,14 @@ let CYCLOTOMIC_SUBFIELD_INTER = prove
       EXPAND_TAC "J" THEN REWRITE_TAC[SUBSET_INTER] THEN ASM_SIMP_TAC[];
       EXPAND_TAC "J" THEN SET_TAC[]];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated l {ring_0 l:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated (l:A ring) {}`;
                  `subfield_generated l {w:A}`; `subfield_generated l {v:A}`]
     EXTENSION_DEGREE_TOWER_LAW) THEN
-  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated l {ring_0 l:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated (l:A ring) {}`;
                  `subfield_generated l (J:A->bool)`;
                  `subfield_generated l {z:A}`]
     EXTENSION_DEGREE_TOWER_LAW) THEN
-  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated l {ring_0 l:A}`;
+  MP_TAC(ISPECL [`I:A->A`; `I:A->A`; `subfield_generated (l:A ring) {}`;
                  `subfield_generated l {u:A}`;
                  `subfield_generated l (J:A->bool)`]
     EXTENSION_DEGREE_TOWER_LAW) THEN
@@ -337,14 +344,14 @@ let CYCLOTOMIC_FIELD_SUBFIELD_UNIQUE = prove
         ~(n = 0) /\ subfield_generated k {z} = k /\
         cyclic_group(modmul_group n) /\
         s subfield_of k /\ t subfield_of k /\
-        extension_degree (subfield_generated k {ring_0 k},
+        extension_degree (subfield_generated k {},
                           subfield_generated k s) I =
-        extension_degree (subfield_generated k {ring_0 k},
+        extension_degree (subfield_generated k {},
                           subfield_generated k t) I
         ==> s = t`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC GALOIS_CYCLIC_INTERMEDIATE_UNIQUE THEN
   MAP_EVERY EXISTS_TAC
-   [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`] THEN
+   [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`] THEN
   ASM_SIMP_TAC[IMAGE_I; PRIME_SUBFIELD_MINIMAL] THEN
   REPEAT CONJ_TAC THENL
    [ASM_MESON_TAC[number_field];
@@ -354,7 +361,7 @@ let CYCLOTOMIC_FIELD_SUBFIELD_UNIQUE = prove
       CYCLOTOMIC_FIELD_GALOIS_GROUP_MODMUL) THEN
     ASM_REWRITE_TAC[] THEN
     DISCH_THEN(X_CHOOSE_THEN `e:(A->A)->num` (ASSUME_TAC o CONJUNCT1)) THEN
-    MP_TAC(ISPECL [`galois_group(subfield_generated k {ring_0 k},k) (I:A->A)`;
+    MP_TAC(ISPECL [`galois_group(subfield_generated k {},k) (I:A->A)`;
                    `modmul_group n`] ISOMORPHIC_GROUP_CYCLICITY) THEN
     ASM_REWRITE_TAC[isomorphic_group] THEN
     ANTS_TAC THENL [ASM_MESON_TAC[]; SIMP_TAC[]]]);;
@@ -368,7 +375,7 @@ let CYCLOTOMIC_FIELD_INVERSION_EXISTS = prove
         number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
         ~(n = 0) /\ subfield_generated k {z} = k
         ==> ?c. c IN group_carrier
-                  (galois_group (subfield_generated k {ring_0 k},k) I) /\
+                  (galois_group (subfield_generated k {},k) I) /\
                 c z = ring_inv k z`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `z:A`; `n:num`; `n - 1`]
@@ -390,7 +397,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
         number_field k /\ z IN ring_carrier k /\ ring_order k z = n /\
         2 < n /\ subfield_generated k {z} = k /\
         c IN group_carrier
-               (galois_group (subfield_generated k {ring_0 k},k) I) /\
+               (galois_group (subfield_generated k {},k) I) /\
         c z = ring_inv k z
         ==> ~(c = I) /\
             group_carrier(galois_group
@@ -401,7 +408,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
             extension_degree
               (subfield_generated k {ring_add k z (ring_inv k z)},k) I = 2 /\
             2 * extension_degree
-                  (subfield_generated k {ring_0 k},
+                  (subfield_generated k {},
                    subfield_generated k {ring_add k z (ring_inv k z)}) I =
             phi n`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
@@ -436,7 +443,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
   ASSUME_TAC THENL [ASM_SIMP_TAC[RING_ADD]; ALL_TAC] THEN
   SUBGOAL_THEN
    `!g. g IN group_carrier
-              (galois_group (subfield_generated k {ring_0 k},k) I)
+              (galois_group (subfield_generated k {},k) I)
         ==> g(ring_add k z (ring_inv k z)) =
             ring_add k (g z) (ring_inv k (g z)) /\
             g z IN ring_carrier k /\ ~(g z = ring_0 (k:A ring))`
@@ -484,13 +491,11 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
      [STRIP_TAC THEN
       SUBGOAL_THEN
        `f IN group_carrier
-              (galois_group (subfield_generated k {ring_0 k},k) (I:A->A))`
+              (galois_group (subfield_generated k {},k) (I:A->A))`
       ASSUME_TAC THENL
        [REWRITE_TAC[MATCH_MP IN_GALOIS_GROUP_SUBFIELD_GENERATED
-          (ASSUME `field(k:A ring)`); IN_SING; FORALL_UNWIND_THM2] THEN
-        ASM_REWRITE_TAC[] THEN MATCH_MP_TAC RING_HOMOMORPHISM_0 THEN
-        UNDISCH_TAC `ring_automorphism k (f:A->A)` THEN
-        SIMP_TAC[ring_automorphism; RING_ISOMORPHISM_IMP_HOMOMORPHISM];
+          (ASSUME `field(k:A ring)`); NOT_IN_EMPTY] THEN
+        ASM_REWRITE_TAC[];
         ALL_TAC] THEN
       REMOVE_THEN "conj" (MP_TAC o SPEC `f:A->A`) THEN
       ANTS_TAC THENL [FIRST_ASSUM ACCEPT_TAC; STRIP_TAC] THEN
@@ -511,11 +516,11 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
       CONJ_TAC THENL
        [MATCH_MP_TAC GALOIS_GROUP_PERMUTES THEN
         MAP_EVERY EXISTS_TAC
-         [`I:A->A`; `subfield_generated k {ring_0 k:A}`] THEN
+         [`I:A->A`; `subfield_generated (k:A ring) {}`] THEN
         ASM_REWRITE_TAC[];
         MATCH_MP_TAC GALOIS_GROUP_RING_AUTOMORPHISM THEN
         MAP_EVERY EXISTS_TAC
-         [`I:A->A`; `subfield_generated k {ring_0 k:A}`] THEN
+         [`I:A->A`; `subfield_generated (k:A ring) {}`] THEN
         ASM_REWRITE_TAC[]]];
     ALL_TAC] THEN
   SUBGOAL_THEN
@@ -525,7 +530,7 @@ let CYCLOTOMIC_FIELD_REAL_SUBFIELD = prove
   ASSUME_TAC THENL
    [ASM_REWRITE_TAC[EXTENSION; IN_INSERT; NOT_IN_EMPTY]; ALL_TAC] THEN
   ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`]
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`]
     FUNDAMENTAL_THEOREM_OF_GALOIS_THEORY) THEN
   ANTS_TAC THENL
    [CONJ_TAC THENL
@@ -1000,3 +1005,181 @@ let ROOT_OF_UNITY_ONE_SUB_UNIT = prove
   MP_TAC(ISPECL [`k:A ring`; `\j. ring_sub k (ring_1 k) (ring_pow k (z:A) j)`;
                  `U:num->bool`; `1`] RING_PRODUCT_DELETE) THEN
   ASM_SIMP_TAC[RING_POW_1; RING_SUB; RING_1]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Cyclotomic units for an element z of prime order p in a number field: 1 - *)
+(* z^d for p not dividing d, and z^i - z^j for distinct i, j < p, are units  *)
+(* times 1 - z (CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT,                    *)
+(* CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT), and 1 + z is a unit for odd p  *)
+(* (CYCLOTOMIC_FIELD_ONE_ADD_UNIT).                                          *)
+(* ------------------------------------------------------------------------- *)
+
+let CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT = prove
+ (`!(k:A ring) (z:A) p d.
+        number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
+        prime p /\ ~(p divides d)
+        ==> ?w. ring_unit (ring_of_integers k) w /\
+                ring_sub k (ring_1 k) (ring_pow k z d) =
+                ring_mul k (ring_sub k (ring_1 k) z) w`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `2 <= p` ASSUME_TAC THENL
+   [ASM_MESON_TAC[PRIME_GE_2]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`k:A ring`; `z:A`; `p:num`; `d:num`] CYCLOTOMIC_UNIT) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN ONCE_REWRITE_TAC[COPRIME_SYM] THEN
+    ASM_SIMP_TAC[PRIME_COPRIME_EQ];
+    STRIP_TAC] THEN
+  EXISTS_TAC
+   `ring_div k (ring_sub k (ring_1 k) (ring_pow k z d))
+               (ring_sub k (ring_1 k) (z:A))` THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `field(k:A ring)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[NUMBER_FIELD_IMP_FIELD]; ALL_TAC] THEN
+  SUBGOAL_THEN `~(ring_sub k (ring_1 k) (z:A) = ring_0 k)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[RING_SUB_EQ_0; RING_1] THEN
+    DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
+    FIRST_X_ASSUM(MP_TAC o check (fun th -> is_eq(concl th) &&
+      is_comb(lhs(concl th)) && fst(strip_comb(lhs(concl th))) =
+      `ring_order:A ring->A->num`)) THEN
+    REWRITE_TAC[RING_ORDER_1] THEN UNDISCH_TAC `2 <= p` THEN ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[ring_div; RING_SUB; RING_1; RING_POW] THEN
+  MP_TAC(ISPECL [`k:A ring`; `ring_sub k (ring_1 k) (z:A)`]
+    RING_MUL_RINV) THEN
+  ASM_SIMP_TAC[FIELD_UNIT; RING_SUB; RING_1] THEN
+  MP_TAC(ISPECL [`k:A ring`; `ring_sub k (ring_1 k) (z:A)`] RING_INV) THEN
+  MP_TAC(ISPECL [`k:A ring`; `z:A`; `d:num`] RING_POW) THEN
+  ASM_SIMP_TAC[RING_SUB; RING_1] THEN
+  SPEC_TAC(`ring_inv k (ring_sub k (ring_1 k) (z:A))`,`iv:A`) THEN
+  SPEC_TAC(`ring_pow k (z:A) d`,`zd:A`) THEN
+  UNDISCH_TAC `(z:A) IN ring_carrier k` THEN CONV_TAC RING_RULE);;
+
+let CYCLOTOMIC_FIELD_POW_SUB_POW_LAMBDA_UNIT = prove
+ (`!(k:A ring) (z:A) p i j.
+        number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
+        prime p /\ i < p /\ j < p /\ ~(i = j)
+        ==> ?v. ring_unit (ring_of_integers k) v /\
+                ring_sub k (ring_pow k z i) (ring_pow k z j) =
+                ring_mul k (ring_sub k (ring_1 k) z) v`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `~(p = 0)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[PRIME_IMP_NZ]; ALL_TAC] THEN
+  SUBGOAL_THEN `(z:A) IN ring_carrier(ring_of_integers k)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[CYCLOTOMIC_ROOT_IN_RING_OF_INTEGERS]; ALL_TAC] THEN
+  SUBGOAL_THEN `!n. ring_unit (ring_of_integers k) (ring_pow k (z:A) n)`
+  ASSUME_TAC THENL
+   [GEN_TAC THEN
+    SUBGOAL_THEN `ring_pow k (z:A) n = ring_pow (ring_of_integers k) z n`
+    SUBST1_TAC THENL [REWRITE_TAC[RING_OF_INTEGERS]; ALL_TAC] THEN
+    MATCH_MP_TAC RING_UNIT_POW THEN
+    MATCH_MP_TAC RING_OF_INTEGERS_ROOT_OF_UNITY_UNIT THEN
+    EXISTS_TAC `p:num` THEN ASM_REWRITE_TAC[] THEN
+    CONJ_TAC THENL [ASM_MESON_TAC[PRIME_GE_2; ARITH_RULE
+      `2 <= p ==> 1 <= p`]; ALL_TAC] THEN
+    FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
+      concl th = `ring_order k (z:A) = p`)) THEN
+    ASM_SIMP_TAC[RING_POW_RING_ORDER];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(j:num) < i \/ i < j` MP_TAC THENL
+   [UNDISCH_TAC `~(i:num = j)` THEN ARITH_TAC;
+    DISCH_THEN DISJ_CASES_TAC] THENL
+   [MP_TAC(ISPECL [`k:A ring`; `z:A`; `p:num`; `i - j:num`]
+      CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o MATCH_MP DIVIDES_LE) THEN
+      MAP_EVERY UNDISCH_TAC [`(j:num) < i`; `(i:num) < p`] THEN ARITH_TAC;
+      DISCH_THEN(X_CHOOSE_THEN `w:A` STRIP_ASSUME_TAC)] THEN
+    EXISTS_TAC `ring_neg k (ring_mul k (ring_pow k z j) (w:A))` THEN
+    CONJ_TAC THENL
+     [SUBGOAL_THEN
+       `ring_neg k (ring_mul k (ring_pow k z j) (w:A)) =
+        ring_neg (ring_of_integers k)
+          (ring_mul (ring_of_integers k) (ring_pow k z j) w)`
+      SUBST1_TAC THENL [REWRITE_TAC[RING_OF_INTEGERS]; ALL_TAC] THEN
+      MATCH_MP_TAC RING_UNIT_NEG THEN MATCH_MP_TAC RING_UNIT_MUL THEN
+      ASM_REWRITE_TAC[];
+      SUBGOAL_THEN `ring_pow k (z:A) i =
+                    ring_mul k (ring_pow k z j) (ring_pow k z (i - j))`
+      SUBST1_TAC THENL
+       [ASM_SIMP_TAC[GSYM RING_POW_ADD] THEN AP_TERM_TAC THEN
+        UNDISCH_TAC `(j:num) < i` THEN ARITH_TAC;
+        ALL_TAC] THEN
+      UNDISCH_TAC
+       `ring_sub k (ring_1 k) (ring_pow k z (i - j)) =
+        ring_mul k (ring_sub k (ring_1 k) z) (w:A)` THEN
+      SUBGOAL_THEN `(w:A) IN ring_carrier k` MP_TAC THENL
+       [ASM_MESON_TAC[RING_UNIT_IN_CARRIER; RING_OF_INTEGERS_SUBSET; SUBSET];
+        ALL_TAC] THEN
+      MP_TAC(ISPECL [`k:A ring`; `z:A`; `j:num`] RING_POW) THEN
+      MP_TAC(ISPECL [`k:A ring`; `z:A`; `i - j:num`] RING_POW) THEN
+      REWRITE_TAC[ASSUME `(z:A) IN ring_carrier k`] THEN
+      SPEC_TAC(`ring_pow k (z:A) j`,`zj:A`) THEN
+      SPEC_TAC(`ring_pow k (z:A) (i - j)`,`zd:A`) THEN
+      UNDISCH_TAC `(z:A) IN ring_carrier k` THEN CONV_TAC RING_RULE];
+    MP_TAC(ISPECL [`k:A ring`; `z:A`; `p:num`; `j - i:num`]
+      CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o MATCH_MP DIVIDES_LE) THEN
+      MAP_EVERY UNDISCH_TAC [`(i:num) < j`; `(j:num) < p`] THEN ARITH_TAC;
+      DISCH_THEN(X_CHOOSE_THEN `w:A` STRIP_ASSUME_TAC)] THEN
+    EXISTS_TAC `ring_mul k (ring_pow k z i) (w:A)` THEN
+    CONJ_TAC THENL
+     [SUBGOAL_THEN
+       `ring_mul k (ring_pow k z i) (w:A) =
+        ring_mul (ring_of_integers k) (ring_pow k z i) w`
+      SUBST1_TAC THENL [REWRITE_TAC[RING_OF_INTEGERS]; ALL_TAC] THEN
+      MATCH_MP_TAC RING_UNIT_MUL THEN ASM_REWRITE_TAC[];
+      SUBGOAL_THEN `ring_pow k (z:A) j =
+                    ring_mul k (ring_pow k z i) (ring_pow k z (j - i))`
+      SUBST1_TAC THENL
+       [ASM_SIMP_TAC[GSYM RING_POW_ADD] THEN AP_TERM_TAC THEN
+        UNDISCH_TAC `(i:num) < j` THEN ARITH_TAC;
+        ALL_TAC] THEN
+      UNDISCH_TAC
+       `ring_sub k (ring_1 k) (ring_pow k z (j - i)) =
+        ring_mul k (ring_sub k (ring_1 k) z) (w:A)` THEN
+      SUBGOAL_THEN `(w:A) IN ring_carrier k` MP_TAC THENL
+       [ASM_MESON_TAC[RING_UNIT_IN_CARRIER; RING_OF_INTEGERS_SUBSET; SUBSET];
+        ALL_TAC] THEN
+      MP_TAC(ISPECL [`k:A ring`; `z:A`; `i:num`] RING_POW) THEN
+      MP_TAC(ISPECL [`k:A ring`; `z:A`; `j - i:num`] RING_POW) THEN
+      REWRITE_TAC[ASSUME `(z:A) IN ring_carrier k`] THEN
+      SPEC_TAC(`ring_pow k (z:A) i`,`zi:A`) THEN
+      SPEC_TAC(`ring_pow k (z:A) (j - i)`,`zd:A`) THEN
+      UNDISCH_TAC `(z:A) IN ring_carrier k` THEN CONV_TAC RING_RULE]]);;
+
+let CYCLOTOMIC_FIELD_ONE_ADD_UNIT = prove
+ (`!(k:A ring) (z:A) p.
+        number_field k /\ z IN ring_carrier k /\ ring_order k z = p /\
+        prime p /\ ~(p = 2)
+        ==> ring_unit (ring_of_integers k) (ring_add k (ring_1 k) z)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `z:A`; `p:num`; `2`]
+    CYCLOTOMIC_FIELD_ONE_SUB_POW_LAMBDA_UNIT) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o MATCH_MP DIVIDES_LE) THEN
+    FIRST_ASSUM(MP_TAC o MATCH_MP PRIME_GE_2) THEN
+    UNDISCH_TAC `~(p = 2)` THEN ARITH_TAC;
+    DISCH_THEN(X_CHOOSE_THEN `w:A` STRIP_ASSUME_TAC)] THEN
+  SUBGOAL_THEN `ring_add k (ring_1 k) (z:A) = w`
+   (fun th -> ASM_REWRITE_TAC[th]) THEN
+  SUBGOAL_THEN `integral_domain(k:A ring)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[NUMBER_FIELD_IMP_FIELD; FIELD_IMP_INTEGRAL_DOMAIN];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(w:A) IN ring_carrier k` ASSUME_TAC THENL
+   [FIRST_ASSUM(MP_TAC o MATCH_MP RING_UNIT_IN_CARRIER) THEN
+    MP_TAC(ISPEC `k:A ring` RING_OF_INTEGERS_SUBSET) THEN SET_TAC[];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `~(ring_sub k (ring_1 k) (z:A) = ring_0 k)` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[RING_SUB_EQ_0; RING_1] THEN
+    DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
+    UNDISCH_TAC `ring_order k (ring_1 k:A) = p` THEN
+    REWRITE_TAC[RING_ORDER_1] THEN DISCH_THEN(SUBST_ALL_TAC o SYM) THEN
+    UNDISCH_TAC `prime 1` THEN REWRITE_TAC[PRIME_1];
+    ALL_TAC] THEN
+  MATCH_MP_TAC INTEGRAL_DOMAIN_MUL_LCANCEL THEN
+  MAP_EVERY EXISTS_TAC [`k:A ring`; `ring_sub k (ring_1 k) (z:A)`] THEN
+  ASM_SIMP_TAC[RING_ADD; RING_SUB; RING_1] THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th -> is_eq(concl th) &&
+    rhs(concl th) = `ring_mul k (ring_sub k (ring_1 k) z) (w:A)`)) THEN
+  UNDISCH_TAC `(z:A) IN ring_carrier k` THEN CONV_TAC RING_RULE);;

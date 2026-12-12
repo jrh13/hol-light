@@ -1247,3 +1247,130 @@ let INT_DIVIDES_FACT_PRIME = prove
                   INT_ARITH `p <= n + &1 ==> p <= n \/ p = n + &1`;
                   INT_ARITH `~(&n + &1 = &0)`;
                   INT_ARITH `abs(&n + &1) = &n + &1`]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The integer points where the quadratic forms c^2 + d^2 and c^2 + c d +    *)
+(* d^2 take the value 1, and the lower bound 1 for both forms away from the  *)
+(* origin.                                                                   *)
+(* ------------------------------------------------------------------------- *)
+
+let INT_ABS_LE_POW_2 = prove
+ (`!x:int. abs x <= x pow 2`,
+  GEN_TAC THEN ONCE_REWRITE_TAC[GSYM INT_POW2_ABS] THEN
+  ASM_CASES_TAC `x:int = &0` THENL
+   [ASM_REWRITE_TAC[] THEN CONV_TAC INT_REDUCE_CONV;
+    MP_TAC(ISPECL [`abs(x:int) - &1`; `abs(x:int)`] INT_LE_MUL) THEN
+    REWRITE_TAC[INT_POW_2] THEN ASM_INT_ARITH_TAC]);;
+
+let INT_SUM_SQUARES_EQ_1 = prove
+ (`!c d:int.
+        c pow 2 + d pow 2 = &1 <=>
+        c = &1 /\ d = &0 \/ c = -- &1 /\ d = &0 \/
+        c = &0 /\ d = &1 \/ c = &0 /\ d = -- &1`,
+  REPEAT GEN_TAC THEN EQ_TAC THENL
+   [DISCH_TAC THEN
+    SUBGOAL_THEN `abs(c:int) <= &1 /\ abs(d:int) <= &1` MP_TAC THENL
+     [MP_TAC(SPEC `c:int` INT_ABS_LE_POW_2) THEN
+      MP_TAC(SPEC `d:int` INT_ABS_LE_POW_2) THEN
+      MP_TAC(SPEC `c:int` INT_LE_POW_2) THEN
+      MP_TAC(SPEC `d:int` INT_LE_POW_2) THEN ASM_INT_ARITH_TAC;
+      ALL_TAC] THEN
+    REWRITE_TAC[INT_ARITH
+     `abs(x:int) <= &1 <=> x = -- &1 \/ x = &0 \/ x = &1`] THEN
+    STRIP_TAC THEN UNDISCH_TAC `(c:int) pow 2 + d pow 2 = &1` THEN
+    ASM_REWRITE_TAC[] THEN CONV_TAC INT_REDUCE_CONV;
+    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC INT_REDUCE_CONV]);;
+
+let INT_SUM_SQUARES_GE_1 = prove
+ (`!c d:int. ~(c = &0 /\ d = &0) ==> &1 <= c pow 2 + d pow 2`,
+  REPEAT GEN_TAC THEN MP_TAC(SPEC `c:int` INT_ABS_LE_POW_2) THEN
+  MP_TAC(SPEC `d:int` INT_ABS_LE_POW_2) THEN INT_ARITH_TAC);;
+
+let INT_QUADRATIC_FORM_EQ_1 = prove
+ (`!c d:int.
+        c pow 2 + c * d + d pow 2 = &1 <=>
+        c = &1 /\ d = &0 \/ c = -- &1 /\ d = &0 \/
+        c = &0 /\ d = &1 \/ c = &0 /\ d = -- &1 \/
+        c = &1 /\ d = -- &1 \/ c = -- &1 /\ d = &1`,
+  REPEAT GEN_TAC THEN EQ_TAC THENL
+   [DISCH_TAC THEN
+    SUBGOAL_THEN `abs(c:int) <= &1 /\ abs(d:int) <= &1` MP_TAC THENL
+     [MP_TAC(SPEC `c:int` INT_ABS_LE_POW_2) THEN
+      MP_TAC(SPEC `d:int` INT_ABS_LE_POW_2) THEN
+      MP_TAC(SPEC `&2 * c + d:int` INT_LE_POW_2) THEN
+      MP_TAC(SPEC `c + &2 * d:int` INT_LE_POW_2) THEN
+      POP_ASSUM MP_TAC THEN REWRITE_TAC[INT_POW_2] THEN INT_ARITH_TAC;
+      ALL_TAC] THEN
+    REWRITE_TAC[INT_ARITH
+     `abs(x:int) <= &1 <=> x = -- &1 \/ x = &0 \/ x = &1`] THEN
+    STRIP_TAC THEN UNDISCH_TAC `(c:int) pow 2 + c * d + d pow 2 = &1` THEN
+    ASM_REWRITE_TAC[] THEN CONV_TAC INT_REDUCE_CONV;
+    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC INT_REDUCE_CONV]);;
+
+let INT_QUADRATIC_FORM_GE_1 = prove
+ (`!c d:int. ~(c = &0 /\ d = &0) ==> &1 <= c pow 2 + c * d + d pow 2`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC(SPEC `c:int` INT_ABS_LE_POW_2) THEN
+  MP_TAC(SPEC `d:int` INT_ABS_LE_POW_2) THEN
+  MP_TAC(SPEC `&2 * c + d:int` INT_LE_POW_2) THEN
+  MP_TAC(SPEC `c + &2 * d:int` INT_LE_POW_2) THEN
+  POP_ASSUM MP_TAC THEN REWRITE_TAC[INT_POW_2] THEN INT_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* For n other than 0, n divides h * x if and only if n div gcd(n,x) divides *)
+(* h.                                                                        *)
+(* ------------------------------------------------------------------------- *)
+
+let INT_DIVIDES_MUL_DIV_GCD = prove
+ (`!n x h:int.
+        ~(n = &0) ==> (n divides h * x <=> (n div gcd(n,x)) divides h)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPECL [`n:int`; `gcd(n:int,x)`; `h:int`] INT_DIVIDES_DIV_DIVIDES) THEN
+  ASM_REWRITE_TAC[INT_GCD_DIVIDES] THEN DISCH_THEN SUBST1_TAC THEN
+  CONV_TAC INTEGER_RULE);;
+
+(* ------------------------------------------------------------------------- *)
+(* For n other than 0 the natural number num_of_int(x rem &n), as an         *)
+(* integer, is x rem &n; and the integers with a given square &n: none       *)
+(* unless n is a square, one for n = 0 and two otherwise.                    *)
+(* ------------------------------------------------------------------------- *)
+
+let INT_OF_NUM_OF_INT_REM = prove
+ (`!n x. ~(n = 0) ==> &(num_of_int(x rem &n)) = x rem &n`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC INT_OF_NUM_OF_INT THEN
+  MATCH_MP_TAC INT_REM_POS THEN ASM_REWRITE_TAC[INT_OF_NUM_EQ]);;
+
+let INT_SQUARE_EQ_NUM = prove
+ (`!x:int n. num_of_int(abs x) EXP 2 = n <=> x pow 2 = &n`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_EQ; GSYM INT_OF_NUM_POW] THEN
+  SIMP_TAC[INT_OF_NUM_OF_INT; INT_ABS_POS; INT_POW2_ABS]);;
+
+let CARD_INT_SQUARE_ROOTS = prove
+ (`!n. FINITE {x:int | x pow 2 = &n} /\
+       CARD {x:int | x pow 2 = &n} =
+       if n = 0 then 1 else if ?m. n = m EXP 2 then 2 else 0`,
+  GEN_TAC THEN ASM_CASES_TAC `?m. n = m EXP 2` THENL
+   [FIRST_X_ASSUM(X_CHOOSE_THEN `m:num` SUBST1_TAC) THEN
+    SUBGOAL_THEN `{x:int | x pow 2 = &(m EXP 2)} = {&m,--(&m)}`
+    SUBST1_TAC THENL
+     [REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_INSERT; NOT_IN_EMPTY;
+                  GSYM INT_OF_NUM_POW] THEN
+      GEN_TAC THEN CONV_TAC INT_RING;
+      ALL_TAC] THEN
+    REWRITE_TAC[FINITE_INSERT; FINITE_EMPTY; EXP_EQ_0; ARITH_EQ] THEN
+    SIMP_TAC[CARD_CLAUSES; FINITE_INSERT; FINITE_EMPTY; IN_INSERT;
+             NOT_IN_EMPTY] THEN
+    REWRITE_TAC[INT_ARITH `x:int = --x <=> x = &0`; INT_OF_NUM_EQ] THEN
+    SUBGOAL_THEN `?m'. m EXP 2 = m' EXP 2` (fun th -> REWRITE_TAC[th]) THENL
+     [MESON_TAC[]; ALL_TAC] THEN
+    COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC NUM_REDUCE_CONV;
+    SUBGOAL_THEN `{x:int | x pow 2 = &n} = {}` SUBST1_TAC THENL
+     [REWRITE_TAC[EXTENSION; IN_ELIM_THM; NOT_IN_EMPTY] THEN
+      REWRITE_TAC[GSYM INT_SQUARE_EQ_NUM] THEN ASM_MESON_TAC[];
+      ALL_TAC] THEN
+    ASM_CASES_TAC `n = 0` THENL
+     [FIRST_X_ASSUM(MP_TAC o SPEC `0` o
+        GEN_REWRITE_RULE I [NOT_EXISTS_THM]) THEN
+      ASM_REWRITE_TAC[] THEN CONV_TAC NUM_REDUCE_CONV;
+      ASM_REWRITE_TAC[FINITE_EMPTY; CARD_CLAUSES]]]);;

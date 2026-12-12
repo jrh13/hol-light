@@ -263,7 +263,7 @@ let INTEGRAL_ELEMENT_QUADRATIC = prove
 let PRIME_SUBFIELD_SQRT_INTEGER = prove
  (`!k:A ring x m.
         field k /\ ring_char k = 0 /\
-        x IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        x IN ring_carrier(subfield_generated k {}) /\
         ring_pow k x 2 = ring_of_int k m
         ==> ?n. x = ring_of_int k n /\ m = n pow 2`,
   REPEAT STRIP_TAC THEN
@@ -285,7 +285,7 @@ let PRIME_SUBFIELD_SQRT_INTEGER = prove
 let PRIME_SUBFIELD_SQUAREFREE_MUL_SQUARE = prove
  (`!k:A ring b d m.
         field k /\ ring_char k = 0 /\
-        b IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        b IN ring_carrier(subfield_generated k {}) /\
         squarefree(num_of_int(abs d)) /\
         ring_mul k (ring_of_int k d) (ring_pow k b 2) = ring_of_int k m
         ==> ?n. b = ring_of_int k n /\ m = d * n pow 2`,
@@ -325,7 +325,7 @@ let SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD = prove
  (`!k:A ring x d.
         field k /\ ring_char k = 0 /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1)
-        ==> ~(x IN ring_carrier(subfield_generated k {ring_0 k}))`,
+        ==> ~(x IN ring_carrier(subfield_generated k {}))`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `x:A`; `d:int`] PRIME_SUBFIELD_SQRT_INTEGER) THEN
   ASM_REWRITE_TAC[NOT_EXISTS_THM] THEN X_GEN_TAC `n:int` THEN
@@ -344,17 +344,17 @@ let SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD = prove
 let QUADRATIC_FIELD_FREE_BASIS = prove
  (`!k:A ring y.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         y IN ring_carrier k /\
-        ~(y IN ring_carrier(subfield_generated k {ring_0 k}))
-        ==> free_basis (subfield_generated k {ring_0 k},k) I 2
+        ~(y IN ring_carrier(subfield_generated k {}))
+        ==> free_basis (subfield_generated k {},k) I 2
                        (\i. if i = 0 then ring_1 k else y)`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   MP_TAC(ISPECL [`k:A ring`; `y:A`] NUMBER_FIELD_ALGEBRAIC) THEN
   FIRST_ASSUM(MP_TAC o CONJUNCT2 o GEN_REWRITE_RULE I [number_field]) THEN
   ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC `q = subfield_generated (k:A ring) {ring_0 k}` THEN
+  ABBREV_TAC `q = subfield_generated (k:A ring) {}` THEN
   REPEAT DISCH_TAC THEN
   SUBGOAL_THEN `field(q:A ring) /\ field_extension(q,k) (I:A->A)`
   STRIP_ASSUME_TAC THENL
@@ -402,12 +402,12 @@ let QUADRATIC_FIELD_FREE_BASIS = prove
 let QUADRATIC_FIELD_COORDINATES = prove
  (`!k:A ring x z.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         z IN ring_carrier k
-        ==> ?a b. a IN ring_carrier(subfield_generated k {ring_0 k}) /\
-                  b IN ring_carrier(subfield_generated k {ring_0 k}) /\
+        ==> ?a b. a IN ring_carrier(subfield_generated k {}) /\
+                  b IN ring_carrier(subfield_generated k {}) /\
                   z = ring_add k a (ring_mul k b x)`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `x:A`] QUADRATIC_FIELD_FREE_BASIS) THEN
@@ -416,7 +416,7 @@ let QUADRATIC_FIELD_COORDINATES = prove
   ASM_SIMP_TAC[FORALL_LT_2; ARITH_EQ; I_THM; LEFT_IMP_EXISTS_THM] THEN
   X_GEN_TAC `c:num->A` THEN STRIP_TAC THEN
   MAP_EVERY EXISTS_TAC [`(c:num->A) 0`; `(c:num->A) 1`] THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
     RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
   REWRITE_TAC[SUBSET] THEN DISCH_THEN(fun th ->
     MP_TAC(SPEC `(c:num->A) 0` th) THEN MP_TAC(SPEC `(c:num->A) 1` th)) THEN
@@ -425,12 +425,12 @@ let QUADRATIC_FIELD_COORDINATES = prove
 let QUADRATIC_FIELD_INT_COORDINATES_EQ = prove
  (`!k (x:A) a b a' b'.
         field k /\ ring_char k = 0 /\ x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k}))
+        ~(x IN ring_carrier(subfield_generated k {}))
         ==> (ring_add k (ring_of_int k a) (ring_mul k (ring_of_int k b) x) =
              ring_add k (ring_of_int k a') (ring_mul k (ring_of_int k b') x) <=>
              a = a' /\ b = b')`,
   REPEAT STRIP_TAC THEN EQ_TAC THEN SIMP_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`; `ring_of_int k (a - a'):A`;
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`; `ring_of_int k (a - a'):A`;
                  `ring_of_int k (b - b'):A`; `x:A`]
     SUBFIELD_GENERATED_ADD_MUL_EQ_0) THEN
   ASM_REWRITE_TAC[RING_OF_INT_IN_SUBFIELD_GENERATED] THEN
@@ -453,20 +453,20 @@ let QUADRATIC_FIELD_INT_COORDINATES_EQ = prove
 let QUADRATIC_FIELD_INTEGER_SQUARE = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2
+        extension_degree (subfield_generated k {},k) I = 2
         ==> ?w m. w IN ring_carrier k /\
-                  ~(w IN ring_carrier(subfield_generated k {ring_0 k})) /\
+                  ~(w IN ring_carrier(subfield_generated k {})) /\
                   ring_pow k w 2 = ring_of_int k m`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(fun th -> ASSUME_TAC(MATCH_MP NUMBER_FIELD_IMP_FIELD th) THEN
                         STRIP_ASSUME_TAC(REWRITE_RULE[number_field] th)) THEN
   SUBGOAL_THEN
    `?y:A. y IN ring_carrier k /\
-          ~(y IN ring_carrier(subfield_generated k {ring_0 k}))`
+          ~(y IN ring_carrier(subfield_generated k {}))`
   STRIP_ASSUME_TAC THENL
    [MP_TAC(ISPEC `k:A ring` NUMBER_FIELD_DEGREE_EQ_1) THEN
     ASM_REWRITE_TAC[ARITH_EQ] THEN
-    MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+    MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
       RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
     SET_TAC[];
     ALL_TAC] THEN
@@ -481,7 +481,7 @@ let QUADRATIC_FIELD_INTEGER_SQUARE = prove
   X_GEN_TAC `D:int` THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
    (CONJUNCTS_THEN2 (X_CHOOSE_TAC `m0:int`) (X_CHOOSE_TAC `m1:int`))) THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
     RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
   REWRITE_TAC[SUBSET] THEN DISCH_THEN(fun th ->
     MP_TAC(SPEC `a:A` th) THEN MP_TAC(SPEC `b:A` th)) THEN
@@ -491,7 +491,7 @@ let QUADRATIC_FIELD_INTEGER_SQUARE = prove
     `(&4 * D * m0 + m1 pow 2):int`] THEN
   ASM_SIMP_TAC[RING_SUB; RING_MUL; RING_OF_INT] THEN CONJ_TAC THENL
    [DISCH_TAC THEN
-    UNDISCH_TAC `~(y IN ring_carrier(subfield_generated k {ring_0 k:A}))` THEN
+    UNDISCH_TAC `~(y IN ring_carrier(subfield_generated (k:A ring) {}))` THEN
     REWRITE_TAC[] THEN MATCH_MP_TAC IN_SUBFIELD_GENERATED_MUL_CANCEL THEN
     EXISTS_TAC `ring_of_int k (&2 * D):A` THEN
     ASM_SIMP_TAC[RING_OF_INT_IN_SUBFIELD_GENERATED; RING_OF_INT_EQ_0_CHAR_0;
@@ -523,7 +523,7 @@ let QUADRATIC_FIELD_INTEGER_SQUARE = prove
 let QUADRATIC_FIELD_SQRT_EXISTS = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2
+        extension_degree (subfield_generated k {},k) I = 2
         ==> ?d x. squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
                   x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d`,
   REPEAT STRIP_TAC THEN
@@ -534,7 +534,7 @@ let QUADRATIC_FIELD_SQRT_EXISTS = prove
   MAP_EVERY X_GEN_TAC [`w:A`; `m:int`] THEN STRIP_TAC THEN
   SUBGOAL_THEN `~(m:int = &0)` MP_TAC THENL
    [DISCH_THEN SUBST_ALL_TAC THEN
-    UNDISCH_TAC `~(w IN ring_carrier(subfield_generated k {ring_0 k:A}))` THEN
+    UNDISCH_TAC `~(w IN ring_carrier(subfield_generated (k:A ring) {}))` THEN
     MP_TAC(ISPECL [`k:A ring`; `w:A`; `2`] INTEGRAL_DOMAIN_POW_EQ_0) THEN
     ASM_SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN; RING_OF_INT_0; ARITH_EQ] THEN
     DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[RING_0_IN_SUBFIELD_GENERATED];
@@ -573,7 +573,7 @@ let QUADRATIC_FIELD_SQRT_EXISTS = prove
   MAP_EVERY EXISTS_TAC [`d:int`; `x:A`] THEN ASM_REWRITE_TAC[] THEN
   DISCH_THEN SUBST_ALL_TAC THEN
   UNDISCH_TAC `~(ring_mul k (ring_of_num k c) x IN
-                 ring_carrier (subfield_generated k {ring_0 k:A}))` THEN
+                 ring_carrier (subfield_generated (k:A ring) {}))` THEN
   REWRITE_TAC[] THEN MATCH_MP_TAC RING_MUL_IN_SUBFIELD_GENERATED THEN
   REWRITE_TAC[GSYM RING_OF_INT_OF_NUM; RING_OF_INT_IN_SUBFIELD_GENERATED] THEN
   MP_TAC(ISPECL [`k:A ring`; `x:A`] (INTEGRAL_DOMAIN_RULE
@@ -588,7 +588,7 @@ let QUADRATIC_FIELD_SQRT_EXISTS = prove
 let QUADRATIC_FIELD_SQRT_UNIQUE = prove
  (`!k:A ring x y d e.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         y IN ring_carrier k /\ ring_pow k y 2 = ring_of_int k e /\
@@ -606,14 +606,14 @@ let QUADRATIC_FIELD_SQRT_UNIQUE = prove
   ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
   MAP_EVERY X_GEN_TAC [`a:A`; `b:A`] THEN STRIP_TAC THEN
   FIRST_X_ASSUM SUBST_ALL_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
     RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
   REWRITE_TAC[SUBSET] THEN DISCH_THEN(fun th ->
     MP_TAC(SPEC `a:A` th) THEN MP_TAC(SPEC `b:A` th)) THEN
   ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
   SUBGOAL_THEN `a = ring_0 k:A` SUBST_ALL_TAC THENL
    [MP_TAC(ISPECL
-     [`k:A ring`; `{ring_0 k:A}`;
+     [`k:A ring`; `{}:A->bool`;
       `ring_sub k (ring_add k (ring_pow k a 2)
                               (ring_mul k (ring_pow k b 2) (ring_of_int k d)))
                   (ring_of_int k e):A`;
@@ -647,7 +647,7 @@ let QUADRATIC_FIELD_SQRT_UNIQUE = prove
                  ARITH_EQ] THEN
     ASM_CASES_TAC `b = ring_0 k:A` THEN ASM_REWRITE_TAC[] THEN
     UNDISCH_TAC `~(ring_add k a (ring_mul k b x) IN
-                   ring_carrier(subfield_generated k {ring_0 k:A}))` THEN
+                   ring_carrier(subfield_generated (k:A ring) {}))` THEN
     ASM_SIMP_TAC[RING_MUL_LZERO; RING_ADD_RZERO];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`k:A ring`; `b:A`; `d:int`; `e:int`]
@@ -669,7 +669,7 @@ let QUADRATIC_FIELD_SQRT_UNIQUE = prove
 let QUADRATIC_FIELD_SQRT = prove
  (`!k:A ring.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2
+        extension_degree (subfield_generated k {},k) I = 2
         ==> ?!d. squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
                  ?x. x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[EXISTS_UNIQUE_THM] THEN CONJ_TAC THENL
@@ -746,10 +746,10 @@ let QUADRATIC_FIELD_EXISTS = prove
  (`!d. squarefree(num_of_int(abs d)) /\ ~(d = &1)
        ==> ?k:(((1->num)->real)->bool) ring x.
                number_field k /\
-               extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+               extension_degree (subfield_generated k {},k) I = 2 /\
                x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d`,
   REPEAT STRIP_TAC THEN
-  ABBREV_TAC `q = subfield_generated real_ring {ring_0 real_ring}` THEN
+  ABBREV_TAC `q = subfield_generated real_ring {}` THEN
   SUBGOAL_THEN `field(q:real ring) /\ ring_char q = 0` STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "q" THEN
     SIMP_TAC[FIELD_SUBFIELD_GENERATED; FIELD_REAL_RING;
@@ -783,7 +783,7 @@ let QUADRATIC_FIELD_EXISTS = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `IMAGE (h:real->((1->num)->real)->bool) (ring_carrier q) =
-    ring_carrier(subfield_generated l {ring_0 l})`
+    ring_carrier(subfield_generated l {})`
   ASSUME_TAC THENL
    [MP_TAC(ISPECL [`q:real ring`; `l:(((1->num)->real)->bool) ring`;
                    `h:real->((1->num)->real)->bool`]
@@ -792,14 +792,14 @@ let QUADRATIC_FIELD_EXISTS = prove
     EXPAND_TAC "q" THEN REWRITE_TAC[PRIME_SUBFIELD_SUBFIELD_GENERATED];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `~(z IN ring_carrier(subfield_generated l
-                         {ring_0 l:((1->num)->real)->bool}))`
+   `~(z IN ring_carrier(subfield_generated (l:(((1->num)->real)->bool) ring)
+                         {}))`
   ASSUME_TAC THENL
    [MATCH_MP_TAC SQRT_SQUAREFREE_NOT_IN_PRIME_SUBFIELD THEN
     EXISTS_TAC `d:int` THEN ASM_REWRITE_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `free_basis (subfield_generated l {ring_0 l},l) I 2
+   `free_basis (subfield_generated l {},l) I 2
       (\i. if i = 0 then ring_1 l else z:((1->num)->real)->bool)`
   ASSUME_TAC THENL
    [MATCH_MP_TAC FREE_BASIS_SUBFIELD_GENERATED_2 THEN ASM_REWRITE_TAC[] THEN
@@ -916,11 +916,11 @@ let QUADRATIC_EXTEND_HOMOMORPHISM = prove
 let QUADRATIC_FIELD_UNIQUE_EXPLICIT = prove
  (`!k:A ring l:B ring x y d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         number_field l /\
-        extension_degree (subfield_generated l {ring_0 l},l) I = 2 /\
+        extension_degree (subfield_generated l {},l) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d /\
         y IN ring_carrier l /\ ring_pow l y 2 = ring_of_int l d
         ==> ?h. ring_isomorphism(k,l) h /\ h x = y`,
@@ -933,7 +933,7 @@ let QUADRATIC_FIELD_UNIQUE_EXPLICIT = prove
     PRIME_SUBFIELD_HOMOMORPHISM_EXISTS) THEN
   ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
   X_GEN_TAC `h0:A->B` THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `{ring_0 k:A}`; `h0:A->B`;
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `{}:A->bool`; `h0:A->B`;
                  `x:A`; `y:B`] QUADRATIC_EXTEND_HOMOMORPHISM) THEN
   ASM_REWRITE_TAC[RING_OF_INT_IN_SUBFIELD_GENERATED] THEN ANTS_TAC THENL
    [ASM_SIMP_TAC[QUADRATIC_FIELD_COORDINATES] THEN
@@ -948,19 +948,19 @@ let QUADRATIC_FIELD_UNIQUE_EXPLICIT = prove
   MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`]
     PRIME_SUBFIELD_MONOMORPHIC_IMAGE) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
     RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
   FIRST_ASSUM(MP_TAC o CONJUNCT2 o GEN_REWRITE_RULE I [ring_monomorphism]) THEN
   DISCH_TAC THEN DISCH_TAC THEN
-  SUBGOAL_THEN `~((y:B) IN ring_carrier(subfield_generated l {ring_0 l}))`
+  SUBGOAL_THEN `~((y:B) IN ring_carrier(subfield_generated l {}))`
   ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
   REWRITE_TAC[SUBSET; IN_IMAGE] THEN X_GEN_TAC `w:B` THEN DISCH_TAC THEN
   MP_TAC(ISPECL [`l:B ring`; `y:B`; `w:B`] QUADRATIC_FIELD_COORDINATES) THEN
   ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
   MAP_EVERY X_GEN_TAC [`a:B`; `b:B`] THEN STRIP_TAC THEN
   SUBGOAL_THEN
-   `?a' b'. a' IN ring_carrier(subfield_generated k {ring_0 k}) /\
-            b' IN ring_carrier(subfield_generated k {ring_0 k}) /\
+   `?a' b'. a' IN ring_carrier(subfield_generated k {}) /\
+            b' IN ring_carrier(subfield_generated k {}) /\
             (h:A->B) a' = a /\ h b' = b`
   STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
   EXISTS_TAC `ring_add k a' (ring_mul k b' x):A` THEN
@@ -972,9 +972,9 @@ let QUADRATIC_FIELD_UNIQUE_EXPLICIT = prove
 let QUADRATIC_FIELD_UNIQUE = prove
  (`!k:A ring l:B ring d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         number_field l /\
-        extension_degree (subfield_generated l {ring_0 l},l) I = 2 /\
+        extension_degree (subfield_generated l {},l) I = 2 /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         (?x. x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d) /\
         (?y. y IN ring_carrier l /\ ring_pow l y 2 = ring_of_int l d)
@@ -994,24 +994,24 @@ let QUADRATIC_FIELD_UNIQUE = prove
 let QUADRATIC_FIELD_TRACE = prove
  (`!k:A ring x a b.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
-        ring_pow k x 2 IN ring_carrier(subfield_generated k {ring_0 k}) /\
-        a IN ring_carrier(subfield_generated k {ring_0 k}) /\
-        b IN ring_carrier(subfield_generated k {ring_0 k})
-        ==> algebra_trace (subfield_generated k {ring_0 k},k) I
+        ~(x IN ring_carrier(subfield_generated k {})) /\
+        ring_pow k x 2 IN ring_carrier(subfield_generated k {}) /\
+        a IN ring_carrier(subfield_generated k {}) /\
+        b IN ring_carrier(subfield_generated k {})
+        ==> algebra_trace (subfield_generated k {},k) I
               (ring_add k a (ring_mul k b x)) =
             ring_mul k (ring_of_num k 2) a`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
     RING_HOMOMORPHISM_SUBFIELD_INCLUSION) THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
     RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
   MP_TAC(ISPECL [`k:A ring`; `x:A`] QUADRATIC_FIELD_FREE_BASIS) THEN
   ASM_REWRITE_TAC[SUBSET] THEN
-  ABBREV_TAC `q = subfield_generated (k:A ring) {ring_0 k}` THEN
+  ABBREV_TAC `q = subfield_generated (k:A ring) {}` THEN
   ABBREV_TAC `g = \i. if i = 0 then ring_1 k else x:A` THEN
   REPEAT DISCH_TAC THEN
   SUBGOAL_THEN `(g:num->A) 0 = ring_1 k /\ g 1 = x` STRIP_ASSUME_TAC THENL
@@ -1059,7 +1059,7 @@ let QUADRATIC_FIELD_TRACE = prove
 let QUADRATIC_FIELD_INTEGRAL_COORDINATES = prove
  (`!k:A ring x d z.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         z IN ring_carrier(ring_of_integers k)
@@ -1079,7 +1079,7 @@ let QUADRATIC_FIELD_INTEGRAL_COORDINATES = prove
     REWRITE_TAC[LEFT_IMP_EXISTS_THM]] THEN
   MAP_EVERY X_GEN_TAC [`a:A`; `b:A`] THEN STRIP_TAC THEN
   FIRST_X_ASSUM SUBST_ALL_TAC THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
     RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
   REWRITE_TAC[SUBSET] THEN DISCH_THEN(fun th ->
     MP_TAC(SPEC `a:A` th) THEN MP_TAC(SPEC `b:A` th)) THEN
@@ -1152,7 +1152,7 @@ let QUADRATIC_FIELD_INTEGRAL_FREE_BASIS = prove
  (`!k:A ring w.
         number_field k /\
         w IN ring_carrier(ring_of_integers k) /\
-        ~(w IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(w IN ring_carrier(subfield_generated k {})) /\
         (!z. z IN ring_carrier(ring_of_integers k)
              ==> ?a b. z = ring_add k (ring_of_int k a)
                                       (ring_mul k (ring_of_int k b) w))
@@ -1183,7 +1183,7 @@ let QUADRATIC_FIELD_INTEGRAL_FREE_BASIS = prove
     X_GEN_TAC `c:num->int` THEN
     ASM_SIMP_TAC[RING_SUM_LT_2; RING_MUL; RING_OF_INT; RING_1; ARITH_EQ;
                  RING_MUL_RID] THEN
-    MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`; `ring_of_int k (c 0):A`;
+    MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`; `ring_of_int k (c 0):A`;
                    `ring_of_int k (c 1):A`; `w:A`]
       SUBFIELD_GENERATED_ADD_MUL_EQ_0) THEN
     ASM_SIMP_TAC[RING_OF_INT_IN_SUBFIELD_GENERATED; RING_OF_INT_EQ_0_CHAR_0]]);;
@@ -1191,7 +1191,7 @@ let QUADRATIC_FIELD_INTEGRAL_FREE_BASIS = prove
 let QUADRATIC_FIELD_INTEGRAL_BASIS_SQRT = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ ~((d == &1) (mod &4))
         ==> free_basis (integer_ring,ring_of_integers k) (ring_of_int k) 2
@@ -1258,7 +1258,7 @@ let QUADRATIC_FIELD_INTEGRAL_BASIS_SQRT = prove
 let QUADRATIC_FIELD_INTEGRAL_BASIS_HALF = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\ (d == &1) (mod &4)
         ==> free_basis (integer_ring,ring_of_integers k) (ring_of_int k) 2
@@ -1281,7 +1281,7 @@ let QUADRATIC_FIELD_INTEGRAL_BASIS_HALF = prove
     MESON_TAC[];
     ALL_TAC] THEN
   MATCH_MP_TAC QUADRATIC_FIELD_INTEGRAL_FREE_BASIS THEN ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`; `x:A`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`; `x:A`]
     SUBFIELD_GENERATED_HALF_SUCC) THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
@@ -1355,7 +1355,7 @@ let QUADRATIC_FIELD_INTEGRAL_BASIS_HALF = prove
 let QUADRATIC_FIELD_INTEGRAL_BASIS = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1)
         ==> free_basis (integer_ring,ring_of_integers k) (ring_of_int k) 2
@@ -1376,23 +1376,23 @@ let QUADRATIC_FIELD_INTEGRAL_BASIS = prove
 let QUADRATIC_FIELD_BASIS_DISCRIMINANT = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d
-        ==> basis_discriminant (subfield_generated k {ring_0 k},k) I 2
+        ==> basis_discriminant (subfield_generated k {},k) I 2
               (\i. if i = 0 then ring_1 k else x) =
             ring_of_int k (&4 * d)`,
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN
-   `!a b. a IN ring_carrier(subfield_generated k {ring_0 k}) /\
-          b IN ring_carrier(subfield_generated k {ring_0 k})
-          ==> algebra_trace (subfield_generated k {ring_0 k},k) (I:A->A)
+   `!a b. a IN ring_carrier(subfield_generated k {}) /\
+          b IN ring_carrier(subfield_generated k {})
+          ==> algebra_trace (subfield_generated k {},k) (I:A->A)
                 (ring_add k a (ring_mul k b x)) =
               ring_mul k (ring_of_num k 2) a`
   ASSUME_TAC THENL
    [REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`]
+    MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`]
       RING_CARRIER_SUBFIELD_GENERATED_SUBSET) THEN
     REWRITE_TAC[SUBSET] THEN DISCH_THEN(fun th ->
       MP_TAC(SPEC `a:A` th) THEN MP_TAC(SPEC `b:A` th)) THEN
@@ -1401,10 +1401,10 @@ let QUADRATIC_FIELD_BASIS_DISCRIMINANT = prove
     ASM_SIMP_TAC[RING_OF_INT_IN_SUBFIELD_GENERATED];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `algebra_trace (subfield_generated k {ring_0 k},k)
+   `algebra_trace (subfield_generated k {},k)
       (I:A->A) (ring_1 k) = ring_of_num k 2 /\
-    algebra_trace (subfield_generated k {ring_0 k},k) (I:A->A) x = ring_0 k /\
-    algebra_trace (subfield_generated k {ring_0 k},k)
+    algebra_trace (subfield_generated k {},k) (I:A->A) x = ring_0 k /\
+    algebra_trace (subfield_generated k {},k)
       (I:A->A) (ring_of_int k d) =
     ring_mul k (ring_of_num k 2) (ring_of_int k d)`
   STRIP_ASSUME_TAC THENL
@@ -1435,11 +1435,11 @@ let QUADRATIC_FIELD_BASIS_DISCRIMINANT = prove
 let QUADRATIC_FIELD_BASIS_DISCRIMINANT_HALF = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\
-        ~(x IN ring_carrier(subfield_generated k {ring_0 k})) /\
+        ~(x IN ring_carrier(subfield_generated k {})) /\
         ring_pow k x 2 = ring_of_int k d
-        ==> basis_discriminant (subfield_generated k {ring_0 k},k) I 2
+        ==> basis_discriminant (subfield_generated k {},k) I 2
               (\i. if i = 0 then ring_1 k
                    else ring_div k (ring_add k (ring_1 k) x)
                                    (ring_of_num k 2)) =
@@ -1449,7 +1449,7 @@ let QUADRATIC_FIELD_BASIS_DISCRIMINANT_HALF = prove
                         STRIP_ASSUME_TAC(REWRITE_RULE[number_field] th)) THEN
   SUBGOAL_THEN `~(ring_of_num k 2:A = ring_0 k)` ASSUME_TAC THENL
    [ASM_REWRITE_TAC[RING_OF_NUM_EQ_0; DIVIDES_ZERO; ARITH_EQ]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`k:A ring`; `{ring_0 k:A}`; `x:A`]
+  MP_TAC(ISPECL [`k:A ring`; `{}:A->bool`; `x:A`]
     SUBFIELD_GENERATED_HALF_SUCC) THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
@@ -1457,7 +1457,7 @@ let QUADRATIC_FIELD_BASIS_DISCRIMINANT_HALF = prove
   STRIP_TAC THEN
   ABBREV_TAC `h = ring_inv k (ring_of_num k 2):A` THEN
   SUBGOAL_THEN
-   `h IN ring_carrier(subfield_generated k {ring_0 k}) /\
+   `h IN ring_carrier(subfield_generated k {}) /\
     h IN ring_carrier k /\ ring_mul k (ring_of_num k 2) h = ring_1 k:A`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "h" THEN REWRITE_TAC[GSYM RING_OF_INT_OF_NUM] THEN
@@ -1466,7 +1466,7 @@ let QUADRATIC_FIELD_BASIS_DISCRIMINANT_HALF = prove
                  RING_OF_INT_IN_SUBFIELD_GENERATED];
     ALL_TAC] THEN
   MP_TAC(ISPECL
-   [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`; `2`;
+   [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`; `2`;
     `\i. if i = 0 then ring_1 k else x:A`;
     `\i. if i = 0 then ring_1 k else w:A`;
     `\i j. if i = 0 then (if j = 0 then ring_1 k else ring_0 k) else h:A`]
@@ -1488,7 +1488,7 @@ let QUADRATIC_FIELD_BASIS_DISCRIMINANT_HALF = prove
     ASM_SIMP_TAC[RING_ADD_LDISTRIB; RING_1];
     DISCH_THEN SUBST1_TAC] THEN
   SUBGOAL_THEN
-   `ring_det (subfield_generated k {ring_0 k}) {i | i < 2}
+   `ring_det (subfield_generated k {}) {i | i < 2}
       (\i j. if i = 0 then if j = 0 then ring_1 k else ring_0 k else h) =
     h:A`
   SUBST1_TAC THENL
@@ -1515,7 +1515,7 @@ let QUADRATIC_FIELD_BASIS_DISCRIMINANT_HALF = prove
 let QUADRATIC_FIELD_DISCRIMINANT = prove
  (`!k:A ring x d.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1)
         ==> number_field_discriminant k =

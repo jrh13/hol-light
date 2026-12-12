@@ -183,7 +183,7 @@ let SHARP_DESCENT_HEIGHT_ALG = prove
  (`!n D s (lg:num->complex) (a:num->num->real) (dd:num->num) A g0 pr
     (jj:num->num) g.
         1 <= n /\ 1 <= D /\ FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-        extension_degree (subfield_generated complex_ring {Cx(&0)},
+        extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I <= D /\
         (!r. r IN 1..n+1
              ==> cexp(lg r) IN
@@ -202,7 +202,7 @@ let SHARP_DESCENT_HEIGHT_ALG = prove
                     vsum(0..dx) (\j. Cx(ax j) * g pow j) = Cx(&0)`,
   REPEAT STRIP_TAC THEN
   ABBREV_TAC
-   `E = extension_degree (subfield_generated complex_ring {Cx(&0)},
+   `E = extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I` THEN
   SUBGOAL_THEN `1 <= pr` ASSUME_TAC THENL
    [MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC `4 * D EXP 2` THEN
@@ -865,7 +865,7 @@ let SHARP_DESCENT_STEP_ALG = prove
  (`!n D s (lg:num->complex) (a:num->num->real) (dd:num->num) (bb:num->real)
     A B g0 pr (jj:num->num) g.
         1 <= n /\ 1 <= D /\ FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-        extension_degree (subfield_generated complex_ring {Cx(&0)},
+        extension_degree (subfield_generated complex_ring {},
                           subfield_generated complex_ring s) I <= D /\
         (!r. r IN 1..n+1
              ==> cexp(lg r) IN
@@ -1144,7 +1144,7 @@ let SHARP_DESCENT_ALG_EXT = prove
               !s (lg:num->complex) (a:num->num->real) (dd:num->num)
                (bb:num->real) A B g0.
                 FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-                extension_degree (subfield_generated complex_ring {Cx(&0)},
+                extension_degree (subfield_generated complex_ring {},
                                   subfield_generated complex_ring s) I <= D /\
                 lg 1 = ii * Cx pi /\ &1 <= g0 /\ exp(&1) <= A /\ &2 <= B /\
                 sharp_algdata (n+1) lg a dd
@@ -1203,7 +1203,7 @@ let SHARP_DESCENT_ALG_EXT = prove
      (bb:num->real) A B g0.
       log A <= &N /\
       FINITE s /\ (!z. z IN s ==> algebraic_number z) /\
-      extension_degree (subfield_generated complex_ring {Cx(&0)},
+      extension_degree (subfield_generated complex_ring {},
                         subfield_generated complex_ring s) I <= D /\
       lg 1 = ii * Cx pi /\ &1 <= g0 /\ exp(&1) <= A /\ &2 <= B /\
       sharp_algdata (n+1) lg a dd (\r. if r = n + 1 then A else exp g0) /\

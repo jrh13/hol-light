@@ -5,7 +5,7 @@
 (* above the rational prime p (prime p and ring_of_num k p IN P), with e =   *)
 (* e(P|p) = ramification_index (integer_ring,O) (ring_of_int k) P and f =    *)
 (* f(P|p) = residue_degree (integer_ring,O) (ring_of_int k) P, the different *)
-(* D = number_field_different (subfield_generated k {ring_0 k},k) I of       *)
+(* D = number_field_different (subfield_generated k {},k) I of               *)
 (* ANT/different.ml (the different over the prime subfield) and the          *)
 (* discriminant d_K = number_field_discriminant k (Dedekind):                *)
 (*                                                                           *)
@@ -1042,7 +1042,7 @@ let NUMBER_FIELD_DIFFERENT_WILD = prove
  (`!k:A ring P p.
         number_field k /\ prime_ideal (ring_of_integers k) P /\
         prime p /\ ring_of_num k p IN P
-        ==> (number_field_different (subfield_generated k {ring_0 k},k) I SUBSET
+        ==> (number_field_different (subfield_generated k {},k) I SUBSET
              ideal_pow (ring_of_integers k) P
                (ramification_index (integer_ring,ring_of_integers k)
                                    (ring_of_int k) P) <=>
@@ -1051,7 +1051,7 @@ let NUMBER_FIELD_DIFFERENT_WILD = prove
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(X_CHOOSE_TAC `w:num->A` o MATCH_MP RING_OF_INTEGERS_FREE) THEN
   ABBREV_TAC
-   `n = extension_degree (subfield_generated k {ring_0 k},k:A ring) I` THEN
+   `n = extension_degree (subfield_generated k {},k:A ring) I` THEN
   SUBGOAL_THEN `~(P = {ring_0 k:A})` ASSUME_TAC THENL
    [DISCH_THEN SUBST_ALL_TAC THEN
     UNDISCH_TAC `ring_of_num k p IN {ring_0 k:A}` THEN
@@ -1147,7 +1147,7 @@ let NUMBER_FIELD_DIFFERENT_WILD = prove
   TRANS_TAC EQ_TRANS
    `!x:A. x IN Q
           ==> !d. d IN number_field_different
-                         (subfield_generated k {ring_0 k},k) I
+                         (subfield_generated k {},k) I
                   ==> ring_mul k x d IN (q:A->bool)` THEN
   CONJ_TAC THENL
    [EQ_TAC THENL
@@ -1169,7 +1169,7 @@ let NUMBER_FIELD_DIFFERENT_WILD = prove
       DISCH_TAC THEN
       MP_TAC(ISPECL [`ring_of_integers k:A ring`; `Q:A->bool`;
                      `number_field_different
-                        (subfield_generated k {ring_0 k},k) I:A->bool`;
+                        (subfield_generated k {},k) I:A->bool`;
                      `ideal_pow (ring_of_integers k) P e:A->bool`]
         DEDEKIND_IDEAL_PROD_SUBSET_CANCEL) THEN
       ASM_REWRITE_TAC[RING_IDEAL_IDEAL_POW; RING_IDEAL_NUMBER_FIELD_DIFFERENT;
@@ -1198,7 +1198,7 @@ let NUMBER_FIELD_DIFFERENT_WILD = prove
     MP_TAC(ISPECL [`k:A ring`; `n:num`; `w:num->A`; `p:num`; `x:A`]
       NUMBER_FIELD_CODIFFERENT_DIV_NUM) THEN
     ASM_SIMP_TAC[PRIME_IMP_NZ] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+    MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                    `I:A->A`; `ring_of_num k p:A`; `x:A`]
       NUMBER_FIELD_CODIFFERENT_DIV) THEN
     ANTS_TAC THENL
@@ -1227,7 +1227,7 @@ let NUMBER_FIELD_DIFFERENT_TAME = prove
         prime p /\ ring_of_num k p IN P /\
         ~(p divides ramification_index (integer_ring,ring_of_integers k)
                                         (ring_of_int k) P)
-        ==> ~(number_field_different (subfield_generated k {ring_0 k},k) I
+        ==> ~(number_field_different (subfield_generated k {},k) I
               SUBSET
               ideal_pow (ring_of_integers k) P
                (ramification_index (integer_ring,ring_of_integers k)
@@ -1246,9 +1246,9 @@ let NUMBER_FIELD_DIFFERENT_VALUATION_TAME_Q,
         ==> ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P - 1 <=
             ideal_valuation (ring_of_integers k) P
-              (number_field_different (subfield_generated k {ring_0 k},k) I) /\
+              (number_field_different (subfield_generated k {},k) I) /\
             (ideal_valuation (ring_of_integers k) P
-               (number_field_different (subfield_generated k {ring_0 k},k) I) =
+               (number_field_different (subfield_generated k {},k) I) =
              ramification_index (integer_ring,ring_of_integers k)
                (ring_of_int k) P - 1 <=>
              ~(p divides ramification_index (integer_ring,ring_of_integers k)
@@ -1260,7 +1260,7 @@ let NUMBER_FIELD_DIFFERENT_VALUATION_TAME_Q,
                (ring_of_int k) P <=
              ideal_valuation (ring_of_integers k) P
                (number_field_different
-                  (subfield_generated k {ring_0 k},k) I) <=>
+                  (subfield_generated k {},k) I) <=>
              p divides ramification_index (integer_ring,ring_of_integers k)
                          (ring_of_int k) P))`,
   REWRITE_TAC[AND_FORALL_THM] THEN REPEAT GEN_TAC THEN
@@ -1276,12 +1276,12 @@ let NUMBER_FIELD_DIFFERENT_VALUATION_TAME_Q,
   MP_TAC(ISPECL [`k:A ring`; `P:A->bool`; `p:num`]
     NUMBER_FIELD_DIFFERENT_WILD) THEN
   SUBGOAL_THEN
-   `number_field_different (subfield_generated k {ring_0 k},k) I SUBSET
+   `number_field_different (subfield_generated k {},k) I SUBSET
     ideal_pow (ring_of_integers k) P
       (ramification_index (integer_ring,ring_of_integers k)
          (ring_of_int k) (P:A->bool) - 1)`
   MP_TAC THENL
-   [MP_TAC(ISPECL [`subfield_generated k {ring_0 k}:A ring`; `k:A ring`;
+   [MP_TAC(ISPECL [`subfield_generated k {}:A ring`; `k:A ring`;
                    `I:A->A`; `P:A->bool`]
       NUMBER_FIELD_DIFFERENT_SUBSET_RAMIFICATION) THEN
     ASM_SIMP_TAC[RAMIFICATION_INDEX_PRIME_SUBFIELD; FIELD_SUBFIELD_GENERATED;
@@ -1293,7 +1293,7 @@ let NUMBER_FIELD_DIFFERENT_VALUATION_TAME_Q,
   ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPECL [`ring_of_integers k:A ring`; `P:A->bool`;
                  `number_field_different
-                    (subfield_generated k {ring_0 k},k) I:A->bool`]
+                    (subfield_generated k {},k) I:A->bool`]
     DEDEKIND_IDEAL_SUBSET_POW_VALUATION) THEN
   ASM_SIMP_TAC[DEDEKIND_RING_OF_INTEGERS; RING_IDEAL_NUMBER_FIELD_DIFFERENT;
                NUMBER_FIELD_DIFFERENT_NONZERO; FIELD_SUBFIELD_GENERATED;
@@ -1416,7 +1416,7 @@ let NUMBER_FIELD_DISCRIMINANT_PRIME_EXPONENT = prove
                         (ring_of_int k) P *
                       ideal_valuation (ring_of_integers k) P
                         (number_field_different
-                           (subfield_generated k {ring_0 k},k) I))`,
+                           (subfield_generated k {},k) I))`,
   REPEAT STRIP_TAC THEN
   ASM_SIMP_TAC[GSYM NUMBER_FIELD_IDEAL_NORM_DIFFERENT] THEN
   MATCH_MP_TAC NUMBER_FIELD_IDEAL_NORM_PRIME_EXPONENT THEN
@@ -1480,9 +1480,9 @@ let NUMBER_FIELD_DISCRIMINANT_PRIME_EXPONENT_GE = prove
             ramification_index (integer_ring,ring_of_integers k)
               (ring_of_int k) P - 1 <=
             ideal_valuation (ring_of_integers k) P
-              (number_field_different (subfield_generated k {ring_0 k},k) I) /\
+              (number_field_different (subfield_generated k {},k) I) /\
             (ideal_valuation (ring_of_integers k) P
-               (number_field_different (subfield_generated k {ring_0 k},k) I) =
+               (number_field_different (subfield_generated k {},k) I) =
              ramification_index (integer_ring,ring_of_integers k)
                (ring_of_int k) P - 1 <=>
              ~(p divides ramification_index (integer_ring,ring_of_integers k)

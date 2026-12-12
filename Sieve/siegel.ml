@@ -12,8 +12,10 @@
 (*    (Lambda(n) / log n) (1 + c1(n)) (1 + c2(n)) in [0,4] (SIEGEL_EXP,      *)
 (*    SIEGEL_COEFF), so (-1)^m F^(m)(x) >= 0 for x > 1                       *)
 (*    (CEXP_DSERIES_HIGHER_NONNEG: Leibniz rule and induction).              *)
-(*  * P(s) = (nearzeta 1 s + 1) L1 L2 L12 = (s - 1) F(s) is holomorphic on   *)
-(*    Re s > 0 (SIEGEL_P_HOLOMORPHIC), and g = (P(s) - P(1)) / (s - 1) =     *)
+(*  * P(s) = Z(s) L1 L2 L12 = (s - 1) F(s) is holomorphic on Re s > 0        *)
+(*    (SIEGEL_P_HOLOMORPHIC), where Z(s) = (s - 1) (zeta(s) - 1/(s - 1)) + 1 *)
+(*    is (s - 1) zeta(s) with the value 1 at s = 1 (zeta is riemann_zeta of  *)
+(*    Multivariate/zeta.ml), and g = (P(s) - P(1)) / (s - 1) =               *)
 (*    F - lambda / (s - 1) is bounded by 2^17 (q1 q2)^2 on |s - 2| = 3/2.    *)
 (*    The Taylor series of g at 2 (HOLOMORPHIC_POWER_SERIES) with Cauchy's   *)
 (*    inequality gives, for 7/8 <= x < 1 and M >= 1 (ESTERMANN_ABSTRACT,     *)
@@ -159,7 +161,7 @@ let LFUN_CRUDE_BOUND = prove
 let SIEGEL_EXP = prove
  (`!q1 q2 c1 c2 s.
      dirichlet_character q1 c1 /\ dirichlet_character q2 c2 /\ &1 < Re s
-     ==> zeta s * dseries c1 s * dseries c2 s *
+     ==> riemann_zeta s * dseries c1 s * dseries c2 s *
          dseries (\n. c1 n * c2 n) s =
          cexp(dseries (\n. Cx(mangoldt n / log(&n)) *
                            (Cx(&1) + c1 n) * (Cx(&1) + c2 n)) s)`,
@@ -731,19 +733,15 @@ let ESTERMANN_ABSTRACT = prove
                 ==> s - (a - b) - c <= g ==> &1 - a - c <= g - b`) THEN
   ASM_REWRITE_TAC[]);;
 
-let ZETA_NEARZETA = prove
- (`!s. ~(s = Cx(&1)) ==> zeta s = (nearzeta 1 s + Cx(&1)) / (s - Cx(&1))`,
-  SIMP_TAC[zeta; genzeta; CPOW_1; COMPLEX_DIV_1]);;
-
 let NEARZETA_CIRCLE_BOUND = prove
- (`!z. norm(Cx(&2) - z) = &3 / &2 ==> norm(nearzeta 1 z + Cx(&1)) <= &28`,
+ (`!z. norm(Cx(&2) - z) = &3 / &2
+       ==> norm((z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1))) + Cx(&1))
+           <= &28`,
   REPEAT STRIP_TAC THEN
   MP_TAC(SPEC `Cx(&2) - z` COMPLEX_NORM_GE_RE_IM) THEN
   REWRITE_TAC[RE_SUB; RE_CX] THEN STRIP_TAC THEN
-  MP_TAC(SPECL [`1`; `z:complex`] NEARZETA_BOUND_SHARP) THEN
-  ANTS_TAC THENL [CONV_TAC NUM_REDUCE_CONV THEN ASM_REAL_ARITH_TAC;
-   ALL_TAC] THEN
-  REWRITE_TAC[LOG_1; REAL_MUL_RZERO; REAL_EXP_0; REAL_DIV_1] THEN
+  MP_TAC(SPEC `z:complex` NEARZETA_BOUND_SHARP_1) THEN
+  ANTS_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
   SUBGOAL_THEN `norm(z:complex) <= &7 / &2 /\ norm(z - Cx(&1)) <= &5 / &2 /\
                 &1 / &2 <= Re z`
   STRIP_ASSUME_TAC THENL
@@ -773,7 +771,8 @@ let NEARZETA_CIRCLE_BOUND = prove
       ASM_SIMP_TAC[REAL_LE_DIV; REAL_POS;
        REAL_ARITH `&1 / &2 <= x ==> &0 <= x`]];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`nearzeta 1 z`; `Cx(&1)`] NORM_TRIANGLE) THEN
+  MP_TAC(ISPECL [`(z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1)))`;
+                 `Cx(&1)`] NORM_TRIANGLE) THEN
   REWRITE_TAC[COMPLEX_NORM_CX] THEN ASM_REAL_ARITH_TAC);;
 
 let NORM_MUL4_LE = prove
@@ -789,8 +788,9 @@ let SIEGEL_P_HOLOMORPHIC = prove
      dirichlet_character q1 c1 /\ ~(c1 = chi_0 q1) /\
      dirichlet_character q2 c2 /\ ~(c2 = chi_0 q2) /\
      ~((\n. c1 n * c2 n) = chi_0(q1 * q2))
-     ==> (\s. (nearzeta 1 s + Cx(&1)) * dseries c1 s * dseries c2 s *
-              dseries (\n. c1 n * c2 n) s) holomorphic_on {s | Re s > &0}`,
+     ==> (\s. ((s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))) + Cx(&1)) *
+              dseries c1 s * dseries c2 s * dseries (\n. c1 n * c2 n) s)
+         holomorphic_on {s | Re s > &0}`,
   REPEAT STRIP_TAC THEN
   MP_TAC(SPECL [`q1:num`; `q2:num`; `c1:num->complex`; `c2:num->complex`]
     DIRICHLET_CHARACTER_MUL_MOD) THEN
@@ -798,7 +798,7 @@ let SIEGEL_P_HOLOMORPHIC = prove
   REPEAT(MATCH_MP_TAC HOLOMORPHIC_ON_MUL THEN CONJ_TAC) THEN
   REWRITE_TAC[ETA_AX] THENL
    [MATCH_MP_TAC HOLOMORPHIC_ON_ADD THEN
-    SIMP_TAC[HOLOMORPHIC_NEARZETA; LE_REFL; ETA_AX; HOLOMORPHIC_ON_CONST];
+    REWRITE_TAC[HOLOMORPHIC_NEARZETA_1; HOLOMORPHIC_ON_CONST];
     ASM_MESON_TAC[HOLOMORPHIC_LFUN];
     ASM_MESON_TAC[HOLOMORPHIC_LFUN];
     ASM_MESON_TAC[HOLOMORPHIC_LFUN]]);;
@@ -813,20 +813,20 @@ let SIEGEL_F_LOWER = prove
                  dseries (\n. c1 n * c2 n) (Cx(&1))) *
              (&2 - x) pow M / (&1 - x) -
          &4 * (&2 pow 17 * (&q1 * &q2) pow 2) * (&3 / &4) pow M
-         <= Re(zeta(Cx x) * dseries c1 (Cx x) * dseries c2 (Cx x) *
+         <= Re(riemann_zeta(Cx x) * dseries c1 (Cx x) * dseries c2 (Cx x) *
                dseries (\n. c1 n * c2 n) (Cx x))`,
   REPEAT STRIP_TAC THEN
   MP_TAC(SPECL [`q1:num`; `q2:num`; `c1:num->complex`; `c2:num->complex`]
     DIRICHLET_CHARACTER_MUL_MOD) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   MP_TAC(ISPECL
-   [`\s. (nearzeta 1 s + Cx(&1)) * dseries c1 s * dseries c2 s *
-         dseries (\n. c1 n * c2 n) s`;
+   [`\s. ((s - Cx(&1)) * (riemann_zeta s - inv(s - Cx(&1))) + Cx(&1)) *
+         dseries c1 s * dseries c2 s * dseries (\n. c1 n * c2 n) s`;
     `\n. Cx(mangoldt n / log(&n)) * (Cx(&1) + c1 n) * (Cx(&1) + c2 n)`;
     `&2 pow 17 * (&q1 * &q2) pow 2`; `x:real`; `M:num`]
    ESTERMANN_ABSTRACT) THEN
   REWRITE_TAC[] THEN
-  REWRITE_TAC[REWRITE_RULE[LE_REFL] (SPEC `1` NEARZETA_1);
+  REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_MUL_LZERO;
               COMPLEX_ADD_LID; COMPLEX_MUL_LID] THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
@@ -843,7 +843,6 @@ let SIEGEL_F_LOWER = prove
       MP_TAC(SPECL [`q1:num`; `q2:num`; `c1:num->complex`;
                     `c2:num->complex`; `z:complex`] SIEGEL_EXP) THEN
       ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-      ASM_SIMP_TAC[ZETA_NEARZETA] THEN
       UNDISCH_TAC `~(z = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD;
       X_GEN_TAC `z:complex` THEN DISCH_TAC THEN
       SUBGOAL_THEN `&1 / &2 <= Re z /\ norm(z:complex) <= &4 /\
@@ -858,8 +857,8 @@ let SIEGEL_F_LOWER = prove
           CONV_TAC NORM_ARITH];
         ALL_TAC] THEN
       SUBGOAL_THEN
-       `norm((nearzeta 1 z + Cx(&1)) * dseries c1 z * dseries c2 z *
-             dseries (\n. c1 n * c2 n) z) <=
+       `norm(((z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1))) + Cx(&1)) *
+             dseries c1 z * dseries c2 z * dseries (\n. c1 n * c2 n) z) <=
         &28 * (&11 * &q1) * (&11 * &q2) * (&11 * &(q1 * q2)) /\
         norm(dseries c1 (Cx(&1)) * dseries c2 (Cx(&1)) *
              dseries (\n. c1 n * c2 n) (Cx(&1))) <=
@@ -904,12 +903,12 @@ let SIEGEL_F_LOWER = prove
   MATCH_MP_TAC(REAL_ARITH `b = c ==> a <= b ==> a <= c`) THEN
   SUBGOAL_THEN `~(Cx x = Cx(&1))` ASSUME_TAC THENL
    [REWRITE_TAC[CX_INJ] THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
-  ASM_SIMP_TAC[ZETA_NEARZETA] THEN
   SUBGOAL_THEN
-   `(nearzeta 1 (Cx x) + Cx(&1)) * dseries c1 (Cx x) * dseries c2 (Cx x) *
+   `((Cx x - Cx(&1)) * (riemann_zeta(Cx x) - inv(Cx x - Cx(&1))) + Cx(&1)) *
+    dseries c1 (Cx x) * dseries c2 (Cx x) *
     dseries (\n. c1 n * c2 n) (Cx x) =
     Cx(x - &1) *
-    ((nearzeta 1 (Cx x) + Cx(&1)) / (Cx x - Cx(&1)) * dseries c1 (Cx x) *
+    (riemann_zeta(Cx x) * dseries c1 (Cx x) *
      dseries c2 (Cx x) * dseries (\n. c1 n * c2 n) (Cx x))`
   SUBST1_TAC THENL
    [REWRITE_TAC[CX_SUB] THEN UNDISCH_TAC `~(Cx x = Cx(&1))` THEN
@@ -959,7 +958,7 @@ let SIEGEL_LAMBDA_LOWER = prove
      dirichlet_character q2 c2 /\ ~(c2 = chi_0 q2) /\ (!n. real(c2 n)) /\
      ~((\n. c1 n * c2 n) = chi_0(q1 * q2)) /\
      &7 / &8 <= b /\ b < &1 /\
-     Re(zeta(Cx b) * dseries c1 (Cx b) * dseries c2 (Cx b) *
+     Re(riemann_zeta(Cx b) * dseries c1 (Cx b) * dseries c2 (Cx b) *
         dseries (\n. c1 n * c2 n) (Cx b)) <= &0
      ==> (&1 - b) * exp(--(&8 * (&1 - b) * log(&q1 * &q2))) / &4096 <=
          Re(dseries c1 (Cx(&1)) * dseries c2 (Cx(&1)) *
@@ -1471,16 +1470,18 @@ let LFUN_1_PRINCIPAL_PRODUCT = prove
 
 let NEARZETA_NEAR_1 = prove
  (`?d. &0 < d /\ d <= &1 / &8 /\
-       !x. &1 - d <= x /\ x <= &1 ==> &0 < Re(nearzeta 1 (Cx x) + Cx(&1))`,
-  SUBGOAL_THEN `(nearzeta 1) continuous at (Cx(&1))` MP_TAC THENL
+       !x. &1 - d <= x /\ x <= &1
+           ==> &0 < Re((Cx x - Cx(&1)) *
+                       (riemann_zeta(Cx x) - inv(Cx x - Cx(&1))) + Cx(&1))`,
+  SUBGOAL_THEN
+   `(\z. (z - Cx(&1)) * (riemann_zeta z - inv(z - Cx(&1))))
+    continuous at (Cx(&1))`
+  MP_TAC THENL
    [MATCH_MP_TAC COMPLEX_DIFFERENTIABLE_IMP_CONTINUOUS_AT THEN
-    MATCH_MP_TAC HOLOMORPHIC_ON_IMP_DIFFERENTIABLE_AT THEN
-    EXISTS_TAC `{s | Re s > &0}` THEN
-    SIMP_TAC[HOLOMORPHIC_NEARZETA; LE_REFL; OPEN_HALFSPACE_RE_GT] THEN
-    REWRITE_TAC[IN_ELIM_THM; RE_CX; real_gt] THEN REAL_ARITH_TAC;
+    REWRITE_TAC[COMPLEX_DIFFERENTIABLE_NEARZETA_1];
     ALL_TAC] THEN
   REWRITE_TAC[continuous_at] THEN DISCH_THEN(MP_TAC o SPEC `&1 / &2`) THEN
-  REWRITE_TAC[REWRITE_RULE[LE_REFL] (SPEC `1` NEARZETA_1)] THEN
+  REWRITE_TAC[COMPLEX_SUB_REFL; COMPLEX_MUL_LZERO] THEN
   ANTS_TAC THENL [REAL_ARITH_TAC; ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_THEN `d:real` STRIP_ASSUME_TAC) THEN
   EXISTS_TAC `min (d / &2) (&1 / &8)` THEN
@@ -1489,7 +1490,8 @@ let NEARZETA_NEAR_1 = prove
   FIRST_X_ASSUM(MP_TAC o SPEC `Cx x`) THEN
   REWRITE_TAC[dist; GSYM CX_SUB; COMPLEX_NORM_CX; COMPLEX_SUB_RZERO] THEN
   ANTS_TAC THENL [ASM_REAL_ARITH_TAC; ALL_TAC] THEN
-  MP_TAC(SPEC `nearzeta 1 (Cx x)` COMPLEX_NORM_GE_RE_IM) THEN
+  MP_TAC(SPEC `Cx(x - &1) * (riemann_zeta(Cx x) - inv(Cx(x - &1)))`
+    COMPLEX_NORM_GE_RE_IM) THEN
   REWRITE_TAC[RE_ADD; RE_CX] THEN REAL_ARITH_TAC);;
 
 let LFUN_REAL_POS_ARG = prove
@@ -1504,10 +1506,12 @@ let SIEGEL_F_NONPOS = prove
      dirichlet_character q1 c1 /\ ~(c1 = chi_0 q1) /\ (!n. real(c1 n)) /\
      dirichlet_character q2 c2 /\ ~(c2 = chi_0 q2) /\ (!n. real(c2 n)) /\
      ~((\n. c1 n * c2 n) = chi_0(q1 * q2)) /\
-     &0 < b /\ b < &1 /\ &0 < Re(nearzeta 1 (Cx b) + Cx(&1)) /\
+     &0 < b /\ b < &1 /\
+     &0 < Re((Cx b - Cx(&1)) * (riemann_zeta(Cx b) - inv(Cx b - Cx(&1))) +
+             Cx(&1)) /\
      &0 < Re(dseries c1 (Cx b)) /\ &0 < Re(dseries c2 (Cx b)) /\
      &0 < Re(dseries (\n. c1 n * c2 n) (Cx b))
-     ==> Re(zeta(Cx b) * dseries c1 (Cx b) * dseries c2 (Cx b) *
+     ==> Re(riemann_zeta(Cx b) * dseries c1 (Cx b) * dseries c2 (Cx b) *
             dseries (\n. c1 n * c2 n) (Cx b)) <= &0`,
   REPEAT STRIP_TAC THEN
   MP_TAC(SPECL [`q1:num`; `q2:num`; `c1:num->complex`; `c2:num->complex`]
@@ -1526,13 +1530,13 @@ let SIEGEL_F_NONPOS = prove
     (SUBST1_TAC o SYM) (SUBST1_TAC o SYM))) THEN
   SUBGOAL_THEN `~(Cx b = Cx(&1))` ASSUME_TAC THENL
    [REWRITE_TAC[CX_INJ] THEN ASM_REAL_ARITH_TAC; ALL_TAC] THEN
-  ASM_SIMP_TAC[ZETA_NEARZETA] THEN
   ABBREV_TAC `r1 = Re(dseries c1 (Cx b))` THEN
   ABBREV_TAC `r2 = Re(dseries c2 (Cx b))` THEN
   ABBREV_TAC `r3 = Re(dseries (\n. c1 n * c2 n) (Cx b))` THEN
   SUBGOAL_THEN
-   `(nearzeta 1 (Cx b) + Cx(&1)) / (Cx b - Cx(&1)) * Cx r1 * Cx r2 * Cx r3 =
-    (nearzeta 1 (Cx b) + Cx(&1)) * Cx((r1 * r2 * r3) / (b - &1))`
+   `riemann_zeta(Cx b) * Cx r1 * Cx r2 * Cx r3 =
+    ((Cx b - Cx(&1)) * (riemann_zeta(Cx b) - inv(Cx b - Cx(&1))) + Cx(&1)) *
+    Cx((r1 * r2 * r3) / (b - &1))`
   SUBST1_TAC THENL
    [REWRITE_TAC[CX_MUL; CX_DIV; CX_SUB] THEN
     UNDISCH_TAC `~(Cx b = Cx(&1))` THEN CONV_TAC COMPLEX_FIELD;
@@ -1637,7 +1641,8 @@ let SIEGEL_FIXED = prove
      &7 / &8 <= b /\ b < &1 /\ &0 < e /\ &16 * (&1 - b) <= e /\
      (!q2 c2. dirichlet_character q2 c2 /\ ~(c2 = chi_0 q2) /\
               (!n. real(c2 n)) /\ ~((\n. c1 n * c2 n) = chi_0(q1 * q2))
-              ==> Re(zeta(Cx b) * dseries c1 (Cx b) * dseries c2 (Cx b) *
+              ==> Re(riemann_zeta(Cx b) * dseries c1 (Cx b) *
+                     dseries c2 (Cx b) *
                      dseries (\n. c1 n * c2 n) (Cx b)) <= &0)
      ==> ?kap. &0 < kap /\
                !q2 c2. dirichlet_character q2 c2 /\ ~(c2 = chi_0 q2) /\

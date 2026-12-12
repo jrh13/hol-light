@@ -381,3 +381,45 @@ let NUM_BINOM_CONV =
     if bop <> binom_tm then failwith "NUM_BINOM_CONV" else
     let nt,kt = dest_pair nkp in
     BINOM_RULE(dest_numeral nt,dest_numeral kt);;
+
+(* ------------------------------------------------------------------------- *)
+(* The binomial coefficients binom(p - 1,k) modulo a prime p, and            *)
+(* binom(n,2).                                                               *)
+(* ------------------------------------------------------------------------- *)
+
+let INT_CONG_BINOM_PRIME_PRED = prove
+ (`!p k. prime p /\ k < p
+         ==> (&(binom(p - 1,k)):int == (-- &1) pow k) (mod &p)`,
+  GEN_TAC THEN INDUCT_TAC THEN STRIP_TAC THENL
+   [REWRITE_TAC[binom; INT_POW] THEN INTEGER_TAC; ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN `p divides binom(p,SUC k)` MP_TAC THENL
+   [MATCH_MP_TAC DIVIDES_PRIME_BINOM THEN ASM_REWRITE_TAC[] THEN ARITH_TAC;
+    REWRITE_TAC[num_divides]] THEN
+  SUBGOAL_THEN `binom(p,SUC k) = binom(p - 1,SUC k) + binom(p - 1,k)`
+  SUBST1_TAC THENL
+   [SUBGOAL_THEN `p = SUC(p - 1)` (fun th ->
+      GEN_REWRITE_TAC (LAND_CONV o RAND_CONV o LAND_CONV) [th])
+    THENL [ASM_ARITH_TAC; REWRITE_TAC[binom]];
+    ALL_TAC] THEN
+  REWRITE_TAC[GSYM INT_OF_NUM_ADD; INT_POW] THEN
+  SPEC_TAC(`(-- &1:int) pow k`,`e:int`) THEN
+  SPEC_TAC(`&(binom(p - 1,k)):int`,`b:int`) THEN
+  SPEC_TAC(`&(binom(p - 1,SUC k)):int`,`c:int`) THEN
+  INTEGER_TAC);;
+
+let BINOM_2_DOUBLE = prove
+ (`!n. 2 * binom(n,2) = n * (n - 1)`,
+  INDUCT_TAC THENL
+   [REWRITE_TAC[BINOM_0] THEN ARITH_TAC;
+    REWRITE_TAC[ARITH_RULE `2 = SUC 1`; binom; BINOM_1] THEN
+    REWRITE_TAC[GSYM(ARITH_RULE `2 = SUC 1`)] THEN
+    ASM_REWRITE_TAC[LEFT_ADD_DISTRIB] THEN
+    REWRITE_TAC[SUC_SUB1] THEN
+    SPEC_TAC(`n:num`,`n:num`) THEN INDUCT_TAC THEN
+    REWRITE_TAC[SUC_SUB1; MULT_CLAUSES] THEN ARITH_TAC]);;
+
+let BINOM_2 = prove
+ (`!n. binom(n,2) = (n * (n - 1)) DIV 2`,
+  GEN_TAC THEN REWRITE_TAC[GSYM BINOM_2_DOUBLE] THEN ARITH_TAC);;

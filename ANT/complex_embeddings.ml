@@ -54,6 +54,14 @@
 (* from Q to C (COMPLEX_EMBEDDINGS_EXTENSIONS) and map roots of unity to the *)
 (* unit circle (COMPLEX_EMBEDDINGS_ROOT_OF_UNITY).                           *)
 (*                                                                           *)
+(* Supplements at the end of the file: the unit group of complex_ring        *)
+(* (UNIT_GROUP_COMPLEX_RING), and the composition of a homomorphism of       *)
+(* fields with a complex embedding (COMPLEX_EMBEDDINGS_COMPOSE).             *)
+(*                                                                           *)
+(* A last supplement at the end of the file: an extension l of a number      *)
+(* field k has [l:k] times as many complex embeddings as k                   *)
+(* (CARD_COMPLEX_EMBEDDINGS_EXTENSION).                                      *)
+(*                                                                           *)
 (* Uses: Multivariate/complex_ring.ml (complex_ring and its arithmetic:      *)
 (* COMPLEX_RING_CLAUSES, FIELD_COMPLEX_RING, COMPLEX_RING_OF_INT, _DIV,      *)
 (* _POW, _SUM, POLY_EVAL_COMPLEX_RING), Multivariate/complex_algebra.ml (Cx, *)
@@ -110,7 +118,7 @@ let COMPLEX_MATRIX_SOLVE = prove
 (* The prime subfield of C is {Cx q | rational q}, as that of the reals is   *)
 (* the set of the rationals (REAL_PRIME_SUBFIELD of ANT/numfield.ml).        *)
 let COMPLEX_PRIME_SUBFIELD = prove
- (`ring_carrier(subfield_generated complex_ring {Cx(&0)}) =
+ (`ring_carrier(subfield_generated complex_ring {}) =
    {Cx q | rational q}`,
   MP_TAC(ISPEC `complex_ring` PRIME_SUBFIELD_CHAR_0) THEN
   REWRITE_TAC[FIELD_COMPLEX_RING; RING_CHAR_COMPLEX_RING; COMPLEX_RING_CLAUSES;
@@ -276,7 +284,7 @@ let COMPLEX_EMBEDDINGS_MONOMORPHISM = prove
  (`!k:A ring g.
         field k /\ g IN complex_embeddings k
         ==> ring_monomorphism(k,complex_ring) g /\
-            ring_monomorphism(subfield_generated k {ring_0 k},complex_ring) g`,
+            ring_monomorphism(subfield_generated k {},complex_ring) g`,
   REWRITE_TAC[complex_embeddings; IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
   MATCH_MP_TAC FIELD_RING_HOMOMORPHISM_MONOMORPHISM THEN
   ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; FIELD_COMPLEX_RING;
@@ -295,24 +303,22 @@ let COMPLEX_EMBEDDINGS_MONOMORPHISM = prove
 let COMPLEX_EMBEDDINGS_EXTENSIONS = prove
  (`!(g:A->complex) (k:A ring).
         field k /\
-        ring_homomorphism(subfield_generated k {ring_0 k},complex_ring) g
+        ring_homomorphism(subfield_generated k {},complex_ring) g
         ==> complex_embeddings k =
             ring_homomorphism_extensions
-             (subfield_generated k {ring_0 k},k,complex_ring) (I,g)`,
+             (subfield_generated k {},k,complex_ring) (I,g)`,
   REPEAT STRIP_TAC THEN
   REWRITE_TAC[complex_embeddings; ring_homomorphism_extensions; I_THM;
               EXTENSION; IN_ELIM_THM] THEN
   X_GEN_TAC `f:A->complex` THEN EQ_TAC THEN STRIP_TAC THEN
   ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPECL [`f:A->complex`; `g:A->complex`;
-                 `subfield_generated k {ring_0 k:A}`; `complex_ring`;
-                 `{ring_0(subfield_generated k {ring_0 k:A})}`]
+                 `subfield_generated (k:A ring) {}`; `complex_ring`;
+                 `{}:A->bool`]
     RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED) THEN
-  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; IN_SING;
+  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; NOT_IN_EMPTY;
                PRIME_SUBFIELD_SUBFIELD_GENERATED;
-               RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED;
-               ISPECL [`subfield_generated k {ring_0 k:A}`; `complex_ring`]
-                 RING_HOMOMORPHISM_0]);;
+               RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED]);;
 
 let COMPLEX_EMBEDDINGS_NONEMPTY = prove
  (`!k:A ring. number_field k ==> ~(complex_embeddings k = {})`,
@@ -333,7 +339,7 @@ let COMPLEX_EMBEDDINGS_HAS_SIZE = prove
  (`!k:A ring.
         number_field k
         ==> complex_embeddings k HAS_SIZE
-            extension_degree (subfield_generated k {ring_0 k},k) I`,
+            extension_degree (subfield_generated k {},k) I`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [number_field]) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
@@ -358,16 +364,16 @@ let COMPLEX_EMBEDDINGS_CONJUGATES = prove
         ==> IMAGE (\h. h x) (complex_embeddings k) =
             {z | poly_eval complex_ring
                    (g o minimal_polynomial
-                          (subfield_generated k {ring_0 k},k) I x) z =
+                          (subfield_generated k {},k) I x) z =
                  Cx(&0)}`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [number_field]) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NUMBER_FIELD_IMP_FIELD) THEN
   SUBGOAL_THEN
-   `ring_homomorphism(subfield_generated k {ring_0 k},complex_ring)
+   `ring_homomorphism(subfield_generated k {},complex_ring)
                      (g:A->complex) /\
-    field_extension(subfield_generated k {ring_0 k},k) (I:A->A) /\
-    algebraic_over(subfield_generated k {ring_0 k},k) (I:A->A) x`
+    field_extension(subfield_generated k {},k) (I:A->A) /\
+    algebraic_over(subfield_generated k {},k) (I:A->A) x`
   STRIP_ASSUME_TAC THENL
    [RULE_ASSUM_TAC(REWRITE_RULE[complex_embeddings; IN_ELIM_THM]) THEN
     ASM_SIMP_TAC[RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED;
@@ -380,12 +386,12 @@ let COMPLEX_EMBEDDINGS_CONJUGATES = prove
    [DISCH_THEN(X_CHOOSE_THEN `h:A->complex` STRIP_ASSUME_TAC) THEN
     ASM_REWRITE_TAC[] THEN
     MP_TAC(ISPECL [`I:A->A`; `g:A->complex`; `h:A->complex`;
-                   `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+                   `subfield_generated (k:A ring) {}`; `k:A ring`;
                    `complex_ring`; `x:A`]
       RING_HOMOMORPHISM_EXTENSIONS_ROOT) THEN
     ASM_REWRITE_TAC[COMPLEX_RING_CLAUSES];
     DISCH_TAC] THEN
-  MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `k:A ring`;
                  `complex_ring`; `I:A->A`; `g:A->complex`; `x:A`; `z:complex`]
     ALGEBRAIC_CLOSURE_EXTEND_HOMOMORPHISM_ROOT) THEN
   ASM_SIMP_TAC[ALGEBRAICALLY_CLOSED_FIELD_COMPLEX_RING; COMPLEX_RING_CLAUSES;
@@ -408,7 +414,7 @@ let RING_OF_INTEGERS_CONJUGATES_POLYFUN = prove
  (`!k:A ring x.
         number_field k /\ x IN ring_carrier(ring_of_integers k)
         ==> ?n c. 1 <= n /\
-                  n <= extension_degree (subfield_generated k {ring_0 k},k) I /\
+                  n <= extension_degree (subfield_generated k {},k) I /\
                   (!i. integer(c i)) /\ c n = &1 /\
                   IMAGE (\g. g x) (complex_embeddings k) =
                   {z | vsum(0..n) (\i. Cx(c i) * z pow i) = Cx(&0)}`,
@@ -425,21 +431,21 @@ let RING_OF_INTEGERS_CONJUGATES_POLYFUN = prove
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   SUBGOAL_THEN
    `ring_homomorphism(k,complex_ring) (g:A->complex) /\
-    ring_homomorphism(subfield_generated k {ring_0 k},complex_ring) g`
+    ring_homomorphism(subfield_generated k {},complex_ring) g`
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[RING_MONOMORPHISM_IMP_HOMOMORPHISM]; ALL_TAC] THEN
   MP_TAC(ISPECL [`k:A ring`; `g:A->complex`; `x:A`]
     COMPLEX_EMBEDDINGS_CONJUGATES) THEN
   MP_TAC(ISPECL [`k:A ring`; `x:A`] RING_OF_INTEGERS_MINIMAL_POLYNOMIAL_Q) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `x:A`] MINIMAL_POLYNOMIAL_DEG_LE_EXTENSION_DEGREE) THEN
-  MP_TAC(ISPECL [`I:A->A`; `subfield_generated k {ring_0 k:A}`; `k:A ring`;
+  MP_TAC(ISPECL [`I:A->A`; `subfield_generated (k:A ring) {}`; `k:A ring`;
                  `x:A`] MINIMAL_POLYNOMIAL) THEN
   ASM_SIMP_TAC[NUMBER_FIELD_ALGEBRAIC; FIELD_EXTENSION_SUBFIELD_GENERATED] THEN
   ABBREV_TAC
-   `p = minimal_polynomial (subfield_generated k {ring_0 k},k) (I:A->A) x` THEN
+   `p = minimal_polynomial (subfield_generated k {},k) (I:A->A) x` THEN
   ABBREV_TAC
-   `n = poly_deg (subfield_generated k {ring_0 k}) (p:(1->num)->A)` THEN
+   `n = poly_deg (subfield_generated k {}) (p:(1->num)->A)` THEN
   STRIP_TAC THEN DISCH_TAC THEN
   REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM] THEN
   X_GEN_TAC `a:num->int` THEN DISCH_TAC THEN
@@ -448,10 +454,10 @@ let RING_OF_INTEGERS_CONJUGATES_POLYFUN = prove
         vsum(0..n) (\i. Cx(real_of_int((a:num->int) i)) * w pow i)`
   (fun th -> REWRITE_TAC[th]) THENL
    [GEN_TAC THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `complex_ring`;
+    MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `complex_ring`;
                    `g:A->complex`; `p:(1->num)->A`]
       POLY_DEG_MONOMORPHIC_IMAGE) THEN
-    MP_TAC(ISPECL [`subfield_generated k {ring_0 k:A}`; `complex_ring`;
+    MP_TAC(ISPECL [`subfield_generated (k:A ring) {}`; `complex_ring`;
                    `g:A->complex`; `(:1)`; `p:(1->num)->A`]
       IN_RING_POLYNOMIAL_CARRIER_COMPOSE) THEN
     ASM_REWRITE_TAC[RING_POLYNOMIAL] THEN
@@ -466,7 +472,7 @@ let RING_OF_INTEGERS_CONJUGATES_POLYFUN = prove
    [EXPAND_TAC "n" THEN REWRITE_TAC[ARITH_RULE `1 <= n <=> ~(n = 0)`] THEN
     MATCH_MP_TAC IRREDUCIBLE_IMP_POLY_DEG_NZ THEN
     ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED];
-    UNDISCH_TAC `monic (subfield_generated k {ring_0 k}) (p:(1->num)->A)` THEN
+    UNDISCH_TAC `monic (subfield_generated k {}) (p:(1->num)->A)` THEN
     ASM_REWRITE_TAC[monic; CONJUNCT2 SUBFIELD_GENERATED;
                     GSYM RING_OF_INT_1] THEN
     ASM_SIMP_TAC[RING_OF_INT_EQ_CHAR_0; int_of_num_th]]);;
@@ -486,7 +492,7 @@ let RING_OF_INTEGERS_BOUNDED_CONJUGATES_FINITE = prove
          (g:A->complex) x IN
          {z | ?n c. 1 <= n /\
                     n <= extension_degree
-                          (subfield_generated k {ring_0 k},k) I /\
+                          (subfield_generated k {},k) I /\
                     (!i. integer(c i)) /\ c n = &1 /\
                     vsum(0..n) (\i. Cx(c i) * z pow i) = Cx(&0) /\
                     (!w. vsum(0..n) (\i. Cx(c i) * w pow i) = Cx(&0)
@@ -690,3 +696,48 @@ let NUMBER_FIELD_UNITS_GENERATORS = prove
   MP_TAC(ISPECL [`ring_of_integers k:A ring`; `v:A`; `(n:A->num) v`]
     RING_POW) THEN
   ASM_SIMP_TAC[RING_OF_INTEGERS; RING_UNIT_IN_CARRIER]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The unit group of complex_ring (UNIT_GROUP_COMPLEX_RING), and the         *)
+(* composition of a homomorphism of fields with a complex embedding          *)
+(* (COMPLEX_EMBEDDINGS_COMPOSE).                                             *)
+(* ------------------------------------------------------------------------- *)
+
+let UNIT_GROUP_COMPLEX_RING = prove
+ (`group_carrier(unit_group complex_ring) = {z | ~(z = Cx(&0))} /\
+   group_id(unit_group complex_ring) = Cx(&1) /\
+   group_inv(unit_group complex_ring) = inv /\
+   group_mul(unit_group complex_ring) = ( * )`,
+  REWRITE_TAC[UNIT_GROUP; COMPLEX_RING_INV; COMPLEX_RING_CLAUSES] THEN
+  SIMP_TAC[FIELD_UNIT; FIELD_COMPLEX_RING; COMPLEX_RING_CLAUSES; IN_UNIV]);;
+
+let COMPLEX_EMBEDDINGS_COMPOSE = prove
+ (`!k l (f:A->B) g.
+        ring_homomorphism(k,l) f /\ g IN complex_embeddings l
+        ==> RESTRICTION (ring_carrier k) (g o f) IN complex_embeddings k`,
+  REWRITE_TAC[complex_embeddings; IN_ELIM_THM; RESTRICTION_IN_EXTENSIONAL] THEN
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_EQ THEN
+  EXISTS_TAC `(g:B->complex) o (f:A->B)` THEN
+  SIMP_TAC[RESTRICTION] THEN MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+  EXISTS_TAC `l:B ring` THEN ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* An extension l of a number field k has [l:k] times as many complex        *)
+(* embeddings as k (COMPLEX_EMBEDDINGS_HAS_SIZE and the tower law).          *)
+(* ------------------------------------------------------------------------- *)
+
+let CARD_COMPLEX_EMBEDDINGS_EXTENSION = prove
+ (`!k:A ring l:B ring h.
+        field k /\ number_field l /\ ring_homomorphism(k,l) h
+        ==> CARD(complex_embeddings l) =
+            extension_degree(k,l) h * CARD(complex_embeddings k)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`] NUMBER_FIELD_TOWER_LAW) THEN
+  MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `h:A->B`]
+    NUMBER_FIELD_HOMOMORPHIC_PREIMAGE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPEC `k:A ring` COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
+  MP_TAC(ISPEC `l:B ring` COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
+  ASM_REWRITE_TAC[HAS_SIZE] THEN
+  REPEAT(DISCH_THEN STRIP_ASSUME_TAC) THEN ASM_REWRITE_TAC[] THEN
+  MATCH_ACCEPT_TAC MULT_SYM);;

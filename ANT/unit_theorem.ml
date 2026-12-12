@@ -47,6 +47,10 @@
 (* unity, and there are exactly r infinite ones by the two rank theorems.    *)
 (* Roots of unity: INTEGRAL_DOMAIN_ROOTS_OF_UNITY_CYCLIC.                    *)
 (*                                                                           *)
+(* Supplements at the end of the file: division in the unit group of the     *)
+(* ring of integers is division in the field                                 *)
+(* (UNIT_GROUP_RING_OF_INTEGERS_DIV).                                        *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/products.ml (product, nproduct,      *)
 (* PRODUCT_LT_1), Library/grouptheory.ml, ANT/ideal_norm.ml,                 *)
 (* ANT/numfield.ml, ANT/classgroup.ml                                        *)
@@ -847,3 +851,15 @@ let NUMBER_FIELD_UNITS_ROOTS_OF_UNITY = prove
                       RING_OF_INTEGERS; COND_ID]];
     DISCH_THEN(MP_TAC o SPEC `v:A`) THEN
     ASM_REWRITE_TAC[INT_OF_NUM_EQ] THEN ASM_ARITH_TAC]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Division in the unit group of the ring of integers is division in the     *)
+(* field (UNIT_GROUP_RING_OF_INTEGERS_DIV).                                  *)
+(* ------------------------------------------------------------------------- *)
+
+let UNIT_GROUP_RING_OF_INTEGERS_DIV = prove
+ (`!(l:B ring) x y.
+        ring_unit (ring_of_integers l) x /\ ring_unit (ring_of_integers l) y
+        ==> group_div (unit_group(ring_of_integers l)) x y = ring_div l x y`,
+  SIMP_TAC[group_div; ring_div; UNIT_GROUP; RING_OF_INTEGERS;
+           RING_OF_INTEGERS_UNIT_INV]);;

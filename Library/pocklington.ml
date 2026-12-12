@@ -2652,3 +2652,106 @@ time PROVE_PRIMEFACT (num 151);;
 
 map (time PRIME_TEST o mk_small_numeral)
   [3; 5; 7; 13; 23; 43; 83; 163; 317; 631; 1259; 2503; 4001];;
+
+(* ------------------------------------------------------------------------- *)
+(* The order of a power; a point of prime period p under a map has no        *)
+(* smaller period.                                                           *)
+(* ------------------------------------------------------------------------- *)
+
+let ORDER_EXP_DIVIDES = prove
+ (`!n a e f. order n (a EXP f) divides e <=> order n a divides e * f`,
+  REWRITE_TAC[GSYM ORDER_DIVIDES; EXP_EXP] THEN
+  REWRITE_TAC[MULT_SYM]);;
+
+let ITER_PERIOD_PRIME = prove
+ (`!(f:V->V) p x.
+        prime p /\ ITER p f x = x /\ ~(f x = x)
+        ==> !t. 0 < t /\ t < p ==> ~(ITER t f x = x)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(fst(EQ_IMP_RULE(ISPEC `\t. 0 < t /\ ITER t (f:V->V) x = x`
+                         MINIMAL))) THEN
+  REWRITE_TAC[] THEN ANTS_TAC THENL
+   [EXISTS_TAC `p:num` THEN ASM_MESON_TAC[PRIME_IMP_NZ; LT_NZ]; ALL_TAC] THEN
+  ABBREV_TAC `t0 = minimal t. 0 < t /\ ITER t (f:V->V) x = x` THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN `t0 = p:num` (fun th -> ASM_MESON_TAC[th]) THEN
+  SUBGOAL_THEN `(t0:num) divides p` MP_TAC THENL
+   [ MP_TAC(SPECL [`p:num`; `t0:num`] DIVISION) THEN
+      ANTS_TAC THENL [ASM_ARITH_TAC; STRIP_TAC] THEN
+      ASM_SIMP_TAC[DIVIDES_MOD; ARITH_RULE `0 < t0 ==> ~(t0 = 0)`] THEN
+      ASM_CASES_TAC `p MOD t0 = 0` THEN ASM_REWRITE_TAC[] THEN
+      FIRST_X_ASSUM(MP_TAC o SPEC `p MOD t0` o check (fun th ->
+        is_forall(concl th) && can (find_term (fun t -> t = `t0:num`))
+          (concl th))) THEN
+      ASM_REWRITE_TAC[] THEN
+      CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      SUBGOAL_THEN `ITER ((p DIV t0) * t0) (f:V->V) x = x` ASSUME_TAC THENL
+       [REWRITE_TAC[GSYM ITER_MUL] THEN MATCH_MP_TAC ITER_FIXPOINT THEN
+        ASM_REWRITE_TAC[];
+        ALL_TAC] THEN
+      SUBGOAL_THEN `ITER p (f:V->V) x = ITER (p MOD t0) f
+                    (ITER ((p DIV t0) * t0) f x)`
+      MP_TAC THENL
+       [REWRITE_TAC[ITER_ADD] THEN AP_THM_TAC THEN AP_THM_TAC THEN
+        AP_TERM_TAC THEN
+        ASM_ARITH_TAC;
+        ASM_REWRITE_TAC[] THEN MESON_TAC[]];
+    UNDISCH_TAC `prime p` THEN REWRITE_TAC[prime] THEN
+    DISCH_THEN(MP_TAC o SPEC `t0:num` o CONJUNCT2) THEN
+    MATCH_MP_TAC(TAUT `~p ==> (q ==> p \/ r) ==> q ==> r`) THEN
+    DISCH_TAC THEN UNDISCH_TAC `ITER t0 (f:V->V) x = x` THEN
+    ASM_REWRITE_TAC[ITER_1]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The residues d < n coprime to n form a finite set; and for m dividing n,  *)
+(* n not 0, every residue class mod m of numbers coprime to m contains a     *)
+(* number coprime to n.                                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let FINITE_REDUCED_RESIDUES = prove
+ (`!n. FINITE {d | d < n /\ coprime(d,n)}`,
+  GEN_TAC THEN MATCH_MP_TAC FINITE_SUBSET THEN
+  EXISTS_TAC `{d:num | d < n}` THEN REWRITE_TAC[FINITE_NUMSEG_LT] THEN
+  SET_TAC[]);;
+
+let COPRIME_RESIDUE_LIFT = prove
+ (`!n m j. ~(n = 0) /\ m divides n /\ coprime(j,m)
+           ==> ?x. (x == j) (mod m) /\ coprime(x,n)`,
+  let lemma = prove
+   (`!e m j. ~(e = 0) /\ coprime(j,m)
+             ==> ?x. (x == j) (mod m) /\ coprime(x,m * e)`,
+    MATCH_MP_TAC PRIME_FACTOR_INDUCT THEN
+    REWRITE_TAC[MULT_CLAUSES; MULT_EQ_0; ARITH_EQ] THEN CONJ_TAC THENL
+     [MAP_EVERY X_GEN_TAC [`m:num`; `j:num`] THEN DISCH_TAC THEN
+      EXISTS_TAC `j:num` THEN ASM_REWRITE_TAC[] THEN CONV_TAC NUMBER_RULE;
+      ALL_TAC] THEN
+    MAP_EVERY X_GEN_TAC [`p:num`; `e:num`] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+    MAP_EVERY X_GEN_TAC [`m:num`; `j:num`] THEN STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPECL [`m:num`; `j:num`]) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `x:num` STRIP_ASSUME_TAC) THEN
+    ASM_CASES_TAC `p divides m * e` THENL
+     [EXISTS_TAC `x:num` THEN ASM_REWRITE_TAC[] THEN
+      MAP_EVERY UNDISCH_TAC
+       [`coprime(x:num,m * e)`; `p divides m * e`] THEN
+      CONV_TAC NUMBER_RULE;
+      ALL_TAC] THEN
+    SUBGOAL_THEN `coprime(p:num,m * e)` ASSUME_TAC THENL
+     [ASM_SIMP_TAC[PRIME_COPRIME_EQ]; ALL_TAC] THEN
+    MP_TAC(SPECL [`m * e:num`; `p:num`; `x:num`; `1`]
+      CHINESE_REMAINDER_USUAL) THEN
+    ANTS_TAC THENL [ASM_MESON_TAC[COPRIME_SYM]; ALL_TAC] THEN
+    DISCH_THEN(X_CHOOSE_THEN `y:num` STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC `y:num` THEN
+    MAP_EVERY UNDISCH_TAC
+     [`(y:num == x) (mod (m * e))`; `(y == 1) (mod p)`;
+      `(x:num == j) (mod m)`; `coprime(x:num,m * e)`] THEN
+    CONV_TAC NUMBER_RULE) in
+  REPEAT GEN_TAC THEN REWRITE_TAC[divides] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 MP_TAC (CONJUNCTS_THEN2
+   (X_CHOOSE_THEN `e:num` SUBST1_TAC) ASSUME_TAC)) THEN
+  REWRITE_TAC[MULT_EQ_0; DE_MORGAN_THM] THEN STRIP_TAC THEN
+  MATCH_MP_TAC lemma THEN ASM_REWRITE_TAC[]);;

@@ -103,7 +103,7 @@ let NF_DATA_EXISTS = prove
   (* they are distinct (z generates K), so there are [K:Q] of them *)
   SUBGOAL_THEN
    `IMAGE (\g:complex->complex. g z) (complex_embeddings K) HAS_SIZE
-    extension_degree (subfield_generated K {Cx(&0)},K:complex ring) I`
+    extension_degree (subfield_generated K {},K:complex ring) I`
   ASSUME_TAC THENL
    [MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
     MP_TAC(ISPEC `K:complex ring` COMPLEX_EMBEDDINGS_HAS_SIZE) THEN

@@ -80,14 +80,12 @@ let RING_OF_INTEGERS_COMPLEX_SUBFIELD = prove
 let RATIONAL_IN_COMPLEX_SUBFIELD = prove
  (`!k q. k subfield_of complex_ring /\ rational q ==> Cx q IN k`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`complex_ring`; `k:complex->bool`; `{Cx(&0)}`]
+  MP_TAC(ISPECL [`complex_ring`; `k:complex->bool`; `{}:complex->bool`]
     SUBFIELD_GENERATED_MINIMAL) THEN
-  ASM_REWRITE_TAC[COMPLEX_PRIME_SUBFIELD; SING_SUBSET] THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP IN_SUBFIELD_0) THEN
-  REWRITE_TAC[COMPLEX_RING_CLAUSES] THEN ASM SET_TAC[]);;
+  ASM_REWRITE_TAC[COMPLEX_PRIME_SUBFIELD; EMPTY_SUBSET] THEN ASM SET_TAC[]);;
 
 let COMPLEX_PRIME_SUBFIELD_QINC = prove
- (`subfield_generated complex_ring {Cx(&0)} = QinC_ring`,
+ (`subfield_generated complex_ring {} = QinC_ring`,
   REWRITE_TAC[GSYM subring_complex_QinC] THEN
   GEN_REWRITE_TAC LAND_CONV [GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
   AP_TERM_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
@@ -200,9 +198,8 @@ let COMPLEX_SUBFIELD_RING_PRODUCT = prove
   AP_THM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC[]);;
 
 let BRIDGE_NF_PRIME_SUBFIELD = prove
- (`!s. subfield_generated (subfield_generated complex_ring s)
-                          {ring_0 (subfield_generated complex_ring s)} =
-       subfield_generated complex_ring {Cx(&0)}`,
+ (`!s. subfield_generated (subfield_generated complex_ring s) {} =
+       subfield_generated complex_ring {}`,
   GEN_TAC THEN REWRITE_TAC[CONJUNCT2 SUBFIELD_GENERATED] THEN
   MP_TAC(ISPECL [`complex_ring`;
                  `ring_carrier(subfield_generated complex_ring s)`]
@@ -249,14 +246,13 @@ let BRIDGE_NF_HOM_CLAUSES = prove
   REPEAT GEN_TAC THEN DISCH_TAC THEN
   MP_TAC(ISPECL [`f:complex->complex`; `I:complex->complex`;
                  `subfield_generated complex_ring s`; `complex_ring`;
-                 `{ring_0(subfield_generated complex_ring s)}`]
+                 `{}:complex->bool`]
     RING_HOMOMORPHISMS_EQ_FROM_SUBFIELD_GENERATED) THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP RING_HOMOMORPHISM_0) THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP RING_HOMOMORPHISM_POW) THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP RING_HOMOMORPHISM_MUL) THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP RING_HOMOMORPHISM_ADD) THEN
-  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; FIELD_COMPLEX_RING; IN_SING; I_THM;
-               RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
+  ASM_SIMP_TAC[FIELD_SUBFIELD_GENERATED; FIELD_COMPLEX_RING; NOT_IN_EMPTY;
+               I_THM; RING_HOMOMORPHISM_SUBFIELD_INCLUSION;
                BRIDGE_NF_PRIME_SUBFIELD] THEN
   REWRITE_TAC[CONJUNCT2 SUBFIELD_GENERATED; RING_POW_SUBFIELD_GENERATED;
               complex_field_clauses; COMPLEX_PRIME_SUBFIELD;

@@ -582,3 +582,35 @@ let DIRICHLET_CHARACTER_NORM_LE = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP DIRICHLET_CHARACTER_NORM th]) THEN
   COND_CASES_TAC THEN REAL_ARITH_TAC);;
+
+(* ------------------------------------------------------------------------- *)
+(* There is no primitive character mod 0, and the primitive characters       *)
+(* modulo a prime p are the Dirichlet characters mod p other than the        *)
+(* principal one.                                                            *)
+(* ------------------------------------------------------------------------- *)
+
+let PRIMITIVE_CHARACTER_IMP_NZ = prove
+ (`!q c. primitive_character q c ==> ~(q = 0)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[primitive_character] THEN
+  ASM_CASES_TAC `q = 0` THEN ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `1`) THEN
+  REWRITE_TAC[DIVIDES_0; ARITH_EQ; COPRIME_0] THEN
+  ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_1]);;
+
+let PRIMITIVE_CHARACTER_PRIME = prove
+ (`!p c. prime p
+         ==> (primitive_character p c <=>
+              dirichlet_character p c /\ ~(c = chi_0 p))`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_TAC THEN CONJ_TAC THENL
+     [ASM_MESON_TAC[primitive_character];
+      MATCH_MP_TAC PRIMITIVE_CHARACTER_NONPRINCIPAL THEN
+      ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[PRIME_1]];
+    STRIP_TAC THEN ASM_REWRITE_TAC[primitive_character] THEN
+    X_GEN_TAC `r:num` THEN STRIP_TAC THEN
+    SUBGOAL_THEN `r = 1` SUBST1_TAC THENL
+     [ASM_MESON_TAC[prime]; ALL_TAC] THEN
+    REWRITE_TAC[CONG_MOD_1] THEN
+    MP_TAC(SPECL [`p:num`; `c:num->complex`]
+      DIRICHLET_CHARACTER_NONPRINCIPAL) THEN
+    ASM_REWRITE_TAC[] THEN MESON_TAC[]]);;

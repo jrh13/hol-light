@@ -68,7 +68,7 @@ needs "ANT/gauss_sum.ml";;
 let QUADRATIC_FIELD_TOTALLY_SPLIT_ODD_PRIME = prove
  (`!k:A ring x d p.
         number_field k /\
-        extension_degree (subfield_generated k {ring_0 k},k) I = 2 /\
+        extension_degree (subfield_generated k {},k) I = 2 /\
         x IN ring_carrier k /\ ring_pow k x 2 = ring_of_int k d /\
         squarefree(num_of_int(abs d)) /\ ~(d = &1) /\
         prime p /\ ~(p = 2) /\ ~(&p divides d)
@@ -206,7 +206,7 @@ let CYCLOTOMIC_QUADRATIC_SUBFIELD_TOTALLY_SPLIT = prove
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!g. g IN group_carrier(galois_group
-                             (subfield_generated k {ring_0 k},k) I) /\
+                             (subfield_generated k {},k) I) /\
         g z = ring_pow k z q
         ==> g y = ring_mul k (ring_of_int k (jacobi(q,p))) (y:A)`
   ASSUME_TAC THENL

@@ -2,7 +2,8 @@
 (* The complex numbers as a ring: complex_ring, a field of characteristic 0, *)
 (* and its ring operations, sums, products, powers and polynomial            *)
 (* evaluation in the complex notation; complex conjugation as a ring         *)
-(* automorphism. Needs only the algebra of the complex numbers               *)
+(* automorphism, the embedding Cx of the reals and the binomial theorem.     *)
+(* Needs only the algebra of the complex numbers                             *)
 (* (Multivariate/complex_algebra.ml) and Library/ringtheory.ml.              *)
 (* ========================================================================= *)
 
@@ -107,3 +108,28 @@ let RING_AUTOMORPHISM_CNJ = prove
   REWRITE_TAC[ring_automorphism; ring_isomorphism; ring_isomorphisms] THEN
   EXISTS_TAC `cnj` THEN
   REWRITE_TAC[RING_HOMOMORPHISM_CNJ; COMPLEX_RING_CLAUSES; IN_UNIV; CNJ_CNJ]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The binomial theorem for complex numbers, and the embedding of the reals. *)
+(* ------------------------------------------------------------------------- *)
+
+let COMPLEX_BINOMIAL_THEOREM = prove
+ (`!n x y.
+     (x + y) pow n =
+     vsum(0..n) (\k. Cx(&(binom(n,k))) * x pow k * y pow (n - k))`,
+  REPEAT GEN_TAC THEN
+  MP_TAC(ISPECL [`complex_ring`; `n:num`; `x:complex`; `y:complex`]
+    RING_BINOMIAL_THEOREM) THEN
+  REWRITE_TAC[COMPLEX_RING_CLAUSES; COMPLEX_RING_POW; COMPLEX_RING_OF_NUM;
+              IN_UNIV] THEN
+  SIMP_TAC[COMPLEX_RING_SUM; FINITE_NUMSEG]);;
+
+let RING_HOMOMORPHISM_CX = prove
+ (`ring_homomorphism(real_ring,complex_ring) Cx`,
+  REWRITE_TAC[ring_homomorphism; REAL_RING_CLAUSES; COMPLEX_RING_CLAUSES;
+              IN_UNIV; SUBSET; CX_ADD; CX_MUL; CX_NEG]);;
+
+let RING_MONOMORPHISM_CX = prove
+ (`ring_monomorphism(real_ring,complex_ring) Cx`,
+  REWRITE_TAC[ring_monomorphism; RING_HOMOMORPHISM_CX; CX_INJ] THEN
+  SIMP_TAC[]);;
