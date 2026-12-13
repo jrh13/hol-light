@@ -1085,10 +1085,12 @@ let SMT_ARITH (rels,bins,muls,pows,unops) types pushes special =
   let real_conv =
     GEN_REWRITE_CONV I [pth_real] THENC
     GEN_REWRITE_CONV TOP_DEPTH_CONV pushes THENC LAND_CONV SMT_POLY_CONV in
-  (* Functions of terms whose results are kept for later calls *)
+  (* Functions of terms whose results are kept for later calls (one table
+     per domain, since the solver is shared by all the calls of SMT) *)
   let memo f =
-    let table = Hashtbl.create 1000 in
+    let tables = Multicore.Local.make (fun () -> Hashtbl.create 1000) in
     fun tm ->
+      let table = Multicore.Local.get tables in
       try Hashtbl.find table tm with Not_found ->
       let y = f tm in
       if Hashtbl.length table > 20000 then Hashtbl.reset table;
@@ -1307,7 +1309,8 @@ let SMT_ARITH (rels,bins,muls,pows,unops) types pushes special =
           if ws1 <> [] || ws2 <> [] then ws1 @ ws2 @ acc
           else if dense && length ths < 2 then acc else
           th :: ths @ acc) (neqpairs @ argpairs) [] in
-        if ths <> [] || !smt_branches >= !smt_max_branches then ths else
+        let branches = Multicore.Local.get smt_branch_count in
+        if ths <> [] || !branches >= !smt_max_branches then ths else
         (* Otherwise, if some term of type num or int has a value v in the
            model that is not an integer, split on whether it is at most the
            integer part of v ("branch and bound"). Only a term with no such
@@ -1326,10 +1329,10 @@ let SMT_ARITH (rels,bins,muls,pows,unops) types pushes special =
          (filter (fun (a,_) ->
             not (exists (fun (b,_) -> b <> a && free_in b a) fracs)) fracs) in
         try if fracs = [] then fail() else
-            let a,v = el (!smt_branches mod length fracs) fracs in
+            let a,v = el (!branches mod length fracs) fracs in
             let th,mk = branch a in
             let le = lhand(concl th) in
-            incr smt_branches;
+            incr branches;
             [INST [a,lhand le; mk(floor_num v),rand le] th]
         with Failure _ -> [];;
 
