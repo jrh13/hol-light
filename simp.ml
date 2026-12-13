@@ -385,19 +385,21 @@ let AUGMENT_SIMPSET cth (Simpset(net,prover,provers,rewmaker)) =
 (* it.) Steps in side-condition proofs and witness searches do not count. An *)
 (* antecedent fails at once in the same way when its bound variables are     *)
 (* free in a hypothesis that is sure to reach it, as GENL would then make it *)
-(* fail. The results are the same as before.                                 *)
+(* fail. The results are the same as before. Each domain has its own stack,  *)
+(* so that simplifications can run in several domains at once.               *)
 (* ------------------------------------------------------------------------- *)
 
 exception Simp_abandon of (term list * term list * bool);;
 
 let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
     TOP_DEPTH_SQCONV,TOP_SWEEP_SQCONV =
-  let frames = ref ([]:(term list * term list * bool) list) in
+  let frames = Multicore.Local.make
+    (fun () -> ([]:(term list * term list * bool) list)) in
   let within f g x =
-    let old = !frames in
-    frames := f::old;
-    try let y = g x in frames := old; y
-    with e -> frames := old; raise e in
+    let old = Multicore.Local.get frames in
+    Multicore.Local.set frames (f::old);
+    try let y = g x in Multicore.Local.set frames old; y
+    with e -> Multicore.Local.set frames old; raise e in
   let barrier = ([],[],true) in
   let commit th =
     let hs = hyp th in
@@ -411,7 +413,7 @@ let ONCE_DEPTH_SQCONV,DEPTH_SQCONV,REDEPTH_SQCONV,
                               not(exists (aconv h) inner')) hs
           then raise (Simp_abandon f)
           else if stop then () else scan inner' ofs in
-    scan [] (!frames) in
+    scan [] (Multicore.Local.get frames) in
   let nonlooping th =
     let l,r = dest_eq(rand(concl th)) in
     let matchable = can o term_match (freesl(hyp th)) in
