@@ -114,18 +114,14 @@ export CAMLP5LIB=$HOME/mylib/ocaml/camlp5
 
 ### Advanced: Running without `hol.sh`
 
-Start the OCaml toplevel yourself and load HOL Light by typing
-`#use "hol.ml";;` at the prompt (the `#` is part of the command). On OCaml 4.14
-or later, the default `ocaml` lacks `compiler-libs`, so first build a toplevel with
-`ocamlmktop -o ocaml-hol` and use that.
+Start the `./ocaml-hol` toplevel that `make` built and load HOL Light by typing
+`#use "hol.ml";;` at the prompt (the `#` is part of the command). `make` builds
+it with `ocamlmktop` and links `zarith`, `bignum.cmo`, `hol_loader.cmo`
+and other modules that HOL Light needs, and a plain toplevel fails with
+`Reference to undefined compilation unit `Bignum'`.
 
 To use HOL Light from another directory, set `HOLLIGHT_DIR` to the directory
-with the HOL Light sources, or change the first line of `hol.ml` to give it
-explicitly:
-
-```ocaml
-let hol_dir = "/home/johnh/hol-light";;
-```
+with the HOL Light sources.
 
 ## 4. Build options
 
@@ -159,7 +155,7 @@ hol.sh link-byte <input.cmo> -o <output.byte>
 The load functions (`loads`, `loadt`, `needs`) are not available in this mode.
 Use `hol.sh inline-load <input.ml> <output.ml>` to inline their calls.
 
-> **Note:** this mode adds the inliner script `inline_loads.ml` to the trusted
+> **Note:** this mode adds the inliner script `inline_load.ml` to the trusted
 > base of HOL Light. The script replaces the `loads`/`loadt`/`needs` calls in a
 > proof with the contents they load. Use the flag only if you accept that.
 
