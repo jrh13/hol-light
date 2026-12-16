@@ -192,6 +192,32 @@ make hol
 You can also make your own checkpoint with `make-checkpoint.sh` in this
 directory.
 
+### selfie
+
+[selfie](https://github.com/hol-light-family/selfie) is an OCaml checkpointing
+tool, initiated and written by Quentin Carbonneaux. It supports Linux (x86-64)
+and macOS (arm64). See its README for how to build it and set it up with HOL
+Light.
+
+On Linux, start `hol.sh`, load `selfie.cma` and take a checkpoint:
+
+```ocaml
+# #directory "/path/to/selfie";;
+# #load "selfie.cma";;
+# (* ... load the theories you want to keep ... *)
+# Selfie.snap "/path/to/session.img";;
+```
+
+The image is an executable; run `/path/to/session.img` on the same machine to
+resume.
+
+On macOS, with HOL Light built with selfie, call `Selfie.snap` in `hol.sh` as
+above (without the `#directory` and `#load` lines), then resume with:
+
+```sh
+/path/to/hol-light/hol.sh -restore /path/to/session.img
+```
+
 ### CRIU
 
 [CRIU](https://criu.org/Download/criu) is similar to DMTCP and faster, but may
@@ -203,18 +229,6 @@ need `sudo` depending on your environment (for example on WSL2). See
 3. To restore: `criu restore -o restore.log --shell-job`
 
 See <https://criu.org/Simple_loop> for details.
-
-### selfie
-
-[selfie](https://c9x.me/git/selfie.git) is an OCaml checkpointing tool by
-Quentin Carbonneaux. Clone `git://c9x.me/selfie.git` and run `make selfie.cma`
-there. Then in OCaml:
-
-```ocaml
-# #load "selfie.cma";;
-# #use "selfie.ml";;
-# snap "output.img";;
-```
 
 ## Older OCaml versions
 
