@@ -310,7 +310,7 @@ let MINIMAL_BAD_SEQUENCE = prove
     MATCH_MP_TAC MONO_EXISTS THEN ASM_MESON_TAC[]] THEN
   MAP_EVERY X_GEN_TAC [`x:num->A`; `n:num`] THEN
   DISCH_TAC THEN REWRITE_TAC[MESON[]
-    `(?a. (?y. P y /\ Q y /\ f y = a) /\ (!z. A z ==> ~B a z)) <=>
+    `(?a:B. (?y:A. P y /\ Q y /\ f y = a) /\ (!z:C. A z ==> ~B a z)) <=>
      ?y. (P y /\ Q y) /\ (!z. B (f y) z ==> ~A z)`] THEN
   MP_TAC(ISPECL [`(<<):A->A->bool`; `\x:num->A. x n`] WF_MEASURE_GEN) THEN
   ASM_REWRITE_TAC[] THEN REWRITE_TAC[WF] THEN DISCH_THEN MATCH_MP_TAC THEN
@@ -379,8 +379,8 @@ let WF_REC_TAIL_GENERAL = prove
   MP_TAC THENL
    [FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP WF_REC) THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC(MESON[]
-     `(a = b) /\ (a /\ b ==> (x = y) /\ (f x = g x))
-      ==> ((if a then f x else d) = (if b then g y else d))`) THEN
+     `(a = b) /\ (a /\ b ==> (x:A = y) /\ (f x = g x))
+      ==> ((if a then f x else d:B) = (if b then g y else d))`) THEN
     REPEAT STRIP_TAC THENL
      [SUBGOAL_THEN
        `!f g x.
@@ -420,11 +420,11 @@ let WF_REC_TAIL_GENERAL = prove
 let WF_INDUCT_TAC =
   let qqconv =
     let pth = prove
-     (`(!x. P x ==> !y. Q x y) <=> !y x. P x ==> Q x y`, MESON_TAC[]) in
+     (`(!x:A. P x ==> !y:B. Q x y) <=> !y x. P x ==> Q x y`, MESON_TAC[]) in
     GEN_REWRITE_CONV I [pth]
   and eqconv =
     let pth = prove
-     (`(!m. P m ==> (m = e) ==> Q) <=> (P e ==> Q)`, MESON_TAC[]) in
+     (`(!m:A. P m ==> (m = e) ==> Q) <=> (P e ==> Q)`, MESON_TAC[]) in
     REWR_CONV pth in
   let rec qqconvs tm =
     try (qqconv THENC BINDER_CONV qqconvs) tm

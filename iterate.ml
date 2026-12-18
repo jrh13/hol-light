@@ -246,7 +246,7 @@ let TOPOLOGICAL_SORT = prove
     DISCH_THEN(X_CHOOSE_TAC `a:A`) THEN
     FIRST_X_ASSUM(MP_TAC o SPEC `a:A`) THEN ASM_REWRITE_TAC[] THEN
     DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `s DELETE (a:A)`) THEN
-    ASM_SIMP_TAC[SET_RULE `a IN s ==> (s DELETE a = {} <=> s = {a})`] THEN
+    ASM_SIMP_TAC[SET_RULE `(a:A) IN s ==> (s DELETE a = {} <=> s = {a})`] THEN
     ASM_CASES_TAC `s = {a:A}` THEN ASM_REWRITE_TAC[] THENL
      [EXISTS_TAC `a:A` THEN SET_TAC[]; ALL_TAC] THEN
     DISCH_THEN(X_CHOOSE_THEN `b:A` STRIP_ASSUME_TAC) THEN
@@ -270,7 +270,7 @@ let TOPOLOGICAL_SORT = prove
    [X_GEN_TAC `b:A` THEN ASM_CASES_TAC `b:A = a` THENL
      [ASM_MESON_TAC[]; ALL_TAC] THEN
     FIRST_ASSUM(fun th -> ONCE_REWRITE_TAC[MATCH_MP
-     (SET_RULE `~(b = a) ==> (b IN s <=> b IN (s DELETE a))`) th]) THEN
+     (SET_RULE `~(b:A = a) ==> (b IN s <=> b IN (s DELETE a))`) th]) THEN
     ONCE_REWRITE_TAC[COND_RAND] THEN
     ASM_REWRITE_TAC[IN_IMAGE; IN_NUMSEG] THEN
     EQ_TAC THENL [ALL_TAC; MESON_TAC[]] THEN
@@ -443,7 +443,7 @@ let ITERATE_UNION = prove
                 ==> (iterate op (s UNION t) f =
                      op (iterate op s f) (iterate op t f))`,
   let lemma = prove
-   (`(s UNION (x INSERT t) = x INSERT (s UNION t)) /\
+   (`(s UNION ((x:A) INSERT t) = x INSERT (s UNION t)) /\
      (DISJOINT s (x INSERT t) <=> ~(x IN s) /\ DISJOINT s t)`,
     SET_TAC[]) in
   GEN_TAC THEN DISCH_TAC THEN GEN_TAC THEN GEN_TAC THEN
@@ -469,7 +469,8 @@ let ITERATE_DIFF = prove
                 ==> (op (iterate op (s DIFF t) f) (iterate op t f) =
                      iterate op s f)`,
   let lemma = prove
-   (`t SUBSET s ==> (s = (s DIFF t) UNION t) /\ DISJOINT (s DIFF t) t`,
+   (`t SUBSET s
+     ==> (s = (s DIFF t) UNION t) /\ DISJOINT (s DIFF t) (t:A->bool)`,
     SET_TAC[]) in
   SMT_TAC[lemma; ITERATE_UNION; FINITE_UNION; FINITE_SUBSET; SUBSET_DIFF]);;
 
@@ -491,16 +492,17 @@ let ITERATE_INCL_EXCL = prove
                        (iterate op (s INTER t) f)`,
   REPEAT STRIP_TAC THEN
   ONCE_REWRITE_TAC[SET_RULE
-    `a UNION b = ((a DIFF b) UNION (b DIFF a)) UNION (a INTER b)`] THEN
+    `a UNION b =
+     ((a DIFF b) UNION (b DIFF a)) UNION (a INTER (b:A->bool))`] THEN
   GEN_REWRITE_TAC (LAND_CONV o LAND_CONV o ONCE_DEPTH_CONV)
     [SET_RULE `s:A->bool = s DIFF t UNION s INTER t`] THEN
   GEN_REWRITE_TAC (LAND_CONV o RAND_CONV o ONCE_DEPTH_CONV)
     [SET_RULE `t:A->bool = t DIFF s UNION s INTER t`] THEN
   ASM_SIMP_TAC[ITERATE_UNION; FINITE_UNION; FINITE_DIFF; FINITE_INTER;
-    SET_RULE `DISJOINT (s DIFF s' UNION s' DIFF s) (s INTER s')`;
-    SET_RULE `DISJOINT (s DIFF s') (s' DIFF s)`;
-    SET_RULE `DISJOINT (s DIFF s') (s' INTER s)`;
-    SET_RULE `DISJOINT (s DIFF s') (s INTER s')`] THEN
+    SET_RULE `DISJOINT (s DIFF s' UNION s' DIFF s) (s INTER (s':A->bool))`;
+    SET_RULE `DISJOINT (s DIFF s') (s' DIFF (s:A->bool))`;
+    SET_RULE `DISJOINT (s DIFF s') (s' INTER (s:A->bool))`;
+    SET_RULE `DISJOINT (s DIFF s') (s INTER (s':A->bool))`] THEN
   FIRST_X_ASSUM(fun th -> REWRITE_TAC[MATCH_MP MONOIDAL_AC th]));;
 
 let ITERATE_CLOSED = prove
@@ -604,7 +606,7 @@ let ITERATE_IMAGE = prove
     REWRITE_TAC[o_THM; IN_INSERT] THEN ASM_SMT_TAC[IN_IMAGE];
     GEN_TAC THEN DISCH_TAC THEN ONCE_REWRITE_TAC[ITERATE_EXPAND_CASES] THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC(TAUT
-     `(a <=> a') /\ (a' ==> (b = b'))
+     `(a <=> a') /\ (a' ==> (b:A = b'))
       ==> (if a then b else c) = (if a' then b' else c)`) THEN
     REWRITE_TAC[SUPPORT_CLAUSES] THEN REPEAT STRIP_TAC THENL
      [MATCH_MP_TAC FINITE_IMAGE_INJ_EQ THEN ASM_SMT_TAC[IN_SUPPORT];
@@ -632,8 +634,9 @@ let ITERATE_ITERATE_PRODUCT = prove
   GEN_TAC THEN DISCH_TAC THEN
   REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
   MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
-  ASM_SIMP_TAC[NOT_IN_EMPTY; SET_RULE `{a,b | F} = {}`; ITERATE_CLAUSES] THEN
-  REWRITE_TAC[SET_RULE `{i,j | i IN a INSERT s /\ j IN t i} =
+  ASM_SIMP_TAC[NOT_IN_EMPTY; SET_RULE
+    `{a:A,b:B | F} = {}`; ITERATE_CLAUSES] THEN
+  REWRITE_TAC[SET_RULE `{i:A,j:B | i IN a INSERT s /\ j IN t i} =
             IMAGE (\j. a,j) (t a) UNION {i,j | i IN s /\ j IN t i}`] THEN
   ASM_SIMP_TAC[FINITE_INSERT; ITERATE_CLAUSES; IN_INSERT] THEN
   REPEAT STRIP_TAC THEN
@@ -679,7 +682,8 @@ let ITERATE_RESTRICT_SET = prove
   REPEAT STRIP_TAC THEN
   ONCE_REWRITE_TAC[GSYM ITERATE_SUPPORT] THEN
   REWRITE_TAC[support; IN_ELIM_THM] THEN
-  REWRITE_TAC[MESON[] `~((if P x then f x else a) = a) <=> P x /\ ~(f x = a)`;
+  REWRITE_TAC[MESON[]
+    `~((if P x then f (x:A) else a:B) = a) <=> P x /\ ~(f x = a)`;
               GSYM CONJ_ASSOC] THEN
   FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP ITERATE_EQ) THEN
   SIMP_TAC[IN_ELIM_THM]);;
@@ -829,7 +833,7 @@ let ITERATE_CASES = prove
   CONJ_TAC THENL
    [FIRST_ASSUM(fun th -> ASM_SIMP_TAC[GSYM(MATCH_MP ITERATE_UNION th);
       FINITE_RESTRICT;
-      SET_RULE `DISJOINT {x | x IN s /\ P x} {x | x IN s /\ ~P x}`]) THEN
+      SET_RULE `DISJOINT {x:A | x IN s /\ P x} {x | x IN s /\ ~P x}`]) THEN
     AP_THM_TAC THEN AP_TERM_TAC THEN SET_TAC[];
     BINOP_TAC THEN FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP ITERATE_EQ) THEN
     SIMP_TAC[IN_ELIM_THM]]);;
@@ -956,7 +960,7 @@ let iterato = (new_specification ["iterato"] o prove)
   LET_TAC THEN CONV_TAC(ONCE_DEPTH_CONV let_CONV) THEN
   AP_TERM_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
   REWRITE_TAC[SET_RULE
-   `{i | i IN k DIFF {a} /\ P i} = {i | i IN k /\ P i} DELETE a`] THEN
+   `{i:A | i IN k DIFF {a} /\ P i} = {i | i IN k /\ P i} DELETE a`] THEN
   MATCH_MP_TAC CARD_PSUBSET THEN ASM_REWRITE_TAC[] THEN
   REWRITE_TAC[PSUBSET_ALT] THEN CONJ_TAC THENL [SET_TAC[]; ALL_TAC] THEN
   REWRITE_TAC[IN_ELIM_THM; IN_DELETE; GSYM CONJ_ASSOC] THEN
@@ -970,7 +974,7 @@ let ITERATO_SUPPORT = prove
         iterato dom neut op (<<=) {i | i IN k /\ f i IN dom DIFF {neut}} f =
         iterato dom neut op (<<=) k f`,
   REPEAT GEN_TAC THEN ONCE_REWRITE_TAC[iterato] THEN
-  REWRITE_TAC[CONJ_ASSOC; SET_RULE `y IN {x | x IN s /\ P x} /\ P y <=>
+  REWRITE_TAC[CONJ_ASSOC; SET_RULE `(y:A) IN {x | x IN s /\ P x} /\ P y <=>
                         y IN {x | x IN s /\ P x}`] THEN
   REWRITE_TAC[IN_ELIM_THM; GSYM CONJ_ASSOC] THEN
   COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN LET_TAC THEN
@@ -1002,8 +1006,8 @@ let ITERATO_CLAUSES_GEN = prove
     ASM_REWRITE_TAC[NOT_IN_EMPTY; EMPTY_GSPEC];
     REPEAT GEN_TAC THEN STRIP_TAC] THEN
   ASM_CASES_TAC `(i:K) IN k` THEN
-  ASM_SIMP_TAC[COND_SWAP; SET_RULE `i IN k ==> i INSERT k = k`] THEN
-  REWRITE_TAC[SET_RULE `x IN dom ==> x = a <=> ~(x IN dom DIFF {a})`] THEN
+  ASM_SIMP_TAC[COND_SWAP; SET_RULE `(i:A) IN k ==> i INSERT k = k`] THEN
+  REWRITE_TAC[SET_RULE `(x:A) IN dom ==> x = a <=> ~(x IN dom DIFF {a})`] THEN
   REWRITE_TAC[COND_SWAP] THEN COND_CASES_TAC THENL
    [GEN_REWRITE_TAC LAND_CONV [iterato] THEN
     FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [IN_DIFF]) THEN
@@ -1011,7 +1015,7 @@ let ITERATO_CLAUSES_GEN = prove
     ONCE_REWRITE_TAC[GSYM ITERATO_SUPPORT] THEN
     AP_THM_TAC THEN AP_TERM_TAC THEN ASM_SMT_TAC[]] THEN
   MATCH_MP_TAC(MESON[]
-   `q /\ p /\ x = z ==> (if p /\ q then x else y) = z`) THEN
+   `q /\ p /\ x:A = z ==> (if p /\ q then x else y) = z`) THEN
   REPEAT CONJ_TAC THENL
    [ASM SET_TAC[];
     MATCH_MP_TAC FINITE_SUBSET THEN
@@ -1030,7 +1034,7 @@ let ITERATO_CLAUSES_GEN = prove
   SUBST1_TAC THENL
    [ALL_TAC;
     CONV_TAC(ONCE_DEPTH_CONV let_CONV) THEN
-    ASM_SIMP_TAC[SET_RULE `~(i IN k) ==> (i INSERT k) DELETE i = k`] THEN
+    ASM_SIMP_TAC[SET_RULE `~((i:A) IN k) ==> (i INSERT k) DELETE i = k`] THEN
     REWRITE_TAC[ITERATO_SUPPORT]] THEN
   MATCH_MP_TAC SELECT_UNIQUE THEN X_GEN_TAC `j:K` THEN
   REWRITE_TAC[] THEN EQ_TAC THEN SIMP_TAC[] THENL [ALL_TAC; ASM_SMT_TAC[]] THEN
@@ -1065,7 +1069,7 @@ let ITERATO_CLAUSES_EXISTS = prove
   GEN_REWRITE_TAC (BINDER_CONV o funpow 4 RAND_CONV)
    [GSYM ITERATO_SUPPORT] THEN
   FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (MESON[]
-   `t = i ==> (t = i ==> P i) ==> ?j. P j`)) THEN
+   `t:A = i ==> (t = i ==> P i) ==> ?j. P j`)) THEN
   REWRITE_TAC[] THEN COND_CASES_TAC THENL [DISCH_TAC; ASM_SMT_TAC[]] THEN
   FIRST_X_ASSUM(MP_TAC o SELECT_RULE) THEN ASM_REWRITE_TAC[] THEN SIMP_TAC[]);;
 
@@ -1082,7 +1086,8 @@ let ITERATO_EQ = prove
   UNDISCH_TAC `FINITE {i | i IN k /\ (g:K->A) i IN dom DIFF {neut}}` THEN
   SPEC_TAC(`{i | i IN k /\ (g:K->A) i IN dom DIFF {neut}}`,`k:K->bool`) THEN
   POP_ASSUM_LIST(K ALL_TAC) THEN MATCH_MP_TAC(MESON[]
-   `(!n k. FINITE k /\ CARD k = n ==> P k) ==> (!k. FINITE k ==> P k)`) THEN
+   `(!n k:A->bool. FINITE k /\ CARD k = n ==> P k)
+    ==> (!k. FINITE k ==> P k)`) THEN
   REWRITE_TAC[IMP_IMP] THEN MATCH_MP_TAC num_WF THEN
   X_GEN_TAC `n:num` THEN DISCH_TAC THEN X_GEN_TAC `k:K->bool` THEN
   STRIP_TAC THEN RULE_ASSUM_TAC(REWRITE_RULE
@@ -1101,7 +1106,7 @@ let ITERATO_EQ = prove
     ALL_TAC] THEN
   BINOP_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
   ASM_REWRITE_TAC[SET_RULE
-   `{j | j IN s DELETE i /\ P j} = {j | j IN s /\ P j} DELETE i`] THEN
+   `{j:A | j IN s DELETE i /\ P j} = {j | j IN s /\ P j} DELETE i`] THEN
   FIRST_X_ASSUM MATCH_MP_TAC THEN
   ASM_SIMP_TAC[FINITE_DELETE; FINITE_RESTRICT; IN_DELETE; IN_ELIM_THM] THEN
   REWRITE_TAC[ONCE_REWRITE_RULE[CONJ_SYM] UNWIND_THM1] THEN
@@ -1114,7 +1119,7 @@ let ITERATO_INDUCT = prove
         (!i x. i IN k /\ f i IN dom /\ ~(f i = neut) /\ P x ==> P (op (f i) x))
         ==> P(iterato dom neut op (<<=) k f)`,
   REPEAT GEN_TAC THEN REWRITE_TAC[SET_RULE
-   `i IN k /\ f i IN s /\ ~(f i = z) /\ Q <=>
+   `(i:A) IN k /\ (f:A->B) i IN s /\ ~(f i = z) /\ Q <=>
     i IN {j | j IN k /\ f j IN s DIFF {z}} /\ Q`] THEN
   ONCE_REWRITE_TAC[ITERATO_EXPAND_CASES] THEN
   ONCE_REWRITE_TAC[COND_RAND] THEN SIMP_TAC[] THEN
@@ -1123,7 +1128,8 @@ let ITERATO_INDUCT = prove
   STRIP_TAC THEN
   SPEC_TAC(`{i | i IN k /\ (f:K->A) i IN dom DIFF {neut}}`,`k:K->bool`) THEN
   MATCH_MP_TAC(MESON[]
-   `(!n k. FINITE k /\ CARD k = n ==> P k) ==> (!k. FINITE k ==> P k)`) THEN
+   `(!n k:A->bool. FINITE k /\ CARD k = n ==> P k)
+    ==> (!k. FINITE k ==> P k)`) THEN
   REWRITE_TAC[IMP_IMP] THEN MATCH_MP_TAC num_WF THEN
   X_GEN_TAC `n:num` THEN DISCH_TAC THEN
   X_GEN_TAC `k:K->bool` THEN STRIP_TAC THEN
@@ -1164,10 +1170,11 @@ let ITERATO_ITERATE = prove
   MAP_EVERY X_GEN_TAC [`k:K->bool`; `f:K->A`] THEN
   ONCE_REWRITE_TAC[ITERATE_EXPAND_CASES; ITERATO_EXPAND_CASES] THEN
   REWRITE_TAC[support; IN_UNIV; IN_DIFF; IN_SING] THEN MATCH_MP_TAC(MESON[]
-   `(p ==> x = y) ==> (if p then x else z) = (if p then y else z)`) THEN
+   `(p ==> x:A = y) ==> (if p then x else z) = (if p then y else z)`) THEN
   SPEC_TAC(`{i | i IN k /\ ~((f:K->A) i = neutral op)}`,`k:K->bool`) THEN
   MATCH_MP_TAC(MESON[]
-   `(!n k. FINITE k /\ CARD k = n ==> P k) ==> (!k. FINITE k ==> P k)`) THEN
+   `(!n k:A->bool. FINITE k /\ CARD k = n ==> P k)
+    ==> (!k. FINITE k ==> P k)`) THEN
   REWRITE_TAC[IMP_IMP] THEN MATCH_MP_TAC num_WF THEN
   X_GEN_TAC `n:num` THEN DISCH_TAC THEN
   X_GEN_TAC `k:K->bool` THEN STRIP_TAC THEN
@@ -1195,7 +1202,7 @@ let ITERATO_ITERATE = prove
   FIRST_X_ASSUM(MP_TAC o ISPECL [`f:K->A`; `i:K`; `k DELETE (i:K)`] o
     CONJUNCT2 o MATCH_MP ITERATE_CLAUSES) THEN
   ASM_REWRITE_TAC[FINITE_DELETE; IN_DELETE] THEN
-  ASM_SIMP_TAC[SET_RULE `i IN k ==> i INSERT (k DELETE i) = k`]);;
+  ASM_SIMP_TAC[SET_RULE `(i:A) IN k ==> i INSERT (k DELETE i) = k`]);;
 
 let ITERATO_CLAUSES_NUMSEG_LEFT = prove
  (`!dom neut op (f:num->A) m n.
@@ -1650,8 +1657,8 @@ let NSUM_SUBSET = prove
   MP_TAC(ISPECL [`f:A->num`; `u INTER v :A->bool`] NSUM_UNION) THEN
   DISCH_THEN(fun th -> MP_TAC(SPEC `v DIFF u :A->bool` th) THEN
                        MP_TAC(SPEC `u DIFF v :A->bool` th)) THEN
-  REWRITE_TAC[SET_RULE `(u INTER v) UNION (u DIFF v) = u`;
-              SET_RULE `(u INTER v) UNION (v DIFF u) = v`] THEN
+  REWRITE_TAC[SET_RULE `(u INTER v) UNION (u DIFF v) = (u:A->bool)`;
+              SET_RULE `(u INTER v) UNION (v DIFF u) = (v:A->bool)`] THEN
   ASM_SIMP_TAC[FINITE_DIFF; FINITE_INTER] THEN
   REPEAT(ANTS_TAC THENL [SET_TAC[]; DISCH_THEN SUBST1_TAC]) THEN
   ASM_SIMP_TAC[NSUM_EQ_0] THEN ARITH_TAC);;
@@ -1995,7 +2002,7 @@ let th = prove
         ==> nsum s (\i. f(i)) = nsum s g) /\
    (!f g a b. (!i. a <= i /\ i <= b ==> f(i) = g(i))
               ==> nsum(a..b) (\i. f(i)) = nsum(a..b) g) /\
-   (!f g p. (!x. p x ==> f x = g x)
+   (!f g p:B->bool. (!x. p x ==> f x = g x)
             ==> nsum {y | p y} (\i. f(i)) = nsum {y | p y} g)`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC NSUM_EQ THEN
   ASM_SIMP_TAC[IN_ELIM_THM; IN_NUMSEG]) in
@@ -2275,7 +2282,7 @@ let SUM_DELETE_CASES = prove
              ==> sum (s DELETE a) f = if a IN s then sum s f - f(a)
                                       else sum s f`,
   REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
-  ASM_SIMP_TAC[SET_RULE `~(a IN s) ==> (s DELETE a = s)`; SUM_DELETE]);;
+  ASM_SIMP_TAC[SET_RULE `~((a:A) IN s) ==> (s DELETE a = s)`; SUM_DELETE]);;
 
 let SUM_SING = prove
  (`!f x:A. sum {x} f = f(x)`,
@@ -2467,8 +2474,8 @@ let SUM_SUBSET = prove
   MP_TAC(ISPECL [`f:A->real`; `u INTER v :A->bool`] SUM_UNION) THEN
   DISCH_THEN(fun th -> MP_TAC(SPEC `v DIFF u :A->bool` th) THEN
                        MP_TAC(SPEC `u DIFF v :A->bool` th)) THEN
-  REWRITE_TAC[SET_RULE `(u INTER v) UNION (u DIFF v) = u`;
-              SET_RULE `(u INTER v) UNION (v DIFF u) = v`] THEN
+  REWRITE_TAC[SET_RULE `(u INTER v) UNION (u DIFF v) = (u:A->bool)`;
+              SET_RULE `(u INTER v) UNION (v DIFF u) = (v:A->bool)`] THEN
   ASM_SIMP_TAC[FINITE_DIFF; FINITE_INTER] THEN
   REPEAT(ANTS_TAC THENL [SET_TAC[]; DISCH_THEN SUBST1_TAC]) THEN
   MATCH_MP_TAC(REAL_ARITH `&0 <= --x /\ &0 <= y ==> a + x <= a + y`) THEN
@@ -2577,7 +2584,7 @@ let SUM_CASES_1 = prove
            ==> sum s (\x. if x = a then y else f(x)) = sum s f + (y - f a)`,
   REPEAT STRIP_TAC THEN ASM_SIMP_TAC[SUM_CASES] THEN
   ASM_SIMP_TAC[GSYM DELETE; SUM_DELETE] THEN
-  ASM_SIMP_TAC[SET_RULE `a IN s ==> {x | x IN s /\ x = a} = {a}`] THEN
+  ASM_SIMP_TAC[SET_RULE `(a:A) IN s ==> {x | x IN s /\ x = a} = {a}`] THEN
   REWRITE_TAC[SUM_SING] THEN REAL_ARITH_TAC);;
 
 let SUM_LE_INCLUDED = prove
@@ -2852,7 +2859,7 @@ let th = prove
         ==> sum s (\i. f(i)) = sum s g) /\
    (!f g a b. (!i. a <= i /\ i <= b ==> f(i) = g(i))
               ==> sum(a..b) (\i. f(i)) = sum(a..b) g) /\
-   (!f g p. (!x. p x ==> f x = g x)
+   (!f g p:B->bool. (!x. p x ==> f x = g x)
             ==> sum {y | p y} (\i. f(i)) = sum {y | p y} g)`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC SUM_EQ THEN
   ASM_SIMP_TAC[IN_ELIM_THM; IN_NUMSEG]) in
@@ -2978,10 +2985,10 @@ let REAL_POLYFUN_ROOTBOUND = prove
         REAL_SUB_POLYFUN)) THEN
       ASM_REWRITE_TAC[ARITH_RULE `1 <= SUC n`; REAL_SUB_RZERO] THEN
       DISCH_THEN(fun th -> REWRITE_TAC[th; REAL_ENTIRE; REAL_SUB_0]) THEN
-      REWRITE_TAC[SET_RULE `{x | x = c \/ P x} = c INSERT {x | P x}`] THEN
+      REWRITE_TAC[SET_RULE `{x:A | x = c \/ P x} = c INSERT {x | P x}`] THEN
       MATCH_MP_TAC(SMT[FINITE_INSERT; CARD_CLAUSES;
                          ARITH_RULE `x <= n ==> SUC x <= SUC n /\ x <= SUC n`]
-        `FINITE s /\ CARD s <= n
+        `FINITE (s:A->bool) /\ CARD s <= n
          ==> FINITE(r INSERT s) /\ CARD(r INSERT s) <= SUC n`) THEN
       REWRITE_TAC[SUC_SUB1] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
       EXISTS_TAC `n:num` THEN REWRITE_TAC[IN_NUMSEG; ADD1; LE_REFL; LE_0] THEN
@@ -3093,7 +3100,8 @@ let POLYNOMIAL_FUNCTION_MUL = prove
   GEN_TAC THEN DISCH_TAC THEN
   GEN_REWRITE_TAC (BINDER_CONV o LAND_CONV) [polynomial_function] THEN
   SIMP_TAC[LEFT_IMP_EXISTS_THM] THEN
-  ONCE_REWRITE_TAC[MESON[] `(!q m c. P q m c) <=> (!m c q. P q m c)`] THEN
+  ONCE_REWRITE_TAC[MESON[]
+    `(!q:A m:B c:C. P q m c) <=> (!m c q. P q m c)`] THEN
   ONCE_REWRITE_TAC[GSYM FUN_EQ_THM] THEN
   REWRITE_TAC[LEFT_FORALL_IMP_THM; EXISTS_REFL] THEN
   INDUCT_TAC THEN
@@ -3137,7 +3145,8 @@ let POLYNOMIAL_FUNCTION_INDUCT = prove
       ==> !p. polynomial_function p ==> P p`,
   GEN_TAC THEN STRIP_TAC THEN
   REWRITE_TAC[polynomial_function; LEFT_IMP_EXISTS_THM] THEN
-  ONCE_REWRITE_TAC[MESON[] `(!q m c. P q m c) <=> (!m c q. P q m c)`] THEN
+  ONCE_REWRITE_TAC[MESON[]
+    `(!q:A m:B c:C. P q m c) <=> (!m c q. P q m c)`] THEN
   ONCE_REWRITE_TAC[GSYM FUN_EQ_THM] THEN
   SIMP_TAC[LEFT_FORALL_IMP_THM; EXISTS_REFL] THEN INDUCT_TAC THEN
   ASM_REWRITE_TAC[SUM_SING_NUMSEG; real_pow] THEN

@@ -710,7 +710,7 @@ let REAL_SHRINK_LT = prove
     ==> (x' < y' <=> x < y)`) THEN
   SIMP_TAC[REAL_LT_RDIV_EQ; REAL_ARITH `&0 < &1 + abs x`; REAL_MUL_LZERO] THEN
   MAP_EVERY (fun t -> SPEC_TAC(t,t)) [`y:real`; `x:real`] THEN
-  REWRITE_TAC[MESON[] `(!x y. P x y /\ P y x) <=> (!x y. P x y)`] THEN
+  REWRITE_TAC[MESON[] `(!x:A y. P x y /\ P y x) <=> (!x y. P x y)`] THEN
   REPEAT GEN_TAC THEN
   REWRITE_TAC[REAL_ABS_DIV; REAL_ARITH `abs(&1 + abs x) = &1 + abs x`] THEN
   SIMP_TAC[REAL_LT_RDIV_EQ; REAL_ARITH `&0 < &1 + abs x`] THEN
