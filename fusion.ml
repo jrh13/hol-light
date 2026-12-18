@@ -356,12 +356,13 @@ module Hol : Hol_kernel = struct
                      if s' == s && t' == t then tm else Comb(s',t')
       | Abs(v,s) -> let ilist' = filter (fun (t,x) -> x <> v) ilist in
                     if ilist' = [] then tm else
-                    let s' = vsubst ilist' s in
-                    if s' == s then tm else
                     if exists (fun (t,x) -> vfree_in v t && vfree_in x s) ilist'
-                    then let v' = variant [s'] v in
+                    then let avoid = map (fun tm -> rev_assocd tm ilist' tm)
+                                         (frees s) in
+                         let v' = variant avoid v in
                          Abs(v',vsubst ((v',v)::ilist') s)
-                    else Abs(v,s') in
+                    else let s' = vsubst ilist' s in
+                         if s' == s then tm else Abs(v,s') in
     fun theta ->
       if theta = [] then (fun tm -> tm) else
       if forall (function (t,Var(_,y)) -> compare (type_of t) y = 0
