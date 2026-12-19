@@ -91,6 +91,7 @@ loadt "EC/family25519.ml";;
 (* of curve25519 with the y coordinate living in an extension field.         *)
 (* ------------------------------------------------------------------------- *)
 
+loadt "EC/quadext.ml";;
 loadt "EC/x25519.ml";;
 
 (* ------------------------------------------------------------------------- *)

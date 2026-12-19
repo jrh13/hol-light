@@ -8,6 +8,17 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Sat 19th Dec 2026       EC/quadext.ml [new file], EC/x25519.ml, EC/make.ml
+
+Moved the construction quadratic_extension of EC/x25519.ml, with its seven
+theorems QUADRATIC_EXTENSION, RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION,
+RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION,
+RING_OF_NUM_QUADRATIC_EXTENSION, RING_OF_INT_QUADRATIC_EXTENSION,
+RING_CHAR_QUADRATIC_EXTENSION and FIELD_QUADRATIC_EXTENSION, into the new
+file EC/quadext.ml, which EC/x25519.ml now loads, so that the new
+EC/x448.ml can share it. The definitions, names and statements are
+unchanged.
+
 Fri 11th Dec 2026       ANT/valuation_ring.ml, ANT/make.ml, ANT/README
 
 Renamed the constant discrete_valuation of ANT/valuation_ring.ml to
