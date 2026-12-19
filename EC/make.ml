@@ -43,6 +43,7 @@ loadt "EC/formulary_xzprojective.ml";;
 (* ------------------------------------------------------------------------- *)
 
 loadt "EC/edmont.ml";;
+loadt "EC/edmont4.ml";;
 loadt "EC/montwe.ml";;
 
 (* ------------------------------------------------------------------------- *)
@@ -95,7 +96,12 @@ loadt "EC/quadext.ml";;
 loadt "EC/x25519.ml";;
 
 (* ------------------------------------------------------------------------- *)
-(* The Goldilocks curve                                                      *)
+(* The curve448 family: the Goldilocks curve edwards448, curve448 in its     *)
+(* Montgomery form, the x448 function analogous to x25519, and the 4-isogeny *)
+(* of RFC 7748 from edwards448 to curve448.                                  *)
 (* ------------------------------------------------------------------------- *)
 
 loadt "EC/edwards448.ml";;
+loadt "EC/curve448.ml";;
+loadt "EC/x448.ml";;
+loadt "EC/family448.ml";;
