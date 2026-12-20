@@ -4,6 +4,8 @@
 
 needs "EC/curve25519.ml";;
 needs "EC/xzprojective.ml";;
+needs "EC/quadext.ml";;
+needs "EC/xladder.ml";;
 
 (* ------------------------------------------------------------------------- *)
 (* The generalization of curve25519 to any field.                            *)
@@ -153,105 +155,9 @@ let GROUP_POW_CURVE25519X_TORSION = prove
 (* ------------------------------------------------------------------------- *)
 (* Construction of quadratic extension (Z/p_25519)/sqrt(2) as used           *)
 (* in Bernstein's original https://cr.yp.to/ecdh/curve25519-20060209.pdf;    *)
-(* this proceeds via a slightly more general quadratic_extension (which      *)
-(* could be further subsumed by a general algebraic extension construction). *)
+(* this proceeds via the slightly more general quadratic_extension that is   *)
+(* defined in "EC/quadext.ml".                                               *)
 (* ------------------------------------------------------------------------- *)
-
-let quadratic_extension = new_definition
- `quadratic_extension (r:A ring) a =
-        ring((ring_carrier r CROSS ring_carrier r),
-             (ring_0 r,ring_0 r),
-             (ring_1 r,ring_0 r),
-             (\(x,y). ring_neg r x,ring_neg r y),
-             (\(x1,y1) (x2,y2). ring_add r x1 x2,ring_add r y1 y2),
-             (\(x1,y1) (x2,y2).
-                ring_add r (ring_mul r x1 x2)
-                           (ring_mul r (ring_of_num r a) (ring_mul r y1 y2)),
-                ring_add r (ring_mul r x1 y2) (ring_mul r x2 y1)))`;;
-
-let QUADRATIC_EXTENSION = prove
- (`(!(r:A ring) a. ring_carrier(quadratic_extension r a) =
-                   ring_carrier r CROSS ring_carrier r) /\
-   (!(r:A ring) a. ring_0 (quadratic_extension r a) =
-                   (ring_0 r,ring_0 r)) /\
-   (!(r:A ring) a. ring_1 (quadratic_extension r a) =
-                   (ring_1 r,ring_0 r)) /\
-   (!(r:A ring) a. ring_neg (quadratic_extension r a) =
-                   \(x,y). ring_neg r x,ring_neg r y) /\
-   (!(r:A ring) a. ring_add (quadratic_extension r a) =
-                   \(x1,y1) (x2,y2). ring_add r x1 x2,ring_add r y1 y2) /\
-   (!(r:A ring) a. ring_mul (quadratic_extension r a) =
-                   \(x1,y1) (x2,y2).
-                     ring_add r (ring_mul r x1 x2)
-                                (ring_mul r (ring_of_num r a)
-                                            (ring_mul r y1 y2)),
-                     ring_add r (ring_mul r x1 y2) (ring_mul r x2 y1))`,
-  REWRITE_TAC[AND_FORALL_THM] THEN REPEAT GEN_TAC THEN
-  MP_TAC(fst(EQ_IMP_RULE
-   (ISPEC(rand(rand(snd(strip_forall(concl quadratic_extension)))))
-   (CONJUNCT2 ring_tybij)))) THEN
-  REWRITE_TAC[GSYM quadratic_extension] THEN ANTS_TAC THENL
-   [REWRITE_TAC[FORALL_PAIR_THM; IN_CROSS; PAIR_EQ] THEN
-    REPEAT STRIP_TAC THEN TRY RING_CARRIER_TAC THEN RING_TAC;
-    DISCH_TAC THEN
-    ASM_REWRITE_TAC[ring_carrier; ring_0; ring_1; ring_neg;
-                    ring_add; ring_mul]]);;
-
-let RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION = prove
- (`!(r:A ring) a.
-    ring_homomorphism (r,quadratic_extension r a) (\x. (x,ring_0 r))`,
-  REWRITE_TAC[RING_HOMOMORPHISM; QUADRATIC_EXTENSION; PAIR_EQ] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FORALL_PAIR_THM; IN_CROSS] THEN
-  REPEAT STRIP_TAC THEN TRY RING_CARRIER_TAC THEN RING_TAC);;
-
-let RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION = prove
- (`!(r:A ring) a.
-    ring_monomorphism (r,quadratic_extension r a) (\x. (x,ring_0 r))`,
-  REWRITE_TAC[RING_MONOMORPHISM_ALT] THEN
-  REWRITE_TAC[RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION] THEN
-  SIMP_TAC[QUADRATIC_EXTENSION; PAIR_EQ]);;
-
-let RING_OF_NUM_QUADRATIC_EXTENSION = prove
- (`!(r:A ring) a n.
-        ring_of_num (quadratic_extension r a) n = (ring_of_num r n,ring_0 r)`,
-  GEN_TAC THEN GEN_TAC THEN
-  INDUCT_TAC THEN ASM_REWRITE_TAC[ring_of_num; QUADRATIC_EXTENSION] THEN
-  REWRITE_TAC[PAIR_EQ] THEN RING_TAC);;
-
-let RING_OF_INT_QUADRATIC_EXTENSION = prove
- (`!(r:A ring) a n.
-        ring_of_int (quadratic_extension r a) n = (ring_of_int r n,ring_0 r)`,
-  REWRITE_TAC[FORALL_INT_CASES; RING_OF_INT_NEG; RING_OF_INT_OF_NUM] THEN
-  REWRITE_TAC[RING_OF_NUM_QUADRATIC_EXTENSION; QUADRATIC_EXTENSION] THEN
-  REWRITE_TAC[RING_NEG_0]);;
-
-let RING_CHAR_QUADRATIC_EXTENSION = prove
- (`!(r:A ring) a. ring_char (quadratic_extension r a) = ring_char r`,
-  REPEAT GEN_TAC THEN CONV_TAC SYM_CONV THEN
-  MATCH_MP_TAC RING_CHAR_MONOMORPHIC_IMAGE THEN
-  MESON_TAC[RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION]);;
-
-let FIELD_QUADRATIC_EXTENSION = prove
- (`!(r:A ring) a.
-        field r /\
-        (!d. d IN ring_carrier r ==> ~(ring_pow r d 2 = ring_of_num r a))
-        ==> field(quadratic_extension r a)`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[field; QUADRATIC_EXTENSION] THEN
-  REWRITE_TAC[FORALL_PAIR_THM; EXISTS_PAIR_THM; IN_CROSS; PAIR_EQ] THEN
-  ASM_SIMP_TAC[FIELD_NONTRIVIAL] THEN
-  MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN STRIP_TAC THEN
-  ABBREV_TAC `d:A = ring_sub r (ring_pow r x 2)
-                               (ring_mul r (ring_of_num r a)
-                                           (ring_pow r y 2))` THEN
-  SUBGOAL_THEN `~(d:A = ring_0 r)` ASSUME_TAC THENL
-   [FIRST_X_ASSUM(MP_TAC o SPEC `ring_div r x y:A`) THEN
-    ASM_SIMP_TAC[RING_DIV] THEN
-    POP_ASSUM(SUBST_ALL_TAC o SYM) THEN FIELD_TAC;
-    MAP_EVERY EXISTS_TAC
-     [`ring_div r x d:A`; `ring_div r (ring_neg r y) d:A`] THEN
-    FIRST_X_ASSUM(SUBST_ALL_TAC o SYM) THEN
-    REPEAT CONJ_TAC THEN TRY RING_CARRIER_TAC THEN
-    FIRST_X_ASSUM(K ALL_TAC o SPEC `x:A`) THEN FIELD_TAC]);;
 
 let sqintmod_field = new_definition
  `sqintmod_field = quadratic_extension (integer_mod_ring p_25519) 2`;;
@@ -355,6 +261,29 @@ let purex25519_def = define
         if z = 0 then 0 else
         (x * inverse_mod p_25519 z) MOD p_25519`;;
 
+(* ------------------------------------------------------------------------- *)
+(* These are instances of the general ladder and X coordinate function in    *)
+(* "EC/xladder.ml", from which their main properties are derived.            *)
+(* ------------------------------------------------------------------------- *)
+
+let X25519_LADDERSTEP_MONTGOMERY = prove
+ (`!b P Q. x25519_ladderstep b P Q = montgomery_xladderstep curve25519 b P Q`,
+  REWRITE_TAC[FORALL_PAIR_THM; x25519_ladderstep; montgomery_xladderstep]);;
+
+let X25519_LADDER_MONTGOMERY = prove
+ (`!n P. x25519_ladder n P = montgomery_xladder curve25519 n P`,
+  MATCH_MP_TAC num_WF THEN X_GEN_TAC `n:num` THEN DISCH_TAC THEN
+  X_GEN_TAC `P:int#int` THEN
+  ONCE_REWRITE_TAC[x25519_ladder; montgomery_xladder] THEN
+  COND_CASES_TAC THEN ASM_REWRITE_TAC[X25519_LADDERSTEP_MONTGOMERY] THEN
+  AP_TERM_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `n DIV 2`) THEN
+  ANTS_TAC THENL [ASM_ARITH_TAC; SIMP_TAC[]]);;
+
+let PUREX25519_MONTGOMERY = prove
+ (`!n q. purex25519(n,q) = montgomery_purex (p_25519,A_25519) (n,q)`,
+  REWRITE_TAC[purex25519_def; montgomery_purex; X25519_LADDER_MONTGOMERY;
+              curve25519]);;
+
 let PUREX25519_LADDER = prove
  (`!(f:A ring) x y n.
         field f /\ ring_char f = p_25519 /\
@@ -367,83 +296,18 @@ let PUREX25519_LADDER = prove
             montgomery_xz f (group_pow (curve25519x_group f)
                                        (SOME(ring_of_num f x,y)) (n+1))
                             (ring_of_int f X',ring_of_int f Z')`,
-  REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MATCH_MP_TAC num_WF THEN X_GEN_TAC `n:num` THEN DISCH_TAC THEN
-  ONCE_REWRITE_TAC[x25519_ladder] THEN COND_CASES_TAC THENL
-   [ASM_SIMP_TAC[group_pow; GROUP_POW_1; ADD_CLAUSES] THEN
-    ASM_SIMP_TAC[CURVE25519X_GROUP] THEN
-    CONV_TAC let_CONV THEN REWRITE_TAC[montgomery_xz] THEN
-    REWRITE_TAC[RING_OF_INT] THEN
-    REWRITE_TAC[GSYM RING_OF_INT_CLAUSES] THEN
-    ASM_SIMP_TAC[FIELD_NONTRIVIAL; RING_DIV_1; RING_OF_INT] THEN
-    REWRITE_TAC[RING_OF_INT_OF_NUM];
-    FIRST_X_ASSUM(MP_TAC o SPEC `n DIV 2`)] THEN
-  ASM_REWRITE_TAC[ARITH_RULE `n DIV 2 < n <=> ~(n = 0)`] THEN
-  ABBREV_TAC `P = x25519_ladder (n DIV 2) (&x,&1)` THEN POP_ASSUM MP_TAC THEN
-  SPEC_TAC(`P:(int#int)#(int#int)`,`P:(int#int)#(int#int)`) THEN
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC [`Xn:int`; `Zn:int`; `Xm:int`; `Zm:int`] THEN
-  DISCH_THEN SUBST1_TAC THEN
-  CONV_TAC(LAND_CONV(ONCE_DEPTH_CONV let_CONV)) THEN
-  ABBREV_TAC `m = n DIV 2` THEN
-  ABBREV_TAC `b = n MOD 2` THEN
-  SUBGOAL_THEN `n = 2 * m + b` SUBST_ALL_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["m"; "b"] THEN ARITH_TAC; STRIP_TAC] THEN
-    SUBGOAL_THEN
-   `montgomery_xz (f:A ring)
-                  (SOME (ring_of_num f x,y)) (ring_of_num f x,ring_1 f)`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[montgomery_xz] THEN
-    ASM_SIMP_TAC[RING_DIV_1; RING_OF_NUM; RING_1; FIELD_NONTRIVIAL];
-    ALL_TAC] THEN
-  FIRST_X_ASSUM(DISJ_CASES_THEN SUBST_ALL_TAC o MATCH_MP (ARITH_RULE
-   `n MOD 2 = b ==> b = 1 \/ b = 0`)) THEN
-  REWRITE_TAC[ARITH_EQ; x25519_ladderstep] THEN LET_TAC THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL [`f:A ring`; `ring_of_num f A_25519:A`; `ring_of_num f 1:A`;
-                   `SOME(ring_of_num f x,y):(A#A)option`; `m:num`;
-                   `(ring_of_num f x:A,ring_1 f)`;
-                   `ring_of_int f Xm:A,ring_of_int f Zm`;
-                   `ring_of_int f Xn:A,ring_of_int f Zn`]
-        MONTGOMERY_XZDIFFADD_GROUP);
-    MP_TAC(ISPECL [`f:A ring`; `ring_of_num f A_25519:A`; `ring_of_num f 1:A`;
-                   `SOME(ring_of_num f x,y):(A#A)option`; `m + 1`;
-                   `ring_of_int f Xm:A,ring_of_int f Zm`]
-        MONTGOMERY_XZDOUBLE_GROUP) THEN
-    REWRITE_TAC[ARITH_RULE `2 * (m + 1) = (2 * m + 1) + 1`];
-    MP_TAC(ISPECL [`f:A ring`; `ring_of_num f A_25519:A`; `ring_of_num f 1:A`;
-                   `SOME(ring_of_num f x,y):(A#A)option`; `m:num`;
-                   `ring_of_int f Xn:A,ring_of_int f Zn`]
-        MONTGOMERY_XZDOUBLE_GROUP) THEN
-    REWRITE_TAC[ADD_CLAUSES];
-    MP_TAC(ISPECL [`f:A ring`; `ring_of_num f A_25519:A`; `ring_of_num f 1:A`;
-                   `SOME(ring_of_num f x,y):(A#A)option`; `m:num`;
-                   `(ring_of_num f x:A,ring_1 f)`;
-                   `ring_of_int f Xm:A,ring_of_int f Zm`;
-                   `ring_of_int f Xn:A,ring_of_int f Zn`]
-        MONTGOMERY_XZDIFFADD_GROUP) THEN
-    REWRITE_TAC[ADD_CLAUSES]] THEN
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[X25519_LADDER_MONTGOMERY; curve25519;
+              curve25519x_group; curve25519x] THEN
+  MATCH_MP_TAC MONTGOMERY_XLADDER THEN
   ASM_REWRITE_TAC[GSYM curve25519x; GSYM curve25519x_group] THEN
   ASM_SIMP_TAC[MONTGOMERY_NONSINGULAR_CURVE25519X] THEN
-  REWRITE_TAC[p_25519] THEN CONV_TAC NUM_REDUCE_CONV THEN
-  ASM_SIMP_TAC[RING_OF_NUM; FIELD_NONTRIVIAL] THEN
-  MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [PAIR_EQ]) THEN
-  REWRITE_TAC[montgomery_xzdiffadd; montgomery_xzdouble;
-              curve25519; curve25519x] THEN
-  REWRITE_TAC[PAIR_EQ; GSYM curve25519; curve25519x] THEN
-  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN (SUBST1_TAC o SYM)) THEN
-  REWRITE_TAC[RING_OF_INT_CLAUSES; GSYM RING_OF_INT_OF_NUM] THEN
-  REWRITE_TAC[INTEGER_MOD_RING_CLAUSES; RING_OF_INT_EQ] THEN
-  ASM_REWRITE_TAC[GSYM INT_REM_EQ] THEN CONV_TAC INT_REM_DOWN_CONV THEN
-  ASM_REWRITE_TAC[]);;
+  REWRITE_TAC[p_25519] THEN CONV_TAC NUM_REDUCE_CONV);;
 
 let PUREX25519_BOUND = prove
  (`!n q. purex25519(n,q) < p_25519`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[purex25519_def] THEN LET_TAC THEN
-  CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-  REPEAT(COND_CASES_TAC THEN ASM_REWRITE_TAC[]) THEN
-  ASM_REWRITE_TAC[MOD_LT_EQ_LT; p_25519] THEN
-  CONV_TAC NUM_REDUCE_CONV);;
+  REWRITE_TAC[PUREX25519_MONTGOMERY] THEN REPEAT GEN_TAC THEN
+  MATCH_MP_TAC MONTGOMERY_PUREX_BOUND THEN REWRITE_TAC[p_25519; ARITH_EQ]);;
 
 let PUREX25519 = prove
  (`!(f:A ring) n q Q.
@@ -452,75 +316,12 @@ let PUREX25519 = prove
         montgomery_xmap f Q = ring_of_num f q
         ==> montgomery_xmap f (group_pow (curve25519x_group f) Q n) =
             ring_of_num f (purex25519(n,q))`,
-  MAP_EVERY X_GEN_TAC [`f:A ring`; `n:num`; `q:num`] THEN
-  REWRITE_TAC[FORALL_OPTION_THM; FORALL_PAIR_THM] THEN CONJ_TAC THENL
-   [SIMP_TAC[GSYM CURVE25519X_GROUP; GROUP_POW_ID; IMP_CONJ] THEN
-    SIMP_TAC[CURVE25519X_GROUP; purex25519_def; montgomery_xmap] THEN
-    REPLICATE_TAC 3 DISCH_TAC THEN DISCH_THEN(MP_TAC o SYM) THEN
-    ASM_SIMP_TAC[RING_OF_NUM_EQ_0; DIVIDES_MOD; RING_OF_NUM_0];
-    MAP_EVERY X_GEN_TAC [`x:A`; `y:A`]] THEN
-  ASM_CASES_TAC `ring_of_num f q:A = ring_0 f` THENL
-   [ASM_REWRITE_TAC[montgomery_xmap] THEN STRIP_TAC THEN
-    UNDISCH_THEN `x:A = ring_0 f` SUBST_ALL_TAC THEN
-    MP_TAC(ISPECL [`f:A ring`; `0`; `y:A`]
-       SPECIALLY_NONSINGULAR_CURVE25519X) THEN
-    ASM_REWRITE_TAC[RING_OF_NUM_0] THEN
-    ANTS_TAC THENL [ASM_MESON_TAC[CURVE25519X_GROUP; IN]; ALL_TAC] THEN
-    DISCH_THEN SUBST_ALL_TAC THEN
-    MP_TAC(ISPECL [`f:A ring`; `n:num`]
-        GROUP_POW_CURVE25519X_TORSION) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [RING_OF_NUM_EQ_0]) THEN
-    ASM_SIMP_TAC[DIVIDES_MOD; purex25519_def; RING_OF_NUM_0] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC[montgomery_xmap];
-    STRIP_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE LAND_CONV [montgomery_xmap]) THEN
-  DISCH_THEN SUBST_ALL_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE RAND_CONV [RING_OF_NUM_EQ_0]) THEN
-  ASM_SIMP_TAC[DIVIDES_MOD; purex25519_def; RING_OF_NUM_0] THEN
-  DISCH_TAC THEN
-  MP_TAC(ISPECL [`f:A ring`; `q:num`; `y:A`; `n:num`]
-        PUREX25519_LADDER) THEN
-  ASM_REWRITE_TAC[RING_OF_NUM_EQ_0; DIVIDES_MOD; RING_OF_NUM_0] THEN
-  ABBREV_TAC `P = x25519_ladder n (&q,&1)` THEN POP_ASSUM MP_TAC THEN
-  SPEC_TAC(`P:(int#int)#(int#int)`,`P:(int#int)#(int#int)`) THEN
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC [`Xn:int`; `Zn:int`; `Xm:int`; `Zm:int`] THEN
-  DISCH_THEN SUBST1_TAC THEN CONV_TAC(TOP_DEPTH_CONV let_CONV) THEN
-  DISCH_THEN(MP_TAC o CONJUNCT1) THEN
-  SPEC_TAC(`group_pow (curve25519x_group f) (SOME (ring_of_num f q,y:A)) n`,
-           `Q:(A#A)option`) THEN
-  REWRITE_TAC[FORALL_OPTION_THM; FORALL_PAIR_THM] THEN
-  REWRITE_TAC[montgomery_xz; montgomery_xmap] THEN
-  SUBGOAL_THEN
-   `&(num_of_int(Xn rem &p_25519)) = Xn rem &p_25519 /\
-    &(num_of_int(Zn rem &p_25519)) = Zn rem &p_25519`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC INT_OF_NUM_OF_INT THEN
-    REWRITE_TAC[INT_REM_POS_EQ; p_25519; INT_OF_NUM_EQ; ARITH_EQ];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[GSYM INT_OF_NUM_EQ] THEN
-  ASM_SIMP_TAC[RING_OF_INT_EQ_0; GSYM INT_REM_EQ_0; RING_OF_NUM_0] THEN
-  GEN_TAC THEN STRIP_TAC THEN FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPEC `f:A ring` RING_OF_NUM_MOD) THEN ASM_SIMP_TAC[] THEN
-  DISCH_THEN(K ALL_TAC) THEN REWRITE_TAC[ring_div; RING_OF_NUM_MUL] THEN
-  ASM_REWRITE_TAC[GSYM RING_OF_INT_OF_NUM] THEN
-  MP_TAC(ISPEC `f:A ring` RING_OF_INT_REM) THEN ASM_SIMP_TAC[] THEN
-  DISCH_THEN(K ALL_TAC) THEN AP_TERM_TAC THEN
-  MATCH_MP_TAC RING_LINV_UNIQUE THEN
-  REWRITE_TAC[GSYM RING_OF_INT_OF_NUM; RING_OF_INT] THEN
-  ASM_REWRITE_TAC[RING_OF_INT_CLAUSES; RING_OF_INT_EQ] THEN
-  MATCH_MP_TAC INT_CONG_TRANS THEN
-  EXISTS_TAC
-   `&(inverse_mod p_25519 (num_of_int (Zn rem &p_25519))) *
-    &(num_of_int (Zn rem &p_25519)):int` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC INT_CONG_LMUL THEN
-    ASM_REWRITE_TAC[INT_CONG_RREM; INT_CONG_REFL];
-    REWRITE_TAC[INT_OF_NUM_CLAUSES; GSYM num_congruent] THEN
-    REWRITE_TAC[INVERSE_MOD_LMUL_EQ]] THEN
-  SIMP_TAC[PRIME_COPRIME_EQ; PRIME_P25519] THEN
-  ASM_REWRITE_TAC[num_divides; GSYM INT_REM_EQ_0; INT_REM_REM]);;
+  REPEAT STRIP_TAC THEN REWRITE_TAC[PUREX25519_MONTGOMERY] THEN
+  REWRITE_TAC[curve25519x_group; curve25519x] THEN
+  MATCH_MP_TAC MONTGOMERY_PUREX THEN
+  ASM_REWRITE_TAC[GSYM curve25519x; GSYM curve25519x_group] THEN
+  ASM_SIMP_TAC[MONTGOMERY_NONSINGULAR_CURVE25519X; PRIME_P25519] THEN
+  REWRITE_TAC[p_25519] THEN CONV_TAC NUM_REDUCE_CONV);;
 
 let PUREX25519_UNIQUE = prove
  (`!n q s. purex25519(n,q) = s <=>
