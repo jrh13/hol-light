@@ -96,9 +96,9 @@ loadt "EC/quadext.ml";;
 loadt "EC/x25519.ml";;
 
 (* ------------------------------------------------------------------------- *)
-(* The curve448 family: the Goldilocks curve edwards448, curve448 in its     *)
-(* Montgomery form, the x448 function analogous to x25519, and the 4-isogeny *)
-(* of RFC 7748 from edwards448 to curve448.                                  *)
+(* The Goldilocks curve edwards448, the Montgomery curve curve448 (which is  *)
+(* 4-isogenous to it, see RFC 7748), the x448 function, analogous to x25519, *)
+(* and the 4-isogeny from edwards448 to curve448.                            *)
 (* ------------------------------------------------------------------------- *)
 
 loadt "EC/edwards448.ml";;

@@ -1,5 +1,5 @@
 (* ========================================================================= *)
-(* curve448, in its plain Montgomery form.                                   *)
+(* The Montgomery curve curve448 of RFC 7748.                                *)
 (* ========================================================================= *)
 
 needs "EC/montgomery.ml";;
@@ -11,144 +11,19 @@ add_curveneg montgomery_neg;;
 add_curveadd montgomery_add;;
 
 (* ------------------------------------------------------------------------- *)
-(* Characterizing low-order points on a Montgomery curve.                    *)
-(* ------------------------------------------------------------------------- *)
-
-let MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2 = prove
- (`!f (a:A) b p.
-        field f /\ ~(ring_char f = 2) /\
-        a IN ring_carrier f /\ b IN ring_carrier f /\
-        montgomery_nonsingular(f,a,b) /\
-        p IN group_carrier(montgomery_group(f,a,b))
-        ==> (group_element_order (montgomery_group(f,a,b)) p = 2 <=>
-             ?x. p = SOME(x,ring_0 f))`,
-  REPLICATE_TAC 3 GEN_TAC THEN
-  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
-  ASM_SIMP_TAC[GROUP_ELEMENT_ORDER_EQ_2_ALT] THEN
-  ASM_SIMP_TAC[MONTGOMERY_GROUP; FORALL_OPTION_THM; FORALL_PAIR_THM] THEN
-  REWRITE_TAC[montgomery_neg; option_DISTINCT; option_INJ; PAIR_EQ; IN] THEN
-  REWRITE_TAC[montgomery_curve; UNWIND_THM1] THEN
-  UNDISCH_TAC `~(ring_char(f:A ring) = 2)` THEN
-  ASM_SIMP_TAC[GSYM RING_CHAR_DIVIDES_PRIME; PRIME_2] THEN FIELD_TAC);;
-
-let MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4 = prove
- (`!f (a:A) b p.
-        field f /\ ~(ring_char f = 2) /\
-        a IN ring_carrier f /\ b IN ring_carrier f /\
-        montgomery_strongly_nonsingular(f,a,b) /\
-        p IN group_carrier(montgomery_group(f,a,b))
-        ==> (group_element_order (montgomery_group(f,a,b)) p = 4 <=>
-             ?y. p = SOME(ring_1 f,y) \/ p = SOME(ring_neg f (ring_1 f),y))`,
-  REPLICATE_TAC 3 GEN_TAC THEN
-  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN `montgomery_nonsingular(f,a:A,b)` ASSUME_TAC THENL
-   [ASM_MESON_TAC[MONTGOMERY_STRONGLY_NONSINGULAR_IMP_NONSINGULAR];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`f:A ring`; `a:A`; `b:A`]
-    MONTGOMERY_STRONGLY_NONSINGULAR) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  REWRITE_TAC[ARITH_RULE `4 = 2 * 2`] THEN
-  ASM_SIMP_TAC[GROUP_ELEMENT_ORDER_EQ_MUL; DIVIDES_REFL; ARITH_EQ] THEN
-  X_GEN_TAC `p:(A#A)option` THEN DISCH_TAC THEN
-  ASM_SIMP_TAC[MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2; GROUP_POW] THEN
-  SUBGOAL_THEN
-   `!q. q IN group_carrier(montgomery_group(f,a:A,b))
-        ==> ((?x. q = SOME(x,ring_0 f)) <=> q = SOME(ring_0 f,ring_0 f))`
-   (fun th -> ASM_SIMP_TAC[th; GROUP_POW]) THENL
-   [ASM_SIMP_TAC[MONTGOMERY_GROUP] THEN
-    REWRITE_TAC[FORALL_OPTION_THM; FORALL_PAIR_THM; IN] THEN
-    REWRITE_TAC[option_DISTINCT; option_INJ; PAIR_EQ; UNWIND_THM1] THEN
-    ASM_MESON_TAC[];
-    ASM_SIMP_TAC[GROUP_POW_2]] THEN
-  UNDISCH_TAC `p IN group_carrier(montgomery_group(f,a:A,b))` THEN
-  ASM_SIMP_TAC[MONTGOMERY_GROUP] THEN
-  SPEC_TAC(`p:(A#A)option`,`p:(A#A)option`) THEN
-  REWRITE_TAC[FORALL_OPTION_THM; FORALL_PAIR_THM] THEN
-  REWRITE_TAC[montgomery_add; option_DISTINCT; option_INJ; PAIR_EQ; IN] THEN
-  MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPECL [`x:A`; `y:A`]) THEN ASM_REWRITE_TAC[] THEN
-  POP_ASSUM MP_TAC THEN REWRITE_TAC[montgomery_curve] THEN
-  REWRITE_TAC[LET_DEF; LET_END_DEF] THEN
-  REWRITE_TAC[EXISTS_OR_THM; RIGHT_EXISTS_AND_THM;
-              MESON[] `!a:A. ?x. a = x`] THEN
-  UNDISCH_TAC `~(ring_char(f:A ring) = 2)` THEN
-  ASM_SIMP_TAC[GSYM RING_CHAR_DIVIDES_PRIME; PRIME_2] THEN
-  REPEAT STRIP_TAC THEN
-  COND_CASES_TAC THEN ASM_REWRITE_TAC[option_DISTINCT; option_INJ; PAIR_EQ]
-  THENL
-   [SUBGOAL_THEN `~(y:A = ring_0 f)` ASSUME_TAC THENL
-     [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-    FIRST_X_ASSUM(K ALL_TAC o check (is_iff o concl)) THEN
-    FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
-      REWRITE_RULE[montgomery_strongly_nonsingular]) THEN
-    FIELD_TAC;
-    REWRITE_TAC[DE_MORGAN_THM] THEN
-    ASM_MESON_TAC[FIELD_NONTRIVIAL; RING_NEG_EQ_0; RING_1]]);;
-
-let MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8 = prove
- (`!f (a:A) b p.
-        field f /\ ~(ring_char f = 2) /\
-        a IN ring_carrier f /\ b IN ring_carrier f /\
-        montgomery_strongly_nonsingular(f,a,b) /\
-        p IN group_carrier(montgomery_group(f,a,b)) /\
-        group_element_order (montgomery_group(f,a,b)) p = 8
-        ==> (?z. z IN ring_carrier f /\
-                 ring_pow f z 2 = ring_add f a (ring_of_num f 2)) \/
-            (?z. z IN ring_carrier f /\
-                 ring_pow f z 2 = ring_sub f (ring_of_num f 2) a)`,
-  REPLICATE_TAC 3 GEN_TAC THEN
-  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN `montgomery_nonsingular(f,a:A,b)` ASSUME_TAC THENL
-   [ASM_MESON_TAC[MONTGOMERY_STRONGLY_NONSINGULAR_IMP_NONSINGULAR];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`f:A ring`; `a:A`; `b:A`]
-    MONTGOMERY_STRONGLY_NONSINGULAR) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  X_GEN_TAC `p:(A#A)option` THEN DISCH_TAC THEN
-  REWRITE_TAC[ARITH_RULE `8 = 2 * 4`] THEN
-  ASM_SIMP_TAC[GROUP_ELEMENT_ORDER_EQ_MUL; ARITH_EQ;
-               DIVIDES_CONV `2 divides 4`] THEN
-  ASM_SIMP_TAC[MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4; GROUP_POW] THEN
-  ASM_SIMP_TAC[GROUP_POW_2] THEN
-  UNDISCH_TAC `p IN group_carrier(montgomery_group(f,a:A,b))` THEN
-  ASM_SIMP_TAC[MONTGOMERY_GROUP] THEN
-  SPEC_TAC(`p:(A#A)option`,`p:(A#A)option`) THEN
-  REWRITE_TAC[FORALL_OPTION_THM; FORALL_PAIR_THM] THEN
-  REWRITE_TAC[montgomery_add; option_DISTINCT; option_INJ; PAIR_EQ] THEN
-  REWRITE_TAC[SET_RULE
-   `(x:(A#A)option) IN montgomery_curve(C:A ring#A#A) <=>
-    montgomery_curve C x`] THEN
-  MAP_EVERY X_GEN_TAC [`x:A`; `y:A`] THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPECL [`x:A`; `y:A`]) THEN ASM_REWRITE_TAC[] THEN
-  DISCH_TAC THEN ASM_CASES_TAC `x:A = ring_0 f` THEN
-  ASM_REWRITE_TAC[option_DISTINCT; option_INJ; PAIR_EQ] THEN
-  UNDISCH_TAC `montgomery_curve(f,a:A,b) (SOME(x,y))` THEN
-  REWRITE_TAC[montgomery_curve; LET_DEF; LET_END_DEF] THEN STRIP_TAC THEN
-  UNDISCH_TAC `~(ring_char(f:A ring) = 2)` THEN
-  ASM_SIMP_TAC[GSYM RING_CHAR_DIVIDES_PRIME; PRIME_2] THEN DISCH_TAC THEN
-  SUBGOAL_THEN `~(y:A = ring_0 f)` ASSUME_TAC THENL
-   [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  FIRST_X_ASSUM(K ALL_TAC o check (is_iff o concl)) THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
-    REWRITE_RULE[montgomery_strongly_nonsingular]) THEN
-  REWRITE_TAC[option_INJ; PAIR_EQ] THEN
-  DISCH_THEN(X_CHOOSE_THEN `w:A` (DISJ_CASES_THEN
-   (MP_TAC o CONJUNCT1))) THEN
-  DISCH_TAC THENL [DISJ1_TAC; DISJ2_TAC] THENL
-   [EXISTS_TAC `ring_div f (ring_pow f (ring_sub f x (ring_1 f)) 2)
-                           (ring_mul f (ring_of_num f 2) x):A`;
-    EXISTS_TAC `ring_div f (ring_pow f (ring_add f x (ring_1 f)) 2)
-                           (ring_mul f (ring_of_num f 2) x):A`] THEN
-  CONJ_TAC THEN TRY RING_CARRIER_TAC THEN
-  FIELD_TAC THEN NOT_RING_CHAR_DIVIDES_TAC);;
-
-(* ------------------------------------------------------------------------- *)
 (* Parameters for curve448 from https://www.rfc-editor.org/rfc/rfc7748.      *)
 (* Here n_448 is the large prime factor of the group order, the full group   *)
 (* order being 4 * n_448. Likewise C_448 is the standard base point with     *)
 (* u = 5 (and the v coordinate given in the RFC) generating the prime order  *)
 (* subgroup and CC_448 is a generator for the full group. The definitions    *)
 (* of p_448 and n_448 are exactly those in "EC/edwards448.ml".               *)
+(*                                                                           *)
+(* Note that curve448 is not a Montgomery form of the Goldilocks curve       *)
+(* edwards448 in "EC/edwards448.ml". As RFC 7748 (section 4.2) explains,     *)
+(* curve448 is birationally equivalent to the Edwards curve                  *)
+(* x^2 + y^2 = 1 + d * x^2 * y^2 with d = 39082 / 39081 (mod p_448), while   *)
+(* it is 4-isogenous to edwards448 (d = -39081); that isogeny is formalized  *)
+(* in "EC/family448.ml".                                                     *)
 (* ------------------------------------------------------------------------- *)
 
 let p_448 = define `p_448 = 726838724295606890549323807888004534353641360687318060281490199180612328166730772686396383698676545930088884461843637361053498018365439`;;
