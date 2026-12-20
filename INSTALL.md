@@ -187,13 +187,9 @@ make HOLLIGHT_VERBOSE=0
 
 This makes the flags `verbose` and `report_timing` initially false, so that the
 informative output and timing reports of automated rules (e.g. MESON's
-"solved at ..." lines) are not printed, neither while `hol.sh` loads the core
-library nor afterwards. Set the flags to true (`verbose := true;;`,
-`report_timing := true;;`) to see that output again in a session. This also
-applies to programs linked with `hol_lib` (`HOLLIGHT_USE_MODULE=1`), such as
-`UnitTests/*.native`. Setting the environment variable `HOLLIGHT_VERBOSE` to 0
-or 1 when running `hol.sh` or such a program overrides the build setting. The
-default is 1.
+"solved at ..." lines) are not printed until the flags are set to true. Setting
+the environment variable `HOLLIGHT_VERBOSE` to 0 or 1 overrides the build
+setting. The default is 1.
 
 ## 5. Faster start-up with a checkpoint
 
