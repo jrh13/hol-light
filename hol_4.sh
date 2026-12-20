@@ -64,8 +64,6 @@ if [ "${LINE_EDITOR}" == "" ]; then
   LINE_EDITOR="ledit"
 fi
 
-export HOLLIGHT_USE_MODULE=__USE_MODULE__
-
 # If a local OPAM is installed, use it
 if [ -d "${HOLLIGHT_DIR}/_opam" ]; then
   eval $(opam env --switch "${HOLLIGHT_DIR}/" --set-switch)

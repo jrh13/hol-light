@@ -17,7 +17,7 @@ CONFIG_FILE=config.mk
 
 SETTINGS=HOLLIGHT_USE_MODULE HOLLIGHT_DEBUG_INFO HOLLIGHT_VERBOSE
 
-# HOLLIGHT_USE_MODULE: if set to 1, build hol_lib.cmo and make hol.sh use it.
+# HOLLIGHT_USE_MODULE: if set to 1, build hol_lib.cmo and make hol.ml use it.
 # NOTE: This extends the trusted base of HOL Light to include the inliner
 # script, inline_load.ml. inline_load.ml is an OCaml program that receives
 # an HOL Light proof and replaces the loads/loadt/needs function invocations

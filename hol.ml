@@ -55,8 +55,9 @@ Topdirs.dir_load Format.std_formatter (Filename.concat (!hol_dir) "pa_j.cmo");;
 (* Load the core files.                                                      *)
 (* ------------------------------------------------------------------------- *)
 
-let use_module =
-  try Sys.getenv "HOLLIGHT_USE_MODULE" = "1" with Not_found -> false;;
+(* The HOLLIGHT_USE_MODULE build setting (see hol_config.mli).               *)
+
+let use_module = Hol_config.use_module;;
 if use_module
 then loads "hol_lib_use_module.ml"
 else loads "hol_lib.ml";;

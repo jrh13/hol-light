@@ -8,7 +8,6 @@ export HOLLIGHT_DIR=__DIR__
 # HOLLIGHT_USE_MODULE=__USE_MODULE__
 # HOLLIGHT_DEBUG_INFO=__DEBUG_INFO__
 # HOLLIGHT_VERBOSE=__VERBOSE__
-export HOLLIGHT_USE_MODULE=__USE_MODULE__
 
 if [ "$#" -eq 1 ]; then
   if [ "$1" == "-pp" ]; then
@@ -18,7 +17,7 @@ if [ "$#" -eq 1 ]; then
     echo "${HOLLIGHT_DIR}"
     exit 0
   elif [ "$1" == "-use-module" ]; then
-    echo "${HOLLIGHT_USE_MODULE}"
+    echo "__USE_MODULE__"
     exit 0
   elif [ "$1" == "-version" ]; then
     # The version is the one in the opam file. The commit is taken from git if
