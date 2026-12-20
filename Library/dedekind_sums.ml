@@ -1387,7 +1387,7 @@ let RADEMACHER_PHI_CONG_3 = prove
   MP_TAC(SPECL [`a:int`; `b:int`; `&c:int`; `q:int`; `&r:int`] lemma) THEN
   ANTS_TAC THENL
    [MATCH_MP_TAC(INTEGER_RULE
-     `!x:int. x = &1 ==> (x == &1) (mod &3)`) THEN
+     `!x n:int. x = &1 ==> (x == &1) (mod n)`) THEN
     POP_ASSUM MP_TAC THEN CONV_TAC INT_RING;
     ALL_TAC] THEN
   REWRITE_TAC[INT_CONG_0_DIVIDES; int_divides] THEN

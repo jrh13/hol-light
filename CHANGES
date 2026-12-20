@@ -8,6 +8,16 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Sun 20th Dec 2026       Library/dedekind_sums.ml
+
+Fixed the proof of RADEMACHER_PHI_CONG_3, which failed with OCaml versions
+before 4.14, where HOL Light uses the Num library instead of Zarith. One
+step used INTEGER_RULE on `!x:int. x = &1 ==> (x == &1) (mod &3)`, and
+INTEGER_TAC takes the witness from a cofactor over the rationals, here
+(x - 1) / 3. Making a numeral from 1/3 fails with Num, but the interface to
+Zarith truncates it to 0, which happens to be a valid witness. The step now
+uses the same rule with a variable modulus, which gives integer cofactors.
+
 Sat 19th Dec 2026       EC/curve448.ml [new file], EC/x448.ml [new file],
                         EC/edmont4.ml [new file], EC/family448.ml [new file],
                         EC/xladder.ml [new file], EC/quadext.ml [new file],
