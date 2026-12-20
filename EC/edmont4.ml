@@ -15,9 +15,12 @@ needs "EC/xzprojective.ml";;
 (* This generalizes the 4-isogeny from edwards448 to curve448 in RFC 7748.   *)
 (* When d is a nonsquare it is a group homomorphism whose kernel consists of *)
 (* (0,1) and (0,-1), the other two points of the kernel over an extension    *)
-(* field being points at infinity of the Edwards curve. The composite of the *)
-(* Edwards-to-Montgomery birational map of EC/edmont.ml with doubling is not *)
-(* the same: the Montgomery curve here has a different j-invariant.          *)
+(* field being points at infinity of the Edwards curve. In general it is not *)
+(* the composite of doubling with the Edwards-to-Montgomery birational map   *)
+(* of EC/edmont.ml, whose Montgomery curve has A = 2 * (1 + d) / (1 - d):    *)
+(* the two values of A agree only for d = 2 (a nonsquare modulo 5, for       *)
+(* example), and for edwards448 the two Montgomery curves even have          *)
+(* different j-invariants.                                                   *)
 (* ------------------------------------------------------------------------- *)
 
 let edwards_montgomery_isogeny = define
@@ -101,13 +104,16 @@ let EDWARDS_MONTGOMERY_ISOGENY_NEG2 = prove
 
 let EDWARDS_MONTGOMERY_ISOGENY_ADD =
   let ring_sideprove =
-    let sidethms =
-      snd(chop_list 13
-       (CONJUNCTS(REWRITE_RULE[FORALL_AND_THM; IMP_IMP; GSYM CONJ_ASSOC;
-                               RIGHT_IMP_FORALL_THM;
-                               TAUT `a ==> b /\ c <=> (a ==> b) /\ (a ==> c)`]
-                  RING_PULL_DIV))) in
-    let siders = map (PART_MATCH rand) sidethms in
+    let mul_th = prove
+     (`!f x y:A. field f /\ x IN ring_carrier f /\ y IN ring_carrier f /\
+                 ~(x = ring_0 f) /\ ~(y = ring_0 f)
+                 ==> ~(ring_mul f x y = ring_0 f)`,
+      SIMP_TAC[FIELD_MUL_EQ_0])
+    and pow_th = prove
+     (`!f (x:A) n. field f /\ x IN ring_carrier f /\ ~(x = ring_0 f)
+                   ==> ~(ring_pow f x n = ring_0 f)`,
+      SIMP_TAC[FIELD_POW_EQ_0]) in
+    let siders = map (PART_MATCH rand) [mul_th; pow_th] in
     fun asm ->
       let rec sideprove t =
         try find (fun a -> concl a = t) asm with Failure _ ->
