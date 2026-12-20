@@ -26,6 +26,16 @@ Not applicable.
   val it : thm = |- 2 EXP 300 < 2 EXP 200 <=> F
 }
 
+\COMMENTS
+The initial value is {true}. If HOL Light was built with
+{make HOLLIGHT_VERBOSE=0} (the setting is remembered in {config.mk}), the
+initial value of {report_timing} and {verbose} is instead {false}, so that no
+timing reports are printed, neither while the core library is being loaded
+nor afterwards, until the flags are set to {true}. This also applies to
+programs linked with the compiled core library ({hol_lib.cma} or
+{hol_lib.cmxa}); setting the environment variable {HOLLIGHT_VERBOSE} to {0} or
+{1} overrides the build setting.
+
 \SEEALSO
 time.
 

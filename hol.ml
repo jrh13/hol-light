@@ -25,7 +25,7 @@ let temp_path = ref "/tmp";;
 (* Load the load/need functions.                                             *)
 (* ------------------------------------------------------------------------- *)
 
-#load "hol_loader.cmo";;
+(* Hol_loader, like Hol_config (build settings), is linked into ocaml-hol.   *)
 include Hol_loader;;
 
 file_loader := fun s -> Toploop.use_file Format.std_formatter s;;
