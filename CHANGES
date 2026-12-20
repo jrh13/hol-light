@@ -9,56 +9,19 @@
   * *****************************************************************
 
 Sat 19th Dec 2026       EC/curve448.ml [new file], EC/x448.ml [new file],
-                        EC/edmont4.ml [new file],
-                        EC/family448.ml [new file], EC/make.ml
+                        EC/edmont4.ml [new file], EC/family448.ml [new file],
+                        EC/xladder.ml [new file], EC/quadext.ml [new file],
+                        EC/montgomery.ml, EC/x25519.ml, EC/make.ml
 
-Added the Montgomery form curve448 of the Goldilocks curve, the x448
-function of RFC 7748, and the 4-isogeny of RFC 7748 from edwards448 to
-curve448.
-
-EC/curve448.ml defines curve448, v^2 = u^3 + 156326 * u^2 + u over the
-field of the same p_448 as EC/edwards448.ml (whose definitions of p_448
-and n_448 it repeats word for word, so that the two files can be loaded
-together), with the base point C_448 (u = 5) and a generator CC_448 of the
-whole group, and proves that the group is cyclic of order 4 * n_448, the
-point C_448 having order n_448. It starts with general characterizations
-of the points of order 2, 4 and 8 on a Montgomery curve,
-MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_2, MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_4
-and MONTGOMERY_GROUP_ELEMENT_ORDER_EQ_8, analogous to those for Edwards
-curves in EC/edwards.ml.
-
-EC/x448.ml follows EC/x25519.ml: it defines curve448x over any field,
-purex448 and rfcx448 (with the clamping of the scalar and the decoding of
-the u coordinate of RFC 7748) and proves the analogues of the theorems
-there. Unlike rfcx25519 on its basepoint, rfcx448(n,5) is zero for one
-clamped scalar n, namely 4 * n_448 (RFCX448_BASE_EQ_0); and rfcx448(n,q)
-is zero for every scalar n when the u coordinate is 0, 1 or -1, as for the
-points of order dividing 4 (RFCX448_LOW_ORDER).
-
-EC/edmont4.ml proves that the map (x,y) |-> (y^2 / x^2,
-(2 - x^2 - y^2) * y / x^3), with the points (0,1) and (0,-1) going to the
-point at infinity, is a group homomorphism from an Edwards curve
-x^2 + y^2 = 1 + d * x^2 * y^2 with d a nonsquare to the Montgomery curve
-v^2 = u^3 + (2 - 4 * d) * u^2 + u over any field of characteristic other
-than 2 (GROUP_HOMOMORPHISM_EDWARDS_MONTGOMERY_ISOGENY), whose kernel is
-{(0,1),(0,-1)}.
-
-EC/family448.ml specializes this to edwards448 and curve448: the map sends
-the RFC 8032 base point F_448 to C_448 (and the base point E_448 to
-2 * C_448), so that rfcx448(n,5) can be computed as y^2 / x^2 from the
-edwards448 point (x,y) = n * F_448 for the clamped scalar n, which gives
-zero also when x = 0 (RFCX448_BASE_EDWARDS448).
-
-Sat 19th Dec 2026       EC/quadext.ml [new file], EC/x25519.ml, EC/make.ml
-
-Moved the construction quadratic_extension of EC/x25519.ml, with its seven
-theorems QUADRATIC_EXTENSION, RING_HOMOMORPHISM_INTO_QUADRATIC_EXTENSION,
-RING_MONOMORPHISM_INTO_QUADRATIC_EXTENSION,
-RING_OF_NUM_QUADRATIC_EXTENSION, RING_OF_INT_QUADRATIC_EXTENSION,
-RING_CHAR_QUADRATIC_EXTENSION and FIELD_QUADRATIC_EXTENSION, into the new
-file EC/quadext.ml, which EC/x25519.ml now loads, so that the new
-EC/x448.ml can share it. The definitions, names and statements are
-unchanged.
+Added the Montgomery curve curve448 and the x448 function of RFC 7748, and
+a 4-isogeny from Edwards to Montgomery curves whose instance from the
+Goldilocks curve edwards448 to curve448 is the one in RFC 7748 (curve448
+is 4-isogenous to edwards448, not a Montgomery form of it). The ladder of
+EC/x25519.ml is now an instance of a generic Montgomery ladder in the new
+file EC/xladder.ml, which x448 shares; the definitions and theorems of
+EC/x25519.ml keep their names and statements. Also moved the construction
+quadratic_extension from EC/x25519.ml to EC/quadext.ml, and added facts
+about the points of low order to EC/montgomery.ml.
 
 Fri 11th Dec 2026       ANT/valuation_ring.ml, ANT/make.ml, ANT/README
 
