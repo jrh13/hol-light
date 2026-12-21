@@ -3,10 +3,9 @@
 HOL Light needs OCaml. It has been tried on OCaml 3.04, 3.06, 3.07+2, 3.08.1,
 3.09.3, 3.10.0, 3.11.2, 4.00, 4.05, 4.14, 5.1.0, 5.2.0, 5.4.0 and 5.5.2. The
 instructions below target OCaml 4.14 and later. For older versions, see
-[Older OCaml versions](#older-ocaml-versions).
+[Older OCaml versions](#6-older-ocaml-versions).
 
-The instructions assume a Unix-like environment (Linux, macOS, or Cygwin/WSL on
-Windows).
+The instructions assume Linux or macOS. On Windows, use WSL.
 To install HOL Light through a package manager, please read the latest
 instructions in the
 [tutorial](https://hol-light.github.io/tutorial/HTML/tutorial.html).
@@ -18,7 +17,7 @@ Contents:
 3. [Build and run](#3-build-and-run)
 4. [Build options](#4-build-options)
 5. [Faster start-up with a checkpoint](#5-faster-start-up-with-a-checkpoint)
-6. [Older OCaml versions](#older-ocaml-versions)
+6. [Older OCaml versions](#6-older-ocaml-versions)
 
 ## 1. Get the sources
 
@@ -50,7 +49,7 @@ OCaml packages.
 
 **`make switch(-5)`.**
 
-this creates a local package switch in this directory with a suitable OCaml
+This creates a local package switch in this directory with a suitable OCaml
 and all dependencies:
 
 ```sh
@@ -114,14 +113,23 @@ export CAMLP5LIB=$HOME/mylib/ocaml/camlp5
 
 ### Advanced: Running without `hol.sh`
 
-Start the `./ocaml-hol` toplevel that `make` built and load HOL Light by typing
-`#use "hol.ml";;` at the prompt (the `#` is part of the command). `make` builds
-it with `ocamlmktop` and links `zarith`, `bignum.cmo`, `hol_loader.cmo`
-and other modules that HOL Light needs, and a plain toplevel fails with
-`Reference to undefined compilation unit `Bignum'`.
+In the HOL Light directory, start the `./ocaml-hol` toplevel that `make` built
+and load HOL Light by typing `#use "hol.ml";;` at the prompt (the `#` is part
+of the command). `make` builds `ocaml-hol` with `ocamlmktop` and links
+`zarith`, `bignum.cmo`, `hol_loader.cmo` and other modules that HOL Light
+needs. A plain `ocaml` toplevel fails with
+``Reference to undefined compilation unit `Bignum'``.
 
-To use HOL Light from another directory, set `HOLLIGHT_DIR` to the directory
-with the HOL Light sources.
+To start HOL Light from another directory, export `HOLLIGHT_DIR` and pass the
+directory and `hol.ml` on the command line:
+
+```sh
+export HOLLIGHT_DIR=/path/to/hol-light
+"$HOLLIGHT_DIR/ocaml-hol" -I "$HOLLIGHT_DIR" -init "$HOLLIGHT_DIR/hol.ml"
+```
+
+If you installed a local switch with `make switch(-5)`, activate it first with
+`eval $(opam env --switch "$HOLLIGHT_DIR" --set-switch)`.
 
 ## 4. Build options
 
@@ -195,9 +203,9 @@ directory.
 ### selfie
 
 [selfie](https://github.com/hol-light-family/selfie) is an OCaml checkpointing
-tool, initiated and written by Quentin Carbonneaux. It supports Linux (x86-64)
-and macOS (arm64). See its README for how to build it and set it up with HOL
-Light.
+tool, initiated and written by Quentin Carbonneaux. It supports Linux (x86-64
+and arm64) and macOS (arm64). See its README for how to build it and set it up
+with HOL Light.
 
 On Linux, start `hol.sh`, load `selfie.cma` and take a checkpoint:
 
@@ -209,14 +217,32 @@ On Linux, start `hol.sh`, load `selfie.cma` and take a checkpoint:
 ```
 
 The image is an executable; run `/path/to/session.img` on the same machine to
-resume.
+resume. If the resumed session calls `gettimeofday` or similar functions, run
+both the original session and the image without ASLR:
 
-On macOS, with HOL Light built with selfie, call `Selfie.snap` in `hol.sh` as
-above (without the `#directory` and `#load` lines), then resume with:
+```sh
+setarch $(uname -m) -R /path/to/hol-light/hol.sh
+setarch $(uname -m) -R /path/to/session.img
+```
+
+On macOS, HOL Light must first be built with selfie. Apply selfie's patch to
+HOL Light and build with `HOLLIGHT_SELFIE` set to the selfie directory:
+
+```sh
+cd /path/to/hol-light
+git apply /path/to/selfie/hol/hol-light-selfie.patch
+make HOLLIGHT_SELFIE=/path/to/selfie
+```
+
+Then call `Selfie.snap` in `hol.sh` as above (without the `#directory` and
+`#load` lines), and resume with:
 
 ```sh
 /path/to/hol-light/hol.sh -restore /path/to/session.img
 ```
+
+The `-restore` option exists only after the patch. Without it, `hol.sh`
+ignores the arguments and loads HOL Light from scratch.
 
 ### CRIU
 
@@ -230,7 +256,7 @@ need `sudo` depending on your environment (for example on WSL2). See
 
 See <https://criu.org/Simple_loop> for details.
 
-## Older OCaml versions
+## 6. Older OCaml versions
 
 The `opam` file records which camlp5 versions work with each OCaml version.
 Consult it before choosing a camlp5.
@@ -274,23 +300,19 @@ sudo make install            # assuming no earlier errors
 ```
 
 Packaged versions may work too (`sudo apt-get install camlp5`, or
-`opam pin add camlp5 <version>`, for example 7.10 for OCaml 4.05), but check
-with `camlp5 -pmode` that you got "strict" mode.
+`opam pin add camlp5 <version>` with a version from the table), but check with
+`camlp5 -pmode` that you got "strict" mode.
 
 ### Mutable strings (OCaml 4.02 to 4.05)
 
-When loading HOL Light into a plain `ocaml` toplevel without `hol.sh` (see
-[Running without `hol.sh`](#advanced-running-without-holsh)), run
-`ocaml -safe-string` on OCaml 4.02 to 4.05 to avoid mutable strings. The flag was
-introduced in 4.02 and has been the default since 4.06, so newer versions need
-nothing.
-
-### Platforms without dynamic loading (Cygwin)
-
-HOL Light normally loads `num` automatically from `hol.ml`. Where OCaml cannot
-load libraries dynamically (notably Cygwin), build a toplevel with `num` linked
-in and use it instead of `ocaml`:
+On OCaml 4.02 to 4.05, pass `-safe-string` to avoid mutable strings. `hol.sh`
+already does this. To start HOL Light without `hol.sh` (see
+[Running without `hol.sh`](#advanced-running-without-holsh)) on these
+versions, load camlp5 as `hol.sh` does:
 
 ```sh
-ocamlmktop -o ocamlnum nums.cma
+./ocaml-hol -I `camlp5 -where` camlp5o.cma -safe-string
 ```
+
+The flag was introduced in 4.02 and has been the default since 4.06, so newer
+versions need nothing.

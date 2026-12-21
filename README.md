@@ -23,9 +23,10 @@ To build HOL Light from a clone of this repository, see [INSTALL.md](INSTALL.md)
 
 - `Examples/`, `Tutorial/`: sample developments and code from the tutorial
   that show what can be done with the system.
+- `Library/`: libraries of theories and tools built on the core system.
+- `Multivariate/`: multivariate calculus, topology and complex analysis.
 - `Help/`: sources of the reference manual entries.
 - `CHANGES`: changes in the latest updates, including those before migration to Git.
-
 
 ## License
 
