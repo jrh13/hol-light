@@ -8,6 +8,565 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Tue 22nd Dec 2026       Algebra/* [new directory],
+                        Multivariate/real_modules.ml [new file], holtest.mk
+
+Added a library of modules over commutative rings, of linear algebra, of
+commutative algebra and of the cohomology of groups in the new subdirectory
+Algebra, produced by Claude: twenty-six files with about 2,750 theorems and
+240 definitions. It is built on the files of Library on rings, groups and
+fields (prime.ml, ringtheory.ml, grouptheory.ml, ring_groups.ml,
+permutations.ml, symmetric_group.ml, matroids.ml, ring_det.ml,
+fieldtheory.ml) and on three files of ANT that hold commutative algebra
+done with rings alone (ANT/ideal_arith.ml, ANT/integral.ml and
+ANT/hensel.ml), and it uses the lemmas, the constant integral_extension and
+the section on power series that the next entry added to them. No file of
+the directory needs Multivariate.
+
+Algebra/modules.ml has the modules over the rings of Library/ringtheory.ml.
+A module over r is a pair (G,e) of an abelian group of
+Library/grouptheory.ml and a scalar multiplication, with module r (G,e);
+there is no type of modules, and the theorems on groups apply to the
+underlying group as they stand. The file has submodules, spans and quotient
+modules with the three isomorphism theorems, products, direct sums and free
+modules with their universal properties, bilinear maps, exact sequences,
+finitely generated and Noetherian modules, annihilators, linear
+independence and bases, the module of homomorphisms and the dual module,
+the determinant trick and the lemma of Nakayama, torsion, and the change of
+rings. A module stands in a statement as a variable M or as an explicit
+pair (G,e); the head of the file says which form the definitions and the
+theorems have, and MODULE_PAIR_RULE and MODULE_VAR_RULE turn a theorem in
+one form into the other.
+
+The other files on modules and on linear algebra:
+
+  vectorspaces.ml: the dimension module_dimension r M of a module with a
+  finite basis (every basis has the same number of elements over a
+  nontrivial ring: ISOMORPHIC_FREE_MODULES_CARD_EQ), and vector spaces as
+  modules over a field: bases exist, rank and nullity add up
+  (MODULE_DIMENSION_KERNEL_IMAGE), dimensions in exact sequences, of sums
+  and intersections and of the dual space, complements of subspaces.
+
+  field_modules.ml: the linear algebra of Library/fieldtheory.ml and
+  Library/ring_det.ml (ring_span, ring_basis, free_basis, finite_extension,
+  extension_degree) as that of the module algebra_module (k,l) h.
+
+  tensor.ml: the tensor product tensor_module r (M,N) with its universal
+  property (TENSOR_MODULE_UNIVERSAL), the induced maps, the unit, symmetry
+  and associativity isomorphisms, tensor products of free modules, right
+  exactness, the adjunction with Hom, and the extension of scalars
+  base_change_module (r,s) h M along a ring homomorphism.
+
+  pidmodules.ml: finitely generated modules over a principal ideal domain:
+  the structure theorem in the forms with elementary divisors and with
+  invariant factors (PID_MODULE_STRUCTURE_THEOREM,
+  PID_MODULE_STRUCTURE_THEOREM_INVARIANT) and their uniqueness.
+
+  linear_algebra.ml: the theorem of Cayley and Hamilton for finitely
+  generated modules (MODULE_CAYLEY_HAMILTON), the trace, determinant and
+  characteristic polynomial of an endomorphism of a free module of finite
+  rank (module_trace, module_det, module_charpoly), and over a field the
+  minimal polynomial, the rational canonical form and the Jordan form with
+  their uniqueness (RATIONAL_CANONICAL_FORM, JORDAN_FORM).
+
+  matrix_groups.ml: matrices over a commutative ring as elements of A^N^M
+  with entries in the carrier (ring_matrix r m), their operations
+  (ring_matrix_mul, ring_matrix_det, ring_matrix_inv and so on, named as
+  for real matrices with the prefix ring_), and the groups
+  general_linear_group r, special_linear_group r and their projective
+  quotients.
+
+  linear_groups.ml: the orders of GL_N, SL_N, PGL_N and PSL_N over a finite
+  field, the generation of SL_N over a field and over the integers by
+  transvections, and the simplicity of PSL_N over a field
+  (PROJECTIVE_SPECIAL_LINEAR_GROUP_SIMPLE).
+
+  matrix_modules.ml: the column vectors over r as a free module, matrices
+  as its homomorphisms, and GL_N(r) as its automorphism group.
+
+  cochain_complexes.ml: cochain complexes of modules, their cohomology, the
+  maps induced by cochain maps, the connecting homomorphism and the long
+  exact sequence (COCHAIN_COHOMOLOGY_LONG_EXACT_SEQUENCE).
+
+The other sixteen files are on four subjects. Modules over a commutative
+ring: flat modules, the localization of a module, the support, associated
+primes and primary decomposition (the theorem of Lasker and Noether and the
+first uniqueness theorem), Artinian modules and rings and the length of a
+module (the structure of Artinian rings, the theorem of Akizuki and
+Hopkins). Algebras: algebras as ring homomorphisms h: r -> s, finite
+algebras and algebras of finite type, the tensor product of two algebras as
+a ring, flat algebras, integral dependence with integrality over an ideal
+and the going-down theorem, Noether normalization, the Zariski lemma and
+the Nullstellensatz, derivations and the module of Kahler differentials
+with its fundamental exact sequences. Completions: the completion of a ring
+and of a module for an ideal, the Hensel lemma for complete rings (from the
+lemma at finite level of ANT/hensel.ml), the Artin-Rees lemma, the Krull
+intersection theorem, exactness and flatness of completion over a
+Noetherian ring, and the p-th power map near 1 in a complete ring. The
+cohomology of groups: modules with an action of a group by linear maps
+(there is no group ring), the cohomology groups by inhomogeneous cochains
+with the long exact sequence, restriction, inflation, corestriction, the
+lemma of Shapiro and dimension shifting, cup products, and for finite
+groups the Tate groups in degrees 0 and -1, the cohomology of cyclic groups
+and the Herbrand quotient.
+
+As in Algebra/modules.ml a module is everywhere a pair of an abelian group
+and a scalar multiplication; a matrix over r is an element of A^N^M with
+entries in the carrier of r; an algebra is a ring homomorphism, and the
+notions for algebras take the two rings and the map, as integral_extension
+(r,s) h of ANT/integral.ml does. Algebra/README describes the organization
+and the conventions and lists some main theorems; loadt "Algebra/make.ml"
+loads all of it, in about 6 and a half minutes of CPU time from a fresh
+hol.ml, and needs "Algebra/x.ml" loads one file with its prerequisites. The
+files contain no priority settings. Two names are bound here and in
+existing files as well: CARD_CARTESIAN_PRODUCT is proved both in
+Algebra/tate_cohomology.ml and in Baker/intpoly.ml, which do not load each
+other, and FORALL_2 in Algebra/matrix_groups.ml as it is in
+Multivariate/vectors.ml, Library/agm.ml and Divstep/idivstep.ml. The
+statements are the same in each case, so that loading the files together
+binds the name to the same theorem in either order.
+
+The new file Multivariate/real_modules.ml shows that the vectors real^N and
+the matrices real^N^M of Multivariate are the instances over real_ring:
+subspace, span, independent, dim, linear and the matrix operations are the
+notions of Algebra there. It is the one file outside the directory that
+needs files of it, and it sets prioritize_real() as the files of
+Multivariate do. Some of the new definitions:
+
+        adic_completion_module
+        adic_completion_ring
+        adically_complete
+        algebra_homomorphism
+        algebra_module
+        artinian_module
+        artinian_ring
+        base_change_module
+        cochain_cohomology
+        cochain_complex
+        cochain_connecting_map
+        derivation
+        dual_module
+        finite_algebra
+        finite_length_module
+        finite_type_algebra
+        finitely_generated_module
+        flat_algebra
+        flat_module
+        free_module
+        general_linear_group
+        group_cohomology
+        group_coinduced
+        group_cup_product
+        group_invariants
+        group_module
+        group_tate_cohomology_0
+        hom_module
+        integral_over_ideal
+        kahler_module
+        module_associated_primes
+        module_basis
+        module_bilinear
+        module_charpoly
+        module_det
+        module_dimension
+        module_homomorphism
+        module_length
+        module_localization
+        module_span
+        module_support
+        module_trace
+        noetherian_module
+        poly_quotient
+        primary_submodule
+        product_module
+        projective_special_linear_group
+        pure_tensor
+        quotient_module
+        ring_matrix
+        ring_matrix_det
+        ring_variety
+        short_exact_module_sequence
+        special_linear_group
+        submodule
+        sum_module
+        tensor_module
+        tensor_ring
+
+Some of the main theorems include:
+
+        AKIZUKI_HOPKINS
+        ARTINIAN_RING_STRUCTURE
+        ARTIN_REES
+        COCHAIN_COHOMOLOGY_LONG_EXACT_SEQUENCE
+        FINITE_ALGEBRA_EQ_INTEGRAL_FINITE_TYPE
+        FIRST_MODULE_ISOMORPHISM_THEOREM
+        FLAT_ALGEBRA_ADIC_COMPLETION_RING
+        FLAT_MODULE_EQ_TENSOR_MONOMORPHISM
+        FREE_MODULE_UNIVERSAL
+        GROUP_COHOMOLOGY_LONG_EXACT_SEQUENCE
+        GROUP_CUP_PRODUCT_COMM
+        GROUP_HERBRAND_QUOTIENT_MULTIPLICATIVE
+        GROUP_SHAPIRO
+        HAS_SIZE_GENERAL_LINEAR_GROUP
+        HENSEL_LEMMA_COMPLETE
+        INTEGRAL_EXTENSION_GOING_DOWN
+        ISOMORPHIC_FREE_MODULES_CARD_EQ
+        JORDAN_FORM
+        KAHLER_MODULE_JACOBIAN
+        KRULL_INTERSECTION
+        MODULE_ASSOCIATED_PRIMES_PRIMARY_DECOMPOSITION
+        MODULE_CAYLEY_HAMILTON
+        MODULE_DIMENSION_KERNEL_IMAGE
+        MODULE_EXACTNESS_LOCALIZATIONS
+        MODULE_ISOMORPHISM_ADIC_COMPLETION_TENSOR_MAP
+        MODULE_ISOMORPHISM_TENSOR_HOM
+        MODULE_LENGTH_SHORT_EXACT_SEQUENCE
+        MODULE_NAKAYAMA
+        MODULE_NAKAYAMA_COMPLETE
+        NOETHERIAN_MODULE_PRIMARY_DECOMPOSITION
+        NOETHER_NORMALIZATION
+        PID_MODULE_STRUCTURE_THEOREM
+        PID_MODULE_STRUCTURE_THEOREM_INVARIANT
+        PROJECTIVE_SPECIAL_LINEAR_GROUP_SIMPLE
+        RATIONAL_CANONICAL_FORM
+        RING_MATRIX_DET_MUL
+        SEPARABLE_EXTENSION_EQ_TRIVIAL_KAHLER_MODULE
+        STRONG_NULLSTELLENSATZ
+        TENSOR_MODULE_UNIVERSAL
+        TENSOR_RING_UNIVERSAL
+        WEAK_NULLSTELLENSATZ
+        ZARISKI_LEMMA
+
+Tue 22nd Dec 2026       Library/ringtheory.ml, Library/grouptheory.ml,
+                        Library/fieldtheory.ml, Library/galois.ml,
+                        Library/ring_det.ml, Library/ring_groups.ml,
+                        Library/symmetric_group.ml, Library/prime.ml,
+                        Library/pocklington.ml, Library/products.ml,
+                        Library/floor.ml, ANT/integral.ml,
+                        ANT/integral_primes.ml, ANT/integrality.ml,
+                        ANT/dedekind_extension.ml, ANT/ideal_arith.ml,
+                        ANT/hensel.ml, ANT/numfield.ml, ANT/places.ml,
+                        ANT/relative_split.ml, ANT/dedekind_absolute.ml,
+                        Multivariate/metric.ml,
+                        Multivariate/realanalysis.ml,
+                        Multivariate/complex_algebra.ml,
+                        Multivariate/complex_ring.ml, 100/dirichlet.ml,
+                        Sieve/characters.ml, Sieve/lf_local.ml,
+                        Multivariate/multivariate_database.ml,
+                        Multivariate/complex_database.ml
+
+Added general lemmas on rings, groups and fields to the algebra files of
+Library and to ANT, and a section on operations on formal power series at
+the end of Library/ringtheory.ml, produced by Claude. No file is new.
+Seventeen existing theorems have a new statement: thirteen name a notion by
+a new constant where they wrote it out, and four have a variable quantified
+that was free; see "What a user must do" below.
+
+The new last section of Library/ringtheory.ml is about the power series
+that the file has already: functions p from the monomials to the
+coefficients with ring_powerseries r p, and the rings powser_ring r s. It
+defines four operations,
+
+        powser_trunc r n p      the part of p of degree at most n
+        powser_compose r g f    the series f in one variable with the
+                                series g put for its variable (g
+                                without constant term)
+        powser_pderiv r v p     the partial derivative of p with respect
+                                to the variable v
+        powser_zero_var r v p   p with the variable v set to zero
+
+and proves that the truncation of a product depends only on the truncations
+of the factors, that composition is a ring homomorphism in f
+(RING_HOMOMORPHISM_POWSER_COMPOSE) and associative, POWSER_COMPOSE_ASSOC:
+
+  |- !(r:A ring) (f:(1->num)->A) (g:(1->num)->A) (h:(V->num)->A).
+          ring_powerseries r f /\
+          ring_powerseries r g /\ coeff 0 g = ring_0 r /\
+          ring_powerseries r h /\ h monomial_1 = ring_0 r
+          ==> powser_compose r h (powser_compose r g f) =
+              powser_compose r (powser_compose r h g) f
+
+the product, power and chain rules for the partial derivatives
+(POWSER_PDERIV_MUL, POWSER_PDERIV_POW, and POWSER_PDERIV_COMPOSE:
+
+  |- !(r:A ring) (v:V) (f:(1->num)->A) g.
+          ring_powerseries r f /\
+          ring_powerseries r g /\ g monomial_1 = ring_0 r
+          ==> powser_pderiv r v (powser_compose r g f) =
+              poly_mul r (powser_compose r g (poly_deriv r f))
+                         (powser_pderiv r v g)
+
+with poly_deriv for the derivative in one variable), and that a series in
+one variable without constant term whose coefficient of degree 1 is a unit
+has an inverse under composition, which is unique (POWSER_COMPOSE_INVERSE,
+POWSER_COMPOSE_INVERSE_UNIQUE). Besides the four definitions the section
+has 102 theorems and three tactics (RING_POWERSERIES_TAC for goals
+ring_powerseries r p, POWSER_TRUNC_CONG_TAC, POLY_COEFFS_IN_SUBRING_TAC),
+and it adds about two seconds to the load of the file.
+
+The 198 general lemmas and seven definitions, each at the place of its
+subject in the file of its subject:
+
+  Library/ringtheory.ml: sums (RING_SUM_NUMSEG_2, RING_SUM_DELTA_GEN,
+  RING_SUM_NUMSEG_LT_BLOCKS, RING_SUM_PRIME_ORBITS); rings in which a prime
+  p is zero, where the hypothesis is ring_of_num r p = ring_0 r and not
+  that the characteristic is p (RING_BINOMIAL_FRESHMAN_GEN,
+  FROBENIUS_ADD_POWER_GEN, RING_IDEAL_FROBENIUS_KERNEL), and the binomial
+  theorem for a prime exponent in any ring (RING_PRIME_POW_ADD_SPLIT);
+  homomorphisms (RING_HOMOMORPHISM_IDEMPOTENT_SUM,
+  RING_AUTOMORPHISM_NONZERO, RING_HOMOMORPHISM_PRODUCT_RING_RESTRICTION,
+  RING_CHAR_FIELD_HOMOMORPHISM, RING_CHAR_EQ_0_FIELD_HOMOMORPHISM); the new
+  constant ring_quotient_lift r j f, the homomorphism from r/j that a
+  homomorphism f with j in its kernel induces (RING_QUOTIENT_LIFT,
+  RING_QUOTIENT_LIFT_EQ), and the first isomorphism theorem with this map
+  (RING_MONOMORPHISM_QUOTIENT_LIFT_KERNEL,
+  RING_ISOMORPHISM_QUOTIENT_LIFT_KERNEL); fractions
+  (RING_MULTSYS_FINITE_COMMON, LOCALIZATION_MAP_FRACTIONATE,
+  IN_FIELD_FRACTIONS, SUBRING_OF_PRIME_FRACTIONS); ideals
+  (FINITELY_GENERATED_IDEAL_RING_KERNEL_COMPOSE,
+  MINIMAL_PRIME_OVER_REGULAR_ELEMENT, NOETHERIAN_QUOTIENT_RING_ACC,
+  BEZOUT_RING_COPRIME_PRODUCT, RING_IDEMPOTENT_COMAXIMAL_NILPOTENT); local
+  rings (LOCAL_QUOTIENT_RING_MAXIMAL_RADICAL, LOCAL_RING_RETRACTIONS_EQ,
+  LOCAL_RING_UNIT_RETRACTION) and finite products of local rings, whose
+  factors are determined up to isomorphism
+  (MAXIMAL_IDEAL_PRODUCT_LOCAL_RINGS, PRODUCT_LOCAL_RINGS_UNIQUE,
+  PRODUCT_LOCAL_RINGS_ISOMORPHIC); NOT_TRIVIAL_REAL_RING; polynomials and
+  power series (RING_POW_POWSER_RING, RING_POW_POLY_RING,
+  POLY_RING_IMP_POLYNOMIAL, POWSER_RING_IMP_POWERSERIES,
+  POLY_RING_PRODUCT_POWSER_UNIV, POLY_EVALUATE_RESTRICTION, POLY_MUL_VARS).
+
+  Library/grouptheory.ml: identities (GROUP_MUL_RINV_CANCEL,
+  ABELIAN_GROUP_MUL_MUL_SWAP, ABELIAN_GROUP_MUL_DIV_DIV); sums and products
+  (GROUP_SUM_DELTA, GROUP_SUM_CONST, GROUP_SUM_IMAGE_GEN, ITERATO_DOM_EQ,
+  GROUP_PRODUCT_SUBGROUP_GENERATED, GROUP_SUM_SUBGROUP_GENERATED,
+  GROUP_PRODUCT_HOMOMORPHIC_IMAGE, GROUP_SUM_HOMOMORPHIC_IMAGE_GEN, which
+  is GROUP_SUM_HOMOMORPHIC_IMAGE without the hypotheses that the groups are
+  abelian, GROUP_SUM_LEFT_TRANSLATE, GROUP_SUM_RIGHT_TRANSLATE,
+  ABELIAN_GROUP_SUM_NUMSEG_SUC_LEFT, ABELIAN_GROUP_SUM_NUMSEG_1,
+  ABELIAN_GROUP_SUM_NUMSEG_ADD, ABELIAN_GROUP_SUM_NUMSEG_RIGHT,
+  ABELIAN_GROUP_SUM_NUMSEG_LT_TELESCOPE); homomorphisms
+  (GROUP_HOMOMORPHISM_IN_CARRIER, GROUP_HOMOMORPHISMS_EQ_FROM_SUM_GROUP,
+  GROUP_HOMOMORPHISM_COMMUTING_KERNEL_IMAGE, and CARD_GROUP_IMAGE_KERNEL:
+  for a homomorphism from a finite group the orders of the image and of the
+  kernel multiply to the order of the group); cosets and quotients
+  (GROUP_RIGHT_COSETS_SETMUL, LEFT_COSETS_LEFT_MUL,
+  HAS_SIZE_GROUP_COSETS_TRANSVERSAL, FINITE_LEFT_COSETS_GROUP_COSETS,
+  CARD_LEFT_COSETS_GROUP_COSETS, IN_NORMAL_SUBGROUP_CONJUGATION,
+  IN_NORMAL_SUBGROUP_CONJUGATE_INV, QUOTIENT_GROUP_SELECT_CLASS,
+  CARD_QUOTIENT_GROUP, ISOMORPHIC_QUOTIENT_GROUP_MONOMORPHIC_IMAGE,
+  QUOTIENT_GROUP_INTEGER_DIVIDES_HAS_SIZE); cyclic groups
+  (CARD_CYCLIC_POWER_SUBGROUP) and the new constant group_discrete_log G s
+  g, the number k < |G| with s^k = g for a generator s of a finite cyclic
+  group (GROUP_DISCRETE_LOG, GROUP_DISCRETE_LOG_ISOMORPHISM); finite groups
+  (GROUP_ORDER_4_ABELIAN, GROUP_ORDER_6_SOLVABLE, GROUP_ORDER_12_SOLVABLE,
+  FINITE_FINITELY_GENERATED_ABELIAN_GROUP_EXPONENT); exact sequences
+  (GROUP_EXACTNESS_EQ, FINITE_GROUP_EXACTNESS, CARD_EXACT_HEXAGON); and the
+  new constant group_transfer_element G g X, the element r(g X)^-1 g r(X)
+  of a subgroup for chosen representatives r of its left cosets
+  (LEFT_COSET_REPRESENTATIVE, GROUP_TRANSFER_ELEMENT,
+  GROUP_TRANSFER_ELEMENT_MUL).
+
+  Library/fieldtheory.ml: the new constant rational_field, the prime
+  subfield subfield_generated real_ring {} of the reals, with its
+  operations and its characteristic (RATIONAL_FIELD_CLAUSES,
+  RATIONAL_FIELD_OPS, RATIONAL_FIELD_OF_INT, RATIONAL_FIELD_SUM,
+  FIELD_RATIONAL_FIELD, RING_CHAR_RATIONAL_FIELD,
+  SUBFIELD_GENERATED_RATIONAL_FIELD_EMPTY);
+  SUBFIELD_GENERATED_TRANSPORT_ISOMORPHISMS; spans
+  (RING_SPAN_SUBRING_GENERATED, RING_SPAN_MUL_SUBRING_GENERATED); a field
+  generated by the image of a ring is a field of fractions of it
+  (FIELD_OF_FRACTIONS_GENERATED, FRACTION_RING_SUBFIELD_GENERATED).
+
+  Library/galois.ml: the new constants finite_abelian_subfields (k,l) h,
+  the finite Galois subfields of l with abelian Galois group over k, and
+  maximal_abelian_subfield (k,l) h, their union, which is the largest
+  subfield of l that is Galois over k with abelian Galois group
+  (MAXIMAL_ABELIAN_SUBFIELD), with the compositum, the fixed field of the
+  derived subgroup, transport along isomorphisms of l and Kummer extensions
+  (IN_FINITE_ABELIAN_SUBFIELDS, IN_MAXIMAL_ABELIAN_SUBFIELD,
+  FINITE_ABELIAN_SUBFIELDS_SUBFIELD_GENERATED,
+  FINITE_ABELIAN_SUBFIELDS_BASE, FINITE_ABELIAN_SUBFIELDS_COMPOSITUM,
+  FINITE_ABELIAN_SUBFIELDS_ABELIAN_EXTENSION,
+  FINITE_ABELIAN_SUBFIELDS_FIXED_FIELD_DERIVED,
+  FINITE_ABELIAN_SUBFIELDS_EQ, FINITE_ABELIAN_SUBFIELDS_TRANSPORT,
+  FINITE_ABELIAN_SUBFIELDS_TRANSPORT_INV, MAXIMAL_ABELIAN_SUBFIELD_EQ,
+  MAXIMAL_ABELIAN_SUBFIELD_TRANSPORT, KUMMER_ROOT_FINITE_ABELIAN_SUBFIELDS,
+  KUMMER_ROOT_IN_MAXIMAL_ABELIAN_SUBFIELD,
+  FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN); and
+  GALOIS_GROUP_PRIME_DEGREE_NONTRIVIAL,
+  FINITE_GALOIS_SUBFIELDS_SUBFIELD_GENERATED,
+  FINITE_GALOIS_SUBFIELDS_ENVELOPE, FINITE_GALOIS_SUBFIELDS_EQ,
+  GALOIS_GROUP_COMMUTE_ON_ABELIAN_SUBFIELD.
+
+  Library/ring_det.ml: linearly independent functions on a finite set with
+  values in a field (FUNCTIONS_INDEPENDENT_CARD_LE,
+  FUNCTIONS_INDEPENDENT_DUAL, FUNCTIONS_INDEPENDENT_DUAL_POINTS,
+  FUNCTIONS_INDEPENDENT_SPAN, FUNCTIONS_INDEPENDENT_MONOMORPHIC_IMAGE,
+  FUNCTIONS_DUAL_BASIS_EXPANSION), RING_CHARPOLY_COEFF_IDEAL,
+  RING_DET_NUMSEG_2.
+
+  Library/symmetric_group.ml: GROUP_ACTION_SYMMETRIC_GROUP_HOMOMORPHISM,
+  ISOMORPHIC_SYMMETRIC_GROUPS, and SOLVABLE_SYMMETRIC_GROUP: the symmetric
+  group of a finite set s is solvable iff CARD s <= 4.
+
+  Library/ring_groups.ml: CARRIER_SUBGROUP_GENERATED_RING_IDEAL.
+  Library/prime.ml: FINITE_PRIME_FACTORS. Library/pocklington.ml:
+  INT_PRIME_NOT_DIVIDES_POW_PRED_ADD_1. Library/products.ml:
+  PRODUCT_LE_MUL_FINITE_SUPPORT. Library/floor.ml: RATIONAL_INT_FRAC.
+
+  ANT/integral.ml: the new constant integral_extension (r,s) h, for a ring
+  homomorphism h such that every element of s is integral over r along h
+  (INTEGRAL_EXTENSION_IMP_HOMOMORPHISM, INTEGRAL_EXTENSION_EPIMORPHISM,
+  INTEGRAL_EXTENSION_REFL, INTEGRAL_EXTENSION_TRANS,
+  INTEGRAL_EXTENSION_INTERMEDIATE, INTEGRAL_EXTENSION_EQ_INTEGRAL_CLOSURE,
+  INTEGRAL_EXTENSION_INTEGRAL_CLOSURE, INTEGRAL_EXTENSION_EQ_ALGEBRAIC),
+  its quotients and localizations (INTEGRAL_EXTENSION_QUOTIENT_RING,
+  INTEGRAL_EXTENSION_LOCALIZATION, INTEGRAL_EXTENSION_LOCALIZATION_MAP),
+  units and fields (INTEGRAL_EXTENSION_UNIT, INTEGRAL_EXTENSION_FIELD);
+  integral elements (INTEGRAL_ELEMENT_ALT, INTEGRAL_ELEMENT_SUM,
+  INTEGRAL_ELEMENT_PRODUCT, INTEGRAL_ELEMENT_HOMOMORPHIC_IMAGE_GEN,
+  INTEGRAL_CLOSURE_IDEMPOT_EQ, INTEGRAL_ELEMENT_DIVIDES_IMAGE,
+  INTEGRAL_ELEMENT_INV_UNIT); the integral closure of a localization
+  (INTEGRAL_ELEMENT_FRACTIONATE, INTEGRAL_ELEMENT_LOCALIZATION,
+  INTEGRAL_CLOSURE_LOCALIZATION); monic polynomials over an integrally
+  closed domain (INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES, the lemma of
+  Gauss in the forms INTEGRALLY_CLOSED_MONIC_FACTOR and
+  INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION,
+  INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_COEFF) and
+  FIELD_OF_FRACTIONS_INTEGRAL_MULTIPLE.
+
+  ANT/integral_primes.ml: lying over as an equivalence and for an injective
+  map (INTEGRAL_EXTENSION_LYING_OVER_EQ,
+  INTEGRAL_EXTENSION_LYING_OVER_MONOMORPHISM).
+
+  ANT/ideal_arith.ml: IDEAL_PRODUCT_POW; a prime ideal and a finite
+  intersection of ideals (INTERS_SUBSET_PRIME_IDEAL,
+  INTERS_EQ_PRIME_IDEAL); the map of the Chinese remainder theorem as a
+  homomorphism into the product of the quotient rings
+  (RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING,
+  RING_KERNEL_PRODUCT_QUOTIENT_RING,
+  RING_ISOMORPHISM_PRODUCT_QUOTIENT_RING); a power of the radical of an
+  ideal of a Noetherian ring lies in the ideal
+  (NOETHERIAN_RING_RADICAL_POW_SUBSET,
+  NOETHERIAN_RING_NILRADICAL_NILPOTENT); prime avoidance for a coset
+  (PRIME_AVOIDANCE_ADD).
+
+  ANT/hensel.ml: HENSEL_ROOT_UNIQUE_JACOBSON, HENSEL_ROOT_UNIQUE_DOMAIN.
+
+  ANT/numfield.ml: the carrier of rational_field is the set rational of
+  Library/floor.ml (RATIONAL_FIELD_CARRIER, IN_RATIONAL_FIELD), and
+  RING_OF_INTEGERS_RATIONAL_FIELD_CLAUSES. ANT/relative_split.ml:
+  RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL_GENERATED, which was a local
+  lemma of the proof of RING_OF_INTEGERS_PRIME_SUBFIELD_PRIME_IDEAL, and
+  four theorems on the primes of the ring of integers of rational_field
+  (RING_OF_INTEGERS_RATIONAL_FIELD_PRIME_IDEAL_GENERATED,
+  RING_OF_INTEGERS_RATIONAL_FIELD_PRIME_IDEAL,
+  RING_OF_INTEGERS_RATIONAL_FIELD_IN_IDEAL_GENERATED,
+  RING_OF_INTEGERS_RATIONAL_FIELD_QUOTIENT_CHAR). ANT/dedekind_absolute.ml:
+  NONARCHIMEDEAN_ABSOLUTE_VALUE_MUL_ADD_BOUND.
+
+  Multivariate/metric.ml: CLOSURE_OF_SING_OPEN_IN,
+  CLOSURE_OF_SING_TOPSPACE, FSIGMA_IN_UNIONS_IMAGE_COMPACT_IN.
+  Multivariate/realanalysis.ml: REAL_TERM_LE_INFSUM,
+  IMAGE_CONST_SUB_REAL_INTERVAL, HAS_REAL_DERIVATIVE_CONST_SUB_WITHIN,
+  REAL_CONTINUOUS_AT_PERIODIC_ARG_SUB. Multivariate/complex_algebra.ml:
+  CX_SQRT_SQUARE, CX_SQRT_EQ_0, COMPLEX_ZPOW_NEG_ARG.
+  Multivariate/complex_ring.ml: NOT_TRIVIAL_COMPLEX_RING,
+  ADDITIVE_CHARACTER_RING_SUM. 100/dirichlet.ml:
+  DIRICHLET_CHARACTER_MUL_NPRODUCT_PRIMES.
+
+What a user must do. Six theorems on the field of rational numbers state
+the new constant of Library/fieldtheory.ml,
+
+  |- rational_field = subfield_generated real_ring {}
+
+where they wrote the subfield out: ISOMORPHIC_PRIME_SUBFIELD_RATIONAL_FIELD
+(Library/fieldtheory.ml), NUMBER_FIELD_RATIONAL_FIELD (ANT/numfield.ml),
+RING_OF_INTEGERS_RATIONAL_FIELD (ANT/relative_split.ml),
+OSTROWSKI_RATIONAL, RATIONAL_FIELD_COMPLEX_EMBEDDINGS and
+RATIONAL_PRODUCT_FORMULA (ANT/places.ml), for example
+
+  |- number_field rational_field
+
+  |- !x. x IN ring_carrier(ring_of_integers rational_field) <=> integer x
+
+With the constant unfolded the six statements are the old ones.
+REAL_PRIME_SUBFIELD keeps its statement, with the subfield written out, and
+RATIONAL_FIELD_CARRIER is the same fact for the constant. A proof whose
+goal has the subfield written out rewrites with GSYM rational_field
+together with the theorem, as two proofs of ANT/places.ml now do, or
+unfolds the constant in the theorem with REWRITE_RULE[rational_field].
+
+Seven theorems of ANT state the new constant of ANT/integral.ml,
+
+  |- integral_extension (r,s) (h:A->B) <=>
+          ring_homomorphism(r,s) h /\
+          !x. x IN ring_carrier s ==> integral_element (r,s) h x
+
+where they had the two conditions among their hypotheses:
+INTEGRAL_ELEMENT_TRANS (ANT/integral.ml), and
+INTEGRAL_EXTENSION_PRIME_ABOVE, INTEGRAL_EXTENSION_LYING_OVER,
+INTEGRAL_EXTENSION_GOING_UP, INTEGRAL_EXTENSION_INCOMPARABLE,
+INTEGRAL_EXTENSION_MAXIMAL_IDEAL and INTEGRAL_EXTENSION_PRIME_NONZERO
+(ANT/integral_primes.ml). The constant is the first hypothesis, as in
+INTEGRAL_EXTENSION_LYING_OVER:
+
+  |- !r s (f:A->B) p.
+          integral_extension (r,s) f /\
+          prime_ideal r p /\
+          (!x. x IN ring_carrier r /\ f x = ring_0 s ==> x IN p)
+          ==> ?q. prime_ideal s q /\
+                  {x | x IN ring_carrier r /\ f x IN q} = p
+
+The variables and their order are unchanged, so that instantiation lists
+stay as they are. A proof that applies one of the seven and then proves the
+two conditions puts integral_extension into the list of the rewrite or
+simplification that proves them, as five proofs of ANT/integral.ml,
+ANT/integrality.ml and ANT/dedekind_extension.ml now do; a proof that has
+integral_extension (r,s) f among its assumptions needs nothing. The
+hypotheses of INTEGRAL_ELEMENT_TRANS are now integral_extension (r,s) f,
+ring_homomorphism(s,t) g and integral_element (s,t) g x, in this order, and
+in INTEGRAL_EXTENSION_PRIME_NONZERO the new hypothesis stands before
+ring_monomorphism(r,s) f, integral_domain s and the two hypotheses on q: a
+proof that splits the hypotheses meets them in the new order.
+
+Four theorems of Library/ringtheory.ml had the polynomial or power series p
+as a free variable; it is now quantified, as the last variable:
+IN_POLY_RING_CARRIER, POLY_MONOMIALS_FINITE, POWSER_MONOMIALS and
+POLY_MONOMIALS, for example
+
+  |- !(r:A ring) (s:V->bool) p.
+          p IN ring_carrier(poly_ring r s) <=>
+          ring_polynomial r p /\ poly_vars r p SUBSET s
+
+Uses in lists of rewrites and simplifications are not affected, and an
+instantiation list for the other variables gives what it gave, with !p in
+front. A proof that instantiated p with INST, or that gave a list for r and
+s (and m) and went on with p as it stood, gives p as one more item of the
+list; and MATCH_MP_TAC POWSER_MONOMIALS or MATCH_MP_TAC POLY_MONOMIALS
+leaves a subgoal of the form ?r p. .. where it left ?r. .. with the free p.
+
+DIRICHLET_CHARACTER_INDUCED is in 100/dirichlet.ml and no longer in
+Sieve/characters.ml, which loads that file. Nothing else that existed is
+renamed, restated or removed. Every session that loads
+Library/ringtheory.ml now has the 109 names and the four constants of the
+section on power series; no other file of the distribution binds one of
+these names. The last step of the proof of LF_FORM_COMB in
+Sieve/lf_local.ml is a rewrite with an identity and no longer
+INT_ARITH_TAC, which failed when the congruence rule for isum of
+Library/isum.ml was installed: Sieve/make.ml can now be loaded after
+ANT/make.ml as well as before it.
+
+The files change the state of the parser exactly as they did: the new
+section of Library/ringtheory.ml has no priority setting and declares no
+infix. Library/fieldtheory.ml does not load Library/floor.ml, so the
+theorems on rational_field there are stated with membership in ring_carrier
+rational_field, and a proof that needs the set rational takes
+RATIONAL_FIELD_CARRIER or IN_RATIONAL_FIELD from ANT/numfield.ml. The lists
+Multivariate/multivariate_database.ml and Multivariate/complex_database.ml
+have the names of the theorems that the files loaded by
+Multivariate/make.ml and Multivariate/make_complex.ml received.
+
 Sun 20th Dec 2026       Library/dedekind_sums.ml
 
 Fixed the proof of RADEMACHER_PHI_CONG_3, which failed with OCaml versions
