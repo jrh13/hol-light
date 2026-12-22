@@ -170,6 +170,10 @@ let FINITE_SPECIAL_DIVISORS = prove
   EXISTS_TAC `{d | d divides n}` THEN ASM_SIMP_TAC[FINITE_DIVISORS] THEN
   SET_TAC[]);;
 
+let FINITE_PRIME_FACTORS = prove
+ (`!n. ~(n = 0) ==> FINITE {p | prime p /\ p divides n}`,
+  MATCH_ACCEPT_TAC FINITE_SPECIAL_DIVISORS);;
+
 let DIVISORS_EQ = prove
  (`!m n. m = n <=> !d. d divides m <=> d divides n`,
   REWRITE_TAC[GSYM DIVIDES_ANTISYM] THEN

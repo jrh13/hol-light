@@ -113,6 +113,52 @@ let SYMMETRIC_GROUP_ACTION = prove
     GEN_TAC THEN REWRITE_TAC[I_THM];
     REPEAT STRIP_TAC THEN REWRITE_TAC[o_THM]]);;
 
+(* An action of a group on a set s gives a homomorphism to the symmetric     *)
+(* group of s; equinumerous sets have isomorphic symmetric groups.           *)
+
+let GROUP_ACTION_SYMMETRIC_GROUP_HOMOMORPHISM = prove
+ (`!G s (a:A->X->X).
+        group_action G s a
+        ==> group_homomorphism (G,symmetric_group s)
+              (\g y. if y IN s then a g y else y)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
+  REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
+  REWRITE_TAC[SYMMETRIC_GROUP; IN_ELIM_THM] THEN CONJ_TAC THENL
+   [X_GEN_TAC `g:A` THEN DISCH_TAC THEN
+    REWRITE_TAC[PERMUTES_INVERSE_FUNCTION] THEN
+    EXISTS_TAC `(a:A->X->X) (group_inv G g)` THEN
+    ASM_SIMP_TAC[GROUP_INV] THEN
+    ASM_SMT_TAC[GROUP_ACTION_LINV; GROUP_ACTION_RINV];
+    MAP_EVERY X_GEN_TAC [`g:A`; `h:A`] THEN STRIP_TAC THEN
+    REWRITE_TAC[FUN_EQ_THM; o_THM] THEN X_GEN_TAC `y:X` THEN
+    ASM_CASES_TAC `(y:X) IN s` THEN ASM_SIMP_TAC[]]);;
+
+let ISOMORPHIC_SYMMETRIC_GROUPS = prove
+ (`!(s:A->bool) (t:B->bool).
+        s =_c t ==> symmetric_group s isomorphic_group symmetric_group t`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[EQ_C_BIJECTIONS; LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`b:A->B`; `c:B->A`] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `group_action (symmetric_group s) (t:B->bool) (\p y. b((p:A->A)(c y))) /\
+    group_action (symmetric_group t) (s:A->bool) (\q x. c((q:B->B)(b x)))`
+  MP_TAC THENL
+   [REWRITE_TAC[group_action; SYMMETRIC_GROUP; IN_ELIM_THM; I_THM; o_THM] THEN
+    ASM_MESON_TAC[PERMUTES_IN_IMAGE];
+    DISCH_THEN(CONJUNCTS_THEN (ASSUME_TAC o BETA_RULE o
+      MATCH_MP GROUP_ACTION_SYMMETRIC_GROUP_HOMOMORPHISM))] THEN
+  REWRITE_TAC[isomorphic_group; group_isomorphism] THEN
+  EXISTS_TAC `\p:A->A y:B. if y IN t then b(p(c y):A) else y` THEN
+  EXISTS_TAC `\q:B->B x:A. if x IN s then c(q(b x):B) else x` THEN
+  ASM_REWRITE_TAC[group_isomorphisms; SYMMETRIC_GROUP; IN_ELIM_THM] THEN
+  CONJ_TAC THENL
+   [X_GEN_TAC `p:A->A` THEN DISCH_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN
+    X_GEN_TAC `x:A` THEN ASM_CASES_TAC `(x:A) IN s` THEN ASM_SIMP_TAC[] THENL
+     [ASM_MESON_TAC[PERMUTES_IN_IMAGE]; ASM_MESON_TAC[permutes]];
+    X_GEN_TAC `q:B->B` THEN DISCH_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN
+    X_GEN_TAC `y:B` THEN ASM_CASES_TAC `(y:B) IN t` THEN ASM_SIMP_TAC[] THENL
+     [ASM_MESON_TAC[PERMUTES_IN_IMAGE]; ASM_MESON_TAC[permutes]]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* S_n is not solvable for n >= 5                                            *)
 (* ------------------------------------------------------------------------- *)
@@ -266,6 +312,83 @@ let NOT_SOLVABLE_SYMMETRIC_GROUP = prove
     ASM_REWRITE_TAC[IN_SING] THEN DISCH_TAC THEN
     MP_TAC(ISPECL [`x:A`; `y:A`; `z:A`] THREE_CYCLE_NOT_I) THEN
     ASM_MESON_TAC[THREE_CYCLE_NOT_I]]);;
+
+(* S_n is solvable for n <= 4, so exactly then: for n <= 3 by the order of   *)
+(* the group, and for n = 4 because the even permutations form a normal      *)
+(* subgroup of order 12 whose quotient has order 2.                          *)
+
+let SOLVABLE_SYMMETRIC_GROUP = prove
+ (`!s:A->bool.
+        FINITE s ==> (solvable_group(symmetric_group s) <=> CARD s <= 4)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN REWRITE_TAC[NOT_LE] THEN
+    DISCH_TAC THEN MATCH_MP_TAC NOT_SOLVABLE_SYMMETRIC_GROUP THEN
+    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+    DISCH_TAC] THEN
+  SUBGOAL_THEN `CARD(s:A->bool) <= 2 \/ CARD s = 3 \/ CARD s = 4`
+  STRIP_ASSUME_TAC THENL
+   [ASM_ARITH_TAC;
+    SUBGOAL_THEN
+     `CARD(group_carrier(symmetric_group(s:A->bool))) = 1 \/
+      CARD(group_carrier(symmetric_group s)) = 2`
+    STRIP_ASSUME_TAC THENL
+     [ASM_SIMP_TAC[CARD_SYMMETRIC_GROUP] THEN
+      UNDISCH_TAC `CARD(s:A->bool) <= 2` THEN
+      SPEC_TAC(`CARD(s:A->bool)`,`n:num`) THEN
+      REWRITE_TAC[ARITH_RULE `n <= 2 <=> n = 0 \/ n = 1 \/ n = 2`] THEN
+      REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONV_TAC NUM_REDUCE_CONV;
+      MATCH_MP_TAC TRIVIAL_IMP_SOLVABLE_GROUP THEN
+      ASM_SIMP_TAC[TRIVIAL_GROUP_HAS_SIZE_1; HAS_SIZE;
+                   FINITE_SYMMETRIC_GROUP];
+      MATCH_MP_TAC ABELIAN_IMP_SOLVABLE_GROUP THEN
+      MATCH_MP_TAC CYCLIC_IMP_ABELIAN_GROUP THEN
+      MATCH_MP_TAC PRIME_ORDER_IMP_CYCLIC_GROUP THEN
+      ASM_SIMP_TAC[FINITE_SYMMETRIC_GROUP; PRIME_2]];
+    MATCH_MP_TAC GROUP_ORDER_6_SOLVABLE THEN
+    ASM_SIMP_TAC[FINITE_SYMMETRIC_GROUP; CARD_SYMMETRIC_GROUP] THEN
+    CONV_TAC NUM_REDUCE_CONV;
+    ALL_TAC] THEN
+  ABBREV_TAC `n = {p:A->A | p permutes s /\ evenperm p}` THEN
+  SUBGOAL_THEN `(n:(A->A)->bool) subgroup_of symmetric_group s`
+  ASSUME_TAC THENL
+   [EXPAND_TAC "n" THEN
+    REWRITE_TAC[subgroup_of; SYMMETRIC_GROUP; SUBSET; IN_ELIM_THM] THEN
+    SIMP_TAC[PERMUTES_I; EVENPERM_I; PERMUTES_INVERSE; PERMUTES_COMPOSE] THEN
+    ASM_MESON_TAC[EVENPERM_INVERSE; EVENPERM_COMPOSE; PERMUTATION_PERMUTES];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `FINITE(n:(A->A)->bool) /\ CARD n = 12` STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC FINITE_SUBSET THEN
+      EXISTS_TAC `group_carrier(symmetric_group(s:A->bool))` THEN
+      ASM_SIMP_TAC[FINITE_SYMMETRIC_GROUP; SUBGROUP_OF_IMP_SUBSET];
+      MP_TAC(ISPEC `s:A->bool` CARD_EVEN_PERMUTATIONS) THEN
+      ASM_REWRITE_TAC[] THEN CONV_TAC NUM_REDUCE_CONV THEN ARITH_TAC];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `(n:(A->A)->bool) normal_subgroup_of symmetric_group s`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC SUBGROUP_INDEX_2_IMP_NORMAL THEN
+    ASM_SIMP_TAC[HAS_SIZE; FINITE_GROUP_COSETS; FINITE_SYMMETRIC_GROUP] THEN
+    MP_TAC(ISPECL [`symmetric_group(s:A->bool)`; `n:(A->A)->bool`]
+      LAGRANGE_THEOREM_GROUP_COSETS) THEN
+    ASM_SIMP_TAC[FINITE_SYMMETRIC_GROUP; CARD_SYMMETRIC_GROUP] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN ARITH_TAC;
+    ALL_TAC] THEN
+  MATCH_MP_TAC SOLVABLE_GROUP_SOLVABLE_QUOTIENT THEN
+  EXISTS_TAC `n:(A->A)->bool` THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC GROUP_ORDER_12_SOLVABLE THEN
+    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP];
+    MATCH_MP_TAC ABELIAN_IMP_SOLVABLE_GROUP THEN
+    MATCH_MP_TAC CYCLIC_IMP_ABELIAN_GROUP THEN
+    MATCH_MP_TAC PRIME_ORDER_IMP_CYCLIC_GROUP THEN
+    ASM_SIMP_TAC[FINITE_QUOTIENT_GROUP; FINITE_SYMMETRIC_GROUP] THEN
+    DISJ2_TAC THEN
+    MP_TAC(ISPECL [`symmetric_group(s:A->bool)`; `n:(A->A)->bool`]
+      CARD_QUOTIENT_GROUP) THEN
+    ASM_SIMP_TAC[FINITE_SYMMETRIC_GROUP; CARD_SYMMETRIC_GROUP] THEN
+    CONV_TAC NUM_REDUCE_CONV THEN
+    DISCH_THEN(SUBST1_TAC o MATCH_MP (ARITH_RULE
+     `q * 12 = 24 ==> q = 2`)) THEN
+    REWRITE_TAC[PRIME_2]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Transpositions and generators of the symmetric group                      *)

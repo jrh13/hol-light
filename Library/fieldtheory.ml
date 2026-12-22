@@ -887,6 +887,31 @@ let SUBFIELD_GENERATED_BY_MONOMORPHIC_IMAGE = prove
   MATCH_MP_TAC SUBFIELD_OF_MONOMORPHIC_IMAGE THEN
   ASM_MESON_TAC[SUBFIELD_SUBFIELD_GENERATED_EQ]);;
 
+(* An isomorphism of rings maps a subfield onto a subfield, and the fields   *)
+(* that the two generate are isomorphic by the same pair of maps.            *)
+let SUBFIELD_GENERATED_TRANSPORT_ISOMORPHISMS = prove
+ (`!(r:A ring) (r':B ring) f g s.
+        ring_isomorphisms(r,r') (f,g) /\ s subfield_of r
+        ==> IMAGE f s subfield_of r' /\
+            ring_carrier(subfield_generated r s) = s /\
+            ring_carrier(subfield_generated r' (IMAGE f s)) = IMAGE f s /\
+            ring_isomorphisms (subfield_generated r s,
+                               subfield_generated r' (IMAGE f s)) (f,g)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN `IMAGE (f:A->B) s subfield_of r'` ASSUME_TAC THENL
+   [MATCH_MP_TAC SUBFIELD_OF_MONOMORPHIC_IMAGE THEN
+    ASM_MESON_TAC[RING_ISOMORPHISMS_IMP_ISOMORPHISM;
+                  RING_ISOMORPHISM_IMP_MONOMORPHISM];
+    ASM_SIMP_TAC[CARRIER_SUBFIELD_GENERATED_SUBFIELD]] THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [ring_isomorphisms]) THEN
+  ONCE_REWRITE_TAC[GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
+  MATCH_MP_TAC RING_ISOMORPHISMS_BETWEEN_SUBRINGS THEN
+  ASM_SIMP_TAC[CARRIER_SUBFIELD_GENERATED_SUBFIELD; SUBSET_REFL] THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN X_GEN_TAC `y:A` THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN `(y:A) IN ring_carrier r` (fun th -> ASM_SIMP_TAC[th]) THEN
+  ASM_MESON_TAC[SUBFIELD_OF_IMP_SUBSET; SUBSET]);;
+
 let RING_SUB_SUBFIELD_GENERATED = prove
  (`!r s:A->bool. ring_sub (subfield_generated r s) = ring_sub r`,
   REWRITE_TAC[FUN_EQ_THM; ring_sub; SUBFIELD_GENERATED]);;
@@ -1567,15 +1592,91 @@ let ISOMORPHIC_PRIME_SUBFIELDS = prove
     RING_ISOMORPHISM_ONTO_IMAGE) THEN
   ASM_REWRITE_TAC[ring_image; SUBRING_GENERATED_BY_SUBFIELD_GENERATED]);;
 
+(* ------------------------------------------------------------------------- *)
+(* The field of rational numbers: the prime subfield of the reals. It has    *)
+(* characteristic 0 (RING_CHAR_RATIONAL_FIELD), and the prime subfield of a  *)
+(* field is isomorphic to it exactly when the field has characteristic 0     *)
+(* (ISOMORPHIC_PRIME_SUBFIELD_RATIONAL_FIELD). Its operations are those of   *)
+(* the reals (RATIONAL_FIELD_CLAUSES, RATIONAL_FIELD_OPS,                    *)
+(* RATIONAL_FIELD_OF_INT, RATIONAL_FIELD_SUM), and its carrier is the set    *)
+(* rational of Library/floor.ml (RATIONAL_FIELD_CARRIER of ANT/numfield.ml). *)
+(* ------------------------------------------------------------------------- *)
+
+let rational_field = new_definition
+ `rational_field = subfield_generated real_ring {}`;;
+
 let ISOMORPHIC_PRIME_SUBFIELD_RATIONAL_FIELD = prove
  (`!k:A ring.
         field k
         ==> (subfield_generated k {} isomorphic_ring
-             subfield_generated real_ring {} <=>
+             rational_field <=>
              ring_char k = 0)`,
+  REWRITE_TAC[rational_field] THEN
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`k:A ring`; `real_ring`] ISOMORPHIC_PRIME_SUBFIELDS) THEN
   ASM_REWRITE_TAC[FIELD_REAL_RING; REAL_RING_CHAR; REAL_RING_CLAUSES]);;
+
+let RATIONAL_FIELD_CLAUSES = prove
+ (`ring_0 rational_field = &0 /\
+   ring_1 rational_field = &1 /\
+   ring_neg rational_field = ( -- ) /\
+   ring_add rational_field = ( + ) /\
+   ring_mul rational_field = ( * )`,
+  REWRITE_TAC[rational_field; CONJUNCT2 SUBFIELD_GENERATED;
+              REAL_RING_CLAUSES]);;
+
+let FIELD_RATIONAL_FIELD = prove
+ (`field rational_field`,
+  SIMP_TAC[rational_field; FIELD_SUBFIELD_GENERATED; FIELD_REAL_RING]);;
+
+let RING_CHAR_RATIONAL_FIELD = prove
+ (`ring_char rational_field = 0`,
+  REWRITE_TAC[rational_field; RING_CHAR_SUBFIELD_GENERATED; REAL_RING_CHAR]);;
+
+let RATIONAL_FIELD_OPS = prove
+ (`(!x y. ring_sub rational_field x y = x - y) /\
+   (!x n. ring_pow rational_field x n = x pow n) /\
+   (!n. ring_of_num rational_field n = &n) /\
+   (!x. x IN ring_carrier rational_field
+        ==> ring_inv rational_field x = inv x) /\
+   (!x y. y IN ring_carrier rational_field
+          ==> ring_div rational_field x y = x / y)`,
+  REWRITE_TAC[rational_field; RING_SUB_SUBFIELD_GENERATED;
+              RING_POW_SUBFIELD_GENERATED; RING_OF_NUM_SUBFIELD_GENERATED;
+              REAL_RING_SUB; REAL_RING_POW; REAL_RING_OF_NUM] THEN
+  REWRITE_TAC[GSYM rational_field] THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [X_GEN_TAC `x:real` THEN DISCH_TAC THEN
+    ASM_CASES_TAC `x:real = &0` THENL
+     [ASM_REWRITE_TAC[REAL_INV_0] THEN
+      REWRITE_TAC[GSYM(CONJUNCT1 RATIONAL_FIELD_CLAUSES); RING_INV_0];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`real_ring`; `{}:real->bool`; `x:real`]
+      RING_INV_SUBFIELD_GENERATED) THEN
+    ASM_REWRITE_TAC[GSYM rational_field; FIELD_RATIONAL_FIELD;
+                    REAL_RING_CLAUSES; REAL_RING_INV];
+    SIMP_TAC[ring_div; real_div; RATIONAL_FIELD_CLAUSES]]);;
+
+let RATIONAL_FIELD_OF_INT = prove
+ (`!k. ring_of_int rational_field k = real_of_int k`,
+  REWRITE_TAC[rational_field; RING_OF_INT_SUBFIELD_GENERATED;
+              REAL_RING_OF_INT]);;
+
+let RATIONAL_FIELD_SUM = prove
+ (`!s (f:K->real).
+        (!i. i IN s ==> f i IN ring_carrier rational_field)
+        ==> ring_sum rational_field s f = sum s f`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM REAL_RING_SUM] THEN
+  REWRITE_TAC[rational_field] THEN
+  ONCE_REWRITE_TAC[GSYM SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
+  REWRITE_TAC[RING_SUM_SUBRING_GENERATED_GEN] THEN
+  REWRITE_TAC[SUBRING_GENERATED_BY_SUBFIELD_GENERATED] THEN
+  REWRITE_TAC[GSYM rational_field] THEN
+  AP_THM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC[]);;
+
+let SUBFIELD_GENERATED_RATIONAL_FIELD_EMPTY = prove
+ (`subfield_generated rational_field {} = rational_field`,
+  REWRITE_TAC[rational_field; PRIME_SUBFIELD_SUBFIELD_GENERATED]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Field extensions, allowing a general monomorphism. This does build        *)
@@ -2943,6 +3044,56 @@ let RING_SPAN_SUBSET_SUBRING_GENERATED = prove
     [ALL_TAC; MATCH_MP_TAC RING_MUL_IN_SUBRING_GENERATED THEN CONJ_TAC] THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
   RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism]) THEN ASM SET_TAC[]);;
+
+(* The span in a subring that contains the scalar image and the generators   *)
+(* is the span in the whole ring.                                            *)
+let RING_SPAN_SUBRING_GENERATED = prove
+ (`!r s (h:A->B) t b.
+        IMAGE h (ring_carrier r) SUBSET ring_carrier(subring_generated s t) /\
+        b SUBSET ring_carrier(subring_generated s t)
+        ==> ring_span (r,subring_generated s t) h b = ring_span (r,s) h b`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`h:A->B`; `r:A ring`; `subring_generated s t:B ring`;
+                 `b:B->bool`] ring_span_RULES) THEN
+  MP_TAC(ISPECL [`h:A->B`; `r:A ring`; `s:B ring`; `b:B->bool`]
+    ring_span_RULES) THEN
+  REWRITE_TAC[CONJUNCT2 SUBRING_GENERATED] THEN REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN REWRITE_TAC[SUBSET] THEN CONJ_TAC THEN
+  MATCH_MP_TAC ring_span_INDUCT THEN
+  REWRITE_TAC[CONJUNCT2 SUBRING_GENERATED] THEN
+  ASM_SMT_TAC[RING_CARRIER_SUBRING_GENERATED_SUBSET; SUBSET]);;
+
+(* If multiplication by each element of t maps a span into itself, so does   *)
+(* multiplication by each element of the subring that t generates together   *)
+(* with the scalar image.                                                    *)
+let RING_SPAN_MUL_SUBRING_GENERATED = prove
+ (`!r s (h:A->B) b t.
+        ring_homomorphism(r,s) h /\
+        (!x y. x IN t /\ x IN ring_carrier s /\ y IN ring_span (r,s) h b
+               ==> ring_mul s x y IN ring_span (r,s) h b)
+        ==> !x y. x IN ring_carrier
+                         (subring_generated s
+                            (t UNION IMAGE h (ring_carrier r))) /\
+                  y IN ring_span (r,s) h b
+                  ==> ring_mul s x y IN ring_span (r,s) h b`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!x. x IN ring_carrier
+              (subring_generated s (t UNION IMAGE (h:A->B) (ring_carrier r)))
+        ==> x IN ring_carrier s /\
+            !y. y IN ring_span (r,s) h b
+                ==> ring_mul s x y IN ring_span (r,s) h b`
+   (fun th -> MESON_TAC[th]) THEN
+  MATCH_MP_TAC SUBRING_GENERATED_INDUCT THEN
+  MP_TAC(ISPECL [`h:A->B`; `r:A ring`; `s:B ring`; `b:B->bool`]
+    RING_SPAN_SUBSET) THEN
+  REWRITE_TAC[SUBSET] THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[RING_0; RING_1; RING_NEG; RING_ADD; RING_MUL;
+               RING_MUL_LZERO; RING_MUL_LID; RING_SPAN_0; RING_MUL_LNEG;
+               RING_SPAN_NEG; RING_ADD_RDISTRIB; RING_SPAN_ADD;
+               GSYM RING_MUL_ASSOC] THEN
+  REWRITE_TAC[IN_UNION; IN_IMAGE] THEN REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[] THEN ASM_MESON_TAC[RING_SPAN_MUL]);;
 
 (* Agreement on the scalar image and generators extends to their span.      *)
 let RING_HOMOMORPHISMS_EQ_FROM_RING_SPAN = prove
@@ -18029,6 +18180,49 @@ let FIELD_OF_FRACTIONS_SUBFIELD_GENERATED = prove
      `ring_mul (r:B ring) b c = ring_1 r
       ==> ring_mul r b (ring_mul r a c) = a`)) THEN
     ASM_REWRITE_TAC[]]);;
+
+(* So a field l generated by the image of a ring r under a monomorphism f is *)
+(* a field of fractions of r, and f extends to an isomorphism of the         *)
+(* fraction ring of r onto l.                                                *)
+let FIELD_OF_FRACTIONS_GENERATED = prove
+ (`!r l (f:A->B).
+        field l /\ ring_monomorphism(r,l) f /\
+        subfield_generated l (IMAGE f (ring_carrier r)) = l
+        ==> field_of_fractions (r,l) f`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`l:B ring`; `IMAGE (f:A->B) (ring_carrier r)`]
+    FIELD_OF_FRACTIONS_SUBFIELD_GENERATED) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL
+   [`subring_generated l (IMAGE (f:A->B) (ring_carrier r))`; `r:A ring`;
+    `l:B ring`; `I:B->B`; `f:A->B`] FIELD_OF_FRACTIONS_ISOMORPHISM_LEFT) THEN
+  ASM_REWRITE_TAC[I_O_ID;
+                  REWRITE_RULE[ring_image] RING_ISOMORPHISM_ONTO_IMAGE]);;
+
+let FRACTION_RING_SUBFIELD_GENERATED = prove
+ (`!r l (f:A->B).
+        field l /\ ring_monomorphism(r,l) f /\
+        subfield_generated l (IMAGE f (ring_carrier r)) = l
+        ==> ?g. ring_isomorphism(fraction_ring r,l) g /\
+                !x. x IN ring_carrier r
+                    ==> g(ring_fractionate r {a | ring_regular r a} x) = f x`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `l:B ring`; `f:A->B`]
+    FIELD_OF_FRACTIONS_GENERATED) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o
+    MATCH_MP FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN) THEN
+  EXISTS_TAC
+   `fraction_field_map (r,fraction_ring r)
+      (ring_fractionate r {a | ring_regular r a}) l (f:A->B)` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC FRACTION_FIELD_MAP_ISOMORPHISM THEN
+    ASM_REWRITE_TAC[FIELD_OF_FRACTIONS_FRACTION_RING];
+    MP_TAC(ISPECL
+     [`r:A ring`; `fraction_ring (r:A ring)`;
+      `ring_fractionate r {a:A | ring_regular r a}`; `l:B ring`; `f:A->B`]
+     FRACTION_FIELD_MAP) THEN
+    ASM_REWRITE_TAC[FIELD_OF_FRACTIONS_FRACTION_RING] THEN SIMP_TAC[]]);;
 
 let SUBFIELD_GENERATED_EQ_SUBRING_GENERATED = prove
  (`!r s:A->bool. s subfield_of r ==> subfield_generated r s =

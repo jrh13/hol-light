@@ -67,6 +67,18 @@
 (* powers of the image of an ideal in a quotient ring are the images of its  *)
 (* powers (IDEAL_POW_QUOTIENT_RING_IMAGE).                                   *)
 (*                                                                           *)
+(* Also: a prime ideal that contains a finite intersection of ideals         *)
+(* contains one of them (INTERS_SUBSET_PRIME_IDEAL, INTERS_EQ_PRIME_IDEAL);  *)
+(* the power of a finite product of ideals is the product of the powers      *)
+(* (IDEAL_PRODUCT_POW); the map of the Chinese remainder theorem for a       *)
+(* finite family is an epimorphism, and an isomorphism when the ideals meet  *)
+(* in 0 (RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING,                             *)
+(* RING_ISOMORPHISM_PRODUCT_QUOTIENT_RING); in a Noetherian ring a power of  *)
+(* the radical of an ideal lies in the ideal, so the nilradical is nilpotent *)
+(* (NOETHERIAN_RING_RADICAL_POW_SUBSET,                                      *)
+(* NOETHERIAN_RING_NILRADICAL_NILPOTENT); prime avoidance for a coset y + i  *)
+(* (PRIME_AVOIDANCE_ADD).                                                    *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml; the Nakayama section also uses the           *)
 (* determinants of Library/ring_det.ml                                       *)
 (* (RING_DET_DEPENDENT_COLUMNS_MUL_IDEAL, RING_DET_HOMOMORPHISM,             *)
@@ -1296,6 +1308,23 @@ let IDEAL_PRODUCT_MUL = prove
   ASM_SIMP_TAC[IDEAL_PROD_AC; RING_IDEAL_IMP_SUBSET; RING_IDEAL_IDEAL_PROD;
                RING_IDEAL_IDEAL_PRODUCT]);;
 
+let IDEAL_PRODUCT_POW = prove
+ (`!r s (f:K->A->bool) n.
+        FINITE s /\ (!i. i IN s ==> ring_ideal r (f i))
+        ==> ideal_product r s (\i. ideal_pow r (f i) n) =
+            ideal_pow r (ideal_product r s f) n`,
+  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN STRIP_TAC THENL
+   [REWRITE_TAC[ideal_pow] THEN
+    MP_TAC(ISPECL [`r:A ring`; `{}:K->bool`; `s:K->bool`;
+                   `\i:K. ring_carrier r:A->bool`] IDEAL_PRODUCT_SUPERSET) THEN
+    ASM_REWRITE_TAC[EMPTY_SUBSET; RING_IDEAL_CARRIER; IDEAL_PRODUCT_EMPTY;
+                    NOT_IN_EMPTY];
+    REWRITE_TAC[IDEAL_POW_SUC] THEN
+    MP_TAC(ISPECL [`r:A ring`; `s:K->bool`; `f:K->A->bool`;
+                   `\i. ideal_pow r ((f:K->A->bool) i) n`]
+      IDEAL_PRODUCT_MUL) THEN
+    ASM_SIMP_TAC[RING_IDEAL_IDEAL_POW]]);;
+
 let IDEAL_PRODUCT_EQ_ZERO = prove
  (`!r s (f:K->A->bool).
         integral_domain r /\ FINITE s /\ (!i. i IN s ==> ring_ideal r (f i))
@@ -1322,6 +1351,42 @@ let IDEAL_PRODUCT_SUBSET_PRIME_IDEAL = prove
     ASM_SIMP_TAC[IDEAL_PRODUCT_INSERT; IDEAL_PROD_SUBSET_PRIME_IDEAL;
                  RING_IDEAL_IMP_SUBSET; RING_IDEAL_IDEAL_PRODUCT;
                  EXISTS_IN_INSERT]]);;
+
+(* For intersections: a prime ideal that contains the intersection of        *)
+(* finitely many ideals contains one of them, and a prime ideal that is such *)
+(* an intersection is one of the ideals.                                     *)
+
+let INTERS_SUBSET_PRIME_IDEAL = prove
+ (`!r p t:(A->bool)->bool.
+        prime_ideal r p /\ FINITE t /\ (!a. a IN t ==> ring_ideal r a)
+        ==> (INTERS t SUBSET p <=> ?a. a IN t /\ a SUBSET p)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL [DISCH_TAC; SET_TAC[]] THEN
+  MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN DISCH_TAC THEN
+  SUBGOAL_THEN `!a:A->bool. a IN t ==> ?y. y IN a /\ ~(y IN p)` MP_TAC THENL
+   [ASM_MESON_TAC[SUBSET]; REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM]] THEN
+  DISCH_THEN(X_CHOOSE_TAC `x:(A->bool)->A`) THEN
+  SUBGOAL_THEN `!a:A->bool. a IN t ==> (x:(A->bool)->A) a IN ring_carrier r`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_IDEAL_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
+  SUBGOAL_THEN `ring_product r t (x:(A->bool)->A) IN p` MP_TAC THENL
+   [UNDISCH_TAC `INTERS t SUBSET (p:A->bool)` THEN REWRITE_TAC[SUBSET] THEN
+    DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC[IN_INTERS] THEN
+    X_GEN_TAC `a:A->bool` THEN DISCH_TAC THEN
+    MATCH_MP_TAC RING_PRODUCT_IN_RING_IDEAL THEN EXISTS_TAC `a:A->bool` THEN
+    ASM_SIMP_TAC[];
+    ASM_SIMP_TAC[RING_PRODUCT_IN_PRIME_IDEAL] THEN ASM_MESON_TAC[]]);;
+
+let INTERS_EQ_PRIME_IDEAL = prove
+ (`!r p t:(A->bool)->bool.
+        prime_ideal r p /\ FINITE t /\ (!a. a IN t ==> ring_ideal r a) /\
+        p = INTERS t
+        ==> p IN t`,
+  REPEAT STRIP_TAC THEN FIRST_X_ASSUM SUBST_ALL_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `INTERS t:A->bool`; `t:(A->bool)->bool`]
+    INTERS_SUBSET_PRIME_IDEAL) THEN
+  ASM_REWRITE_TAC[SUBSET_REFL] THEN
+  MESON_TAC[SUBSET_ANTISYM;
+            SET_RULE `!a t:(A->bool)->bool. a IN t ==> INTERS t SUBSET a`]);;
 
 let COMAXIMAL_IDEAL_PRODUCT = prove
  (`!r j s (f:K->A->bool).
@@ -1941,6 +2006,64 @@ let CHINESE_REMAINDER_PRODUCT_RING = prove
   CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN
   ASM_SIMP_TAC[RING_COSET_EQ]);;
 
+(* The map of the theorem, x |-> RESTRICTION s (\i. ring_coset r (j i) x),   *)
+(* is an epimorphism onto the product of the quotient rings, and an          *)
+(* isomorphism when the ideals meet in 0 (for two ideals:                    *)
+(* RING_ISOMORPHISM_PROD_QUOTIENT_RING).                                     *)
+
+let RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING = prove
+ (`!r s (j:K->A->bool).
+        FINITE s /\ (!i. i IN s ==> ring_ideal r (j i)) /\
+        pairwise (\i i'. ring_setadd r (j i) (j i') = ring_carrier r) s
+        ==> ring_epimorphism (r,product_ring s (\i. quotient_ring r (j i)))
+                             (\x. RESTRICTION s (\i. ring_coset r (j i) x))`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[ring_epimorphism; RING_HOMOMORPHISM_COMPONENTWISE] THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; RESTRICTION_IN_EXTENSIONAL] THEN
+  ASM_SIMP_TAC[RESTRICTION; ETA_AX; RING_HOMOMORPHISM_RING_COSET] THEN
+  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SUBSET; FORALL_IN_IMAGE] THEN
+  ASM_SIMP_TAC[PRODUCT_RING; RESTRICTION_IN_CARTESIAN_PRODUCT;
+               IN_CARTESIAN_PRODUCT; QUOTIENT_RING_CARRIER] THEN
+  CONJ_TAC THENL [SET_TAC[]; X_GEN_TAC `y:K->A->bool`] THEN
+  REWRITE_TAC[IN_ELIM_THM; RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_TAC `a:K->A`)) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:K->bool`; `j:K->A->bool`; `a:K->A`]
+    CHINESE_REMAINDER_IDEALS) THEN
+  ASM_SIMP_TAC[IN_IMAGE] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  X_GEN_TAC `x:A` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN
+  ASM_SIMP_TAC[RING_COSET_EQ]);;
+
+(* The kernel of that map is the intersection of the ideals, with no         *)
+(* hypothesis on how they lie to each other.                                 *)
+
+let RING_KERNEL_PRODUCT_QUOTIENT_RING = prove
+ (`!r s (j:K->A->bool).
+        (!i. i IN s ==> ring_ideal r (j i))
+        ==> ring_kernel (r,product_ring s (\i. quotient_ring r (j i)))
+                        (\x. RESTRICTION s (\i. ring_coset r (j i) x)) =
+            ring_carrier r INTER INTERS {j i | i IN s}`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[ring_kernel; PRODUCT_RING; RESTRICTION_EXTENSION] THEN
+  GEN_REWRITE_TAC I [EXTENSION] THEN
+  REWRITE_TAC[IN_INTER; INTERS_GSPEC; IN_ELIM_THM] THEN X_GEN_TAC `x:A` THEN
+  ASM_CASES_TAC `(x:A) IN ring_carrier r` THEN ASM_REWRITE_TAC[] THEN
+  AP_TERM_TAC THEN ABS_TAC THEN
+  ASM_CASES_TAC `(i:K) IN s` THEN ASM_REWRITE_TAC[] THEN
+  ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL]);;
+
+let RING_ISOMORPHISM_PRODUCT_QUOTIENT_RING = prove
+ (`!r s (j:K->A->bool).
+        FINITE s /\ (!i. i IN s ==> ring_ideal r (j i)) /\
+        pairwise (\i i'. ring_setadd r (j i) (j i') = ring_carrier r) s /\
+        ring_carrier r INTER INTERS {j i | i IN s} = {ring_0 r}
+        ==> ring_isomorphism (r,product_ring s (\i. quotient_ring r (j i)))
+                             (\x. RESTRICTION s (\i. ring_coset r (j i) x))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM RING_MONOMORPHISM_EPIMORPHISM] THEN
+  ASM_SIMP_TAC[RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING; RING_MONOMORPHISM;
+               RING_EPIMORPHISM_IMP_HOMOMORPHISM;
+               RING_KERNEL_PRODUCT_QUOTIENT_RING]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Noetherian induction, products of primes, prime avoidance.                *)
 (* ------------------------------------------------------------------------- *)
@@ -2034,6 +2157,94 @@ let NOETHERIAN_PRIME_PRODUCT_SUBSET = prove
   REPEAT STRIP_TAC THEN
   ASM_SIMP_TAC[IN_RING_IDEAL_LMUL; IN_RING_IDEAL_RMUL; IN_RING_IDEAL_MUL]);;
 
+(* In a Noetherian ring a power of the radical of an ideal j lies in j: the  *)
+(* radical is finitely generated, and if the m-th power of an ideal b and    *)
+(* the p-th power of an element x lie in j, then so does the (m p)-th power  *)
+(* of the ideal generated by x and b. So the nilradical is nilpotent.        *)
+
+let NOETHERIAN_RING_RADICAL_POW_SUBSET = prove
+ (`!(r:A ring) j.
+        noetherian_ring r /\ ring_ideal r j
+        ==> ?n. ideal_pow r (radical r j) n SUBSET j`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!s. FINITE s
+        ==> s SUBSET radical r j
+            ==> ?n. ideal_pow r (ideal_generated r s) n SUBSET (j:A->bool)`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
+     [DISCH_TAC THEN EXISTS_TAC `1` THEN
+      REWRITE_TAC[IDEAL_GENERATED_EMPTY; ONE; IDEAL_POW_SUC; IDEAL_POW_0] THEN
+      SIMP_TAC[IDEAL_PROD_LZERO; SUBSET_REFL] THEN
+      ASM_SIMP_TAC[SING_SUBSET; IN_RING_IDEAL_0];
+      ALL_TAC] THEN
+    MAP_EVERY X_GEN_TAC [`x:A`; `s:A->bool`] THEN
+    REWRITE_TAC[INSERT_SUBSET] THEN STRIP_TAC THEN STRIP_TAC THEN
+    SUBGOAL_THEN `?m. ideal_pow r (ideal_generated r s) m SUBSET (j:A->bool)`
+    (X_CHOOSE_TAC `m:num`) THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+    UNDISCH_TAC `(x:A) IN radical r j` THEN
+    REWRITE_TAC[radical; IN_ELIM_THM] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (X_CHOOSE_THEN `p:num` STRIP_ASSUME_TAC)) THEN
+    EXISTS_TAC `m * p:num` THEN ONCE_REWRITE_TAC[IDEAL_GENERATED_INSERT] THEN
+    SUBGOAL_THEN `(s:A->bool) SUBSET ring_carrier r` ASSUME_TAC THENL
+     [ASM_MESON_TAC[RING_IDEAL_RADICAL; RING_IDEAL_IMP_SUBSET; SUBSET_TRANS];
+      ALL_TAC] THEN
+    ABBREV_TAC `a = ideal_generated r {x:A}` THEN
+    ABBREV_TAC `b = ideal_generated r (s:A->bool)` THEN
+    SUBGOAL_THEN `ring_ideal r (a:A->bool) /\ ring_ideal r (b:A->bool)`
+    STRIP_ASSUME_TAC THENL
+     [MAP_EVERY EXPAND_TAC ["a"; "b"] THEN
+      REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `ideal_pow r (a:A->bool) p SUBSET j` ASSUME_TAC THENL
+     [EXPAND_TAC "a" THEN ASM_SIMP_TAC[IDEAL_POW_PRINCIPAL] THEN
+      MATCH_MP_TAC IDEAL_GENERATED_MINIMAL THEN ASM_REWRITE_TAC[SING_SUBSET];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`r:A ring`; `ring_setadd r a (b:A->bool)`; `m:num`; `p:num`]
+      IDEAL_POW_MUL) THEN
+    ANTS_TAC THENL
+     [ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET; RING_IDEAL_SETADD];
+      DISCH_THEN SUBST1_TAC] THEN
+    MATCH_MP_TAC SUBSET_TRANS THEN
+    EXISTS_TAC `ideal_pow r (ring_setadd r a (j:A->bool)) (p:num)` THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC IDEAL_POW_MONO THEN MATCH_MP_TAC SUBSET_TRANS THEN
+      EXISTS_TAC `ring_setadd r a (ideal_pow r (b:A->bool) m)` THEN
+      ASM_SIMP_TAC[IDEAL_POW_SETADD_SUBSET] THEN
+      MATCH_MP_TAC RING_SETADD_MONO THEN ASM_REWRITE_TAC[SUBSET_REFL];
+      ALL_TAC] THEN
+    MATCH_MP_TAC SUBSET_TRANS THEN
+    EXISTS_TAC `ring_setadd r j (ideal_pow r (a:A->bool) p)` THEN
+    CONJ_TAC THENL
+     [MP_TAC(ISPECL [`r:A ring`; `a:A->bool`; `j:A->bool`]
+        RING_SETADD_SYM) THEN
+      ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET] THEN DISCH_THEN SUBST1_TAC THEN
+      ASM_SIMP_TAC[IDEAL_POW_SETADD_SUBSET];
+      MATCH_MP_TAC RING_SETADD_SUBSET_IDEAL THEN ASM_REWRITE_TAC[SUBSET_REFL]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `finitely_generated_ideal r (radical r (j:A->bool))`
+  MP_TAC THENL
+   [ASM_MESON_TAC[noetherian_ring; RING_IDEAL_RADICAL]; ALL_TAC] THEN
+  REWRITE_TAC[finitely_generated_ideal; LEFT_IMP_EXISTS_THM] THEN
+  X_GEN_TAC `s:A->bool` THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `s:A->bool`) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN MATCH_MP_TAC THEN FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  ASM_SIMP_TAC[SUBSET; IDEAL_GENERATED_INC]);;
+
+let NOETHERIAN_RING_NILRADICAL_NILPOTENT = prove
+ (`!r:A ring.
+        noetherian_ring r
+        ==> ?k. ideal_pow r (radical r {ring_0 r}) k = {ring_0 r}`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `{ring_0 r:A}`]
+    NOETHERIAN_RING_RADICAL_POW_SUBSET) THEN
+  ASM_REWRITE_TAC[RING_IDEAL_0] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  X_GEN_TAC `k:num` THEN DISCH_TAC THEN
+  ASM_REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SING_SUBSET] THEN
+  MATCH_MP_TAC IN_RING_IDEAL_0 THEN
+  SIMP_TAC[RING_IDEAL_IDEAL_POW; RING_IDEAL_RADICAL; RING_IDEAL_0]);;
+
 (* Prime avoidance, by induction on the number of primes: if j lies in no    *)
 (* p IN s, choose x p IN j outside the other primes (induction applied to    *)
 (* s DELETE p); then x p1 + product of the x q (q <> p1) is in j and in no   *)
@@ -2122,6 +2333,96 @@ let PRIME_AVOIDANCE = prove
        [MATCH_MP_TAC lemma1 THEN EXISTS_TAC `q:A->bool` THEN
         ASM_SIMP_TAC[FINITE_DELETE; IN_DELETE; PRIME_IMP_RING_IDEAL];
         ASM_SIMP_TAC[lemma2; PRIME_IMP_RING_IDEAL]]]]);;
+
+(* Prime avoidance for a coset: given finitely many primes none of which     *)
+(* contains both y and the ideal i, some y + w with w IN i lies in none of   *)
+(* them. For primes that are pairwise incomparable the intersection of i     *)
+(* with the primes that do not contain y lies in no prime that contains y    *)
+(* (PRIME_AVOIDANCE, INTERS_SUBSET_PRIME_IDEAL); in general pass to the      *)
+(* maximal members of s.                                                     *)
+
+let PRIME_AVOIDANCE_ADD = prove
+ (`!r i s (y:A).
+        ring_ideal r i /\ FINITE s /\ (!p. p IN s ==> prime_ideal r p) /\
+        (!p. p IN s ==> ~(y IN p /\ i SUBSET p)) /\ y IN ring_carrier r
+        ==> ?w. w IN i /\ !p. p IN s ==> ~(ring_add r y w IN p)`,
+  let lemma = prove
+   (`!r i s (y:A).
+        ring_ideal r i /\ FINITE s /\ (!p. p IN s ==> prime_ideal r p) /\
+        (!p q. p IN s /\ q IN s /\ p SUBSET q ==> p = q) /\
+        (!p. p IN s ==> ~(y IN p /\ i SUBSET p)) /\ y IN ring_carrier r
+        ==> ?w. w IN i /\ !p. p IN s ==> ~(ring_add r y w IN p)`,
+    REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     `~(INTERS(i INSERT {p | p IN s /\ ~((y:A) IN p)}) SUBSET
+        UNIONS {p | p IN s /\ y IN p})`
+    MP_TAC THENL
+     [DISCH_TAC THEN
+      MP_TAC(ISPECL [`r:A ring`;
+                     `INTERS(i INSERT {p | p IN s /\ ~((y:A) IN p)})`;
+                     `{p | p IN s /\ (y:A) IN p}`] PRIME_AVOIDANCE) THEN
+      ANTS_TAC THENL
+       [ASM_SIMP_TAC[FINITE_RESTRICT; IN_ELIM_THM] THEN
+        MATCH_MP_TAC RING_IDEAL_INTERS THEN
+        ASM_SIMP_TAC[FORALL_IN_INSERT; NOT_INSERT_EMPTY; IN_ELIM_THM;
+                     PRIME_IMP_RING_IDEAL];
+        REWRITE_TAC[IN_ELIM_THM] THEN
+        DISCH_THEN(X_CHOOSE_THEN `p:A->bool` STRIP_ASSUME_TAC)] THEN
+      MP_TAC(ISPECL [`r:A ring`; `p:A->bool`;
+                     `(i:A->bool) INSERT {p | p IN s /\ ~((y:A) IN p)}`]
+        INTERS_SUBSET_PRIME_IDEAL) THEN
+      ASM_SIMP_TAC[FINITE_INSERT; FINITE_RESTRICT; FORALL_IN_INSERT;
+                   IN_ELIM_THM; PRIME_IMP_RING_IDEAL; EXISTS_IN_INSERT] THEN
+      ASM_MESON_TAC[];
+      REWRITE_TAC[SUBSET; IN_INTERS; FORALL_IN_INSERT; IN_UNIONS; IN_ELIM_THM;
+                  NOT_FORALL_THM; NOT_IMP] THEN
+      DISCH_THEN(X_CHOOSE_THEN `w:A` STRIP_ASSUME_TAC) THEN
+      EXISTS_TAC `w:A` THEN ASM_REWRITE_TAC[] THEN
+      X_GEN_TAC `p:A->bool` THEN DISCH_TAC THEN
+      SUBGOAL_THEN `ring_ideal r (p:A->bool) /\ (w:A) IN ring_carrier r`
+      STRIP_ASSUME_TAC THENL
+       [ASM_MESON_TAC[PRIME_IMP_RING_IDEAL; RING_IDEAL_IMP_SUBSET; SUBSET];
+        ALL_TAC] THEN
+      ASM_CASES_TAC `(y:A) IN p` THENL
+       [MP_TAC(ISPECL [`r:A ring`; `p:A->bool`; `y:A`; `w:A`]
+          RING_IDEAL_ADD_IN_EQ) THEN
+        ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
+        SUBGOAL_THEN `(w:A) IN p` ASSUME_TAC THENL
+         [ASM_MESON_TAC[]; ALL_TAC] THEN
+        MP_TAC(ISPECL [`r:A ring`; `p:A->bool`; `w:A`; `y:A`]
+          RING_IDEAL_ADD_IN_EQ) THEN
+        ASM_SIMP_TAC[]]]) in
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `i:A->bool`;
+    `{p:A->bool | p IN s /\ !q. q IN s /\ p SUBSET q ==> q = p}`; `y:A`]
+   lemma) THEN
+  ASM_SIMP_TAC[FINITE_RESTRICT; IN_ELIM_THM] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `w:A` THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN X_GEN_TAC `p:A->bool` THEN DISCH_TAC THEN
+  SUBGOAL_THEN
+   `?q:A->bool. (q IN s /\ p SUBSET q) /\
+                !q'. q' IN s /\ p SUBSET q' ==> ~(q PSUBSET q')`
+  STRIP_ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`\(a:A->bool) b. a PSUBSET b`;
+                   `{q:A->bool | q IN s /\ p SUBSET q}`]
+      FINITE_TRANSITIVITY_CHAIN) THEN
+    REWRITE_TAC[IN_ELIM_THM; PSUBSET_IRREFL] THEN
+    ASM_SIMP_TAC[FINITE_RESTRICT] THEN
+    MATCH_MP_TAC(TAUT `a /\ ~q /\ (~c ==> r) ==> ((a /\ c ==> q) ==> r)`) THEN
+    REPEAT CONJ_TAC THENL
+     [MESON_TAC[PSUBSET_TRANS];
+      REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; IN_ELIM_THM] THEN
+      ASM_MESON_TAC[SUBSET_REFL];
+      MESON_TAC[]];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `q:A->bool` o check (fun th ->
+    is_forall(concl th) && can (find_term ((=) `w:A`)) (concl th))) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [X_GEN_TAC `q':A->bool` THEN STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `q':A->bool`) THEN
+    ASM_REWRITE_TAC[PSUBSET] THEN ASM SET_TAC[];
+    ASM SET_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Nakayama lemma.                                                           *)

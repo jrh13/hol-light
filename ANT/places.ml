@@ -3,9 +3,9 @@
 (* nonarchimedean absolute values of a number field are the P-adic ones,     *)
 (* Ostrowski theorem for the prime subfield of a field of characteristic 0,  *)
 (* for any field of characteristic 0 that is its own prime subfield and for  *)
-(* the rational field (the prime subfield of the reals,                      *)
-(* subfield_generated real_ring {}), and the product formula for the         *)
-(* rationals over all of their places.                                       *)
+(* the rational field (rational_field of Library/fieldtheory.ml, by its      *)
+(* definition the prime subfield of the reals), and the product formula for  *)
+(* the rationals over all of their places.                                   *)
 (*                                                                           *)
 (* Main results, with O = ring_of_integers k and                             *)
 (* v_P = dedekind_valuation (O,k) I P as in ANT/nf_valuation.ml:             *)
@@ -620,29 +620,25 @@ let OSTROWSKI = prove
   REWRITE_TAC[REAL_RING_OF_INT; REAL_ABS_DIV; RPOW_DIV]);;
 
 let OSTROWSKI_RATIONAL = prove
- (`!f. absolute_value (subfield_generated real_ring {}) f /\
-       (?x. x IN ring_carrier(subfield_generated real_ring {}) /\
-            ~(x = &0) /\ ~(f x = &1))
-       ==> (~nonarchimedean_absolute_value (subfield_generated real_ring {}) f
+ (`!f. absolute_value rational_field f /\
+       (?x. x IN ring_carrier rational_field /\ ~(x = &0) /\ ~(f x = &1))
+       ==> (~nonarchimedean_absolute_value rational_field f
             ==> ?s. &0 < s /\ s <= &1 /\
-                    !x. x IN ring_carrier(subfield_generated real_ring {})
+                    !x. x IN ring_carrier rational_field
                         ==> f x = abs x rpow s) /\
-           (nonarchimedean_absolute_value (subfield_generated real_ring {}) f
+           (nonarchimedean_absolute_value rational_field f
             ==> ?!p. prime p /\
                      ?c. &1 < c /\
-                         !x. x IN ring_carrier
-                                   (subfield_generated real_ring {}) /\
-                             ~(x = &0)
+                         !x. x IN ring_carrier rational_field /\ ~(x = &0)
                              ==> f x =
                                  c zpow
                                  --(dedekind_valuation
-                                     (ring_of_integers
-                                       (subfield_generated real_ring {}),
-                                      subfield_generated real_ring {}) I
+                                     (ring_of_integers rational_field,
+                                      rational_field) I
                                      (ideal_generated
-                                       (ring_of_integers
-                                         (subfield_generated real_ring {}))
+                                       (ring_of_integers rational_field)
                                        {&p}) x))`,
+  REWRITE_TAC[rational_field] THEN
   GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`subfield_generated real_ring {}`; `f:real->real`]
     OSTROWSKI) THEN
@@ -665,15 +661,16 @@ let OSTROWSKI_RATIONAL = prove
 (* ------------------------------------------------------------------------- *)
 
 let RATIONAL_FIELD_COMPLEX_EMBEDDINGS = prove
- (`complex_embeddings(subfield_generated real_ring {}) HAS_SIZE 1 /\
-   !g x. g IN complex_embeddings(subfield_generated real_ring {}) /\
-         x IN ring_carrier(subfield_generated real_ring {})
+ (`complex_embeddings rational_field HAS_SIZE 1 /\
+   !g x. g IN complex_embeddings rational_field /\
+         x IN ring_carrier rational_field
          ==> g x = Cx x`,
+  REWRITE_TAC[rational_field] THEN
   ABBREV_TAC `Q = subfield_generated real_ring {}` THEN
   SUBGOAL_THEN `number_field (Q:real ring) /\ field Q` STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "Q" THEN
-    SIMP_TAC[NUMBER_FIELD_RATIONAL_FIELD; FIELD_SUBFIELD_GENERATED;
-             FIELD_REAL_RING];
+    REWRITE_TAC[GSYM rational_field; NUMBER_FIELD_RATIONAL_FIELD;
+                FIELD_RATIONAL_FIELD];
     ALL_TAC] THEN
   CONJ_TAC THENL
    [MP_TAC(ISPEC `Q:real ring` COMPLEX_EMBEDDINGS_HAS_SIZE) THEN
@@ -724,42 +721,35 @@ let RATIONAL_FIELD_COMPLEX_EMBEDDINGS = prove
   CONV_TAC COMPLEX_FIELD);;
 
 let RATIONAL_PRODUCT_FORMULA = prove
- (`!x. x IN ring_carrier(subfield_generated real_ring {}) /\ ~(x = &0)
+ (`!x. x IN ring_carrier rational_field /\ ~(x = &0)
        ==> FINITE {p | prime p /\
                        ~(dedekind_valuation
-                          (ring_of_integers(subfield_generated real_ring {}),
-                           subfield_generated real_ring {}) I
+                          (ring_of_integers rational_field,rational_field) I
                           (ideal_generated
-                            (ring_of_integers
-                              (subfield_generated real_ring {})) {&p})
+                            (ring_of_integers rational_field) {&p})
                           x = &0)} /\
            product {p | prime p /\
                         ~(dedekind_valuation
-                           (ring_of_integers
-                             (subfield_generated real_ring {}),
-                            subfield_generated real_ring {}) I
+                           (ring_of_integers rational_field,rational_field) I
                            (ideal_generated
-                             (ring_of_integers
-                               (subfield_generated real_ring {})) {&p})
+                             (ring_of_integers rational_field) {&p})
                            x = &0)}
                    (\p. &p zpow
                         --(dedekind_valuation
-                            (ring_of_integers
-                              (subfield_generated real_ring {}),
-                             subfield_generated real_ring {}) I
+                            (ring_of_integers rational_field,rational_field) I
                             (ideal_generated
-                              (ring_of_integers
-                                (subfield_generated real_ring {})) {&p})
+                              (ring_of_integers rational_field) {&p})
                             x)) *
            abs x = &1`,
+  REWRITE_TAC[rational_field] THEN
   GEN_TAC THEN STRIP_TAC THEN
   ABBREV_TAC `Q = subfield_generated real_ring {}` THEN
   ABBREV_TAC `O = ring_of_integers(Q:real ring)` THEN
   SUBGOAL_THEN `number_field(Q:real ring) /\ ring_0 Q = &0`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "Q" THEN
-    REWRITE_TAC[NUMBER_FIELD_RATIONAL_FIELD; SUBFIELD_GENERATED;
-                REAL_RING_CLAUSES];
+    REWRITE_TAC[GSYM rational_field; NUMBER_FIELD_RATIONAL_FIELD;
+                RATIONAL_FIELD_CLAUSES];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!y. y IN ring_carrier Q
@@ -767,7 +757,7 @@ let RATIONAL_PRODUCT_FORMULA = prove
   (LABEL_TAC "emb") THENL
    [X_GEN_TAC `y:real` THEN DISCH_TAC THEN
     MP_TAC RATIONAL_FIELD_COMPLEX_EMBEDDINGS THEN
-    ASM_REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[rational_field; HAS_SIZE] THEN STRIP_TAC THEN
     TRANS_TAC EQ_TRANS
      `product (complex_embeddings Q) (\g:real->complex. abs y)` THEN
     CONJ_TAC THENL
@@ -839,7 +829,7 @@ let RATIONAL_PRODUCT_FORMULA = prove
     NUMBER_FIELD_IDEAL_NORM_PRINCIPAL_EMBEDDINGS) THEN
   ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
    [EXPAND_TAC "O" THEN EXPAND_TAC "Q" THEN
-    REWRITE_TAC[RING_OF_INTEGERS_RATIONAL_FIELD] THEN
+    REWRITE_TAC[GSYM rational_field; RING_OF_INTEGERS_RATIONAL_FIELD] THEN
     ASM_SIMP_TAC[INTEGER_CLOSED; REAL_OF_NUM_EQ; PRIME_IMP_NZ];
     DISCH_THEN SUBST1_TAC] THEN
   REMOVE_THEN "emb" (MP_TAC o SPEC `&p:real`) THEN

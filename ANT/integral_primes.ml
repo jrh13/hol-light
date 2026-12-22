@@ -13,6 +13,12 @@
 (* monomorphism into a domain, nonzero primes have nonzero preimages         *)
 (* (INTEGRAL_EXTENSION_PRIME_NONZERO).                                       *)
 (*                                                                           *)
+(* The two conditions on f are integral_extension (r,s) f of ANT/integral.ml *)
+(* and the theorems state them by this name. A prime of r is the preimage of *)
+(* a prime of s iff it contains the kernel of f                              *)
+(* (INTEGRAL_EXTENSION_LYING_OVER_EQ), so every prime of r is one if f is    *)
+(* injective (INTEGRAL_EXTENSION_LYING_OVER_MONOMORPHISM).                   *)
+(*                                                                           *)
 (* Routes. Primes above: the ideal j + p s does not meet the multiplicative  *)
 (* set f(r - p). If f(t) lies in it, the span of finitely many integral      *)
 (* elements (INTEGRAL_SPAN_FINITE_SET) gives congruences f(t) x == sum_y f(a *)
@@ -30,7 +36,8 @@
 (* Uses: Library/ringtheory.ml (RING_MONIC_RELATION_FACTOR),                 *)
 (* Library/fieldtheory.ml (ring_span), Library/ring_det.ml (ring_det,        *)
 (* RING_DET_DEPENDENT_COLUMNS_MUL_IDEAL, RING_DET_DIAGONAL_CONGRUENCE) and   *)
-(* ANT/integral.ml (integral_element, INTEGRAL_SPAN_FINITE_SET).             *)
+(* ANT/integral.ml (integral_element, integral_extension,                    *)
+(* INTEGRAL_SPAN_FINITE_SET).                                                *)
 (* ========================================================================= *)
 
 needs "Library/ringtheory.ml";;
@@ -219,12 +226,12 @@ let RING_SPAN_IDEAL_COMBINATION = prove
 
 let INTEGRAL_EXTENSION_PRIME_ABOVE = prove
  (`!r s (f:A->B) p j.
-        ring_homomorphism(r,s) f /\
-        (!y. y IN ring_carrier s ==> integral_element (r,s) f y) /\
+        integral_extension (r,s) f /\
         prime_ideal r p /\ ring_ideal s j /\
         (!x. x IN ring_carrier r /\ f x IN j ==> x IN p)
         ==> ?q. prime_ideal s q /\ j SUBSET q /\
                 {x | x IN ring_carrier r /\ f x IN q} = p`,
+  REWRITE_TAC[integral_extension] THEN
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP PRIME_IMP_RING_IDEAL) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
@@ -372,8 +379,7 @@ let INTEGRAL_EXTENSION_PRIME_ABOVE = prove
 
 let INTEGRAL_EXTENSION_LYING_OVER = prove
  (`!r s (f:A->B) p.
-        ring_homomorphism(r,s) f /\
-        (!y. y IN ring_carrier s ==> integral_element (r,s) f y) /\
+        integral_extension (r,s) f /\
         prime_ideal r p /\
         (!x. x IN ring_carrier r /\ f x = ring_0 s ==> x IN p)
         ==> ?q. prime_ideal s q /\ {x | x IN ring_carrier r /\ f x IN q} = p`,
@@ -382,10 +388,39 @@ let INTEGRAL_EXTENSION_LYING_OVER = prove
                  `{ring_0 s:B}`] INTEGRAL_EXTENSION_PRIME_ABOVE) THEN
   ASM_REWRITE_TAC[RING_IDEAL_0; IN_SING] THEN MESON_TAC[]);;
 
+(* Lying over as an equivalence: in an integral extension the primes of r    *)
+(* that are preimages of primes of s are those containing the kernel of f.   *)
+
+let INTEGRAL_EXTENSION_LYING_OVER_EQ = prove
+ (`!r s (f:A->B) p.
+        integral_extension (r,s) f /\ prime_ideal r p
+        ==> ((?q. prime_ideal s q /\
+                  {x | x IN ring_carrier r /\ f x IN q} = p) <=>
+             ring_kernel(r,s) f SUBSET p)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_THEN(X_CHOOSE_THEN `q:B->bool`
+     (CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM))) THEN
+    REWRITE_TAC[SUBSET; ring_kernel; IN_ELIM_THM] THEN
+    ASM_MESON_TAC[IN_RING_IDEAL_0; PRIME_IMP_RING_IDEAL];
+    REWRITE_TAC[SUBSET; ring_kernel; IN_ELIM_THM] THEN DISCH_TAC THEN
+    MATCH_MP_TAC INTEGRAL_EXTENSION_LYING_OVER THEN ASM_REWRITE_TAC[]]);;
+
+(* Lying over in the form for an injective f: every prime of r is the        *)
+(* preimage of a prime of s.                                                 *)
+
+let INTEGRAL_EXTENSION_LYING_OVER_MONOMORPHISM = prove
+ (`!r s (f:A->B) p.
+        integral_extension (r,s) f /\ ring_monomorphism(r,s) f /\
+        prime_ideal r p
+        ==> ?q. prime_ideal s q /\ {x | x IN ring_carrier r /\ f x IN q} = p`,
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[INTEGRAL_EXTENSION_LYING_OVER_EQ] THEN
+  FIRST_X_ASSUM(SUBST1_TAC o CONJUNCT2 o
+    GEN_REWRITE_RULE I [RING_MONOMORPHISM]) THEN
+  ASM_SIMP_TAC[SING_SUBSET; IN_RING_IDEAL_0; PRIME_IMP_RING_IDEAL]);;
+
 let INTEGRAL_EXTENSION_GOING_UP = prove
  (`!r s (f:A->B) p p' q.
-        ring_homomorphism(r,s) f /\
-        (!y. y IN ring_carrier s ==> integral_element (r,s) f y) /\
+        integral_extension (r,s) f /\
         prime_ideal s q /\ {x | x IN ring_carrier r /\ f x IN q} = p /\
         prime_ideal r p' /\ p SUBSET p'
         ==> ?q'. prime_ideal s q' /\ q SUBSET q' /\
@@ -401,12 +436,12 @@ let INTEGRAL_EXTENSION_GOING_UP = prove
 
 let INTEGRAL_EXTENSION_INCOMPARABLE = prove
  (`!r s (f:A->B) q q'.
-        ring_homomorphism(r,s) f /\
-        (!y. y IN ring_carrier s ==> integral_element (r,s) f y) /\
+        integral_extension (r,s) f /\
         prime_ideal s q /\ ring_ideal s q' /\ q SUBSET q' /\
         {x | x IN ring_carrier r /\ f x IN q'} =
         {x | x IN ring_carrier r /\ f x IN q}
         ==> q = q'`,
+  REWRITE_TAC[integral_extension] THEN
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP PRIME_IMP_RING_IDEAL) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
@@ -499,12 +534,12 @@ let INTEGRAL_EXTENSION_INCOMPARABLE = prove
 
 let INTEGRAL_EXTENSION_MAXIMAL_IDEAL = prove
  (`!r s (f:A->B) q.
-        ring_homomorphism(r,s) f /\
-        (!y. y IN ring_carrier s ==> integral_element (r,s) f y) /\
+        integral_extension (r,s) f /\
         prime_ideal s q
         ==> (maximal_ideal s q <=>
              maximal_ideal r {x | x IN ring_carrier r /\ f x IN q})`,
   REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [integral_extension]) THEN
   ABBREV_TAC `p = {x | x IN ring_carrier r /\ (f:A->B) x IN q}` THEN
   SUBGOAL_THEN `prime_ideal r (p:A->bool)` ASSUME_TAC THENL
    [EXPAND_TAC "p" THEN MATCH_MP_TAC PRIME_IDEAL_HOMOMORPHIC_PREIMAGE THEN
@@ -550,12 +585,10 @@ let INTEGRAL_EXTENSION_MAXIMAL_IDEAL = prove
 
 let INTEGRAL_EXTENSION_PRIME_NONZERO = prove
  (`!r s (f:A->B) q.
-        ring_monomorphism(r,s) f /\ integral_domain s /\
-        (!y. y IN ring_carrier s ==> integral_element (r,s) f y) /\
-        prime_ideal s q /\ ~(q = {ring_0 s})
+        integral_extension (r,s) f /\ ring_monomorphism(r,s) f /\
+        integral_domain s /\ prime_ideal s q /\ ~(q = {ring_0 s})
         ==> ~({x | x IN ring_carrier r /\ f x IN q} = {ring_0 r})`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `f:A->B`; `{ring_0 s:B}`;
                  `q:B->bool`] INTEGRAL_EXTENSION_INCOMPARABLE) THEN
   ASM_SIMP_TAC[PRIME_IDEAL_0; PRIME_IMP_RING_IDEAL; SING_SUBSET;

@@ -1348,6 +1348,14 @@ let CX_SQRT = prove
  (`!x. &0 <= x ==> Cx(sqrt x) = csqrt(Cx x)`,
   SIMP_TAC[csqrt; IM_CX; RE_CX; COMPLEX_EQ; RE; IM]);;
 
+let CX_SQRT_SQUARE = prove
+ (`!x. &0 <= x ==> Cx(sqrt x) * Cx(sqrt x) = Cx x`,
+  SIMP_TAC[GSYM CX_MUL; GSYM REAL_POW_2; SQRT_POW_2]);;
+
+let CX_SQRT_EQ_0 = prove
+ (`!x. Cx(sqrt x) = Cx(&0) <=> x = &0`,
+  REWRITE_TAC[CX_INJ; SQRT_EQ_0]);;
+
 let CSQRT_CX = prove
  (`!x. &0 <= x ==> csqrt(Cx x) = Cx(sqrt x)`,
   SIMP_TAC[CX_SQRT]);;
@@ -2270,6 +2278,12 @@ let COMPLEX_ZPOW_MINUS_ONE = prove
               COMPLEX_POW_ONE] THEN
   GEN_TAC THEN COND_CASES_TAC THEN
   REWRITE_TAC[COMPLEX_INV_1; COMPLEX_INV_NEG]);;
+
+let COMPLEX_ZPOW_NEG_ARG = prove
+ (`!z n. complex_zpow (--z) n =
+         complex_zpow (--Cx(&1)) n * complex_zpow z n`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[GSYM COMPLEX_ZPOW_MUL] THEN
+  AP_THM_TAC THEN AP_TERM_TAC THEN CONV_TAC COMPLEX_RING);;
 
 (* ------------------------------------------------------------------------- *)
 (* Complex products over a set on which the function has finite support,     *)

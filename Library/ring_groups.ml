@@ -88,6 +88,12 @@ let SUBRING_IMP_SUBGROUP_ADDITIVE = prove
  (`!r s:A->bool. s subring_of r ==> s subgroup_of ring_additive_group r`,
   SIMP_TAC[subring_of; subgroup_of; RING_ADDITIVE_GROUP]);;
 
+let CARRIER_SUBGROUP_GENERATED_RING_IDEAL = prove
+ (`!r j:A->bool.
+        ring_ideal r j
+        ==> group_carrier(subgroup_generated (ring_additive_group r) j) = j`,
+  SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP; RING_IDEAL_IMP_SUBGROUP]);;
+
 let RING_ADDITIVE_GROUP_PRODUCT_RING = prove
  (`!k (r:K->A ring).
         ring_additive_group(product_ring k r) =

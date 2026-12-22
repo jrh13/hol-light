@@ -485,7 +485,7 @@ let DEDEKIND_INTEGRAL_CLOSURE = prove
                    `(g:B->C) o (h:A->B)`; `q:C->bool`]
       INTEGRAL_EXTENSION_MAXIMAL_IDEAL) THEN
     ANTS_TAC THENL
-     [ASM_SIMP_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+     [ASM_SIMP_TAC[integral_extension]; DISCH_THEN SUBST1_TAC] THEN
     FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
       GEN_REWRITE_RULE I [dedekind_domain] o check (fun th ->
         concl th = `dedekind_domain(r:A ring)`)) THEN
@@ -495,7 +495,7 @@ let DEDEKIND_INTEGRAL_CLOSURE = prove
       ASM_REWRITE_TAC[ETA_AX];
       MATCH_MP_TAC INTEGRAL_EXTENSION_PRIME_NONZERO THEN
       EXISTS_TAC `subring_generated l (S:C->bool)` THEN
-      ASM_SIMP_TAC[ETA_AX]]]);;
+      ASM_SIMP_TAC[ETA_AX; integral_extension]]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The integral closure of a Dedekind domain in a finite extension of its    *)
@@ -569,7 +569,7 @@ let DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN = prove
                  `(g:B->C) o (h:A->B)`; `q:C->bool`]
     INTEGRAL_EXTENSION_MAXIMAL_IDEAL) THEN
   ANTS_TAC THENL
-   [ASM_SIMP_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+   [ASM_SIMP_TAC[integral_extension]; DISCH_THEN SUBST1_TAC] THEN
   FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
     GEN_REWRITE_RULE I [dedekind_domain] o check (fun th ->
       concl th = `dedekind_domain(r:A ring)`)) THEN
@@ -579,4 +579,4 @@ let DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN = prove
     ASM_REWRITE_TAC[ETA_AX];
     MATCH_MP_TAC INTEGRAL_EXTENSION_PRIME_NONZERO THEN
     EXISTS_TAC `subring_generated l (S:C->bool)` THEN
-    ASM_SIMP_TAC[ETA_AX]]);;
+    ASM_SIMP_TAC[ETA_AX; integral_extension]]);;
