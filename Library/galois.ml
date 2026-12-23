@@ -9813,34 +9813,11 @@ let FIELD_OF_FRACTIONS_BASE_EXTENSION = prove
                  ==> (galois_extension(fraction_ring r,l) g <=>
                       galois_extension(k,l) j))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `integral_domain(r:B ring) /\ field(k:B ring) /\
-    ring_monomorphism(r,k) (I:B->B) /\
-    field_of_fractions (r,fraction_ring r)
-     (ring_fractionate r {a | ring_regular r a})`
-  STRIP_ASSUME_TAC THENL
-   [MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
-     [ASM_MESON_TAC[FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN]; ALL_TAC] THEN
-    ASM_SIMP_TAC[FIELD_OF_FRACTIONS_FRACTION_RING] THEN
-    ASM_MESON_TAC[field_of_fractions];
-    ALL_TAC] THEN
-  ABBREV_TAC
-   `fm = fraction_field_map (r,fraction_ring r)
-           (ring_fractionate r {a | ring_regular r a}) (k:B ring)
-           (I:B->B)` THEN
-  SUBGOAL_THEN
-   `ring_isomorphism(fraction_ring r,k) (fm:(B#B->bool)->B) /\
-    !x. x IN ring_carrier r
-        ==> fm(ring_fractionate r {a | ring_regular r a} x) = x`
-  STRIP_ASSUME_TAC THENL
-   [EXPAND_TAC "fm" THEN CONJ_TAC THENL
-     [MATCH_MP_TAC FRACTION_FIELD_MAP_ISOMORPHISM THEN ASM_REWRITE_TAC[];
-      MP_TAC(ISPECL
-       [`r:B ring`; `fraction_ring(r:B ring)`;
-        `ring_fractionate (r:B ring) {a | ring_regular r a}`;
-        `k:B ring`; `I:B->B`] FRACTION_FIELD_MAP) THEN
-      ASM_REWRITE_TAC[I_THM] THEN SIMP_TAC[]];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o
+    MATCH_MP FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN) THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `fm:(B#B->bool)->B` STRIP_ASSUME_TAC o
+    REWRITE_RULE[I_THM] o
+    MATCH_MP FIELD_OF_FRACTIONS_FRACTION_RING_ISOMORPHISM) THEN
   EXISTS_TAC `(j:B->C) o (fm:(B#B->bool)->B)` THEN
   SUBGOAL_THEN
    `IMAGE ((j:B->C) o (fm:(B#B->bool)->B))

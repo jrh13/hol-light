@@ -1997,44 +1997,9 @@ let IDEAL_PRODUCT_COMAXIMAL = prove
   ASM_REWRITE_TAC[SIMPLE_IMAGE] THEN DISCH_THEN SUBST1_TAC THEN
   REWRITE_TAC[INTERS_INSERT] THEN SET_TAC[]);;
 
-let CHINESE_REMAINDER_PRODUCT_RING = prove
- (`!r s (j:K->A->bool).
-        FINITE s /\ (!i. i IN s ==> ring_ideal r (j i)) /\
-        pairwise (\i i'. ring_setadd r (j i) (j i') = ring_carrier r) s
-        ==> quotient_ring r (ring_carrier r INTER INTERS {j i | i IN s})
-            isomorphic_ring product_ring s (\i. quotient_ring r (j i))`,
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_kernel (r,product_ring s (\i. quotient_ring r ((j:K->A->bool) i)))
-                (\x:A. RESTRICTION s (\i. ring_coset r (j i) x)) =
-    ring_carrier r INTER INTERS {j i | i IN s}`
-  (SUBST1_TAC o SYM) THENL
-   [REWRITE_TAC[ring_kernel; PRODUCT_RING; RESTRICTION_EXTENSION] THEN
-    GEN_REWRITE_TAC I [EXTENSION] THEN
-    REWRITE_TAC[IN_ELIM_THM; IN_INTER; INTERS_GSPEC] THEN
-    X_GEN_TAC `x:A` THEN ASM_CASES_TAC `(x:A) IN ring_carrier r` THEN
-    ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL];
-    MATCH_MP_TAC FIRST_RING_EPIMORPHISM_THEOREM] THEN
-  REWRITE_TAC[ring_epimorphism; RING_HOMOMORPHISM_COMPONENTWISE] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; RESTRICTION_IN_EXTENSIONAL] THEN
-  ASM_SIMP_TAC[RESTRICTION; ETA_AX; RING_HOMOMORPHISM_RING_COSET] THEN
-  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SUBSET; FORALL_IN_IMAGE] THEN
-  ASM_SIMP_TAC[PRODUCT_RING; RESTRICTION_IN_CARTESIAN_PRODUCT;
-               IN_CARTESIAN_PRODUCT; QUOTIENT_RING_CARRIER] THEN
-  CONJ_TAC THENL [SET_TAC[]; X_GEN_TAC `y:K->A->bool`] THEN
-  REWRITE_TAC[IN_ELIM_THM; RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_TAC `a:K->A`)) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:K->bool`; `j:K->A->bool`; `a:K->A`]
-    CHINESE_REMAINDER_IDEALS) THEN
-  ASM_SIMP_TAC[IN_IMAGE] THEN MATCH_MP_TAC MONO_EXISTS THEN
-  X_GEN_TAC `x:A` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-  ASM_SIMP_TAC[RING_COSET_EQ]);;
-
-(* The map of the theorem, x |-> RESTRICTION s (\i. ring_coset r (j i) x),   *)
-(* is an epimorphism onto the product of the quotient rings, and an          *)
-(* isomorphism when the ideals meet in 0 (for two ideals:                    *)
-(* RING_ISOMORPHISM_PROD_QUOTIENT_RING).                                     *)
+(* The map x |-> RESTRICTION s (\i. ring_coset r (j i) x) is an epimorphism  *)
+(* onto the product of the quotient rings for a finite pairwise comaximal    *)
+(* family.                                                                   *)
 
 let RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING = prove
  (`!r s (j:K->A->bool).
@@ -2076,6 +2041,24 @@ let RING_KERNEL_PRODUCT_QUOTIENT_RING = prove
   AP_TERM_TAC THEN ABS_TAC THEN
   ASM_CASES_TAC `(i:K) IN s` THEN ASM_REWRITE_TAC[] THEN
   ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL]);;
+
+(* So the quotient by the intersection is isomorphic to the product of the   *)
+(* quotient rings (FIRST_RING_EPIMORPHISM_THEOREM).                          *)
+
+let CHINESE_REMAINDER_PRODUCT_RING = prove
+ (`!r s (j:K->A->bool).
+        FINITE s /\ (!i. i IN s ==> ring_ideal r (j i)) /\
+        pairwise (\i i'. ring_setadd r (j i) (j i') = ring_carrier r) s
+        ==> quotient_ring r (ring_carrier r INTER INTERS {j i | i IN s})
+            isomorphic_ring product_ring s (\i. quotient_ring r (j i))`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(SUBST1_TAC o SYM o
+    MATCH_MP RING_KERNEL_PRODUCT_QUOTIENT_RING) THEN
+  MATCH_MP_TAC FIRST_RING_EPIMORPHISM_THEOREM THEN
+  ASM_SIMP_TAC[RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING]);;
+
+(* The map is an isomorphism when the ideals meet in 0 (for two ideals:      *)
+(* RING_ISOMORPHISM_PROD_QUOTIENT_RING).                                     *)
 
 let RING_ISOMORPHISM_PRODUCT_QUOTIENT_RING = prove
  (`!r s (j:K->A->bool).

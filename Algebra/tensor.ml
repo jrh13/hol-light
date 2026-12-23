@@ -1209,10 +1209,9 @@ let TENSOR_MODULE_MAP_EQ = prove
   MATCH_MP_TAC TENSOR_LIFT_EQ THEN ASM_SIMP_TAC[]);;
 
 let TENSOR_MODULE_MAP_ID = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)).
-        module r M /\ module r N
-        ==> !z. z IN group_carrier(FST(tensor_module r (M,N)))
-                ==> tensor_module_map r (M,N) (M,N) (\x. x) (\y. y) z = z`,
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) z.
+        z IN group_carrier(FST(tensor_module r (M,N)))
+        ==> tensor_module_map r (M,N) (M,N) (\x. x) (\y. y) z = z`,
   SIMP_TAC[tensor_module_map; ETA_AX; TENSOR_LIFT_PURE_TENSOR]);;
 
 let TENSOR_MODULE_MAP_COMPOSE = prove
@@ -1670,7 +1669,6 @@ let MODULE_BILINEAR_TENSOR_MODULE_PARAM = prove
 let MODULE_BILINEAR_TENSOR_MODULE_EQ = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C))
      (M':D group#(A->D->D)) (N':E group#(A->E->E)) (P:K group#(A->K->K)) f g.
-        module r M /\ module r N /\
         module_bilinear r
          (tensor_module r (M,N),tensor_module r (M',N'),P) f /\
         module_bilinear r
@@ -4288,10 +4286,9 @@ let BASE_CHANGE_MAP_EQ = prove
   MATCH_MP_TAC TENSOR_LIFT_EQ THEN ASM_SIMP_TAC[]);;
 
 let BASE_CHANGE_MAP_ID = prove
- (`!r s (h:A->C) (M:B group#(A->B->B)).
-        ring_homomorphism(r,s) h /\ module r M
-        ==> !w. w IN group_carrier(FST(base_change_module (r,s) h M))
-                ==> base_change_map (r,s) h (M,M) (\x. x) w = w`,
+ (`!r s (h:A->C) (M:B group#(A->B->B)) w.
+        w IN group_carrier(FST(base_change_module (r,s) h M))
+        ==> base_change_map (r,s) h (M,M) (\x. x) w = w`,
   SIMP_TAC[base_change_map; BASE_CHANGE_MODULE; tensor_module_map; ETA_AX;
            TENSOR_LIFT_PURE_TENSOR]);;
 
@@ -4535,11 +4532,10 @@ let TENSOR_MODULE_MAP_SEMILINEAR = prove
               RESTRICT_SCALARS_ID]);;
 
 let SEMILINEAR_TENSOR_MAP_ID = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)).
-        module r M /\ module r N
-        ==> !z. z IN group_carrier(FST(tensor_module r (M,N)))
-                ==> semilinear_tensor_map (r,r) (\a. a) (M,N) (M,N)
-                      (\x. x) (\y. y) z = z`,
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) z.
+        z IN group_carrier(FST(tensor_module r (M,N)))
+        ==> semilinear_tensor_map (r,r) (\a. a) (M,N) (M,N)
+              (\x. x) (\y. y) z = z`,
   REWRITE_TAC[GSYM TENSOR_MODULE_MAP_SEMILINEAR] THEN
   MATCH_ACCEPT_TAC TENSOR_MODULE_MAP_ID);;
 
@@ -4722,16 +4718,12 @@ let SEMILINEAR_BASE_CHANGE_MAP_EXISTS = prove
                RING_ADDITIVE_GROUP]);;
 
 let SEMILINEAR_BASE_CHANGE_MAP_ID = prove
- (`!r s (h:A->C) (M:B group#(A->B->B)).
-        ring_homomorphism(r,s) h /\ module r M
-        ==> !z. z IN group_carrier(FST(base_change_module (r,s) h M))
-                ==> semilinear_base_change_map (r,s) (r,s) (h,h)
-                      ((\a. a),(\c. c)) (M,M) (\x. x) z = z`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[semilinear_base_change_map] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[BASE_CHANGE_MODULE]) THEN
-  MP_TAC(ISPECL [`r:A ring`; `algebra_module (r:A ring,s:C ring) h`;
-                 `M:B group#(A->B->B)`] SEMILINEAR_TENSOR_MAP_ID) THEN
-  ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE]);;
+ (`!r s (h:A->C) (M:B group#(A->B->B)) z.
+        z IN group_carrier(FST(base_change_module (r,s) h M))
+        ==> semilinear_base_change_map (r,s) (r,s) (h,h)
+              ((\a. a),(\c. c)) (M,M) (\x. x) z = z`,
+  SIMP_TAC[semilinear_base_change_map; BASE_CHANGE_MODULE;
+           SEMILINEAR_TENSOR_MAP_ID]);;
 
 let SEMILINEAR_BASE_CHANGE_MAP_COMPOSE = prove
  (`!r s r' s' r'' s'' (h:A->C) (h':K->L) (h'':E->F) (p:A->K) (q:C->L)

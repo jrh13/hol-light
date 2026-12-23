@@ -3574,33 +3574,6 @@ let GROUP_PRODUCT_HOMOMORPHIC_IMAGE = prove
     ASM_SIMP_TAC[SUBSET_RESTRICT; IN_ELIM_THM; o_THM] THEN
     ASM_MESON_TAC[]]);;
 
-let GROUP_SUM_HOMOMORPHIC_IMAGE = prove
- (`!G H (f:A->B) k (g:K->A).
-        abelian_group G /\ abelian_group H /\ group_homomorphism(G,H) f /\
-        FINITE {i | i IN k /\ ~(g i = group_id G)} /\
-        (!i. i IN k ==> g i IN group_carrier G)
-        ==> f(group_sum G k g) = group_sum H k (f o g)`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_homomorphism]) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[SUBSET; FORALL_IN_IMAGE]) THEN
-  SUBGOAL_THEN
-   `!t. FINITE t
-        ==> t SUBSET k
-            ==> (f:A->B)(group_sum G t (g:K->A)) = group_sum H t (f o g)`
-  MP_TAC THENL
-   [MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
-     [ASM_SIMP_TAC[GROUP_SUM_EQ_ID; NOT_IN_EMPTY];
-      MAP_EVERY X_GEN_TAC [`i:K`; `t:K->bool`] THEN
-      REWRITE_TAC[INSERT_SUBSET] THEN STRIP_TAC THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[ABELIAN_GROUP_SUM_CLAUSES; FINITE_RESTRICT; o_THM;
-                   GROUP_SUM]];
-    DISCH_THEN(MP_TAC o SPEC `{i | i IN k /\ ~((g:K->A) i = group_id G)}`) THEN
-    ASM_REWRITE_TAC[SUBSET_RESTRICT; GROUP_SUM_SUPPORT] THEN
-    DISCH_THEN SUBST1_TAC THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC GROUP_SUM_SUPERSET THEN
-    REWRITE_TAC[SUBSET_RESTRICT; IN_ELIM_THM; o_THM] THEN
-    ASM_SMT_TAC[]]);;
-
 let GROUP_SUM_HOMOMORPHIC_IMAGE_GEN = prove
  (`!G H (f:A->B) k (g:K->A).
         group_homomorphism(G,H) f /\
@@ -3610,6 +3583,15 @@ let GROUP_SUM_HOMOMORPHIC_IMAGE_GEN = prove
   REPEAT STRIP_TAC THEN REWRITE_TAC[group_sum] THEN
   MATCH_MP_TAC GROUP_PRODUCT_HOMOMORPHIC_IMAGE THEN ASM_REWRITE_TAC[] THEN
   CONV_TAC SELECT_CONV THEN REWRITE_TAC[WO]);;
+
+let GROUP_SUM_HOMOMORPHIC_IMAGE = prove
+ (`!G H (f:A->B) k (g:K->A).
+        abelian_group G /\ abelian_group H /\ group_homomorphism(G,H) f /\
+        FINITE {i | i IN k /\ ~(g i = group_id G)} /\
+        (!i. i IN k ==> g i IN group_carrier G)
+        ==> f(group_sum G k g) = group_sum H k (f o g)`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE_GEN THEN
+  ASM_REWRITE_TAC[]);;
 
 let GROUP_MONOMORPHISM_EQ = prove
  (`!G H (f:A->B) f'.

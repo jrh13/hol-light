@@ -2116,16 +2116,16 @@ let FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE = prove
                   FINITELY_GENERATED_MODULE_ZMODULE]);;
 
 (* ------------------------------------------------------------------------- *)
-(* The rank of the free part. If a module over a PID is isomorphic to        *)
-(* r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) and to a product of this form with  *)
-(* r^n', then n = n': the sums of the cyclic modules are torsion modules,    *)
-(* and a module determines the rank of its free part                         *)
+(* The rank of the free part. If a module over an integral domain r is       *)
+(* isomorphic to r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) and to a product of   *)
+(* this form with r^n', then n = n': the sums of the cyclic modules are      *)
+(* torsion modules, and a module determines the rank of its free part        *)
 (* (MODULE_FREE_RANK_UNIQUE in Algebra/vectorspaces.ml).                     *)
 (* ------------------------------------------------------------------------- *)
 
 let PID_MODULE_RANK_UNIQUE = prove
  (`!r G (e:A->B->B) n m (p:num->A) k n' m' (p':num->A) k'.
-        PID r /\
+        integral_domain r /\
         (!j. 1 <= j /\ j <= m ==> ring_prime r (p j)) /\
         (!j. 1 <= j /\ j <= m' ==> ring_prime r (p' j)) /\
         isomorphic_module r
@@ -2142,7 +2142,6 @@ let PID_MODULE_RANK_UNIQUE = prove
                    (ideal_generated r {ring_pow r (p' j) (k' j)}))))
         ==> n = n'`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
   MP_TAC(ISPECL
    [`r:A ring`; `G:B group`; `e:A->B->B`; `1..n`; `1..n'`;
     `sum_module (1..m)
@@ -3496,7 +3495,7 @@ let PID_MODULE_ELEMENTARY_DIVISORS_UNIQUE = prove
     MAP_EVERY EXISTS_TAC
      [`r:A ring`; `G:B group`; `e:A->B->B`; `m:num`; `p:num->A`;
       `k:num->num`; `m':num`; `p':num->A`; `k':num->num`] THEN
-    ASM_SIMP_TAC[];
+    ASM_SIMP_TAC[PID_IMP_INTEGRAL_DOMAIN];
     MATCH_MP_TAC PID_ELEMENTARY_DIVISORS_UNIQUE THEN
     MAP_EVERY EXISTS_TAC [`n:num`; `n':num`] THEN ASM_REWRITE_TAC[] THEN
     ISOMORPHIC_MODULE_TRANS_TAC `(G:B group,(e:A->B->B))` THEN

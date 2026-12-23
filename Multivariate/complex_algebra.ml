@@ -21,7 +21,21 @@ let prioritize_complex() =
   overload_interface("pow",`complex_pow:complex->num->complex`);
   overload_interface("inv",`complex_inv:complex->complex`);;
 
-prioritize_complex();;
+(* ------------------------------------------------------------------------- *)
+(* The four operations of the complex numbers are made known as overloads of *)
+(* "*", "/", "pow" and "inv". The real numbers stay the default reading of   *)
+(* the arithmetic symbols, as in the files that this one loads, and "--",    *)
+(* "+" and "-" on complex numbers are the general vector operations. A file  *)
+(* that wants the complex numbers as the default calls prioritize_complex(). *)
+(* ------------------------------------------------------------------------- *)
+
+do_list overload_interface
+ ["*",`complex_mul:complex->complex->complex`;
+  "/",`complex_div:complex->complex->complex`;
+  "pow",`complex_pow:complex->num->complex`;
+  "inv",`complex_inv:complex->complex`];;
+
+prioritize_real();;
 
 (* ------------------------------------------------------------------------- *)
 (* Real and imaginary parts of a number.                                     *)
@@ -59,7 +73,7 @@ let complex_inv = new_definition
                     --(Im(z)) / (Re(z) pow 2 + Im(z) pow 2))`;;
 
 let complex_div = new_definition
-  `w / z = w * inv(z)`;;
+  `(w:complex) / z = w * inv(z)`;;
 
 let complex_pow = define
   `(x pow 0 = Cx(&1)) /\
@@ -144,11 +158,11 @@ let SIMPLE_COMPLEX_ARITH tm = prove(tm,SIMPLE_COMPLEX_ARITH_TAC);;
 (* ------------------------------------------------------------------------- *)
 
 let COMPLEX_ADD_SYM = prove
- (`!x y. x + y = y + x`,
+ (`!x y:complex. x + y = y + x`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_ASSOC = prove
- (`!x y z. x + y + z = (x + y) + z`,
+ (`!x y z:complex. x + y + z = (x + y) + z`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_LID = prove
@@ -160,11 +174,11 @@ let COMPLEX_ADD_LINV = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_SYM = prove
- (`!x y. x * y = y * x`,
+ (`!x y:complex. x * y = y * x`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_ASSOC = prove
- (`!x y z. x * y * z = (x * y) * z`,
+ (`!x y z:complex. x * y * z = (x * y) * z`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_LID = prove
@@ -172,15 +186,19 @@ let COMPLEX_MUL_LID = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_LDISTRIB = prove
- (`!x y z. x * (y + z) = x * y + x * z`,
+ (`!x y z:complex. x * (y + z) = x * y + x * z`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_AC = prove
- (`(m + n = n + m) /\ ((m + n) + p = m + n + p) /\ (m + n + p = n + m + p)`,
+ (`((m:complex) + n = n + m) /\
+   ((m + n) + p = m + n + p) /\
+   (m + n + p = n + m + p)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_AC = prove
- (`(m * n = n * m) /\ ((m * n) * p = m * n * p) /\ (m * n * p = n * m * p)`,
+ (`((m:complex) * n = n * m) /\
+   ((m * n) * p = m * n * p) /\
+   (m * n * p = n * m * p)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_RID = prove
@@ -196,15 +214,15 @@ let COMPLEX_ADD_RINV = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_RDISTRIB = prove
- (`!x y z. (x + y) * z = x * z + y * z`,
+ (`!x y z:complex. (x + y) * z = x * z + y * z`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_EQ_ADD_LCANCEL = prove
- (`!x y z. (x + y = x + z) <=> (y = z)`,
+ (`!x y z:complex. (x + y = x + z) <=> (y = z)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_EQ_ADD_RCANCEL = prove
- (`!x y z. (x + z = y + z) <=> (x = y)`,
+ (`!x y z:complex. (x + z = y + z) <=> (x = y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_RZERO = prove
@@ -216,19 +234,19 @@ let COMPLEX_MUL_LZERO = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_NEG = prove
- (`!x. --(--x) = x`,
+ (`!x:complex. --(--x) = x`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_RNEG = prove
- (`!x y. x * --y = --(x * y)`,
+ (`!x y:complex. x * --y = --(x * y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_LNEG = prove
- (`!x y. --x * y = --(x * y)`,
+ (`!x y:complex. --x * y = --(x * y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_ADD = prove
- (`!x y. --(x + y) = --x + --y`,
+ (`!x y:complex. --(x + y) = --x + --y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_0 = prove
@@ -252,23 +270,23 @@ let COMPLEX_RNEG_UNIQ = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_LMUL = prove
- (`!x y. --(x * y) = --x * y`,
+ (`!x y:complex. --(x * y) = --x * y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_RMUL = prove
- (`!x y. --(x * y) = x * --y`,
+ (`!x y:complex. --(x * y) = x * --y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_MUL2 = prove
- (`!x y. --x * --y = x * y`,
+ (`!x y:complex. --x * --y = x * y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_ADD = prove
- (`!x y. x - y + y = x`,
+ (`!x y:complex. x - y + y = x`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_ADD2 = prove
- (`!x y. y + x - y = x`,
+ (`!x y:complex. y + x - y = x`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_REFL = prove
@@ -284,15 +302,15 @@ let COMPLEX_NEG_EQ_0 = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_SUB = prove
- (`!x y. --(x - y) = y - x`,
+ (`!x y:complex. --(x - y) = y - x`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_SUB = prove
- (`!x y. (x + y) - x = y`,
+ (`!x y:complex. (x + y) - x = y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_EQ = prove
- (`!x y. (--x = y) <=> (x = --y)`,
+ (`!x y:complex. (--x = y) <=> (x = --y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_NEG_MINUS1 = prove
@@ -300,11 +318,11 @@ let COMPLEX_NEG_MINUS1 = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_SUB = prove
- (`!x y. x - y - x = --y`,
+ (`!x y:complex. x - y - x = --y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD2_SUB2 = prove
- (`!a b c d. (a + b) - (c + d) = a - c + b - d`,
+ (`!a b c d:complex. (a + b) - (c + d) = a - c + b - d`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_LZERO = prove
@@ -316,51 +334,51 @@ let COMPLEX_SUB_RZERO = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_LNEG = prove
- (`!x y. --x - y = --(x + y)`,
+ (`!x y:complex. --x - y = --(x + y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_RNEG = prove
- (`!x y. x - --y = x + y`,
+ (`!x y:complex. x - --y = x + y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_NEG2 = prove
- (`!x y. --x - --y = y - x`,
+ (`!x y:complex. --x - --y = y - x`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_TRIANGLE = prove
- (`!a b c. a - b + b - c = a - c`,
+ (`!a b c:complex. a - b + b - c = a - c`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_EQ_SUB_LADD = prove
- (`!x y z. (x = y - z) <=> (x + z = y)`,
+ (`!x y z:complex. (x = y - z) <=> (x + z = y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_EQ_SUB_RADD = prove
- (`!x y z. (x - y = z) <=> (x = z + y)`,
+ (`!x y z:complex. (x - y = z) <=> (x = z + y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_SUB2 = prove
- (`!x y. x - (x - y) = y`,
+ (`!x y:complex. x - (x - y) = y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_ADD_SUB2 = prove
- (`!x y. x - (x + y) = --y`,
+ (`!x y:complex. x - (x + y) = --y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_DIFFSQ = prove
- (`!x y. (x + y) * (x - y) = x * x - y * y`,
+ (`!x y:complex. (x + y) * (x - y) = x * x - y * y`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_EQ_NEG2 = prove
- (`!x y. (--x = --y) <=> (x = y)`,
+ (`!x y:complex. (--x = --y) <=> (x = y)`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_LDISTRIB = prove
- (`!x y z. x * (y - z) = x * y - x * z`,
+ (`!x y z:complex. x * (y - z) = x * y - x * z`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_SUB_RDISTRIB = prove
- (`!x y z. (x - y) * z = x * z - y * z`,
+ (`!x y z:complex. (x - y) * z = x * z - y * z`,
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_MUL_2 = prove
@@ -407,26 +425,26 @@ let COMPLEX_CMUL = prove
 (* ------------------------------------------------------------------------- *)
 
 let COMPLEX_POW_ADD = prove
- (`!x m n. x pow (m + n) = x pow m * x pow n`,
+ (`!x:complex m n. x pow (m + n) = x pow m * x pow n`,
   GEN_TAC THEN INDUCT_TAC THEN
   ASM_REWRITE_TAC[ADD_CLAUSES; complex_pow;
                   COMPLEX_MUL_LID; COMPLEX_MUL_ASSOC]);;
 
 let COMPLEX_POW_POW = prove
- (`!x m n. (x pow m) pow n = x pow (m * n)`,
+ (`!x:complex m n. (x pow m) pow n = x pow (m * n)`,
   GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN
   ASM_REWRITE_TAC[complex_pow; MULT_CLAUSES; COMPLEX_POW_ADD]);;
 
 let COMPLEX_POW_1 = prove
- (`!x. x pow 1 = x`,
+ (`!x:complex. x pow 1 = x`,
   REWRITE_TAC[num_CONV `1`] THEN REWRITE_TAC[complex_pow; COMPLEX_MUL_RID]);;
 
 let COMPLEX_POW_2 = prove
- (`!x. x pow 2 = x * x`,
+ (`!x:complex. x pow 2 = x * x`,
   REWRITE_TAC[num_CONV `2`] THEN REWRITE_TAC[complex_pow; COMPLEX_POW_1]);;
 
 let COMPLEX_POW_NEG = prove
- (`!x n. (--x) pow n = if EVEN n then x pow n else --(x pow n)`,
+ (`!x:complex n. (--x) pow n = if EVEN n then x pow n else --(x pow n)`,
   GEN_TAC THEN INDUCT_TAC THEN
   ASM_REWRITE_TAC[complex_pow; EVEN] THEN
   ASM_CASES_TAC `EVEN n` THEN
@@ -437,7 +455,7 @@ let COMPLEX_POW_ONE = prove
   INDUCT_TAC THEN ASM_REWRITE_TAC[complex_pow; COMPLEX_MUL_LID]);;
 
 let COMPLEX_POW_MUL = prove
- (`!x y n. (x * y) pow n = (x pow n) * (y pow n)`,
+ (`!x y:complex n. (x * y) pow n = (x pow n) * (y pow n)`,
   GEN_TAC THEN GEN_TAC THEN INDUCT_TAC THEN
   ASM_REWRITE_TAC[complex_pow; COMPLEX_MUL_LID; COMPLEX_MUL_AC]);;
 
@@ -667,16 +685,16 @@ let COMPLEX_RAT_POW_CONV =
 (* ------------------------------------------------------------------------- *)
 
 let COMPLEX_POLY_CLAUSES = prove
- (`(!x y z. x + (y + z) = (x + y) + z) /\
-   (!x y. x + y = y + x) /\
+ (`(!x y z:complex. x + (y + z) = (x + y) + z) /\
+   (!x y:complex. x + y = y + x) /\
    (!x. Cx(&0) + x = x) /\
-   (!x y z. x * (y * z) = (x * y) * z) /\
-   (!x y. x * y = y * x) /\
+   (!x y z:complex. x * (y * z) = (x * y) * z) /\
+   (!x y:complex. x * y = y * x) /\
    (!x. Cx(&1) * x = x) /\
    (!x. Cx(&0) * x = Cx(&0)) /\
-   (!x y z. x * (y + z) = x * y + x * z) /\
+   (!x y z:complex. x * (y + z) = x * y + x * z) /\
    (!x. x pow 0 = Cx(&1)) /\
-   (!x n. x pow (SUC n) = x * x pow n)`,
+   (!x:complex n. x pow (SUC n) = x * x pow n)`,
   REWRITE_TAC[complex_pow] THEN SIMPLE_COMPLEX_ARITH_TAC)
 and COMPLEX_POLY_NEG_CLAUSES = prove
  (`(!x. --x = Cx(-- &1) * x) /\
@@ -740,8 +758,9 @@ let COMPLEX_POLY_CONV =
 let COMPLEX_RING,complex_ideal_cofactors =
   let COMPLEX_INTEGRAL = prove
    (`(!x. Cx(&0) * x = Cx(&0)) /\
-     (!x y z. (x + y = x + z) <=> (y = z)) /\
-     (!w x y z. (w * y + x * z = w * z + x * y) <=> (w = x) \/ (y = z))`,
+     (!x y z:complex. (x + y = x + z) <=> (y = z)) /\
+     (!w x y z:complex.
+         (w * y + x * z = w * z + x * y) <=> (w = x) \/ (y = z))`,
     REWRITE_TAC[COMPLEX_ENTIRE; SIMPLE_COMPLEX_ARITH
      `(w * y + x * z = w * z + x * y) <=>
       (w - x) * (y - z) = Cx(&0)`] THEN
@@ -783,7 +802,7 @@ let COMPLEX_INV_1 = prove
   SIMPLE_COMPLEX_ARITH_TAC);;
 
 let COMPLEX_INV_MUL = prove
- (`!w z. inv(w * z) = inv(w) * inv(z)`,
+ (`!w z:complex. inv(w * z) = inv(w) * inv(z)`,
   REPEAT GEN_TAC THEN
   MAP_EVERY ASM_CASES_TAC [`w = Cx(&0)`; `z = Cx(&0)`] THEN
   ASM_REWRITE_TAC[COMPLEX_INV_0; COMPLEX_MUL_LZERO; COMPLEX_MUL_RZERO] THEN
@@ -792,7 +811,7 @@ let COMPLEX_INV_MUL = prove
   REWRITE_TAC[GSYM REAL_SOS_EQ_0] THEN CONV_TAC REAL_FIELD);;
 
 let COMPLEX_POW_INV = prove
- (`!x n. (inv x) pow n = inv(x pow n)`,
+ (`!x:complex n. (inv x) pow n = inv(x pow n)`,
   GEN_TAC THEN INDUCT_TAC THEN
   ASM_REWRITE_TAC[complex_pow; COMPLEX_INV_1; COMPLEX_INV_MUL]);;
 
@@ -941,7 +960,7 @@ let COMPLEX_DIV_EQ_0 = prove
   REWRITE_TAC[complex_div; COMPLEX_INV_EQ_0; COMPLEX_ENTIRE]);;
 
 let COMPLEX_POW_DIV = prove
- (`!x y n. (x / y) pow n = (x pow n) / (y pow n)`,
+ (`!x y:complex n. (x / y) pow n = (x pow n) / (y pow n)`,
   REWRITE_TAC[complex_div; COMPLEX_POW_MUL; COMPLEX_POW_INV]);;
 
 let COMPLEX_DIV_POW = prove
@@ -1014,12 +1033,12 @@ let COMPLEX_NORM_DIV = prove
   REWRITE_TAC[complex_div; real_div; COMPLEX_NORM_INV; COMPLEX_NORM_MUL]);;
 
 let COMPLEX_NORM_TRIANGLE_SUB = prove
- (`!w z. norm(w) <= norm(w + z) + norm(z)`,
+ (`!w z:complex. norm(w) <= norm(w + z) + norm(z)`,
   SMT_TAC[NORM_TRIANGLE; NORM_NEG; COMPLEX_ADD_ASSOC;
             COMPLEX_ADD_RINV; COMPLEX_ADD_RID]);;
 
 let COMPLEX_NORM_ABS_NORM = prove
- (`!w z. abs(norm w - norm z) <= norm(w - z)`,
+ (`!w z:complex. abs(norm w - norm z) <= norm(w - z)`,
   SMT_TAC[COMPLEX_NEG_SUB; COMPLEX_NORM_TRIANGLE_SUB; NORM_NEG; complex_sub]);;
 
 let COMPLEX_POW_EQ_1 = prove
@@ -1824,7 +1843,7 @@ let COMPLEX_POLYFUN_EXTREMAL_LEMMA = prove
   X_GEN_TAC `z:complex` THEN REWRITE_TAC[REAL_MAX_LE] THEN STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `z:complex`) THEN ASM_REWRITE_TAC[] THEN
   MATCH_MP_TAC(NORM_ARITH
-   `a + norm(y) <= b ==> norm(x) <= a ==> norm(x + y) <= b`) THEN
+   `a + norm(y:complex) <= b ==> norm(x) <= a ==> norm(x + y) <= b`) THEN
   SIMP_TAC[ADD1; COMPLEX_NORM_MUL; COMPLEX_NORM_POW;
            GSYM REAL_ADD_RDISTRIB; ARITH_RULE `(n + 1) + 1 = 1 + n + 1`] THEN
   GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [REAL_POW_ADD] THEN

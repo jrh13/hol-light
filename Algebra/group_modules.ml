@@ -639,7 +639,7 @@ let GROUP_MODULE_ISOMORPHISM_INVERSE_EXISTS = prove
 let GROUP_MODULE_HOMOMORPHISM_INVERSE = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) (N:C group#(A->C->C))
     (act':K->C->C) f g.
-        group_module r G M act /\ group_module r G N act' /\
+        group_module r G M act /\
         group_module_homomorphism r G (M,N) (act,act') f /\
         (!y. y IN group_carrier(FST N)
              ==> g y IN group_carrier(FST M) /\ f(g y) = y) /\
@@ -2344,8 +2344,8 @@ let MODULE_HOMOMORPHISM_GROUP_MODULE_RELATIVE_NORM = prove
     EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[]]);;
 
 let GROUP_MODULE_RELATIVE_NORM_RESTRICTION = prove
- (`!r G (M:B group#(A->B->B)) (act:K->B->B) h x.
-        group_module r G M act /\ h subgroup_of G /\
+ (`!G (M:B group#(A->B->B)) (act:K->B->B) h x.
+        h subgroup_of G /\
         FINITE(group_cosets G h) /\
         x IN group_invariants G M act
         ==> group_module_relative_norm G h M act x =
@@ -4331,7 +4331,7 @@ let GROUP_MODULE_PERMUTATION_MODULE = prove
 let GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE = prove
  (`!r G (X:B->bool) (a:K->B->B) (Y:D->bool) (b:K->D->D)
     (M:C group#(A->C->C)) (act:K->C->C) j.
-        group_action G X a /\ group_module r G M act /\ BIJ j X Y /\
+        group_action G X a /\ BIJ j X Y /\
         (!g x. g IN group_carrier G /\ x IN X ==> j(a g x) = b g (j x))
         ==> group_module_homomorphism r G
              (product_module Y (\y. M),product_module X (\x. M))
@@ -4346,19 +4346,16 @@ let GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE = prove
     BIJECTIVE_ON_LEFT_RIGHT_INVERSE) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN `j':D->B` STRIP_ASSUME_TAC) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_MODULE) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
   REWRITE_TAC[group_module_homomorphism] THEN
   MATCH_MP_TAC(TAUT `(q ==> p) /\ e /\ q ==> (p /\ e) /\ q`) THEN
   REPEAT CONJ_TAC THENL
    [SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
     ALL_TAC;
-    MATCH_MP_TAC(GEN_ALL(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
-     (SPEC_ALL MODULE_ISOMORPHISM_FROM_INVERSE))) THEN
+    REWRITE_TAC[module_isomorphism; module_isomorphisms] THEN
     EXISTS_TAC `\f:B->C. RESTRICTION Y (f o (j':D->B))`] THEN
   ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-               FORALL_IN_IMAGE; MODULE_PRODUCT_MODULE; PRODUCT_MODULE;
-               IN_CARTESIAN_PRODUCT;
+               FORALL_IN_IMAGE; PRODUCT_MODULE; IN_CARTESIAN_PRODUCT;
                REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
                RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION;
                o_THM; GROUP_INV]);;
@@ -4538,7 +4535,7 @@ let GROUP_MODULE_ISOMORPHISM_PERMUTATION_COINDUCED = prove
 
 let GROUP_MODULE_ISOMORPHISM_PERMUTATION_SING = prove
  (`!r G (M:C group#(A->C->C)) (act:K->C->C) (a:K->B->B) z.
-        group_module r G M act /\ (!g. g IN group_carrier G ==> a g z = z)
+        (!g. g IN group_carrier G ==> a g z = z)
         ==> group_module_homomorphism r G
              (M,product_module {z} (\x. M))
              (act,(\g f. RESTRICTION {z} (\x. act g (f(a (group_inv G g) x)))))
@@ -4546,14 +4543,12 @@ let GROUP_MODULE_ISOMORPHISM_PERMUTATION_SING = prove
             module_isomorphism r (M,product_module {z} (\x. M))
              (\m. RESTRICTION {z} (\x. m))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_MODULE) THEN
   REWRITE_TAC[group_module_homomorphism] THEN
   MATCH_MP_TAC(TAUT `(q ==> p) /\ e /\ q ==> (p /\ e) /\ q`) THEN
   REPEAT CONJ_TAC THENL
    [SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
     ALL_TAC;
-    MATCH_MP_TAC(GEN_ALL(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
-     (SPEC_ALL MODULE_ISOMORPHISM_FROM_INVERSE))) THEN
+    REWRITE_TAC[module_isomorphism; module_isomorphisms] THEN
     EXISTS_TAC `\f:B->C. f(z:B)`] THEN
   ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
                FORALL_IN_IMAGE; PRODUCT_MODULE; IN_CARTESIAN_PRODUCT;

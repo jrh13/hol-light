@@ -8245,7 +8245,7 @@ let MODULE_BASIS_TRIVIAL_RING = prove
 
 let MODULE_BASIS_SUBMODULE = prove
  (`!r V (e:A->B->B) u b.
-        module r (V,e) /\ submodule r (V,e) u
+        submodule r (V,e) u
         ==> (module_basis r (subgroup_generated V u,e) b <=>
              b SUBSET u /\ module_independent r (V,e) b /\
              module_span r (V,e) b = u)`,
@@ -9999,7 +9999,7 @@ let dual_module_map = new_definition
 
 let DUAL_MODULE_MAP = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f.
-        module r M /\ module r N /\ module_homomorphism r (M,N) f
+        module r M /\ module_homomorphism r (M,N) f
         ==> module_homomorphism r (dual_module r N,dual_module r M)
                                   (dual_module_map M f)`,
   REWRITE_TAC[FORALL_PAIR_THM; dual_module; ring_module; dual_module_map;
@@ -11324,11 +11324,11 @@ let MODULE_IDEAL_PRODUCT_ZERO = prove
                    `s:B->bool`] SUBMODULE_MODULE_IDEAL_PRODUCT) THEN
     ASM_REWRITE_TAC[] THEN SMT_TAC[submodule; subgroup_of]]);;
 
-(* The elements of the product of an ideal j and the span of a finite set b  *)
-(* are linear combinations of b with coefficients in j.                      *)
+(* The elements of the product of an ideal j and the span of a set b are     *)
+(* linear combinations of b with coefficients in j.                          *)
 let MODULE_IDEAL_PRODUCT_SPAN_REPRESENTATION = prove
  (`!r G (e:A->B->B) j b x.
-        module r (G,e) /\ ring_ideal r j /\ FINITE b /\
+        module r (G,e) /\ ring_ideal r j /\
         b SUBSET group_carrier G /\
         x IN module_ideal_product r (G,e) j (module_span r (G,e) b)
         ==> ?c. (!z. c z IN j) /\ x = group_sum G b (\z. e (c z) z)`,

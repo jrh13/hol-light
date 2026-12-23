@@ -107,11 +107,13 @@
 (* polynomial over r whose image under a homomorphism into a field is        *)
 (* irreducible is irreducible over every field of fractions of r             *)
 (* (INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN, and                         *)
-(* INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION for fraction_ring r). An element  *)
-(* algebraic over a field of fractions of r has a multiple by a regular      *)
-(* element of r that is integral over r                                      *)
-(* (FIELD_OF_FRACTIONS_INTEGRAL_MULTIPLE, by scaling a monic relation:       *)
-(* INTEGRAL_ELEMENT_SCALE).                                                  *)
+(* INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION for fraction_ring r). For k a     *)
+(* field of fractions of r and any homomorphism from k to a ring l, an       *)
+(* element of l integral over k has a multiple by a nonzero element of r     *)
+(* that is integral over r (INTEGRAL_ELEMENT_DENOMINATOR, by scaling a monic *)
+(* relation: INTEGRAL_ELEMENT_SCALE); in particular an element algebraic     *)
+(* over a field of fractions of r has a multiple by a regular element of r   *)
+(* that is integral over r (FIELD_OF_FRACTIONS_INTEGRAL_MULTIPLE).           *)
 (*                                                                           *)
 (* Uses: Library/ringtheory.ml (POLY_EXTEND_MONIC_UNIVARIATE,                *)
 (* RING_MONIC_RELATION_FACTOR, MONIC_DIVIDES_MONOMORPHIC_IMAGE,              *)
@@ -2315,6 +2317,50 @@ let INTEGRAL_ELEMENT_SCALE = prove
     ring_mul t (ring_mul t e (ring_mul t q p)) (ring_mul t c y)`) THEN
   ASM_SIMP_TAC[RING_POW]);;
 
+(* Clearing denominators in a field of fractions: for k a field of fractions *)
+(* of r along h and x in l integral over k along g, some nonzero d in r      *)
+(* makes g(h(d)) x integral over r. Bring the coefficients of a monic        *)
+(* relation of x over k to a common denominator d                            *)
+(* (FRACTION_FIELD_COMMON_DENOMINATOR) and scale by g(h(d))                  *)
+(* (INTEGRAL_ELEMENT_SCALE along g o h).                                     *)
+
+let INTEGRAL_ELEMENT_DENOMINATOR = prove
+ (`!r k l (h:A->B) (g:B->C) x.
+        field_of_fractions (r,k) h /\ ring_homomorphism(k,l) g /\
+        integral_element (k,l) g x
+        ==> ?d. d IN ring_carrier r /\ ~(d = ring_0 r) /\
+                integral_element (r,l) (g o h) (ring_mul l (g(h d)) x)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o
+    MATCH_MP FIELD_OF_FRACTIONS_IMP_MONOMORPHISM) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP INTEGRAL_ELEMENT_IN_CARRIER) THEN
+  MP_TAC(ISPECL [`k:B ring`; `l:C ring`; `g:B->C`; `x:C`]
+    INTEGRAL_ELEMENT_RELATION) THEN
+  ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`n:num`; `c:num->B`] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `k:B ring`; `h:A->B`; `c:num->B`;
+                 `{i:num | i < n}`] FRACTION_FIELD_COMMON_DENOMINATOR) THEN
+  ASM_SIMP_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `d:A` THEN
+  REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (X_CHOOSE_THEN `a:num->A` (LABEL_TAC "den")))) THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `(g:B->C)((h:A->B) d) = (g o h) d` SUBST1_TAC THENL
+   [REWRITE_TAC[o_THM]; ALL_TAC] THEN
+  MATCH_MP_TAC INTEGRAL_ELEMENT_SCALE THEN
+  MAP_EVERY EXISTS_TAC
+   [`a:num->A`; `\i:num. (g:B->C)((c:num->B) i)`; `n:num`] THEN
+  ASM_REWRITE_TAC[o_THM] THEN REPEAT CONJ_TAC THENL
+   [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `k:B ring` THEN
+    ASM_REWRITE_TAC[];
+    X_GEN_TAC `i:num` THEN DISCH_TAC THEN
+    USE_THEN "den" (CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM) o
+      C MATCH_MP (ASSUME `i < n:num`)) THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_MUL; RING_HOMOMORPHISM_IN_CARRIER];
+    MATCH_MP_TAC RING_MUL_RZERO THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]]);;
+
 (* Clearing denominators: if b/1 in the localization of s at h(m) is         *)
 (* integral over the localization of r at m, then h(t) b is integral over r  *)
 (* for some t in m. Bring the coefficients of a monic relation to a common   *)
@@ -3580,9 +3626,11 @@ let INTEGRAL_FRACTION_RING_ALGEBRAIC = prove
 (* coefficients in the image of r (INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL for  *)
 (* the field of fractions fraction_ring r). Clearing denominators: if x is   *)
 (* algebraic over a field of fractions of r, then d x is integral over r for *)
-(* some regular d in r (FIELD_OF_FRACTIONS_INTEGRAL_MULTIPLE): bring the     *)
-(* coefficients of a monic equation of x to a common denominator d           *)
-(* (FRACTION_FIELD_COMMON_DENOMINATOR) and scale (INTEGRAL_ELEMENT_SCALE).   *)
+(* some regular d in r (FIELD_OF_FRACTIONS_INTEGRAL_MULTIPLE). This is       *)
+(* INTEGRAL_ELEMENT_DENOMINATOR for a field extension: there integral over   *)
+(* the field means algebraic (INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC), and the     *)
+(* nonzero elements of the domain r are its regular elements                 *)
+(* (INTEGRAL_DOMAIN_REGULAR).                                                *)
 (* ------------------------------------------------------------------------- *)
 
 let INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_COEFF = prove
@@ -3612,33 +3660,9 @@ let FIELD_OF_FRACTIONS_INTEGRAL_MULTIPLE = prove
         ==> ?d. ring_regular r d /\
                 integral_element (r,l) (h o j) (ring_mul l (h(j d)) x)`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o
-    MATCH_MP FIELD_OF_FRACTIONS_IMP_MONOMORPHISM) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_EXTENSION_IMP_HOMOMORPHISM) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP ALGEBRAIC_OVER_IN_CARRIER) THEN
-  MP_TAC(ISPECL [`k:B ring`; `l:C ring`; `h:B->C`; `x:C`]
-    INTEGRAL_ELEMENT_RELATION) THEN
-  ASM_SIMP_TAC[INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC; LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`n:num`; `c:num->B`] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `k:B ring`; `j:A->B`; `c:num->B`;
-                 `{i:num | i < n}`] FRACTION_FIELD_COMMON_DENOMINATOR) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM; INTEGRAL_DOMAIN_REGULAR;
-               GSYM CONJ_ASSOC] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `d:A` THEN
-  REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-   (X_CHOOSE_THEN `a:num->A` (LABEL_TAC "den")))) THEN
-  ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN
-   `(j:A->B) d IN ring_carrier k /\ (h:B->C)(j d) IN ring_carrier l`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `l:C ring`; `(h:B->C) o (j:A->B)`; `d:A`;
-                 `a:num->A`; `\i:num. (h:B->C)(c i)`; `n:num`; `x:C`]
-    INTEGRAL_ELEMENT_SCALE) THEN
-  ASM_SIMP_TAC[o_THM; RING_MUL_RZERO] THEN DISCH_THEN MATCH_MP_TAC THEN
-  CONJ_TAC THENL [ASM_MESON_TAC[RING_HOMOMORPHISM_COMPOSE]; ALL_TAC] THEN
-  X_GEN_TAC `i:num` THEN DISCH_TAC THEN
-  USE_THEN "den" (CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM) o
-    C MATCH_MP (ASSUME `i < n:num`)) THEN
-  ASM_MESON_TAC[RING_HOMOMORPHISM_MUL; RING_HOMOMORPHISM_IN_CARRIER]);;
+  MP_TAC(ISPECL [`r:A ring`; `k:B ring`; `l:C ring`; `j:A->B`; `h:B->C`;
+                 `x:C`] INTEGRAL_ELEMENT_DENOMINATOR) THEN
+  FIRST_ASSUM(ASSUME_TAC o
+    MATCH_MP FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN) THEN
+  ASM_SIMP_TAC[INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC; INTEGRAL_DOMAIN_REGULAR;
+               FIELD_EXTENSION_IMP_HOMOMORPHISM; GSYM CONJ_ASSOC]);;

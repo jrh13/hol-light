@@ -15,27 +15,33 @@ Wed 23rd Dec 2026       Algebra/*, Library/ringtheory.ml,
                         Library/symmetric_group.ml,
                         Library/pocklington.ml, ANT/integral.ml,
                         ANT/ideal_arith.ml, ANT/hensel.ml,
+                        ANT/dedekind_extension.ml,
                         Multivariate/real_modules.ml,
+                        Multivariate/complex_algebra.ml,
                         Multivariate/multivariate_database.ml,
                         Multivariate/complex_database.ml
 
 Made the proofs of the algebra material of the next two entries shorter,
 following a review of it, and added theorems that the review missed;
-produced by Claude. Nothing that existed is renamed, restated or removed,
-and the files change the state of the parser exactly as they did. About
-1,040 theorems have a new proof, and with their statements they take 42,800
-lines where they took 80,100: the new proofs apply a lemma of the library
-where the old proof derived it again, apply an earlier theorem where the
-old proof repeated its proof, take the general theorem where the old proof
-made a detour, or abbreviate a term that was written out many times. 193
-theorems are added, 160 in Algebra and 33 in the files of Library and ANT:
-lemmas that the new proofs use, and seventeen for statements that the
-review missed, among them FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN (a
-finitely generated module over an Artinian ring has finite length),
-ARTIN_REES_RING (the lemma of Artin and Rees for two ideals),
-ISOMORPHIC_FINITE_FREE_MODULES (finite free modules over a nontrivial ring
-are isomorphic iff they have the same dimension),
-PID_SUBMODULE_FINITE_FREE_MODULE,
+produced by Claude. Nothing that existed is renamed or removed. Fourteen
+theorems of Algebra lose a hypothesis that was not needed, one theorem of
+ANT moves to an earlier file, and Multivariate/complex_algebra.ml no longer
+leaves the complex numbers as the default reading of the arithmetic
+symbols: these three changes are described at the end of this entry.
+Nothing else is restated, and the other files change the state of the
+parser exactly as they did. About 1,050 theorems have a new proof, and with
+their statements they take 43,000 lines where they took 80,400: the new
+proofs apply a lemma of the library where the old proof derived it again,
+apply an earlier theorem where the old proof repeated its proof, take the
+general theorem where the old proof made a detour, or abbreviate a term
+that was written out many times. 193 theorems are added, 160 in Algebra and
+33 in the files of Library and ANT: lemmas that the new proofs use, and
+seventeen for statements that the review missed, among them
+FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN (a finitely generated module over
+an Artinian ring has finite length), ARTIN_REES_RING (the lemma of Artin
+and Rees for two ideals), ISOMORPHIC_FINITE_FREE_MODULES (finite free
+modules over a nontrivial ring are isomorphic iff they have the same
+dimension), PID_SUBMODULE_FINITE_FREE_MODULE,
 FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE (the structure theorem
 for modules over a principal ideal domain, at the integers),
 IN_GENERAL_LINEAR_GROUP_FIELD, HOM_MODULE_SHORT_EXACT_EXTEND and
@@ -210,6 +216,89 @@ The new theorems:
   Algebra/tate_cohomology.ml: SUBMODULE_GROUP_TATE_COHOMOLOGY_0,
   SUBMODULE_GROUP_TATE_COHOMOLOGY_MINUS1, CARD_EQ_CARTESIAN_PRODUCT_SING,
   HAS_SIZE_CARTESIAN_PRODUCT.
+
+Fourteen theorems of Algebra lose a hypothesis that their proofs do not
+use. The other hypotheses, the variables and their order stay as they are,
+except in the last two:
+
+  MODULE_BASIS_SUBMODULE: module r (V,e).
+  MODULE_IDEAL_PRODUCT_SPAN_REPRESENTATION: FINITE b.
+  DUAL_MODULE_MAP: module r N.
+  PID_MODULE_RANK_UNIQUE: PID r, which becomes integral_domain r.
+  MODULE_BILINEAR_TENSOR_MODULE_EQ: module r M /\ module r N.
+  TENSOR_MODULE_MAP_ID, SEMILINEAR_TENSOR_MAP_ID: module r M /\ module r N.
+  BASE_CHANGE_MAP_ID, SEMILINEAR_BASE_CHANGE_MAP_ID:
+  ring_homomorphism(r,s) h /\ module r M.
+  GROUP_MODULE_HOMOMORPHISM_INVERSE: group_module r G N act'.
+  GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE,
+  GROUP_MODULE_ISOMORPHISM_PERMUTATION_SING: group_module r G M act.
+  GROUP_MODULE_RELATIVE_NORM_RESTRICTION, GROUP_COHOMOLOGY_0_CLASS:
+  group_module r G M act, and with it the variable r.
+
+A proof that rewrites or simplifies with one of them, or leaves its
+hypotheses to ASM_REWRITE_TAC or ASM_SIMP_TAC, needs no change. A proof
+that applies one of them by MATCH_MP_TAC or ANTS_TAC and then proves the
+hypotheses one by one has a goal fewer (two for the theorems that lose
+two). A proof that has PID r and applies PID_MODULE_RANK_UNIQUE adds
+PID_IMP_INTEGRAL_DOMAIN to the theorems that prove the hypotheses. The four
+theorems on identity maps had their hypotheses in front of a second
+quantifier and are now of the form
+
+  |- !r (M:B group#(A->B->B)) (N:C group#(A->C->C)) z.
+          z IN group_carrier(FST(tensor_module r (M,N)))
+          ==> tensor_module_map r (M,N) (M,N) (\x. x) (\y. y) z = z
+
+They rewrite under SIMP_TAC as before, but MATCH_MP_TAC does not apply them
+to a goal that begins with the quantifier of z: MATCH_ACCEPT_TAC does. In
+GROUP_MODULE_RELATIVE_NORM_RESTRICTION and GROUP_COHOMOLOGY_0_CLASS the
+ring r occurred in the dropped hypothesis alone, so it is no longer a
+variable of the theorem, as in
+
+  |- !G (M:B group#(A->B->B)) (act:K->B->B) x.
+          x IN group_invariants G M act
+          ==> group_cohomology_class G M act 0 (\t:num->K. x) = {\t. x}
+
+An instantiation list for one of these two loses its first term, and after
+MATCH_MP_TAC there is no r to give by EXISTS_TAC.
+
+Four theorems that existed before take their proofs from the new lemmas,
+with the same statements. GROUP_SUM_HOMOMORPHIC_IMAGE
+(Library/grouptheory.ml) is an instance of GROUP_SUM_HOMOMORPHIC_IMAGE_GEN,
+which now stands before it. FIELD_OF_FRACTIONS_BASE_EXTENSION
+(Library/galois.ml) uses FIELD_OF_FRACTIONS_FRACTION_RING_ISOMORPHISM.
+CHINESE_REMAINDER_PRODUCT_RING (ANT/ideal_arith.ml) follows from
+RING_KERNEL_PRODUCT_QUOTIENT_RING and
+RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING, which now stand before it. And
+INTEGRAL_ELEMENT_DENOMINATOR is proved from INTEGRAL_ELEMENT_SCALE, for
+which it has moved from ANT/dedekind_extension.ml to ANT/integral.ml; the
+first file loads the second, so every session that had the theorem has it.
+
+Multivariate/complex_algebra.ml called prioritize_complex() at its head and
+left the state so. A session that loaded it without
+Multivariate/complexes.ml therefore read what came after it with the
+complex numbers as the default; and since prioritize_complex() puts the
+instances of --, + and - at the type complex before the general vector
+operations, where a later prioritize_real() leaves them, such a session
+read x + y on a vector of unknown dimension at real^2, and
+Multivariate/topology.ml did not load after the file. The file now makes
+only the four operations of the complex numbers (*, /, pow and inv) known
+as overloads and keeps the reals as the default, as Multivariate/vectors.ml
+leaves them. 51 of its quotations have a type annotation for that, and
+every definition and theorem of the file is the term that it was.
+prioritize_complex() itself is unchanged, and after a call of it the
+overloaded symbols are in exactly the state in which they were before this
+change, so whatever is read after such a call is read as before. In the
+distribution only files of Baker are read between this file and the next
+such call: Baker/nf_defs.ml and Baker/simple.ml, which load the file
+directly and then set the priority of the reals and of the natural numbers,
+and the files that load Baker/simple.ml before the complex analysis. They
+have the theorems that they had, and twenty of the latter
+(Baker/sharp_num.ml and Baker/nf_box.ml among them) can now be loaded on
+their own; with the old file Multivariate/topology.ml failed in such a
+session. A file outside the distribution that loads
+Multivariate/complex_algebra.ml directly and then relies on the complex
+default without calling prioritize_complex() is read differently, and needs
+the call.
 
 Tue 22nd Dec 2026       Algebra/* [new directory],
                         Multivariate/real_modules.ml [new file], holtest.mk

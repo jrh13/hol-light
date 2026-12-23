@@ -1342,8 +1342,8 @@ let GROUP_COHOMOLOGY_0_EXPLICIT = prove
       MATCH_MP MODULE_SMUL_GEN (MATCH_MP GROUP_MODULE_IMP_MODULE th)])]);;
 
 let GROUP_COHOMOLOGY_0_CLASS = prove
- (`!r G (M:B group#(A->B->B)) (act:K->B->B) x.
-        group_module r G M act /\ x IN group_invariants G M act
+ (`!G (M:B group#(A->B->B)) (act:K->B->B) x.
+        x IN group_invariants G M act
         ==> group_cohomology_class G M act 0 (\t:num->K. x) = {\t. x}`,
   REWRITE_TAC[IN_GROUP_INVARIANTS] THEN REPEAT STRIP_TAC THEN
   REWRITE_TAC[GSYM COCHAIN_COHOMOLOGY_CLASS_GROUP_COCHAINS] THEN
@@ -3080,7 +3080,7 @@ let GROUP_COHOMOLOGY_MAP_0 = prove
   REPEAT STRIP_TAC THEN
   REWRITE_TAC[group_cohomology_map; IN_SING; SELECT_REFL;
               group_cochain_map; GROUP_TUPLES_0; RESTRICTION_UNIV] THEN
-  MATCH_MP_TAC GROUP_COHOMOLOGY_0_CLASS THEN EXISTS_TAC `r:A ring` THEN
+  MATCH_MP_TAC GROUP_COHOMOLOGY_0_CLASS THEN
   ASM_REWRITE_TAC[IN_GROUP_INVARIANTS] THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
   ASM_MESON_TAC[]);;
@@ -6750,11 +6750,11 @@ let GROUP_SHAPIRO = prove
         ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
         CONJ_TAC THENL [FIRST_ASSUM ACCEPT_TAC; ALL_TAC] THEN
         MP_TAC(ISPECL
-         [`r:A ring`; `subgroup_generated (G:K group) h`;
-          `M:B group#(A->B->B)`; `act:K->B->B`; `(u:K->B)(group_id G)`]
+         [`subgroup_generated (G:K group) h`; `M:B group#(A->B->B)`;
+          `act:K->B->B`; `(u:K->B)(group_id G)`]
          GROUP_COHOMOLOGY_0_CLASS) THEN
         MP_TAC(ISPECL
-         [`r:A ring`; `G:K group`;
+         [`G:K group`;
           `group_coinduced G h (M:B group#(A->B->B)) (act:K->B->B)`;
           `group_coinduced_action G:K->(K->B)->K->B`; `u:K->B`]
          GROUP_COHOMOLOGY_0_CLASS) THEN
