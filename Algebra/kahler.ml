@@ -114,6 +114,18 @@ let DERIVATION_SUB = prove
     SIMP_TAC[MATCH_MP DERIVATION_ADD th; MATCH_MP DERIVATION_NEG th;
              RING_NEG]));;
 
+(* A derivation is additive on finite sums.                                  *)
+let DERIVATION_SUM = prove
+ (`!r s (h:A->B) (M:C group#(B->C->C)) D (f:K->B) k.
+        derivation (r,s) h M D /\ FINITE k /\
+        (!i. i IN k ==> f i IN ring_carrier s)
+        ==> D(ring_sum s k f) = group_sum (FST M) k (\i. D(f i))`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[GSYM GROUP_SUM_RING_ADDITIVE_GROUP; GSYM o_DEF] THEN
+  MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE_GEN THEN
+  ASM_SIMP_TAC[FINITE_RESTRICT; RING_ADDITIVE_GROUP] THEN
+  ASM_MESON_TAC[DERIVATION_IMP_GROUP_HOMOMORPHISM]);;
+
 (* ------------------------------------------------------------------------- *)
 (* DERIVATION_ASM_SIMP_TAC ths simplifies with the assumptions, the theorems *)
 (* ths, the module laws instantiated to each assumption module s M and the   *)
@@ -580,15 +592,8 @@ let DERIVATION_RING_MODULE_SUM = prove
         (!i. i IN t ==> f i IN ring_carrier s)
         ==> D(ring_sum s t f) = ring_sum s t (\i. D(f i))`,
   REPEAT GEN_TAC THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-  REWRITE_TAC[IMP_CONJ] THEN SPEC_TAC(`t:K->bool`,`t:K->bool`) THEN
-  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP DERIVATION_0) THEN
-  REWRITE_TAC[RING_MODULE; RING_ADDITIVE_GROUP] THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o
-    GEN_REWRITE_RULE I [DERIVATION_RING_MODULE]) THEN
-  ASM_SIMP_TAC[RING_SUM_CLAUSES; FORALL_IN_INSERT] THEN
-  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[RING_SUM]);;
+  DISCH_THEN(fun th -> MP_TAC(MATCH_MP DERIVATION_SUM th) THEN MP_TAC th) THEN
+  SIMP_TAC[ring_module; GROUP_SUM_RING_ADDITIVE_GROUP]);;
 
 let DERIVATION_RING_SUM_SMUL = prove
  (`!k s (h:A->B) D (c:L->A) (y:L->B) E.
@@ -814,7 +819,7 @@ let DERIVATION_QUOTIENT_DESCENT = prove
             derivation (r,quotient_ring s j) (ring_coset s j o h) M
                        (ring_quotient_lift s j D)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[RESTRICT_SCALARS] o
+  FIRST_ASSUM(LABEL_TAC "sub" o REWRITE_RULE[RESTRICT_SCALARS] o
     MATCH_MP DERIVATION_SUB) THEN
   FIRST_X_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[RESTRICT_SCALARS] o
     GEN_REWRITE_RULE I [derivation]) THEN
@@ -836,10 +841,7 @@ let DERIVATION_QUOTIENT_DESCENT = prove
       ALL_TAC] THEN
     MP_TAC(ISPECL [`s:B ring`; `j:B->bool`; `z:B`; `x:B`] RING_COSET_EQ) THEN
     ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPECL [`z:B`; `x:B`] o
-      check (is_forall o concl) o
-      check (free_in `group_div (FST(M:C group#((B->bool)->C->C)))` o
-             concl)) THEN
+    REMOVE_THEN "sub" (MP_TAC o SPECL [`z:B`; `x:B`]) THEN
     ASM_SIMP_TAC[] THEN DISCH_THEN(MP_TAC o SYM) THEN
     ASM_SIMP_TAC[GROUP_DIV_EQ_ID];
     ASM_REWRITE_TAC[]] THEN
@@ -1038,14 +1040,14 @@ let RING_HOMOMORPHISM_INTO_TRIVIAL_EXTENSION = prove
   STRIP_TAC THEN ASM_REWRITE_TAC[] THEN DERIVATION_ASM_SIMP_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Derivations of polynomial rings and of localizations. The r-derivations   *)
-(* of r[X_v | v IN s] into a module are determined by their values on the    *)
-(* variables, which can be anything: the derivation comes from the           *)
-(* homomorphism into the trivial extension that sends X_v to (X_v,m v). The  *)
-(* derivations of a localization S^-1 s into an S^-1 s-module M are          *)
-(* determined by their values on the a/1, and every derivation D of s into M *)
-(* (an s-module through a |-> a/1) extends: the homomorphism a |-> (a/1,D a) *)
-(* from s to S^-1 s * M sends S to units, so it factors through S^-1 s.      *)
+(* Derivations of polynomial rings, of localizations and of tensor products  *)
+(* of algebras. The r-derivations of r[X_v | v IN s] into a module are       *)
+(* determined by their values on the variables, which can be anything        *)
+(* (POLY_RING_DERIVATION_EXISTS, below, after the gradient). The derivations *)
+(* of a localization S^-1 s into an S^-1 s-module M are determined by their  *)
+(* values on the a/1, and every derivation D of s into M (an s-module        *)
+(* through a |-> a/1) extends: the homomorphism a |-> (a/1,D a) from s to    *)
+(* S^-1 s * M sends S to units, so it factors through S^-1 s.                *)
 (* ------------------------------------------------------------------------- *)
 
 let DERIVATIONS_EQ_FROM_POLY_RING = prove
@@ -1062,89 +1064,6 @@ let DERIVATIONS_EQ_FROM_POLY_RING = prove
    [REWRITE_TAC[] THEN
     DERIVATION_ASM_SIMP_TAC[POLY_CONST; POLY_VAR; RING_ADD; RING_MUL];
     SIMP_TAC[]]);;
-
-let POLY_RING_DERIVATION_EXISTS = prove
- (`!r (s:V->bool) (M:C group#(((V->num)->A)->C->C)) (m:V->C).
-        module (poly_ring r s) M /\
-        (!v. v IN s ==> m v IN group_carrier(FST M))
-        ==> ?D. derivation (r,poly_ring r s) (poly_const r) M D /\
-                !v. v IN s ==> D(poly_var r v) = m v`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP TRIVIAL_EXTENSION_RING) THEN
-  ABBREV_TAC
-   `f = poly_extend (r,trivial_extension_ring (poly_ring r (s:V->bool))
-                         (M:C group#(((V->num)->A)->C->C)))
-         (\a:A. (poly_const r a:(V->num)->A),group_id(FST M))
-         (\v:V. (poly_var r v:(V->num)->A),(m:V->C) v)` THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,trivial_extension_ring (poly_ring r (s:V->bool))
-                         (M:C group#(((V->num)->A)->C->C)))
-     (\a:A. (poly_const r a:(V->num)->A),group_id(FST M))`
-  ASSUME_TAC THENL
-   [SUBGOAL_THEN
-     `(\a:A. (poly_const r a:(V->num)->A),
-             group_id(FST(M:C group#(((V->num)->A)->C->C)))) =
-      (\x:(V->num)->A. x,group_id(FST M)) o poly_const r`
-    SUBST1_TAC THENL [REWRITE_TAC[FUN_EQ_THM; o_THM]; ALL_TAC] THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-    EXISTS_TAC `poly_ring (r:A ring) (s:V->bool)` THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_CONST;
-                 RING_HOMOMORPHISM_TRIVIAL_EXTENSION_INCLUSION];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(poly_ring r (s:V->bool),
-                      trivial_extension_ring (poly_ring r s)
-                       (M:C group#(((V->num)->A)->C->C)))
-                     (f:((V->num)->A)->((V->num)->A)#C)`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "f" THEN MATCH_MP_TAC RING_HOMOMORPHISM_POLY_EXTEND THEN
-    ASM_SIMP_TAC[IN_CROSS; POLY_VAR];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!v:V. v IN s
-          ==> (f:((V->num)->A)->((V->num)->A)#C) (poly_var r v) =
-              (poly_var (r:A ring) v,(m:V->C) v)`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "f" THEN REPEAT STRIP_TAC THEN
-    W(MP_TAC o PART_MATCH (lhand o rand) POLY_EXTEND_VAR o lhand o snd) THEN
-    ASM_SIMP_TAC[IN_CROSS; POLY_VAR];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!a:A. a IN ring_carrier r
-          ==> (f:((V->num)->A)->((V->num)->A)#C) (poly_const r a) =
-              (poly_const r a,
-               group_id(FST(M:C group#(((V->num)->A)->C->C))))`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "f" THEN REPEAT STRIP_TAC THEN
-    W(MP_TAC o PART_MATCH (lhand o rand) POLY_EXTEND_CONST o lhand o snd) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!p. p IN ring_carrier(poly_ring (r:A ring) (s:V->bool))
-        ==> FST((f:((V->num)->A)->((V->num)->A)#C) p) = p`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`; `s:V->bool`;
-                   `poly_const r:A->(V->num)->A`; `poly_var r:V->(V->num)->A`;
-                   `FST o (f:((V->num)->A)->((V->num)->A)#C)`; `p:(V->num)->A`]
-      POLY_EXTEND_UNIQUE) THEN
-    MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`; `s:V->bool`;
-                   `poly_const r:A->(V->num)->A`; `poly_var r:V->(V->num)->A`;
-                   `I:((V->num)->A)->((V->num)->A)`; `p:(V->num)->A`]
-      POLY_EXTEND_UNIQUE) THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_CONST; RING_HOMOMORPHISM_I; o_THM;
-                 I_THM] THEN
-    DISCH_TAC THEN ANTS_TAC THENL
-     [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `trivial_extension_ring (poly_ring (r:A ring) (s:V->bool))
-                   (M:C group#(((V->num)->A)->C->C))` THEN
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_TRIVIAL_EXTENSION_FST];
-      ASM_SMT_TAC[]];
-    ALL_TAC] THEN
-  EXISTS_TAC `SND o (f:((V->num)->A)->((V->num)->A)#C)` THEN CONJ_TAC THENL
-   [MATCH_MP_TAC RING_HOMOMORPHISM_TRIVIAL_EXTENSION_DERIVATION THEN
-    ASM_SIMP_TAC[];
-    ASM_SIMP_TAC[o_THM]]);;
 
 let DERIVATIONS_EQ_FROM_RING_LOCALIZATION = prove
  (`!r s S (h:A->(B#B)->bool) (M:C group#(((B#B)->bool)->C->C)) D D'.
@@ -1188,33 +1107,12 @@ let RING_LOCALIZATION_DERIVATION_EXISTS = prove
                  !a. a IN ring_carrier s
                      ==> D'(ring_fractionate s S a) = D a`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP TRIVIAL_EXTENSION_RING) THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
-  DISCH_TAC THEN
-  SUBGOAL_THEN
-   `module s (restrict_scalars (ring_fractionate s S)
-               (M:C group#(((B#B)->bool)->C->C)))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `ring_localization s (S:B->bool)` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(s,trivial_extension_ring (ring_localization s S) M)
-      (\a:B. ring_fractionate s S a,
-             (D:B->C) a)`
-  ASSUME_TAC THENL
-   [FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [ring_homomorphism] o
-      check (fun th -> rand(concl th) = `ring_fractionate s (S:B->bool)`)) THEN
-    ASM_REWRITE_TAC[ring_homomorphism; SUBSET; FORALL_IN_IMAGE; IN_CROSS;
-                    PAIR_EQ] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                   `restrict_scalars (ring_fractionate s S)
-                      (M:C group#(((B#B)->bool)->C->C))`; `D:B->C`]
-      DERIVATION_1) THEN
-    ASM_REWRITE_TAC[RESTRICT_SCALARS] THEN DISCH_TAC THEN
-    DERIVATION_ASM_SIMP_TAC[];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `s:B ring`; `ring_localization s (S:B->bool)`; `h:A->B`;
+    `ring_fractionate s (S:B->bool)`; `M:C group#(((B#B)->bool)->C->C)`;
+    `D:B->C`] RING_HOMOMORPHISM_INTO_TRIVIAL_EXTENSION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   MP_TAC(ISPECL
    [`s:B ring`; `S:B->bool`;
     `trivial_extension_ring (ring_localization s S)
@@ -1252,11 +1150,115 @@ let RING_LOCALIZATION_DERIVATION_EXISTS = prove
   MATCH_MP_TAC RING_HOMOMORPHISM_TRIVIAL_EXTENSION_DERIVATION THEN
   ASM_SIMP_TAC[o_THM] THEN X_GEN_TAC `c:A` THEN DISCH_TAC THEN
   SUBGOAL_THEN `(h:A->B) c IN ring_carrier s` ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [ring_homomorphism] o
-      check (fun th -> rand(concl th) = `h:A->B`)) THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
+   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
   ASM_SIMP_TAC[] THEN DERIVATION_ASM_SIMP_TAC[]);;
+
+(* The same for s (x)_r r' as an r'-algebra: an r-derivation E of s into a   *)
+(* module M over s (x)_r r' extends to an r'-derivation D of s (x)_r r' with *)
+(* D(x (x) 1) = E x, by the coproduct property of the tensor ring applied to *)
+(* the trivial extension, and the r'-derivations of s (x)_r r' are           *)
+(* determined by their values on the x (x) 1.                                *)
+let TENSOR_RING_DERIVATION_EXISTS = prove
+ (`!r s r' (h:A->B) (k:A->C) (M:D group#(((B#C->A)->bool)->D->D)) E.
+        ring_homomorphism(r,s) h /\ ring_homomorphism(r,r') k /\
+        module (tensor_ring (r,s,r') (h,k)) M /\
+        derivation (r,s) h
+         (restrict_scalars (tensor_ring_inl (r,s,r') (h,k)) M) E
+        ==> ?D. derivation (r',tensor_ring (r,s,r') (h,k))
+                           (tensor_ring_inr (r,s,r') (h,k)) M D /\
+                !x. x IN ring_carrier s
+                    ==> D(tensor_ring_inl (r,s,r') (h,k) x) = E x`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`]
+    RING_HOMOMORPHISM_TENSOR_RING_INL) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`]
+    RING_HOMOMORPHISM_TENSOR_RING_INR) THEN
+  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `s:B ring`; `r':C ring`;
+    `trivial_extension_ring (tensor_ring (r,s,r') (h:A->B,k:A->C))
+                            (M:D group#(((B#C->A)->bool)->D->D))`;
+    `h:A->B`; `k:A->C`;
+    `\c. tensor_ring_inl (r,s,r') (h:A->B,k:A->C) (h c),
+         group_id(FST(M:D group#(((B#C->A)->bool)->D->D)))`;
+    `\x. tensor_ring_inl (r,s,r') (h:A->B,k:A->C) x,(E:B->D) x`;
+    `(\z. z,group_id(FST(M:D group#(((B#C->A)->bool)->D->D)))) o
+     tensor_ring_inr (r,s,r') (h:A->B,k:A->C)`]
+   TENSOR_RING_UNIVERSAL) THEN
+  ASM_REWRITE_TAC[algebra_homomorphism; o_THM; PAIR_EQ] THEN ANTS_TAC THENL
+   [ASM_SIMP_TAC[TENSOR_RING_INL_INR] THEN REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC RING_HOMOMORPHISM_INTO_TRIVIAL_EXTENSION THEN
+      MAP_EVERY EXISTS_TAC [`r:A ring`; `h:A->B`] THEN
+      ASM_REWRITE_TAC[ETA_AX];
+      FIRST_ASSUM(ACCEPT_TAC o REWRITE_RULE[RESTRICT_SCALARS] o
+        MATCH_MP DERIVATION_ALGEBRA_MAP);
+      MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+      EXISTS_TAC `tensor_ring (r,s,r') (h:A->B,k:A->C)` THEN
+      ASM_SIMP_TAC[RING_HOMOMORPHISM_TRIVIAL_EXTENSION_INCLUSION]];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `q:((B#C->A)->bool)->((B#C->A)->bool)#D`
+    STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN
+   `!z. z IN ring_carrier(tensor_ring (r,s,r') (h:A->B,k:A->C))
+        ==> FST((q:((B#C->A)->bool)->((B#C->A)->bool)#D) z) = z`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL
+     [`r:A ring`; `s:B ring`; `r':C ring`;
+      `tensor_ring (r,s,r') (h:A->B,k:A->C)`; `h:A->B`; `k:A->C`;
+      `FST o (q:((B#C->A)->bool)->((B#C->A)->bool)#D)`;
+      `I:((B#C->A)->bool)->((B#C->A)->bool)`]
+     RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
+    ASM_SIMP_TAC[o_THM; I_THM; RING_HOMOMORPHISM_I] THEN
+    DISCH_THEN MATCH_MP_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+    EXISTS_TAC
+     `trivial_extension_ring (tensor_ring (r,s,r') (h:A->B,k:A->C))
+                             (M:D group#(((B#C->A)->bool)->D->D))` THEN
+    ASM_SIMP_TAC[RING_HOMOMORPHISM_TRIVIAL_EXTENSION_FST];
+    ALL_TAC] THEN
+  EXISTS_TAC `SND o (q:((B#C->A)->bool)->((B#C->A)->bool)#D)` THEN
+  ASM_SIMP_TAC[o_THM] THEN
+  MATCH_MP_TAC RING_HOMOMORPHISM_TRIVIAL_EXTENSION_DERIVATION THEN
+  ASM_SIMP_TAC[o_THM]);;
+
+let DERIVATIONS_EQ_FROM_TENSOR_RING = prove
+ (`!r s r' (h:A->B) (k:A->C) (M:D group#(((B#C->A)->bool)->D->D)) D D'.
+        ring_homomorphism(r,s) h /\ ring_homomorphism(r,r') k /\
+        module (tensor_ring (r,s,r') (h,k)) M /\
+        derivation (r',tensor_ring (r,s,r') (h,k))
+                   (tensor_ring_inr (r,s,r') (h,k)) M D /\
+        derivation (r',tensor_ring (r,s,r') (h,k))
+                   (tensor_ring_inr (r,s,r') (h,k)) M D' /\
+        (!x. x IN ring_carrier s
+             ==> D(tensor_ring_inl (r,s,r') (h,k) x) =
+                 D'(tensor_ring_inl (r,s,r') (h,k) x))
+        ==> !z. z IN ring_carrier(tensor_ring (r,s,r') (h,k)) ==> D z = D' z`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`]
+    RING_HOMOMORPHISM_TENSOR_RING_INL) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`]
+    RING_HOMOMORPHISM_TENSOR_RING_INR) THEN
+  ASM_REWRITE_TAC[ring_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
+  DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  MP_TAC(ISPECL
+   [`tensor_ring (r,s,r') (h:A->B,k:A->C)`;
+    `{z | z IN ring_carrier(tensor_ring (r,s,r') (h:A->B,k:A->C)) /\
+          (D:((B#C->A)->bool)->D) z = D' z}`;
+    `IMAGE (tensor_ring_inl (r,s,r') (h:A->B,k:A->C)) (ring_carrier s) UNION
+     IMAGE (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)) (ring_carrier r')`]
+   SUBRING_GENERATED_MINIMAL) THEN
+  ASM_SIMP_TAC[TENSOR_RING_SUBRING_GENERATED] THEN
+  ANTS_TAC THENL [ALL_TAC; SIMP_TAC[SUBSET; IN_ELIM_THM]] THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
+    REPEAT(FIRST_X_ASSUM(ASSUME_TAC o MATCH_MP DERIVATION_ALGEBRA_MAP)) THEN
+    ASM_SIMP_TAC[];
+    MP_TAC(ISPECL
+     [`r':C ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
+      `tensor_ring_inr (r,s,r') (h:A->B,k:A->C)`;
+      `M:D group#(((B#C->A)->bool)->D->D)`; `D:((B#C->A)->bool)->D`;
+      `D':((B#C->A)->bool)->D`] SUBRING_OF_DERIVATION_EQUALITIES) THEN
+    ASM_REWRITE_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Partial derivatives of power series and polynomials. powser_pderiv r v    *)
@@ -1354,12 +1356,42 @@ let DERIVATION_POLY_PARTIALS = prove
     SIMP_TAC[RESTRICTION] THEN ASM_SIMP_TAC[RING_MUL];
     ASM_SIMP_TAC[]]);;
 
+(* So the r-derivations of r[X_s] into a module take any given values on the *)
+(* variables: the gradient into the free module on s, followed by the linear *)
+(* map that sends e_v to m v.                                                *)
+let POLY_RING_DERIVATION_EXISTS = prove
+ (`!r (s:V->bool) (M:C group#(((V->num)->A)->C->C)) (m:V->C).
+        module (poly_ring r s) M /\
+        (!v. v IN s ==> m v IN group_carrier(FST M))
+        ==> ?D. derivation (r,poly_ring r s) (poly_const r) M D /\
+                !v. v IN s ==> D(poly_var r v) = m v`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`poly_ring (r:A ring) (s:V->bool)`; `s:V->bool`;
+    `M:C group#(((V->num)->A)->C->C)`; `m:V->C`]
+   (MODULE_VAR_RULE FREE_MODULE_UNIVERSAL)) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `L:(V->(V->num)->A)->C`
+   (CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1))) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:V->bool`; `poly_ring (r:A ring) (s:V->bool)`;
+                 `I:((V->num)->A)->((V->num)->A)`]
+    DERIVATION_POLY_PARTIALS) THEN
+  REWRITE_TAC[RING_HOMOMORPHISM_I; RESTRICT_SCALARS_ID] THEN STRIP_TAC THEN
+  EXISTS_TAC
+   `(L:(V->(V->num)->A)->C) o
+    (\p. free_module_map s I (\v. powser_pderiv (r:A ring) v p))` THEN
+  ASM_SIMP_TAC[o_THM] THEN MATCH_MP_TAC DERIVATION_COMPOSE THEN
+  EXISTS_TAC `free_module (poly_ring (r:A ring) (s:V->bool)) s` THEN
+  ASM_REWRITE_TAC[MODULE_FREE_MODULE]);;
+
 (* ------------------------------------------------------------------------- *)
 (* The chain rule. For a derivation D into any module and a polynomial p     *)
 (* over r in the variables t, D(p(x)) is the sum over v IN t of              *)
 (* (partial p/partial X_v)(x) D(x_v); the set t need not be finite, since    *)
-(* only the variables of p contribute. For a polynomial p in one variable,   *)
-(* D(p(x)) = p'(x) Dx.                                                       *)
+(* only the variables of p contribute. The derivation p |-> D(p(x)) of       *)
+(* r[X_t] is the gradient of DERIVATION_POLY_PARTIALS followed by the linear *)
+(* map of the free module on t that sends e_v to D(x_v), since the two agree *)
+(* on the variables. For a polynomial p in one variable, D(p(x)) = p'(x) Dx. *)
 (* ------------------------------------------------------------------------- *)
 
 let DERIVATION_POLY_EXTEND = prove
@@ -1371,118 +1403,63 @@ let DERIVATION_POLY_EXTEND = prove
             group_sum (FST M) t
              (\v. SND M (poly_extend (r,s) h x (powser_pderiv r v p))
                         (D(x v)))`,
-  let lemma = prove
-   (`!r s (h:A->B) (M:C group#(B->C->C)) D (x:V->B) t.
-          ring_homomorphism(r,s) h /\ module s M /\ derivation (r,s) h M D /\
-          FINITE t /\ (!v. v IN t ==> x v IN ring_carrier s)
-          ==> !p. p IN ring_carrier(poly_ring r t)
-                  ==> D(poly_extend (r,s) h x p) =
-                      group_sum (FST M) t
-                       (\v. SND M (poly_extend (r,s) h x (powser_pderiv r v p))
-                                  (D(x v)))`,
-    REPEAT GEN_TAC THEN STRIP_TAC THEN
-    ABBREV_TAC `f = poly_extend (r,s) (h:A->B) (x:V->B)` THEN
-    SUBGOAL_THEN
-     `ring_homomorphism(poly_ring r (t:V->bool),s) (f:((V->num)->A)->B)`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "f" THEN MATCH_MP_TAC RING_HOMOMORPHISM_POLY_EXTEND THEN
-      ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `module (poly_ring (r:A ring) (t:V->bool))
-             (restrict_scalars (f:((V->num)->A)->B) (M:C group#(B->C->C)))`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN EXISTS_TAC `s:B ring` THEN
-      ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `t:V->bool`;
-      `restrict_scalars (f:((V->num)->A)->B) (M:C group#(B->C->C))`;
-      `(D:B->C) o (f:((V->num)->A)->B)`;
-      `\p. group_sum (FST(M:C group#(B->C->C))) t
-            (\v. SND M ((f:((V->num)->A)->B) (powser_pderiv r v p))
-                       ((D:B->C)((x:V->B) v)))`]
-     DERIVATIONS_EQ_FROM_POLY_RING) THEN
-    REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-    REPEAT CONJ_TAC THENL
+  REPEAT STRIP_TAC THEN
+  ABBREV_TAC `f = poly_extend (r,s) (h:A->B) (x:V->B)` THEN
+  SUBGOAL_THEN
+   `ring_homomorphism(poly_ring r (t:V->bool),s) (f:((V->num)->A)->B)`
+  ASSUME_TAC THENL
+   [EXPAND_TAC "f" THEN MATCH_MP_TAC RING_HOMOMORPHISM_POLY_EXTEND THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP DERIVATION_IN_CARRIER) THEN
+  MP_TAC(ISPECL [`s:B ring`; `t:V->bool`; `M:C group#(B->C->C)`;
+                 `\v. (D:B->C)((x:V->B) v)`]
+    (MODULE_VAR_RULE FREE_MODULE_UNIVERSAL)) THEN
+  ASM_SIMP_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `L:(V->B)->C` (CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))) THEN
+  MP_TAC(ISPECL [`r:A ring`; `t:V->bool`; `s:B ring`; `f:((V->num)->A)->B`]
+    DERIVATION_POLY_PARTIALS) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "grad") ASSUME_TAC) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `t:V->bool`;
+    `restrict_scalars (f:((V->num)->A)->B) (M:C group#(B->C->C))`;
+    `(D:B->C) o (f:((V->num)->A)->B)`;
+    `(L:(V->B)->C) o
+     (\p. free_module_map t (f:((V->num)->A)->B)
+                          (\v. powser_pderiv r v p))`]
+   DERIVATIONS_EQ_FROM_POLY_RING) THEN
+  ASM_SIMP_TAC[o_THM] THEN ANTS_TAC THENL
+   [REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC DERIVATION_RESTRICT THEN EXISTS_TAC `s:B ring` THEN
       ASM_REWRITE_TAC[] THEN
       MATCH_MP_TAC(INST_TYPE [`:A`,`:R`] DERIVATION_BASE_SUBSET) THEN
       MAP_EVERY EXISTS_TAC [`r:A ring`; `h:A->B`] THEN ASM_REWRITE_TAC[] THEN
       REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; o_THM] THEN EXPAND_TAC "f" THEN
       ASM_SIMP_TAC[POLY_EXTEND_CONST; FUN_IN_IMAGE];
-      MP_TAC(ISPECL
-       [`r:A ring`; `poly_ring (r:A ring) (t:V->bool)`;
-        `poly_const (r:A ring):A->(V->num)->A`;
-        `restrict_scalars (f:((V->num)->A)->B) (M:C group#(B->C->C))`;
-        `\v p. SND (M:C group#(B->C->C))
-                   ((f:((V->num)->A)->B) (powser_pderiv r v p))
-                   ((D:B->C)((x:V->B) v))`;
-        `t:V->bool`] DERIVATION_GROUP_SUM) THEN
-      REWRITE_TAC[RESTRICT_SCALARS] THEN DISCH_THEN MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[] THEN X_GEN_TAC `v:V` THEN DISCH_TAC THEN
-      MP_TAC(ISPECL
-       [`r:A ring`; `poly_ring (r:A ring) (t:V->bool)`;
-        `poly_const (r:A ring):A->(V->num)->A`;
-        `ring_module(poly_ring (r:A ring) (t:V->bool))`;
-        `restrict_scalars (f:((V->num)->A)->B) (M:C group#(B->C->C))`;
-        `powser_pderiv (r:A ring) (v:V):((V->num)->A)->(V->num)->A`;
-        `\q. SND (restrict_scalars (f:((V->num)->A)->B)
-                                   (M:C group#(B->C->C))) q
-                 ((D:B->C)((x:V->B) v))`]
-       DERIVATION_COMPOSE) THEN
-      REWRITE_TAC[MODULE_RING_MODULE; DERIVATION_POLY_PDERIV; o_DEF;
-                  RESTRICT_SCALARS] THEN
-      DISCH_THEN MATCH_MP_TAC THEN
-      MP_TAC(ISPECL
-       [`poly_ring (r:A ring) (t:V->bool)`;
-        `restrict_scalars (f:((V->num)->A)->B) (M:C group#(B->C->C))`;
-        `(D:B->C)((x:V->B) v)`] MODULE_HOMOMORPHISM_RING_MODULE_SMUL) THEN
-      ASM_REWRITE_TAC[RESTRICT_SCALARS] THEN DISCH_THEN MATCH_MP_TAC THEN
-      ASM_MESON_TAC[DERIVATION_IN_CARRIER];
-      X_GEN_TAC `v:V` THEN DISCH_TAC THEN REWRITE_TAC[POWSER_PDERIV_VAR] THEN
-      TRANS_TAC EQ_TRANS
-       `group_sum (FST(M:C group#(B->C->C))) t
-         (\w:V. if w = v then (D:B->C)(x v) else group_id(FST M))` THEN
-      CONJ_TAC THENL
-       [REWRITE_TAC[GROUP_SUM_DELTA] THEN EXPAND_TAC "f" THEN
-        ASM_SIMP_TAC[POLY_EXTEND_VAR] THEN
-        ASM_MESON_TAC[DERIVATION_IN_CARRIER];
-        MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `w:V` THEN DISCH_TAC THEN
-        REWRITE_TAC[] THEN
-        FIRST_ASSUM(MP_TAC o MATCH_MP RING_HOMOMORPHISM_1) THEN
-        FIRST_ASSUM(MP_TAC o MATCH_MP RING_HOMOMORPHISM_0) THEN
-        REWRITE_TAC[POLY_RING_CLAUSES] THEN REPEAT DISCH_TAC THEN
-        SUBGOAL_THEN
-         `(D:B->C)((x:V->B) w) IN group_carrier(FST(M:C group#(B->C->C)))`
-        ASSUME_TAC THENL [ASM_MESON_TAC[DERIVATION_IN_CARRIER]; ALL_TAC] THEN
-        ASM_CASES_TAC `v:V = w` THEN ASM_REWRITE_TAC[] THEN
-        MODULE_ASM_SIMP_TAC[]]]) in
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `M:C group#(B->C->C)`;
-                 `D:B->C`; `x:V->B`; `poly_vars r (p:(V->num)->A)`]
-    lemma) THEN
-  SUBGOAL_THEN `poly_vars r (p:(V->num)->A) SUBSET t` ASSUME_TAC THENL
-   [UNDISCH_TAC `(p:(V->num)->A) IN ring_carrier(poly_ring r t)` THEN
-    SIMP_TAC[POLY_RING; IN_ELIM_THM];
-    ALL_TAC] THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [ASM_MESON_TAC[FINITE_POLY_VARS]; ASM SET_TAC[]];
-    DISCH_THEN(MP_TAC o SPEC `p:(V->num)->A`)] THEN
-  ANTS_TAC THENL [ASM_MESON_TAC[POLY_RING_IN_POLY_VARS]; ALL_TAC] THEN
-  DISCH_THEN SUBST1_TAC THEN CONV_TAC SYM_CONV THEN
-  MATCH_MP_TAC GROUP_SUM_SUPERSET THEN ASM_REWRITE_TAC[] THEN
-  X_GEN_TAC `v:V` THEN STRIP_TAC THEN
-  ASM_SIMP_TAC[POWSER_PDERIV_NOT_IN_VARS] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `x:V->B`; `ring_0 r:A`]
-    POLY_EXTEND_CONST) THEN
-  ASM_REWRITE_TAC[RING_0; POLY_CONST_0] THEN DISCH_THEN SUBST1_TAC THEN
-  FIRST_ASSUM(SUBST1_TAC o MATCH_MP RING_HOMOMORPHISM_0) THEN
-  SUBGOAL_THEN
-   `(D:B->C)((x:V->B) v) IN group_carrier(FST(M:C group#(B->C->C)))`
-  ASSUME_TAC THENL [ASM_MESON_TAC[DERIVATION_IN_CARRIER]; ALL_TAC] THEN
-  MODULE_ASM_SIMP_TAC[]);;
+      MATCH_MP_TAC DERIVATION_COMPOSE THEN
+      EXISTS_TAC `restrict_scalars (f:((V->num)->A)->B)
+                                   (free_module (s:B ring) (t:V->bool))` THEN
+      ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+       [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN;
+        MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN] THEN
+      EXISTS_TAC `s:B ring` THEN ASM_REWRITE_TAC[MODULE_FREE_MODULE];
+      X_GEN_TAC `v:V` THEN DISCH_TAC THEN EXPAND_TAC "f" THEN
+      ASM_SIMP_TAC[POLY_EXTEND_VAR]];
+    DISCH_THEN(MP_TAC o SPEC `p:(V->num)->A`) THEN ASM_REWRITE_TAC[] THEN
+    DISCH_THEN SUBST1_TAC] THEN
+  MP_TAC(ISPECL
+   [`s:B ring`; `t:V->bool`; `M:C group#(B->C->C)`; `L:(V->B)->C`;
+    `free_module_map t (f:((V->num)->A)->B) (\v. powser_pderiv r v p)`]
+   (MODULE_VAR_RULE MODULE_HOMOMORPHISM_FREE_MODULE_EXPANSION)) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [REMOVE_THEN "grad" (MP_TAC o SPEC `p:(V->num)->A` o
+      MATCH_MP DERIVATION_IN_CARRIER) THEN
+    ASM_REWRITE_TAC[RESTRICT_SCALARS];
+    DISCH_THEN SUBST1_TAC] THEN
+  MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `v:V` THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[free_module_map; RESTRICTION; o_THM]);;
 
 let DERIVATION_POLY_EXTEND_UNIVARIATE = prove
  (`!r s (h:A->B) (M:C group#(B->C->C)) D x p.
@@ -1564,37 +1541,28 @@ let DERIVATION_QUOTIENT_RELATIONS = prove
                    (module_span s (W,w) (derivation_relations (r,s) h (W,w) u))
                    (u x))`,
   REPEAT STRIP_TAC THEN
-  ABBREV_TAC
-   `n = module_span s (W:C group,w:B->C->C)
-         (derivation_relations (r,s) (h:A->B) (W,w) u)` THEN
-  SUBGOAL_THEN `submodule s (W:C group,w:B->C->C) n` ASSUME_TAC THENL
-   [EXPAND_TAC "n" THEN ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!z. z IN derivation_relations (r,s) (h:A->B) (W:C group,w:B->C->C) u
-        ==> z IN n`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[GSYM SUBSET] THEN EXPAND_TAC "n" THEN
-    MATCH_MP_TAC MODULE_SPAN_SUPERSET THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `(W:C group,w:B->C->C)`;
-                   `u:B->C`] DERIVATION_RELATIONS_SUBSET) THEN
-    ASM_REWRITE_TAC[FST];
-    ALL_TAC] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBMODULE_IMP_SUBGROUP) THEN
-  SUBGOAL_THEN `(n:C->bool) normal_subgroup_of W` ASSUME_TAC THENL
-   [ASM_MESON_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP; MODULE_IMP_ABELIAN_GROUP];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`s:B ring`; `W:C group`; `w:B->C->C`; `n:C->bool`]
-                QUOTIENT_MODULE_SMUL) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  REWRITE_TAC[quotient_module; derivation; FST; SND] THEN
-  ASM_SIMP_TAC[CONJUNCT1 QUOTIENT_GROUP; IN_ELIM_THM] THEN
-  CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `(W:C group,w:B->C->C)`;
                  `u:B->C`] DERIVATION_RELATIONS_INC) THEN
-  REWRITE_TAC[FST; SND] THEN STRIP_TAC THEN
-  DERIVATION_ASM_SIMP_TAC[QUOTIENT_GROUP_MUL; RIGHT_COSET_EQ; GROUP_MUL;
-                      QUOTIENT_GROUP; RIGHT_COSET_EQ_SUBGROUP; RING_ADD;
-                      RING_MUL]);;
+  MP_TAC(ISPECL
+   [`s:B ring`; `W:C group`; `w:B->C->C`;
+    `derivation_relations (r,s) (h:A->B) (W:C group,w:B->C->C) u`]
+   MODULE_SPAN_SUPERSET) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `(W:C group,w:B->C->C)`;
+                 `u:B->C`] DERIVATION_RELATIONS_SUBSET) THEN
+  ASM_REWRITE_TAC[FST; SND] THEN DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+  MP_TAC(ISPECL
+   [`s:B ring`; `W:C group`; `w:B->C->C`;
+    `module_span s (W:C group,w:B->C->C)
+                 (derivation_relations (r,s) (h:A->B) (W,w) u)`]
+   QUOTIENT_MODULE_CLAUSES) THEN
+  ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN] THEN
+  ABBREV_TAC
+   `n = module_span s (W:C group,w:B->C->C)
+                    (derivation_relations (r,s) (h:A->B) (W,w) u)` THEN
+  REWRITE_TAC[SUBSET] THEN REPEAT STRIP_TAC THEN
+  REWRITE_TAC[derivation; FST; SND] THEN
+  MODULE_DEEP_ASM_SIMP_TAC[RING_ADD; RING_MUL; GROUP_MUL; IN_ELIM_THM] THEN
+  ASM_MESON_TAC[]);;
 
 let DERIVATION_RELATIONS_KERNEL = prove
  (`!r s (h:A->B) W (w:B->C->C) P (g:B->D->D) u f.
@@ -1649,10 +1617,8 @@ let SUBMODULE_KAHLER_RELATIONS = prove
  (`!r s (h:A->B).
         submodule s (free_module s (ring_carrier s))
                   (kahler_relations (r,s) h)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[kahler_relations] THEN
-  MP_TAC(ISPECL [`s:B ring`; `free_module s (ring_carrier s:B->bool)`]
-    SUBMODULE_MODULE_SPAN) THEN
-  REWRITE_TAC[PAIR; MODULE_FREE_MODULE] THEN SIMP_TAC[]);;
+  REWRITE_TAC[kahler_relations] THEN
+  SIMP_TAC[SUBMODULE_MODULE_SPAN; MODULE_FREE_MODULE]);;
 
 let MODULE_KAHLER_MODULE = prove
  (`!r s (h:A->B). module s (kahler_module (r,s) h)`,
@@ -1665,16 +1631,9 @@ let NORMAL_SUBGROUP_KAHLER_RELATIONS = prove
         kahler_relations (r,s) h normal_subgroup_of
         FST(free_module s (ring_carrier s))`,
   REPEAT GEN_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `FST(free_module s (ring_carrier s:B->bool))`;
-    `SND(free_module s (ring_carrier s:B->bool))`;
-    `kahler_relations (r,s) (h:A->B)`] SUBMODULE_IMP_SUBGROUP) THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `FST(free_module s (ring_carrier s:B->bool))`;
-    `SND(free_module s (ring_carrier s:B->bool))`]
-   MODULE_IMP_ABELIAN_GROUP) THEN
-  REWRITE_TAC[PAIR; MODULE_FREE_MODULE; SUBMODULE_KAHLER_RELATIONS] THEN
-  SIMP_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP]);;
+  MATCH_MP_TAC(MODULE_VAR_RULE SUBMODULE_IMP_NORMAL_SUBGROUP) THEN
+  EXISTS_TAC `s:B ring` THEN
+  REWRITE_TAC[MODULE_FREE_MODULE; SUBMODULE_KAHLER_RELATIONS]);;
 
 let CARRIER_KAHLER_MODULE = prove
  (`!r s (h:A->B).
@@ -1691,14 +1650,20 @@ let DERIVATION_KAHLER_D = prove
         derivation (r,s) h (kahler_module (r,s) h) (kahler_d (r,s) h)`,
   REPEAT GEN_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                 `FST(free_module s (ring_carrier s:B->bool))`;
-                 `SND(free_module s (ring_carrier s:B->bool))`;
+                 `free_module s (ring_carrier s:B->bool)`;
                  `free_module_basis s (ring_carrier s:B->bool)`]
-    DERIVATION_QUOTIENT_RELATIONS) THEN
-  REWRITE_TAC[PAIR; GSYM kahler_relations; GSYM kahler_module] THEN
+    (MODULE_VAR_RULE DERIVATION_QUOTIENT_RELATIONS)) THEN
+  REWRITE_TAC[GSYM kahler_relations; GSYM kahler_module] THEN
   REWRITE_TAC[MODULE_FREE_MODULE; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
   MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN
   REWRITE_TAC[FUN_EQ_THM; kahler_d]);;
+
+(* The values of d lie in Omega.                                             *)
+let KAHLER_D_IN_CARRIER = prove
+ (`!r s (h:A->B) x.
+        x IN ring_carrier s
+        ==> kahler_d (r,s) h x IN group_carrier(FST(kahler_module (r,s) h))`,
+  REWRITE_TAC[MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D)]);;
 
 let KAHLER_D_NOT_IN_CARRIER = prove
  (`!r s (h:A->B) x.
@@ -1737,12 +1702,11 @@ let MODULE_SPAN_KAHLER_D = prove
     ALL_TAC] THEN
   REWRITE_TAC[CARRIER_KAHLER_MODULE] THEN REWRITE_TAC[kahler_module] THEN
   MP_TAC(ISPECL
-   [`s:B ring`; `FST(free_module s (ring_carrier s:B->bool))`;
-    `SND(free_module s (ring_carrier s:B->bool))`;
+   [`s:B ring`; `free_module s (ring_carrier s:B->bool)`;
     `kahler_relations (r,s) (h:A->B)`;
     `IMAGE (free_module_basis s (ring_carrier s:B->bool)) (ring_carrier s)`]
-   MODULE_SPAN_QUOTIENT_MODULE) THEN
-  REWRITE_TAC[PAIR; MODULE_FREE_MODULE; SUBMODULE_KAHLER_RELATIONS] THEN
+   (MODULE_VAR_RULE MODULE_SPAN_QUOTIENT_MODULE)) THEN
+  REWRITE_TAC[MODULE_FREE_MODULE; SUBMODULE_KAHLER_RELATIONS] THEN
   SIMP_TAC[SUBSET; FORALL_IN_IMAGE; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
   REWRITE_TAC[MODULE_SPAN_FREE_MODULE_BASIS]);;
 
@@ -1753,20 +1717,13 @@ let MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE = prove
         (!x. x IN ring_carrier s
              ==> f(kahler_d (r,s) h x) = f'(kahler_d (r,s) h x))
         ==> !z. z IN group_carrier(FST(kahler_module (r,s) h)) ==> f z = f' z`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `s:B ring`; `h:A->B`; `P:C group`; `g:B->C->C`;
-    `f:((B->B)->bool)->C`; `f':((B->B)->bool)->C`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-    `SND(kahler_module (r,s) (h:A->B))`; `P:C group`; `g:B->C->C`;
-    `f:((B->B)->bool)->C`; `f':((B->B)->bool)->C`;
-    `{kahler_d (r,s) (h:A->B) x | x | x IN ring_carrier s}`]
-   MODULE_HOMOMORPHISMS_EQ_ON_SPAN) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE; MODULE_SPAN_KAHLER_D] THEN
-  DISCH_THEN MATCH_MP_TAC THEN
-  REWRITE_TAC[IMP_CONJ; FORALL_IN_GSPEC] THEN ASM_SIMP_TAC[]);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  GEN_REWRITE_TAC (BINDER_CONV o LAND_CONV o RAND_CONV)
+   [GSYM MODULE_SPAN_KAHLER_D] THEN
+  MATCH_MP_TAC(MODULE_VAR_RULE MODULE_HOMOMORPHISMS_EQ_ON_SPAN) THEN
+  EXISTS_TAC `M:C group#(B->C->C)` THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; IMP_CONJ; FORALL_IN_GSPEC] THEN
+  ASM_SIMP_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The universal property: every r-derivation D: s -> M factors uniquely as  *)
@@ -1788,31 +1745,22 @@ let KAHLER_MODULE_UNIVERSAL = prove
                            ==> f'(kahler_d (r,s) h x) = D x)
                       ==> !z. z IN group_carrier(FST(kahler_module (r,s) h))
                               ==> f' z = f z)`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `s:B ring`; `h:A->B`; `P:C group`; `g:B->C->C`; `D:B->C`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`s:B ring`; `ring_carrier s:B->bool`; `P:C group`;
-                 `g:B->C->C`; `D:B->C`] FREE_MODULE_UNIVERSAL) THEN
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`s:B ring`; `ring_carrier s:B->bool`; `M:C group#(B->C->C)`;
+                 `D:B->C`] (MODULE_VAR_RULE FREE_MODULE_UNIVERSAL)) THEN
   ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN
-    FIRST_ASSUM(ACCEPT_TAC o REWRITE_RULE[FST] o
-      MATCH_MP DERIVATION_IN_CARRIER);
+   [ASM_MESON_TAC[DERIVATION_IN_CARRIER];
     DISCH_THEN(X_CHOOSE_THEN `k:(B->B)->C`
      (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC))))]
   THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `h:A->B`;
-    `FST(free_module s (ring_carrier s:B->bool))`;
-    `SND(free_module s (ring_carrier s:B->bool))`;
-    `P:C group`; `g:B->C->C`; `free_module_basis s (ring_carrier s:B->bool)`;
-    `k:(B->B)->C`] DERIVATION_RELATIONS_KERNEL) THEN
-  REWRITE_TAC[PAIR; GSYM kahler_relations] THEN ANTS_TAC THENL
+   [`r:A ring`; `s:B ring`; `h:A->B`; `free_module s (ring_carrier s:B->bool)`;
+    `M:C group#(B->C->C)`; `free_module_basis s (ring_carrier s:B->bool)`;
+    `k:(B->B)->C`] (MODULE_VAR_RULE DERIVATION_RELATIONS_KERNEL)) THEN
+  REWRITE_TAC[GSYM kahler_relations] THEN ANTS_TAC THENL
    [ASM_REWRITE_TAC[MODULE_FREE_MODULE; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
-    FIRST_X_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-      GEN_REWRITE_RULE I [derivation]) THEN
-    REWRITE_TAC[derivation; FST; SND] THEN
-    ASM_SIMP_TAC[RING_ADD; RING_MUL] THEN
+    FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [derivation]) THEN
+    REWRITE_TAC[derivation] THEN ASM_SIMP_TAC[RING_ADD; RING_MUL] THEN
     X_GEN_TAC `a:A` THEN DISCH_TAC THEN
     ASM_CASES_TAC `(h:A->B) a IN ring_carrier s` THEN ASM_SIMP_TAC[] THEN
     SUBGOAL_THEN
@@ -1822,20 +1770,14 @@ let KAHLER_MODULE_UNIVERSAL = prove
      [REWRITE_TAC[free_module_basis; FREE_MODULE_ALT; FST; SUM_GROUP_CLAUSES;
                   RING_ADDITIVE_GROUP; RESTRICTION_EXTENSION] THEN
       ASM_MESON_TAC[];
-      MATCH_MP_TAC GROUP_HOMOMORPHISM_OF_ID THEN
-      MP_TAC(ISPECL
-       [`s:B ring`; `FST(free_module s (ring_carrier s:B->bool))`;
-        `SND(free_module s (ring_carrier s:B->bool))`; `P:C group`;
-        `g:B->C->C`; `k:(B->B)->C`]
-       MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-      ASM_REWRITE_TAC[PAIR]];
+      FIRST_ASSUM(MATCH_ACCEPT_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID o
+        MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN)];
     DISCH_TAC] THEN
   MP_TAC(ISPECL
-   [`s:B ring`; `FST(free_module s (ring_carrier s:B->bool))`;
-    `SND(free_module s (ring_carrier s:B->bool))`;
-    `kahler_relations (r,s) (h:A->B)`; `P:C group`; `g:B->C->C`;
-    `k:(B->B)->C`] QUOTIENT_MODULE_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_FREE_MODULE; SUBMODULE_KAHLER_RELATIONS;
+   [`s:B ring`; `free_module s (ring_carrier s:B->bool)`;
+    `kahler_relations (r,s) (h:A->B)`; `M:C group#(B->C->C)`;
+    `k:(B->B)->C`] (MODULE_VAR_RULE QUOTIENT_MODULE_UNIVERSAL)) THEN
+  ASM_REWRITE_TAC[MODULE_FREE_MODULE; SUBMODULE_KAHLER_RELATIONS;
                   GSYM kahler_module] THEN
   MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `f:((B->B)->bool)->C` THEN
   STRIP_TAC THEN
@@ -1846,10 +1788,8 @@ let KAHLER_MODULE_UNIVERSAL = prove
    [REWRITE_TAC[kahler_d] THEN ASM_SIMP_TAC[FREE_MODULE_BASIS_IN_FREE_MODULE];
     ASM_REWRITE_TAC[]] THEN
   X_GEN_TAC `f':((B->B)->bool)->C` THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `(P:C group,g:B->C->C)`;
-                 `f':((B->B)->bool)->C`; `f:((B->B)->bool)->C`]
-    MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE) THEN
-  ASM_SIMP_TAC[]);;
+  MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE THEN
+  EXISTS_TAC `M:C group#(B->C->C)` THEN ASM_SIMP_TAC[]);;
 
 let kahler_lift = new_definition
  `kahler_lift (r:A ring,s:B ring) (h:A->B) (M:C group#(B->C->C)) (D:B->C) =
@@ -1880,20 +1820,10 @@ let KAHLER_LIFT = prove
    [EXPAND_TAC "k" THEN CONV_TAC SELECT_CONV THEN
     EXISTS_TAC `f0:((B->B)->bool)->C` THEN ASM_REWRITE_TAC[];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`]
-    DERIVATION_KAHLER_D) THEN
-  DISCH_THEN(MP_TAC o MATCH_MP DERIVATION_IN_CARRIER) THEN
-  ASM_SIMP_TAC[RESTRICTION] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-    `SND(kahler_module (r,s) (h:A->B))`;
-    `FST(M:C group#(B->C->C))`; `SND(M:C group#(B->C->C))`;
-    `k:((B->B)->bool)->C`;
-    `RESTRICTION (group_carrier(FST(kahler_module (r,s) (h:A->B))))
-                 (k:((B->B)->bool)->C)`]
-   MODULE_HOMOMORPHISM_EQ) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN
-  DISCH_THEN MATCH_MP_TAC THEN SIMP_TAC[RESTRICTION]);;
+  SIMP_TAC[RESTRICTION; KAHLER_D_IN_CARRIER] THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC MODULE_HOMOMORPHISM_EQ_GEN THEN
+  EXISTS_TAC `k:((B->B)->bool)->C` THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN SIMP_TAC[RESTRICTION]);;
 
 let DERIVATION_MODULE_HOMOMORPHISM_KAHLER_D = prove
  (`!r s (h:A->B) (M:C group#(B->C->C)) f.
@@ -1955,6 +1885,93 @@ let KAHLER_MODULE_UNIQUE = prove
      [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
       EXISTS_TAC `kahler_module (r,s) (h:A->B)` THEN ASM_REWRITE_TAC[];
       REWRITE_TAC[IMP_CONJ; FORALL_IN_GSPEC] THEN ASM_SIMP_TAC[]]]);;
+
+let KAHLER_MODULE_UNIQUE_ALT = prove
+ (`!r s (h:A->B) (N:C group#(B->C->C)) d g.
+        module s N /\ derivation (r,s) h N d /\
+        module_homomorphism s (N,kahler_module (r,s) h) g /\
+        (!x. x IN ring_carrier s ==> g(d x) = kahler_d (r,s) h x) /\
+        module_span s N {d x | x | x IN ring_carrier s} = group_carrier(FST N)
+        ==> module_isomorphism s (N,kahler_module (r,s) h) g`,
+  REPEAT GEN_TAC THEN DISCH_THEN(MP_TAC o MATCH_MP KAHLER_MODULE_UNIQUE) THEN
+  REWRITE_TAC[MODULE_ISOMORPHISMS_IMP_ISOMORPHISM_ALT]);;
+
+(* The map Omega -> N that a derivation D induces is onto if the D x span N. *)
+(* Its kernel is the span of a set b that it kills, as soon as the           *)
+(* derivation x |-> dx + span b of s into Omega/span b factors through D by  *)
+(* an s-linear map k from N.                                                 *)
+let KAHLER_LIFT_EPIMORPHISM = prove
+ (`!r s (h:A->B) (N:C group#(B->C->C)) D.
+        module s N /\ derivation (r,s) h N D /\
+        module_span s N {D x | x | x IN ring_carrier s} =
+        group_carrier(FST N)
+        ==> module_epimorphism s (kahler_module (r,s) h,N)
+                                 (kahler_lift (r,s) h N D)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `N:C group#(B->C->C)`;
+                 `D:B->C`] KAHLER_LIFT) THEN
+  ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN
+  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [GSYM MODULE_SPAN_KAHLER_D] THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN o
+    lhand o snd) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; SUBSET; FORALL_IN_GSPEC] THEN
+  REWRITE_TAC[KAHLER_D_IN_CARRIER] THEN DISCH_THEN SUBST1_TAC THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN AP_TERM_TAC THEN
+  REWRITE_TAC[SIMPLE_IMAGE; GSYM IMAGE_o] THEN
+  MATCH_MP_TAC(SET_RULE
+   `(!x. x IN s ==> (f:A->B) x = g x) ==> IMAGE f s = IMAGE g s`) THEN
+  ASM_SIMP_TAC[o_THM]);;
+
+let KAHLER_LIFT_KERNEL_SPAN = prove
+ (`!r s (h:A->B) (N:C group#(B->C->C)) D b k.
+        module s N /\ derivation (r,s) h N D /\
+        (!z. z IN b /\ z IN group_carrier(FST(kahler_module (r,s) h))
+             ==> kahler_lift (r,s) h N D z = group_id(FST N)) /\
+        module_homomorphism s
+         (N,quotient_module (kahler_module (r,s) h)
+                            (module_span s (kahler_module (r,s) h) b)) k /\
+        (!x. x IN ring_carrier s
+             ==> k(D x) =
+                 right_coset (FST(kahler_module (r,s) h))
+                             (module_span s (kahler_module (r,s) h) b)
+                             (kahler_d (r,s) h x))
+        ==> group_kernel (FST(kahler_module (r,s) h),FST N)
+                         (kahler_lift (r,s) h N D) =
+            module_span s (kahler_module (r,s) h) b`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 (LABEL_TAC "k")
+     ASSUME_TAC)))) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `N:C group#(B->C->C)`;
+                 `D:B->C`] KAHLER_LIFT) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+   [MP_TAC(ISPECL
+     [`r:A ring`; `s:B ring`; `h:A->B`;
+      `quotient_module (kahler_module (r,s) (h:A->B))
+                       (module_span s (kahler_module (r,s) h) b)`;
+      `(k:C->((B->B)->bool)->bool) o
+       kahler_lift (r,s) (h:A->B) (N:C group#(B->C->C)) D`;
+      `right_coset (FST(kahler_module (r,s) (h:A->B)))
+                   (module_span s (kahler_module (r,s) h) b)`]
+     MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE) THEN
+    MP_TAC(ISPECL
+     [`s:B ring`; `kahler_module (r,s) (h:A->B)`;
+      `module_span s (kahler_module (r,s) (h:A->B)) b`]
+     (MODULE_VAR_RULE QUOTIENT_MODULE_CLAUSES)) THEN
+    USE_THEN "k" (MP_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID o
+      MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN) THEN
+    ASM_SIMP_TAC[o_THM; MODULE_KAHLER_MODULE; SUBMODULE_MODULE_SPAN;
+                 MODULE_EPIMORPHISM_IMP_HOMOMORPHISM;
+                 MODULE_VAR_RULE MODULE_EPIMORPHISM_RIGHT_COSET] THEN
+    DISCH_TAC THEN STRIP_TAC THEN ANTS_TAC THENL
+     [ASM_MESON_TAC[MODULE_HOMOMORPHISM_COMPOSE]; DISCH_TAC] THEN
+    REWRITE_TAC[SUBSET; group_kernel; IN_ELIM_THM] THEN
+    ASM_MESON_TAC[];
+    MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN
+    ASM_SIMP_TAC[SUBMODULE_GROUP_KERNEL_GEN; MODULE_KAHLER_MODULE] THEN
+    ASM_SIMP_TAC[SUBSET; IN_INTER; group_kernel; IN_ELIM_THM]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Finite generation. If s is generated as a ring by the image of r and a    *)
@@ -2053,20 +2070,11 @@ let TRIVIAL_KAHLER_MODULE_KAHLER_D = prove
              ==> kahler_d (r,s) h x = group_id(FST(kahler_module (r,s) h)))
         ==> trivial_group(FST(kahler_module (r,s) h))`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[trivial_group] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN
-  REWRITE_TAC[SING_SUBSET; GROUP_ID] THEN
-  MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                 `SND(kahler_module (r,s) (h:A->B))`;
-                 `{kahler_d (r,s) (h:A->B) x | x | x IN ring_carrier s}`;
-                 `{group_id(FST(kahler_module (r,s) (h:A->B)))}`]
-    MODULE_SPAN_MINIMAL) THEN
-  REWRITE_TAC[PAIR; MODULE_SPAN_KAHLER_D] THEN DISCH_THEN MATCH_MP_TAC THEN
-  CONJ_TAC THENL
-   [MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                   `SND(kahler_module (r,s) (h:A->B))`] SUBMODULE_TRIVIAL) THEN
-    REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE];
-    REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; IN_SING] THEN
-    ASM_MESON_TAC[]]);;
+  MATCH_MP_TAC SUBSET_ANTISYM THEN REWRITE_TAC[SING_SUBSET; GROUP_ID] THEN
+  GEN_REWRITE_TAC LAND_CONV [GSYM MODULE_SPAN_KAHLER_D] THEN
+  MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN
+  SIMP_TAC[MODULE_VAR_RULE SUBMODULE_TRIVIAL; MODULE_KAHLER_MODULE] THEN
+  REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; IN_SING] THEN ASM_MESON_TAC[]);;
 
 let DERIVATION_TRIVIAL_KAHLER_MODULE = prove
  (`!r s (h:A->B) (M:C group#(B->C->C)) D x.
@@ -2078,15 +2086,12 @@ let DERIVATION_TRIVIAL_KAHLER_MODULE = prove
                  `D:B->C`] KAHLER_LIFT) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(CONJUNCTS_THEN2
-   (MP_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID o CONJUNCT1 o
-    GEN_REWRITE_RULE I [module_homomorphism])
+   (MP_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID o
+    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN)
    (MP_TAC o SPEC `x:B`)) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
   DISCH_THEN(SUBST1_TAC o SYM) THEN AP_TERM_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] DERIVATION_KAHLER_D) THEN
-  DISCH_THEN(MP_TAC o SPEC `x:B` o MATCH_MP DERIVATION_IN_CARRIER) THEN
-  UNDISCH_TAC `trivial_group(FST(kahler_module (r,s) (h:A->B)))` THEN
-  ASM_REWRITE_TAC[trivial_group] THEN SET_TAC[]);;
+  ASM_MESON_TAC[KAHLER_D_IN_CARRIER; trivial_group; IN_SING]);;
 
 let TRIVIAL_KAHLER_MODULE_EPIMORPHISM = prove
  (`!r s (h:A->B).
@@ -2252,10 +2257,64 @@ let KAHLER_MODULE_RING_ISOMORPHISM = prove
     ASM_SIMP_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Polynomial rings. Omega of r[X_v | v IN s] is free on the dX_v, since the *)
-(* r-derivations into a module take any values on the variables and are      *)
-(* determined by them. The coordinates of dp in the basis dX_v are the       *)
-(* partial derivatives of p: dp is the sum of the                            *)
+(* A criterion for Omega_{s/r} to be free on the dx_i: some derivation into  *)
+(* the free module sends x_i to e_i, and derivations into Omega are          *)
+(* determined by their values on the x_i.                                    *)
+(* ------------------------------------------------------------------------- *)
+
+let KAHLER_MODULE_FREE_BASIS = prove
+ (`!r s (h:A->B) (k:K->bool) (x:K->B).
+        (!i. i IN k ==> x i IN ring_carrier s) /\
+        (?D. derivation (r,s) h (free_module s k) D /\
+             !i. i IN k ==> D(x i) = free_module_basis s k i) /\
+        (!D D'. derivation (r,s) h (kahler_module (r,s) h) D /\
+                derivation (r,s) h (kahler_module (r,s) h) D' /\
+                (!i. i IN k ==> D(x i) = D'(x i))
+                ==> !y. y IN ring_carrier s ==> D y = D' y)
+        ==> ?f. module_isomorphism s
+                 (kahler_module (r,s) h,free_module s k) f /\
+                !i. i IN k
+                    ==> f(kahler_d (r,s) h (x i)) = free_module_basis s k i`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 (X_CHOOSE_THEN `D:B->(K->B)` STRIP_ASSUME_TAC)
+    (fun uniq ->
+  MP_TAC(ISPECL
+   [`s:B ring`; `k:K->bool`; `kahler_module (r,s) (h:A->B)`;
+    `\i:K. kahler_d (r,s) (h:A->B) (x i)`]
+   (MODULE_VAR_RULE FREE_MODULE_UNIVERSAL)) THEN
+  ASM_SIMP_TAC[MODULE_KAHLER_MODULE; KAHLER_D_IN_CARRIER] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g:(K->B)->((B->B)->bool)`
+   (CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1))) THEN
+  EXISTS_TAC `kahler_lift (r,s) (h:A->B) (free_module s (k:K->bool)) D` THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
+                 `free_module (s:B ring) (k:K->bool)`; `D:B->(K->B)`]
+    KAHLER_LIFT) THEN
+  ASM_SIMP_TAC[MODULE_FREE_MODULE] THEN DISCH_THEN(K ALL_TAC) THEN
+  MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM THEN
+  EXISTS_TAC `g:(K->B)->((B->B)->bool)` THEN
+  MATCH_MP_TAC KAHLER_MODULE_UNIQUE THEN
+  ASM_REWRITE_TAC[MODULE_FREE_MODULE] THEN CONJ_TAC THENL
+   [MP_TAC(SPECL
+     [`(g:(K->B)->((B->B)->bool)) o (D:B->(K->B))`;
+      `kahler_d (r,s) (h:A->B)`] uniq) THEN
+    ASM_SIMP_TAC[o_THM; DERIVATION_KAHLER_D] THEN
+    DISCH_THEN MATCH_MP_TAC THEN MATCH_MP_TAC DERIVATION_COMPOSE THEN
+    EXISTS_TAC `free_module (s:B ring) (k:K->bool)` THEN
+    ASM_REWRITE_TAC[MODULE_FREE_MODULE];
+    MATCH_MP_TAC SUBSET_ANTISYM THEN
+    REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
+    GEN_REWRITE_TAC LAND_CONV [GSYM MODULE_SPAN_FREE_MODULE_BASIS] THEN
+    MATCH_MP_TAC MODULE_SPAN_MONO THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
+    X_GEN_TAC `i:K` THEN DISCH_TAC THEN
+    EXISTS_TAC `(x:K->B) i` THEN ASM_SIMP_TAC[]]))));;
+
+(* ------------------------------------------------------------------------- *)
+(* Polynomial rings. Omega of r[X_v | v IN s] is free on the dX_v, by the    *)
+(* criterion: the r-derivations into a module take any values on the         *)
+(* variables and are determined by them. The coordinates of dp in the basis  *)
+(* dX_v are the partial derivatives of p: dp is the sum of the               *)
 (* (partial p/partial X_v) dX_v.                                             *)
 (* ------------------------------------------------------------------------- *)
 
@@ -2268,62 +2327,11 @@ let KAHLER_MODULE_POLY_RING = prove
                 ==> f(kahler_d (r,poly_ring r s) (poly_const r)
                                (poly_var r v)) =
                     free_module_basis (poly_ring r s) s v`,
-  REPEAT GEN_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:V->bool`;
-                 `free_module (poly_ring (r:A ring) (s:V->bool)) s`;
-                 `free_module_basis (poly_ring (r:A ring) (s:V->bool)) s`]
-    POLY_RING_DERIVATION_EXISTS) THEN
-  SIMP_TAC[MODULE_FREE_MODULE; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
-  DISCH_THEN(X_CHOOSE_THEN `D:((V->num)->A)->(V->(V->num)->A)`
-    STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-                 `poly_const (r:A ring):A->(V->num)->A`]
-    DERIVATION_KAHLER_D) THEN
-  DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`poly_ring (r:A ring) (s:V->bool)`; `s:V->bool`;
-    `FST(kahler_module (r,poly_ring (r:A ring) (s:V->bool)) (poly_const r))`;
-    `SND(kahler_module (r,poly_ring (r:A ring) (s:V->bool)) (poly_const r))`;
-    `\v:V. kahler_d (r,poly_ring (r:A ring) (s:V->bool)) (poly_const r)
-                    (poly_var r v)`]
-   FREE_MODULE_UNIVERSAL) THEN
-  REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP DERIVATION_IN_CARRIER) THEN
-    SIMP_TAC[POLY_VAR];
-    DISCH_THEN(X_CHOOSE_THEN
-     `g:(V->(V->num)->A)->((((V->num)->A)->((V->num)->A))->bool)`
-     (CONJUNCTS_THEN2 ASSUME_TAC
-      (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC))))] THEN
-  EXISTS_TAC
-   `kahler_lift (r,poly_ring r (s:V->bool)) (poly_const r)
-     (free_module (poly_ring r s) s) (D:((V->num)->A)->(V->(V->num)->A))` THEN
-  MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-                 `poly_const (r:A ring):A->(V->num)->A`;
-                 `free_module (poly_ring (r:A ring) (s:V->bool)) s`;
-                 `D:((V->num)->A)->(V->(V->num)->A)`] KAHLER_LIFT) THEN
-  ASM_SIMP_TAC[MODULE_FREE_MODULE; POLY_VAR] THEN DISCH_THEN(K ALL_TAC) THEN
-  MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM THEN EXISTS_TAC
-   `g:(V->(V->num)->A)->((((V->num)->A)->((V->num)->A))->bool)` THEN
-  MATCH_MP_TAC KAHLER_MODULE_UNIQUE THEN
-  ASM_REWRITE_TAC[MODULE_FREE_MODULE] THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `s:V->bool`;
-      `kahler_module (r,poly_ring (r:A ring) (s:V->bool)) (poly_const r)`;
-      `(g:(V->(V->num)->A)->((((V->num)->A)->((V->num)->A))->bool)) o
-       (D:((V->num)->A)->(V->(V->num)->A))`;
-      `kahler_d (r,poly_ring (r:A ring) (s:V->bool)) (poly_const r)`]
-     DERIVATIONS_EQ_FROM_POLY_RING) THEN
-    ASM_SIMP_TAC[o_THM; POLY_VAR] THEN DISCH_THEN MATCH_MP_TAC THEN
-    MATCH_MP_TAC DERIVATION_COMPOSE THEN
-    EXISTS_TAC `free_module (poly_ring (r:A ring) (s:V->bool)) s` THEN
-    ASM_REWRITE_TAC[MODULE_FREE_MODULE];
-    MATCH_MP_TAC SUBSET_ANTISYM THEN
-    REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
-    GEN_REWRITE_TAC LAND_CONV [GSYM MODULE_SPAN_FREE_MODULE_BASIS] THEN
-    MATCH_MP_TAC MODULE_SPAN_MONO THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-    X_GEN_TAC `v:V` THEN DISCH_TAC THEN
-    EXISTS_TAC `poly_var (r:A ring) (v:V)` THEN ASM_SIMP_TAC[POLY_VAR]]);;
+  REPEAT GEN_TAC THEN MATCH_MP_TAC KAHLER_MODULE_FREE_BASIS THEN
+  SIMP_TAC[POLY_VAR] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC POLY_RING_DERIVATION_EXISTS THEN
+    REWRITE_TAC[MODULE_FREE_MODULE; FREE_MODULE_BASIS_IN_FREE_MODULE];
+    MATCH_ACCEPT_TAC DERIVATIONS_EQ_FROM_POLY_RING]);;
 
 let ISOMORPHIC_KAHLER_MODULE_POLY_RING = prove
  (`!(r:A ring) (s:V->bool).
@@ -2365,66 +2373,9 @@ let KAHLER_MODULE_POLY_RING_PARTIAL = prove
   ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_CONST;
                MODULE_ISOMORPHISM_IMP_HOMOMORPHISM]);;
 
-(* ------------------------------------------------------------------------- *)
-(* A criterion for Omega_{s/r} to be free on the dx_i: some derivation into  *)
-(* the free module sends x_i to e_i, and derivations into Omega are          *)
-(* determined by their values on the x_i. It applies to the localizations of *)
-(* a polynomial ring, and so to its fraction ring (for a field k the         *)
-(* rational function field k(X_s)): Omega is free on the d(X_v/1).           *)
-(* ------------------------------------------------------------------------- *)
-
-let KAHLER_MODULE_FREE_BASIS = prove
- (`!r s (h:A->B) (k:K->bool) (x:K->B).
-        (!i. i IN k ==> x i IN ring_carrier s) /\
-        (?D. derivation (r,s) h (free_module s k) D /\
-             !i. i IN k ==> D(x i) = free_module_basis s k i) /\
-        (!D D'. derivation (r,s) h (kahler_module (r,s) h) D /\
-                derivation (r,s) h (kahler_module (r,s) h) D' /\
-                (!i. i IN k ==> D(x i) = D'(x i))
-                ==> !y. y IN ring_carrier s ==> D y = D' y)
-        ==> ?f. module_isomorphism s
-                 (kahler_module (r,s) h,free_module s k) f /\
-                !i. i IN k
-                    ==> f(kahler_d (r,s) h (x i)) = free_module_basis s k i`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-   (CONJUNCTS_THEN2 (X_CHOOSE_THEN `D:B->(K->B)` STRIP_ASSUME_TAC)
-    (fun uniq ->
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] DERIVATION_KAHLER_D) THEN
-  DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `k:K->bool`; `FST(kahler_module (r,s) (h:A->B))`;
-    `SND(kahler_module (r,s) (h:A->B))`;
-    `\i:K. kahler_d (r,s) (h:A->B) (x i)`] FREE_MODULE_UNIVERSAL) THEN
-  REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP DERIVATION_IN_CARRIER) THEN ASM_SIMP_TAC[];
-    DISCH_THEN(X_CHOOSE_THEN `g:(K->B)->((B->B)->bool)`
-     (CONJUNCTS_THEN2 ASSUME_TAC
-      (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC))))] THEN
-  EXISTS_TAC `kahler_lift (r,s) (h:A->B) (free_module s (k:K->bool)) D` THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                 `free_module (s:B ring) (k:K->bool)`; `D:B->(K->B)`]
-    KAHLER_LIFT) THEN
-  ASM_SIMP_TAC[MODULE_FREE_MODULE] THEN DISCH_THEN(K ALL_TAC) THEN
-  MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM THEN
-  EXISTS_TAC `g:(K->B)->((B->B)->bool)` THEN
-  MATCH_MP_TAC KAHLER_MODULE_UNIQUE THEN
-  ASM_REWRITE_TAC[MODULE_FREE_MODULE] THEN CONJ_TAC THENL
-   [MP_TAC(SPECL
-     [`(g:(K->B)->((B->B)->bool)) o (D:B->(K->B))`;
-      `kahler_d (r,s) (h:A->B)`] uniq) THEN
-    ASM_SIMP_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-    MATCH_MP_TAC DERIVATION_COMPOSE THEN
-    EXISTS_TAC `free_module (s:B ring) (k:K->bool)` THEN
-    ASM_REWRITE_TAC[MODULE_FREE_MODULE];
-    MATCH_MP_TAC SUBSET_ANTISYM THEN
-    REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
-    GEN_REWRITE_TAC LAND_CONV [GSYM MODULE_SPAN_FREE_MODULE_BASIS] THEN
-    MATCH_MP_TAC MODULE_SPAN_MONO THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-    X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-    EXISTS_TAC `(x:K->B) i` THEN ASM_SIMP_TAC[]]))));;
-
+(* The criterion also applies to the localizations of a polynomial ring, and *)
+(* so to its fraction ring (for a field k the rational function field        *)
+(* k(X_s)): Omega is free on the d(X_v/1).                                   *)
 let KAHLER_MODULE_LOCALIZATION_POLY_RING = prove
  (`!(k:A ring) (s:V->bool) S.
         ring_multsys (poly_ring k s) S
@@ -2442,43 +2393,31 @@ let KAHLER_MODULE_LOCALIZATION_POLY_RING = prove
                         free_module_basis (ring_localization (poly_ring k s) S)
                                           s v`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC KAHLER_MODULE_FREE_BASIS THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
   REPEAT CONJ_TAC THENL
    [ASM_SIMP_TAC[RING_FRACTIONATE_IN_CARRIER; POLY_VAR];
-    MP_TAC(ISPECL
-     [`k:A ring`; `s:V->bool`;
-      `restrict_scalars (ring_fractionate (poly_ring k s) S)
-        (free_module (ring_localization (poly_ring (k:A ring) (s:V->bool)) S)
-                     s)`;
-      `free_module_basis (ring_localization (poly_ring (k:A ring) (s:V->bool))
-                                            S) s`]
-     POLY_RING_DERIVATION_EXISTS) THEN
-    ANTS_TAC THENL
-     [CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-        EXISTS_TAC
-         `ring_localization (poly_ring (k:A ring) (s:V->bool)) S` THEN
-        ASM_SIMP_TAC[MODULE_FREE_MODULE; RING_HOMOMORPHISM_FRACTIONATE];
-        SIMP_TAC[RESTRICT_SCALARS; FREE_MODULE_BASIS_IN_FREE_MODULE]];
-      DISCH_THEN(X_CHOOSE_THEN
-        `D0:((V->num)->A)->(V->((((V->num)->A)#((V->num)->A))->bool))`
-        STRIP_ASSUME_TAC)] THEN
-    MP_TAC(ISPECL
-     [`k:A ring`; `poly_ring (k:A ring) (s:V->bool)`;
-      `poly_const (k:A ring):A->(V->num)->A`; `S:((V->num)->A)->bool`;
-      `free_module (ring_localization (poly_ring (k:A ring) (s:V->bool)) S) s`;
-      `D0:((V->num)->A)->(V->((((V->num)->A)#((V->num)->A))->bool))`]
-     RING_LOCALIZATION_DERIVATION_EXISTS) THEN
-    ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST; MODULE_FREE_MODULE] THEN
-    MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC[] THEN REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     `?D. derivation (k,poly_ring k s) (poly_const k)
+           (restrict_scalars (ring_fractionate (poly_ring k s) S)
+             (free_module (ring_localization (poly_ring k s) S) s)) D /\
+          !v. v IN s
+              ==> D(poly_var k v) =
+                  free_module_basis
+                   (ring_localization (poly_ring (k:A ring) (s:V->bool)) S)
+                   s v`
+    STRIP_ASSUME_TAC THENL
+     [MATCH_MP_TAC POLY_RING_DERIVATION_EXISTS THEN
+      SIMP_TAC[RESTRICT_SCALARS; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
+      MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
+      EXISTS_TAC `ring_localization (poly_ring (k:A ring) (s:V->bool)) S` THEN
+      ASM_REWRITE_TAC[MODULE_FREE_MODULE];
+      ALL_TAC] THEN
+    FIRST_ASSUM(MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ_ALT]
+      RING_LOCALIZATION_DERIVATION_EXISTS)) THEN
+    ASM_REWRITE_TAC[MODULE_FREE_MODULE; RING_HOMOMORPHISM_POLY_CONST] THEN
+    MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN STRIP_TAC THEN
     ASM_SIMP_TAC[POLY_VAR];
-    MAP_EVERY X_GEN_TAC
-     [`D:((((V->num)->A)#((V->num)->A))->bool)->
-         ((((((V->num)->A)#((V->num)->A))->bool)->
-           ((((V->num)->A)#((V->num)->A))->bool))->bool)`;
-      `D':((((V->num)->A)#((V->num)->A))->bool)->
-          ((((((V->num)->A)#((V->num)->A))->bool)->
-            ((((V->num)->A)#((V->num)->A))->bool))->bool)`] THEN
-    STRIP_TAC THEN
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
     MATCH_MP_TAC DERIVATIONS_EQ_FROM_RING_LOCALIZATION THEN
     MAP_EVERY EXISTS_TAC
      [`k:A ring`;
@@ -2486,25 +2425,17 @@ let KAHLER_MODULE_LOCALIZATION_POLY_RING = prove
       `kahler_module (k,ring_localization (poly_ring (k:A ring) (s:V->bool)) S)
                      (ring_fractionate (poly_ring k s) S o poly_const k)`] THEN
     ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
-    MP_TAC(ISPECL
-     [`k:A ring`; `s:V->bool`;
-      `restrict_scalars (ring_fractionate (poly_ring k s) S)
-        (kahler_module
-          (k,ring_localization (poly_ring (k:A ring) (s:V->bool)) S)
-          (ring_fractionate (poly_ring k s) S o poly_const k))`;
-      `(D:((((V->num)->A)#((V->num)->A))->bool)->
-        ((((((V->num)->A)#((V->num)->A))->bool)->
-          ((((V->num)->A)#((V->num)->A))->bool))->bool)) o
-       ring_fractionate (poly_ring (k:A ring) (s:V->bool)) S`;
-      `(D':((((V->num)->A)#((V->num)->A))->bool)->
-        ((((((V->num)->A)#((V->num)->A))->bool)->
-          ((((V->num)->A)#((V->num)->A))->bool))->bool)) o
-       ring_fractionate (poly_ring (k:A ring) (s:V->bool)) S`]
-     DERIVATIONS_EQ_FROM_POLY_RING) THEN
-    REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_SIMP_TAC[] THEN CONJ_TAC THEN MATCH_MP_TAC DERIVATION_RESTRICT THEN
+    MATCH_MP_TAC DERIVATIONS_EQ_FROM_POLY_RING THEN
+    EXISTS_TAC
+     `restrict_scalars (ring_fractionate (poly_ring k s) S)
+       (kahler_module
+         (k,ring_localization (poly_ring (k:A ring) (s:V->bool)) S)
+         (ring_fractionate (poly_ring k s) S o poly_const k))` THEN
+    ASM_SIMP_TAC[] THEN
+    CONJ_TAC THEN GEN_REWRITE_TAC RAND_CONV [GSYM o_DEF] THEN
+    REWRITE_TAC[ETA_AX] THEN MATCH_MP_TAC DERIVATION_RESTRICT THEN
     EXISTS_TAC `ring_localization (poly_ring (k:A ring) (s:V->bool)) S` THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_FRACTIONATE]]);;
+    ASM_REWRITE_TAC[]]);;
 
 let KAHLER_MODULE_FRACTION_RING_POLY_RING = prove
  (`!(k:A ring) (s:V->bool).
@@ -2547,228 +2478,118 @@ let KAHLER_MODULE_FIRST_FUNDAMENTAL = prove
              {kahler_d (r,t) (g o h) (g y) | y | y IN ring_carrier s}`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   SUBGOAL_THEN `IMAGE (h:A->B) (ring_carrier r) SUBSET ring_carrier s`
-  ASSUME_TAC THENL [ASM_SMT_TAC[ring_homomorphism]; ALL_TAC] THEN
+  ASSUME_TAC THENL [ASM_MESON_TAC[ring_homomorphism]; ALL_TAC] THEN
   SUBGOAL_THEN `!y. y IN ring_carrier s ==> (g:B->C) y IN ring_carrier t`
-  ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism; SUBSET;
-                                FORALL_IN_IMAGE]) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
+  ASSUME_TAC THENL [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
   MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `g:B->C`] DERIVATION_KAHLER_D) THEN
-  DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `t:C ring`; `(g:B->C) o (h:A->B)`]
-    DERIVATION_KAHLER_D) THEN
-  DISCH_TAC THEN
-  SUBGOAL_THEN
-   `derivation (r,t) ((g:B->C) o (h:A->B)) (kahler_module (s,t) g)
-               (kahler_d (s,t) g)`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `g:B->C`;
-                   `kahler_module (s,t) (g:B->C)`; `kahler_d (s,t) (g:B->C)`]
-      DERIVATION_ALGEBRA_TOWER) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
+  FIRST_ASSUM(fun th ->
+    REWRITE_TAC[MATCH_MP DERIVATION_ALGEBRA_TOWER th]) THEN
+  STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `t:C ring`; `(g:B->C) o (h:A->B)`;
                  `kahler_module (s,t) (g:B->C)`; `kahler_d (s,t) (g:B->C)`]
     KAHLER_LIFT) THEN
   ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
-  ABBREV_TAC
-   `b = kahler_lift (r,t) ((g:B->C) o (h:A->B)) (kahler_module (s,t) g)
-                    (kahler_d (s,t) g)` THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-    `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-    `FST(kahler_module (s,t) (g:B->C))`; `SND(kahler_module (s,t) (g:B->C))`;
-    `b:((C->C)->bool)->((C->C)->bool)`]
-   MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-  ASM_REWRITE_TAC[PAIR] THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o CONJUNCT1 o
-    GEN_REWRITE_RULE I [group_homomorphism]) THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `t:C ring`; `(g:B->C) o (h:A->B)`;
-                 `kahler_module (r,t) ((g:B->C) o (h:A->B))`;
-                 `kahler_d (r,t) ((g:B->C) o (h:A->B))`]
-    DERIVATION_IN_CARRIER) THEN
-  MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `g:B->C`;
-                 `kahler_module (s,t) (g:B->C)`; `kahler_d (s,t) (g:B->C)`]
-    DERIVATION_IN_CARRIER) THEN
-  MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `g:B->C`;
-                 `kahler_module (s,t) (g:B->C)`; `kahler_d (s,t) (g:B->C)`]
-    DERIVATION_ALGEBRA_MAP) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  CONJ_TAC THENL
-   [ASM_REWRITE_TAC[REWRITE_RULE[group_image] MODULE_EPIMORPHISM] THEN
-    MATCH_MP_TAC SUBSET_ANTISYM THEN
-    CONJ_TAC THENL [ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE]; ALL_TAC] THEN
-    GEN_REWRITE_TAC LAND_CONV [GSYM MODULE_SPAN_KAHLER_D] THEN
-    MP_TAC(ISPECL
-     [`t:C ring`; `FST(kahler_module (s,t) (g:B->C))`;
-      `SND(kahler_module (s,t) (g:B->C))`;
-      `{kahler_d (s,t) (g:B->C) x | x | x IN ring_carrier t}`;
-      `IMAGE (b:((C->C)->bool)->((C->C)->bool))
-             (group_carrier(FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))))`]
-     MODULE_SPAN_MINIMAL) THEN
-    REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_IMAGE THEN
-      EXISTS_TAC `kahler_module (r,t) ((g:B->C) o (h:A->B))` THEN
-      ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
-      SIMP_TAC[SUBMODULE_CARRIER_GEN; MODULE_KAHLER_MODULE];
-      REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; IN_IMAGE] THEN
-      ASM_MESON_TAC[]];
+  DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN CONJ_TAC THENL
+   [MATCH_MP_TAC KAHLER_LIFT_EPIMORPHISM THEN
+    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; MODULE_SPAN_KAHLER_D];
     ALL_TAC] THEN
+  MATCH_MP_TAC KAHLER_LIFT_KERNEL_SPAN THEN
   ABBREV_TAC
    `n = module_span t (kahler_module (r,t) ((g:B->C) o (h:A->B)))
          {kahler_d (r,t) (g o h) (g y) | y | y IN ring_carrier s}` THEN
+  EXISTS_TAC
+   `kahler_lift (s,t) (g:B->C)
+     (quotient_module (kahler_module (r,t) (g o (h:A->B))) n)
+     (right_coset (FST(kahler_module (r,t) (g o h))) n o
+      kahler_d (r,t) (g o h))` THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; IMP_CONJ; FORALL_IN_GSPEC] THEN
+  CONJ_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `submodule t (kahler_module (r,t) ((g:B->C) o (h:A->B))) n`
-  ASSUME_TAC THENL
+   `submodule t (kahler_module (r,t) ((g:B->C) o (h:A->B))) n /\
+    !y. y IN ring_carrier s ==> kahler_d (r,t) (g o h) (g y) IN n`
+  STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "n" THEN
-    MP_TAC(ISPECL [`t:C ring`; `kahler_module (r,t) ((g:B->C) o (h:A->B))`]
-      SUBMODULE_MODULE_SPAN) THEN
-    REWRITE_TAC[MODULE_KAHLER_MODULE] THEN SIMP_TAC[];
+    SIMP_TAC[SUBMODULE_MODULE_SPAN; MODULE_KAHLER_MODULE] THEN
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC MODULE_SPAN_INC_GEN THEN
+    ASM_SIMP_TAC[KAHLER_D_IN_CARRIER] THEN ASM SET_TAC[];
     ALL_TAC] THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) KAHLER_LIFT o lhand o snd) THEN
+  REWRITE_TAC[o_THM] THEN MATCH_MP_TAC(TAUT `a ==> (a ==> b) ==> b`) THEN
+  ASM_SIMP_TAC[MODULE_QUOTIENT_MODULE; MODULE_KAHLER_MODULE] THEN
+  FIRST_ASSUM(fun th ->
+    REWRITE_TAC[MATCH_MP DERIVATION_ALGEBRA_TOWER th]) THEN
+  MP_TAC(ISPECL
+   [`t:C ring`; `kahler_module (r,t) ((g:B->C) o (h:A->B))`;
+    `n:((C->C)->bool)->bool`] (MODULE_VAR_RULE QUOTIENT_MODULE_CLAUSES)) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN STRIP_TAC THEN CONJ_TAC THENL
+   [MATCH_MP_TAC DERIVATION_COMPOSE THEN
+    EXISTS_TAC `kahler_module (r,t) ((g:B->C) o (h:A->B))` THEN
+    ASM_SIMP_TAC[MODULE_KAHLER_MODULE; DERIVATION_KAHLER_D;
+                 MODULE_EPIMORPHISM_IMP_HOMOMORPHISM;
+                 MODULE_VAR_RULE MODULE_EPIMORPHISM_RIGHT_COSET];
+    ASM_SIMP_TAC[o_THM; KAHLER_D_IN_CARRIER]]);;
+
+(* The universal property of Omega_{(s/j)/r} over s: an r-derivation E of s  *)
+(* that kills j, into an s-module that j kills, is x |-> k(d(x + j)) for an  *)
+(* s-linear map k from Omega_{(s/j)/r}. The module is a module over s/j by   *)
+(* MODULE_QUOTIENT_RING_ACTION of Algebra/modules.ml, and E descends to s/j  *)
+(* by DERIVATION_QUOTIENT_DESCENT.                                           *)
+let KAHLER_MODULE_QUOTIENT_RING_UNIVERSAL = prove
+ (`!r s (h:A->B) j (M:C group#(B->C->C)) E.
+        ring_homomorphism(r,s) h /\ ring_ideal s j /\ module s M /\
+        (!a x. a IN j /\ x IN group_carrier(FST M)
+               ==> SND M a x = group_id(FST M)) /\
+        derivation (r,s) h M E /\ (!x. x IN j ==> E x = group_id(FST M))
+        ==> ?k. module_homomorphism s
+                 (restrict_scalars (ring_coset s j)
+                   (kahler_module (r,quotient_ring s j) (ring_coset s j o h)),
+                  M) k /\
+                !x. x IN ring_carrier s
+                    ==> k(kahler_d (r,quotient_ring s j) (ring_coset s j o h)
+                                   (ring_coset s j x)) = E x`,
+  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
+  MAP_EVERY X_GEN_TAC
+   [`r:A ring`; `s:B ring`; `h:A->B`; `j:B->bool`; `G:C group`; `e:B->C->C`;
+    `E:B->C`] THEN
+  STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_RING_COSET) THEN
   SUBGOAL_THEN
-   `!y. y IN ring_carrier s
-        ==> kahler_d (r,t) ((g:B->C) o (h:A->B)) (g y) IN n`
+   `!a x. a IN ring_carrier s /\ x IN group_carrier G
+          ==> quotient_ring_action (e:B->C->C) (ring_coset s j a) x = e a x`
   ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN EXPAND_TAC "n" THEN
-    MP_TAC(ISPECL
-     [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `{kahler_d (r,t) ((g:B->C) o (h:A->B)) (g y) | y | y IN ring_carrier s}`]
-     MODULE_SPAN_SUPERSET) THEN
-    REWRITE_TAC[PAIR; SUBSET; FORALL_IN_GSPEC] THEN ANTS_TAC THENL
-     [ASM_SIMP_TAC[]; DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[]];
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC QUOTIENT_RING_ACTION_RING_COSET THEN
+    EXISTS_TAC `G:C group` THEN ASM_SIMP_TAC[];
     ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL
-     [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `n:((C->C)->bool)->bool`] SUBMODULE_IMP_SUBGROUP) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `j:B->bool`;
+                 `(G:C group,quotient_ring_action (e:B->C->C))`; `E:B->C`]
+    DERIVATION_QUOTIENT_DESCENT) THEN
+  ASM_REWRITE_TAC[FST] THEN ANTS_TAC THENL
+   [REWRITE_TAC[restrict_scalars; FST; SND] THEN
     MP_TAC(ISPECL
-     [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`]
-        MODULE_IMP_ABELIAN_GROUP) THEN
-    ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN REPEAT DISCH_TAC THEN
-    SUBGOAL_THEN
-     `(n:((C->C)->bool)->bool) normal_subgroup_of
-      FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`
-    ASSUME_TAC THENL
-    [ASM_SMT_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP]; ALL_TAC] THEN
-    ABBREV_TAC `q = quotient_module
-                (kahler_module (r,t) ((g:B->C) o (h:A->B))) n` THEN
-    ABBREV_TAC
-     `p = right_coset (FST(kahler_module (r,t) ((g:B->C) o (h:A->B))))
-                      (n:((C->C)->bool)->bool)` THEN
-    MP_TAC(ISPECL
-     [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `n:((C->C)->bool)->bool`] MODULE_EPIMORPHISM_RIGHT_COSET) THEN
-    ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN
-    DISCH_THEN(ASSUME_TAC o CONJUNCT1 o
-      GEN_REWRITE_RULE I [REWRITE_RULE[group_image] MODULE_EPIMORPHISM]) THEN
-    SUBGOAL_THEN `module t (q:(((C->C)->bool)->bool) group#
-                              (C->(((C->C)->bool)->bool)->
-                                  (((C->C)->bool)->bool)))`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "q" THEN MATCH_MP_TAC MODULE_QUOTIENT_MODULE THEN
-      ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `group_id(FST(q:(((C->C)->bool)->bool) group#
-                     (C->(((C->C)->bool)->bool)->(((C->C)->bool)->bool)))) =
-      (n:((C->C)->bool)->bool)`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "q" THEN REWRITE_TAC[quotient_module; FST] THEN
-      ASM_SIMP_TAC[QUOTIENT_GROUP];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `derivation (s,t) (g:B->C) q
-       ((p:((C->C)->bool)->(((C->C)->bool)->bool)) o
-        kahler_d (r,t) ((g:B->C) o (h:A->B)))`
-    ASSUME_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `g:B->C`;
-        `q:(((C->C)->bool)->bool) group#
-           (C->(((C->C)->bool)->bool)->(((C->C)->bool)->bool))`;
-        `(p:((C->C)->bool)->(((C->C)->bool)->bool)) o
-         kahler_d (r,t) ((g:B->C) o (h:A->B))`]
-       DERIVATION_ALGEBRA_TOWER) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN CONJ_TAC THENL
-       [MATCH_MP_TAC DERIVATION_COMPOSE THEN
-        EXISTS_TAC `kahler_module (r,t) ((g:B->C) o (h:A->B))` THEN
-        ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-        X_GEN_TAC `y:B` THEN DISCH_TAC THEN ASM_REWRITE_TAC[o_THM] THEN
-        EXPAND_TAC "p" THEN
-        W(MP_TAC o PART_MATCH (lhand o rand) RIGHT_COSET_EQ_SUBGROUP o
-          snd) THEN
-        ASM_SIMP_TAC[]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`s:B ring`; `t:C ring`; `g:B->C`;
-      `q:(((C->C)->bool)->bool) group#
-         (C->(((C->C)->bool)->bool)->(((C->C)->bool)->bool))`;
-      `(p:((C->C)->bool)->(((C->C)->bool)->bool)) o
-       kahler_d (r,t) ((g:B->C) o (h:A->B))`] KAHLER_LIFT) THEN
-    ASM_REWRITE_TAC[o_THM] THEN
-    ABBREV_TAC
-     `k = kahler_lift (s,t) (g:B->C)
-           (q:(((C->C)->bool)->bool) group#
-              (C->(((C->C)->bool)->bool)->(((C->C)->bool)->bool)))
-           ((p:((C->C)->bool)->(((C->C)->bool)->bool)) o
-            kahler_d (r,t) ((g:B->C) o (h:A->B)))` THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `t:C ring`; `(g:B->C) o (h:A->B)`;
-      `q:(((C->C)->bool)->bool) group#
-         (C->(((C->C)->bool)->bool)->(((C->C)->bool)->bool))`;
-      `(k:((C->C)->bool)->(((C->C)->bool)->bool)) o
-       (b:((C->C)->bool)->((C->C)->bool))`;
-      `p:((C->C)->bool)->(((C->C)->bool)->bool)`]
-     MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE) THEN
-    ASM_SIMP_TAC[o_THM] THEN ANTS_TAC THENL
-     [TRY(MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-          EXISTS_TAC `kahler_module (s,t) (g:B->C)`) THEN
-      ASM_REWRITE_TAC[];
-      DISCH_TAC] THEN
-    MP_TAC(ISPECL
-     [`t:C ring`; `FST(kahler_module (s,t) (g:B->C))`;
-      `SND(kahler_module (s,t) (g:B->C))`;
-      `FST(q:(((C->C)->bool)->bool) group#
-             (C->(((C->C)->bool)->bool)->(((C->C)->bool)->bool)))`;
-      `SND(q:(((C->C)->bool)->bool) group#
-             (C->(((C->C)->bool)->bool)->(((C->C)->bool)->bool)))`;
-      `k:((C->C)->bool)->(((C->C)->bool)->bool)`]
-     MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-    ASM_REWRITE_TAC[PAIR] THEN
-    DISCH_THEN(ASSUME_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID) THEN
-    REWRITE_TAC[SUBSET; group_kernel; IN_ELIM_THM] THEN
-    X_GEN_TAC `z:(C->C)->bool` THEN STRIP_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `z:(C->C)->bool`) THEN
-    ASM_REWRITE_TAC[] THEN EXPAND_TAC "p" THEN DISCH_THEN(MP_TAC o SYM) THEN
-    W(MP_TAC o PART_MATCH (lhand o rand) RIGHT_COSET_EQ_SUBGROUP o
-      lhand o snd) THEN
+     [`r:A ring`; `s:B ring`; `h:A->B`; `G:C group`; `e:B->C->C`;
+      `\a. quotient_ring_action (e:B->C->C) (ring_coset s j a)`; `E:B->C`]
+     DERIVATION_ACTION_EQ) THEN
     ASM_SIMP_TAC[];
-    EXPAND_TAC "n" THEN
-    MP_TAC(ISPECL
-     [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `{kahler_d (r,t) ((g:B->C) o (h:A->B)) (g y) | y | y IN ring_carrier s}`;
-      `group_kernel (FST(kahler_module (r,t) ((g:B->C) o (h:A->B))),
-                     FST(kahler_module (s,t) g))
-                    (b:((C->C)->bool)->((C->C)->bool))`]
-     MODULE_SPAN_MINIMAL) THEN
-    REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-        `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-        `FST(kahler_module (s,t) (g:B->C))`;
-        `SND(kahler_module (s,t) (g:B->C))`;
-        `b:((C->C)->bool)->((C->C)->bool)`] SUBMODULE_GROUP_KERNEL) THEN
-      ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE];
-      REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; group_kernel] THEN
-      REPEAT STRIP_TAC THEN ASM_SIMP_TAC[]]]);;
+    STRIP_TAC] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `quotient_ring s (j:B->bool)`; `ring_coset s j o (h:A->B)`;
+    `(G:C group,quotient_ring_action (e:B->C->C))`;
+    `ring_quotient_lift s j (E:B->C)`] KAHLER_LIFT) THEN
+  ASM_SIMP_TAC[MODULE_QUOTIENT_RING_ACTION] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "k") ASSUME_TAC) THEN
+  USE_THEN "k" (ASSUME_TAC o REWRITE_RULE[FST] o
+    MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  SUBGOAL_THEN
+   `!x. x IN ring_carrier s
+        ==> ring_coset s j x IN ring_carrier(quotient_ring s (j:B->bool))`
+  ASSUME_TAC THENL [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
+  EXISTS_TAC
+   `kahler_lift (r,quotient_ring s j) (ring_coset s j o (h:A->B))
+     (G:C group,quotient_ring_action (e:B->C->C))
+     (ring_quotient_lift s j (E:B->C))` THEN
+  REMOVE_THEN "k" MP_TAC THEN
+  REWRITE_TAC[module_homomorphism; RESTRICT_SCALARS; FST; SND] THEN
+  STRIP_TAC THEN ASM_SIMP_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The second fundamental exact sequence, in span form: for an ideal j of s  *)
@@ -2802,453 +2623,93 @@ let KAHLER_MODULE_SECOND_FUNDAMENTAL = prove
              ({SND(kahler_module (r,s) h) a z | a,z |
                a IN j /\ z IN group_carrier(FST(kahler_module (r,s) h))} UNION
               {kahler_d (r,s) h x | x | x IN j})`,
-  let kadd = MATCH_MP DERIVATION_ADD (SPEC_ALL DERIVATION_KAHLER_D)
-  and kmul = MATCH_MP DERIVATION_MUL (SPEC_ALL DERIVATION_KAHLER_D)
-  and kda = MATCH_MP DERIVATION_ALGEBRA_MAP (SPEC_ALL DERIVATION_KAHLER_D)
-  and kd0 = MATCH_MP DERIVATION_0 (SPEC_ALL DERIVATION_KAHLER_D) in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_EPIMORPHISM_RING_COSET) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_RING_COSET) THEN
-  SUBGOAL_THEN `(j:B->bool) SUBSET ring_carrier s` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET]; ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP RING_IDEAL_IMP_SUBSET) THEN
   SUBGOAL_THEN
-   `!x:B. x IN j ==> ring_coset s j x = ring_0(quotient_ring s j)`
+   `!x. x IN j ==> ring_coset s j x = ring_0(quotient_ring s (j:B->bool))`
   ASSUME_TAC THENL
-   [ASM_SIMP_TAC[QUOTIENT_RING_0] THEN
-    ASM_MESON_TAC[RING_COSET_EQ_IDEAL; SUBSET];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x:B. x IN ring_carrier s
-          ==> ring_coset s j x IN ring_carrier(quotient_ring s j)`
-  ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`r:A ring`; `quotient_ring s (j:B->bool)`;
-                 `ring_coset s j o (h:A->B)`] DERIVATION_KAHLER_D) THEN
-  REPEAT DISCH_TAC THEN
+   [ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL]; ALL_TAC] THEN
   SUBGOAL_THEN
    `module s
      (restrict_scalars (ring_coset s j)
-       (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `quotient_ring s (j:B->bool)` THEN
-    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `derivation (r,s) (h:A->B)
+       (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))) /\
+    derivation (r,s) h
      (restrict_scalars (ring_coset s j)
-       (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))
-     (kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) o
-      ring_coset s j)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC DERIVATION_RESTRICT THEN
-    EXISTS_TAC `quotient_ring s (j:B->bool)` THEN ASM_REWRITE_TAC[];
+       (kahler_module (r,quotient_ring s j) (ring_coset s j o h)))
+     (kahler_d (r,quotient_ring s j) (ring_coset s j o h) o ring_coset s j)`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN;
+      MATCH_MP_TAC DERIVATION_RESTRICT] THEN
+    EXISTS_TAC `quotient_ring s (j:B->bool)` THEN
+    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; DERIVATION_KAHLER_D];
     ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `h:A->B`;
-    `restrict_scalars (ring_coset s j)
-      (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-    `kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) o
-     ring_coset s j`]
-   KAHLER_LIFT) THEN
-  ASM_REWRITE_TAC[o_THM] THEN
-  ABBREV_TAC
-   `psi0 = kahler_lift (r,s) (h:A->B)
-            (restrict_scalars (ring_coset s j)
-              (kahler_module (r,quotient_ring s j)
-                             (ring_coset s j o (h:A->B))))
-            (kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) o
-             ring_coset s j)` THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-    `SND(kahler_module (r,s) (h:A->B))`;
-    `FST(restrict_scalars (ring_coset s (j:B->bool))
-          (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))`;
-    `SND(restrict_scalars (ring_coset s (j:B->bool))
-          (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))`;
-    `psi0:((B->B)->bool)->((((B->bool)->(B->bool))->bool))`]
-   MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-  ASM_REWRITE_TAC[PAIR; RESTRICT_SCALARS] THEN DISCH_TAC THEN
-  FIRST_ASSUM(MP_TAC o CONJUNCT1 o
-    GEN_REWRITE_RULE I [group_homomorphism]) THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-    `SND(kahler_module (r,s) (h:A->B))`;
-    `FST(restrict_scalars (ring_coset s (j:B->bool))
-          (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))`;
-    `SND(restrict_scalars (ring_coset s (j:B->bool))
-          (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))`;
-    `psi0:((B->B)->bool)->((((B->bool)->(B->bool))->bool))`]
-   MODULE_HOMOMORPHISM_SMUL) THEN
-  ASM_REWRITE_TAC[PAIR; RESTRICT_SCALARS] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                 `kahler_module (r,s) (h:A->B)`;
-                 `kahler_d (r,s) (h:A->B)`] DERIVATION_IN_CARRIER) THEN
-  MP_TAC(ISPECL [`r:A ring`; `quotient_ring s (j:B->bool)`;
-                 `ring_coset s j o (h:A->B)`;
-                 `kahler_module (r,quotient_ring s j)
-                  (ring_coset s j o (h:A->B))`;
-                 `kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B))`]
-    DERIVATION_IN_CARRIER) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
   CONJ_TAC THENL
-   [ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE; RESTRICT_SCALARS] THEN
-    MATCH_MP_TAC SUBSET_ANTISYM THEN
-    CONJ_TAC THENL [ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE]; ALL_TAC] THEN
-    GEN_REWRITE_TAC LAND_CONV [GSYM MODULE_SPAN_KAHLER_D] THEN
-    MP_TAC(ISPECL
-     [`quotient_ring s (j:B->bool)`;
-      `FST(kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-      `SND(kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-      `{kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) y | y |
-        y IN ring_carrier(quotient_ring s j)}`;
-      `IMAGE (psi0:((B->B)->bool)->((((B->bool)->(B->bool))->bool)))
-       (group_carrier(FST(kahler_module (r,s) (h:A->B))))`]
-        MODULE_SPAN_MINIMAL) THEN
-    REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`s:B ring`; `kahler_module (r,s) (h:A->B)`;
-        `restrict_scalars (ring_coset s j)
-          (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-        `psi0:((B->B)->bool)->((((B->bool)->(B->bool))->bool))`;
-        `group_carrier(FST(kahler_module (r,s) (h:A->B)))`]
-       SUBMODULE_HOMOMORPHIC_IMAGE) THEN
-      ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
-       [SIMP_TAC[SUBMODULE_CARRIER_GEN; MODULE_KAHLER_MODULE]; ALL_TAC] THEN
-      REWRITE_TAC[submodule; RESTRICT_SCALARS] THEN
-      MATCH_MP_TAC MONO_AND THEN REWRITE_TAC[] THEN DISCH_TAC THEN
-      ASM_SIMP_TAC[QUOTIENT_RING_CARRIER; FORALL_IN_GSPEC; IMP_CONJ;
-                   RIGHT_FORALL_IMP_THM];
-      REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; IN_IMAGE] THEN
-      X_GEN_TAC `w:((((B->bool)->(B->bool))->bool))` THEN
-      DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-        (X_CHOOSE_THEN `y:B->bool` STRIP_ASSUME_TAC)) THEN
-      UNDISCH_TAC `y IN ring_carrier(quotient_ring s (j:B->bool))` THEN
-      ASM_SIMP_TAC[QUOTIENT_RING_CARRIER; IN_ELIM_THM] THEN
-      DISCH_THEN(X_CHOOSE_THEN `x:B` STRIP_ASSUME_TAC) THEN
-      EXISTS_TAC `kahler_d (r,s) (h:A->B) x` THEN ASM_SIMP_TAC[]];
+   [MATCH_MP_TAC KAHLER_LIFT_EPIMORPHISM THEN
+    ASM_SIMP_TAC[MODULE_SPAN_RESTRICT_SCALARS; RESTRICT_SCALARS; o_THM] THEN
+    GEN_REWRITE_TAC RAND_CONV [GSYM MODULE_SPAN_KAHLER_D] THEN
+    AP_TERM_TAC THEN FIRST_ASSUM(SUBST1_TAC o SYM o CONJUNCT2 o
+      GEN_REWRITE_RULE I [ring_epimorphism]) THEN
+    SET_TAC[];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                 `SND(kahler_module (r,s) (h:A->B))`]
-         MODULE_IMP_ABELIAN_GROUP) THEN
-  REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN DISCH_TAC THEN
-  SUBGOAL_THEN `module s
-                (FST(kahler_module (r,s) (h:A->B)),
-                 SND(kahler_module (r,s) (h:A->B)))` ASSUME_TAC THENL
-   [REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE]; ALL_TAC] THEN
-  SUBGOAL_THEN `module (quotient_ring s j)
-                (FST(kahler_module (r,quotient_ring s j)
-                     (ring_coset s j o (h:A->B))),
-                 SND(kahler_module (r,quotient_ring s j)
-                     (ring_coset s j o (h:A->B))))` ASSUME_TAC THENL
-   [REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE]; ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [ABBREV_TAC `n = module_span s (kahler_module (r,s) (h:A->B))
-                ({SND(kahler_module (r,s) (h:A->B)) a z | a,z |
-         a IN j /\ z IN group_carrier(FST(kahler_module (r,s) (h:A->B)))} UNION
-        {kahler_d (r,s) (h:A->B) x | x | x IN j})` THEN
-    SUBGOAL_THEN `submodule s (kahler_module (r,s) (h:A->B))
-                  (n:((B->B)->bool)->bool)` ASSUME_TAC THENL
-     [EXPAND_TAC "n" THEN
-      MP_TAC(ISPECL [`s:B ring`; `kahler_module (r,s) (h:A->B)`]
-             SUBMODULE_MODULE_SPAN) THEN
-      REWRITE_TAC[MODULE_KAHLER_MODULE] THEN SIMP_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `(!a z. a IN j /\ z IN group_carrier(FST(kahler_module (r,s) (h:A->B)))
-             ==> SND(kahler_module (r,s) (h:A->B)) a z IN
-                 (n:((B->B)->bool)->bool)) /\
-      (!x. x IN j ==> kahler_d (r,s) (h:A->B) x IN n)`
-    STRIP_ASSUME_TAC THENL
-     [EXPAND_TAC "n" THEN
-      MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                     `SND(kahler_module (r,s) (h:A->B))`;
-                     `({SND(kahler_module (r,s) (h:A->B)) a z | a,z |
-         a IN j /\ z IN group_carrier(FST(kahler_module (r,s) (h:A->B)))} UNION
-        {kahler_d (r,s) (h:A->B) x | x | x IN j})`]
-        MODULE_SPAN_SUPERSET) THEN
-      REWRITE_TAC[PAIR; SUBSET; IN_UNION; IN_ELIM_THM] THEN
-      ANTS_TAC THENL [ALL_TAC; SMT_TAC[]] THEN
-      X_GEN_TAC `w:((B->B)->bool)` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THENL
-       [SUBGOAL_THEN `(a:B) IN ring_carrier s` ASSUME_TAC THENL
-         [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-        FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP MODULE_SMUL) THEN
-        ASM_REWRITE_TAC[];
-        SUBGOAL_THEN `(x:B) IN ring_carrier s` ASSUME_TAC THENL
-         [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-        ASM_SIMP_TAC[]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                   `SND(kahler_module (r,s) (h:A->B))`;
-                   `n:((B->B)->bool)->bool`]
-      SUBMODULE_IMP_SUBGROUP) THEN
-    ASM_REWRITE_TAC[PAIR] THEN DISCH_TAC THEN
-    SUBGOAL_THEN `(n:((B->B)->bool)->bool) normal_subgroup_of
-                  FST(kahler_module (r,s) (h:A->B))` ASSUME_TAC THENL
-     [ASM_SMT_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP]; ALL_TAC] THEN
-    MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                   `SND(kahler_module (r,s) (h:A->B))`;
-                   `n:((B->B)->bool)->bool`]
-      MODULE_EPIMORPHISM_RIGHT_COSET) THEN
-    ASM_REWRITE_TAC[PAIR; MODULE_EPIMORPHISM_SURJECTIVE] THEN STRIP_TAC THEN
-    SUBGOAL_THEN `module s
-                  (quotient_module (kahler_module (r,s) (h:A->B))
-                   (n:((B->B)->bool)->bool))` ASSUME_TAC THENL
-     [MATCH_MP_TAC MODULE_QUOTIENT_MODULE THEN
-      ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `group_id(FST(quotient_module (kahler_module (r,s) (h:A->B))
-                               (n:((B->B)->bool)->bool))) =
-                  (n:((B->B)->bool)->bool)` ASSUME_TAC THENL
-     [REWRITE_TAC[quotient_module; FST] THEN ASM_SIMP_TAC[QUOTIENT_GROUP];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                   `SND(kahler_module (r,s) (h:A->B))`;
-                   `FST(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`;
-                   `SND(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`;
-                   `right_coset (FST(kahler_module (r,s) (h:A->B)))
-                    (n:((B->B)->bool)->bool)`]
-                     MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-    MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                   `SND(kahler_module (r,s) (h:A->B))`;
-                   `FST(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`;
-                   `SND(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`;
-                   `right_coset (FST(kahler_module (r,s) (h:A->B)))
-                    (n:((B->B)->bool)->bool)`] MODULE_HOMOMORPHISM_SMUL) THEN
-    ASM_REWRITE_TAC[PAIR] THEN REPEAT DISCH_TAC THEN
-    FIRST_ASSUM(fun th -> ASSUME_TAC(MATCH_MP GROUP_HOMOMORPHISM_MUL th) THEN
-      ASSUME_TAC(MATCH_MP GROUP_HOMOMORPHISM_OF_ID th) THEN
-      ASSUME_TAC(REWRITE_RULE[SUBSET; FORALL_IN_IMAGE]
-        (CONJUNCT1(GEN_REWRITE_RULE I [group_homomorphism] th)))) THEN
-    SUBGOAL_THEN
-     `!a w. a IN j /\ w IN
-      group_carrier(FST(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool)))
-            ==> SND(quotient_module (kahler_module (r,s) (h:A->B))
-                    (n:((B->B)->bool)->bool)) a w =
-              group_id(FST(quotient_module (kahler_module (r,s) (h:A->B))
-                           (n:((B->B)->bool)->bool)))`
-    ASSUME_TAC THENL
-     [REPEAT GEN_TAC THEN STRIP_TAC THEN
-      SUBGOAL_THEN `(w:((B->B)->bool)->bool) IN IMAGE
-                    (right_coset (FST(kahler_module (r,s) (h:A->B)))
-                     (n:((B->B)->bool)->bool))
-                    (group_carrier(FST(kahler_module (r,s) (h:A->B))))`
-      MP_TAC THENL [ASM_REWRITE_TAC[]; REWRITE_TAC[IN_IMAGE]] THEN
-      DISCH_THEN(X_CHOOSE_THEN `z:((B->B)->bool)` STRIP_ASSUME_TAC) THEN
-      SUBGOAL_THEN `(a:B) IN ring_carrier s` ASSUME_TAC THENL
-       [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-      SUBGOAL_THEN `SND(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool)) a w =
-                    (right_coset (FST(kahler_module (r,s) (h:A->B)))
-                     (n:((B->B)->bool)->bool))
-                    (SND(kahler_module (r,s) (h:A->B)) a z)` SUBST1_TAC THENL
-       [ASM_SIMP_TAC[]; ALL_TAC] THEN
-      ASM_REWRITE_TAC[] THEN
-      W(MP_TAC o PART_MATCH (lhand o rand) RIGHT_COSET_EQ_SUBGROUP o snd) THEN
-      ANTS_TAC THENL
-       [ASM_REWRITE_TAC[] THEN
-        FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP MODULE_SMUL) THEN
-        ASM_REWRITE_TAC[];
-        DISCH_THEN SUBST1_TAC THEN ASM_SIMP_TAC[]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`s:B ring`; `j:B->bool`;
-                   `FST(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`;
-                   `SND(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`]
-      MODULE_QUOTIENT_RING_ACTION) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-    SUBGOAL_THEN
-     `!a w. a IN ring_carrier s /\ w IN
-      group_carrier(FST(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool)))
-            ==> quotient_ring_action
-              (SND(quotient_module (kahler_module (r,s) (h:A->B))
-                   (n:((B->B)->bool)->bool))) (ring_coset s j a) w =
-              SND(quotient_module (kahler_module (r,s) (h:A->B))
-                  (n:((B->B)->bool)->bool)) a w`
-    ASSUME_TAC THENL
-     [REPEAT STRIP_TAC THEN
-      MP_TAC(ISPECL [`s:B ring`; `j:B->bool`;
-                     `FST(quotient_module (kahler_module (r,s) (h:A->B))
-                          (n:((B->B)->bool)->bool))`;
-                     `SND(quotient_module (kahler_module (r,s) (h:A->B))
-                          (n:((B->B)->bool)->bool))`; `a:B`;
-                     `w:((B->B)->bool)->bool`]
-        QUOTIENT_RING_ACTION_RING_COSET) THEN
-      ASM_SIMP_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!x. x IN ring_carrier s
-          ==> right_coset (FST(kahler_module (r,s) (h:A->B)))
-            (n:((B->B)->bool)->bool)
-                (kahler_d (r,s) (h:A->B) (@y. y IN ring_coset s j x)) =
-              right_coset (FST(kahler_module (r,s) (h:A->B))) n
-                (kahler_d (r,s) h x)`
-    ASSUME_TAC THENL
-     [X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-      MP_TAC(ISPECL [`s:B ring`; `j:B->bool`; `x:B`] RING_COSET_CHOICE) THEN
-      ASM_REWRITE_TAC[] THEN
-      ABBREV_TAC `b = @y:B. y IN ring_coset s j x` THEN STRIP_TAC THEN
-      MP_TAC(ISPECL [`FST(kahler_module (r,s) (h:A->B))`;
-                     `n:((B->B)->bool)->bool`; `kahler_d (r,s) (h:A->B) b`;
-                     `kahler_d (r,s) (h:A->B) x`] RIGHT_COSET_EQ) THEN
-      MP_TAC(SPECL [`b:B`; `x:B`] (REWRITE_RULE[FST] (MATCH_MP DERIVATION_SUB
-        (ASSUME `derivation (r,s) (h:A->B) (kahler_module (r,s) (h:A->B))
-                 (kahler_d (r,s) h)`)))) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o SYM) THEN
-      ASM_SIMP_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `derivation (r,quotient_ring s j) (ring_coset s j o (h:A->B))
-      (FST(quotient_module (kahler_module (r,s) (h:A->B))
-           (n:((B->B)->bool)->bool)),
-       quotient_ring_action(SND(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))))
-      (\y:B->bool. right_coset (FST(kahler_module (r,s) (h:A->B)))
-       (n:((B->B)->bool)->bool) (kahler_d (r,s) (h:A->B) (@x. x IN y)))`
-    ASSUME_TAC THENL
-     [REWRITE_TAC[derivation; FST; SND; o_THM] THEN
-      ASM_SIMP_TAC[QUOTIENT_RING_CARRIER; FORALL_IN_GSPEC; IMP_CONJ;
-                   RIGHT_FORALL_IMP_THM] THEN
-      SUBGOAL_THEN `!c:A. c IN ring_carrier r ==> (h:A->B) c IN ring_carrier s`
-      ASSUME_TAC THENL
-       [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-                    [ring_homomorphism] o
-          check (fun th -> rand(concl th) = `h:A->B`)) THEN
-        REWRITE_TAC[SUBSET; FORALL_IN_IMAGE];
-        ALL_TAC] THEN
-      FIRST_ASSUM((fun th ->
-                   ASM_SIMP_TAC[GSYM(MATCH_MP RING_HOMOMORPHISM_ADD th);
-                                          GSYM(MATCH_MP RING_HOMOMORPHISM_MUL
-                                               th)]) o
-        check (fun th -> rand(concl th) = `ring_coset s (j:B->bool)`)) THEN
-      ASM_SIMP_TAC[RING_ADD; RING_MUL] THEN
-      ASSUM_LIST(fun asl -> ASM_SIMP_TAC
-       (kadd::kmul::kda::mapfilter (MATCH_MP MODULE_SMUL) asl));
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`r:A ring`; `quotient_ring s (j:B->bool)`;
-                   `ring_coset s j o (h:A->B)`;
-                   `(FST(quotient_module (kahler_module (r,s) (h:A->B))
-                         (n:((B->B)->bool)->bool)),
-                     quotient_ring_action(SND(quotient_module
-                                      (kahler_module (r,s) (h:A->B))
-                                      (n:((B->B)->bool)->bool))))`;
-                   `(\y:B->bool.
-                        right_coset (FST(kahler_module (r,s) (h:A->B)))
-                         (n:((B->B)->bool)->bool)
-                         (kahler_d (r,s) (h:A->B) (@x. x IN y)))`]
-      KAHLER_LIFT) THEN
-    ASM_REWRITE_TAC[] THEN
-    ABBREV_TAC `kl = kahler_lift (r,quotient_ring s j)
-                (ring_coset s j o (h:A->B))
-                (FST(quotient_module (kahler_module (r,s) (h:A->B))
-                     (n:((B->B)->bool)->bool)),
-                 quotient_ring_action(SND(quotient_module
-                                  (kahler_module (r,s) (h:A->B))
-                                  (n:((B->B)->bool)->bool))))
-                (\y:B->bool. right_coset (FST(kahler_module (r,s) (h:A->B)))
-                 (n:((B->B)->bool)->bool)
-                 (kahler_d (r,s) (h:A->B) (@x. x IN y)))` THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL [`quotient_ring s (j:B->bool)`;
-                   `FST(kahler_module (r,quotient_ring s j)
-                        (ring_coset s j o (h:A->B)))`;
-                   `SND(kahler_module (r,quotient_ring s j)
-                        (ring_coset s j o (h:A->B)))`;
-                   `FST(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`;
-                   `quotient_ring_action(SND(quotient_module
-                                     (kahler_module (r,s) (h:A->B))
-                                     (n:((B->B)->bool)->bool)))`;
-                   `kl:((((B->bool)->(B->bool))->bool))->
-                       (((B->B)->bool)->bool)`]
-                     MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-    MP_TAC(ISPECL [`quotient_ring s (j:B->bool)`;
-                   `FST(kahler_module (r,quotient_ring s j)
-                        (ring_coset s j o (h:A->B)))`;
-                   `SND(kahler_module (r,quotient_ring s j)
-                        (ring_coset s j o (h:A->B)))`;
-                   `FST(quotient_module (kahler_module (r,s) (h:A->B))
-                        (n:((B->B)->bool)->bool))`;
-                   `quotient_ring_action(SND(quotient_module
-                                     (kahler_module (r,s) (h:A->B))
-                                     (n:((B->B)->bool)->bool)))`;
-                   `kl:((((B->bool)->(B->bool))->bool))->
-                       (((B->B)->bool)->bool)`] MODULE_HOMOMORPHISM_SMUL) THEN
-    ASM_REWRITE_TAC[PAIR] THEN REPEAT DISCH_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID o
-      check (fun th -> rand(concl th) =
-             `kl:((((B->bool)->(B->bool))->bool))->
-                 (((B->B)->bool)->bool)`)) THEN
-    FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [group_homomorphism] o
-      check (fun th -> rand(concl th) =
-             `kl:((((B->bool)->(B->bool))->bool))->
-                 (((B->B)->bool)->bool)`)) THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                   `quotient_module (kahler_module (r,s) (h:A->B))
-                    (n:((B->B)->bool)->bool)`;
-                   `(kl:((((B->bool)->(B->bool))->bool))->
-                       (((B->B)->bool)->bool)) o
-                    (psi0:((B->B)->bool)->((((B->bool)->(B->bool))->bool)))`;
-                    `right_coset (FST(kahler_module (r,s) (h:A->B)))
-                     (n:((B->B)->bool)->bool)`]
-      MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE) THEN
-    ASM_REWRITE_TAC[o_THM] THEN ANTS_TAC THENL
-     [CONJ_TAC THENL
-       [REWRITE_TAC[module_homomorphism; o_THM] THEN CONJ_TAC THENL
-         [MATCH_MP_TAC GROUP_HOMOMORPHISM_COMPOSE THEN
-          EXISTS_TAC `FST(kahler_module (r,quotient_ring s j)
-                          (ring_coset s j o (h:A->B)))` THEN ASM_REWRITE_TAC[];
-          REPEAT STRIP_TAC THEN ASM_SIMP_TAC[]];
-        ASM_SIMP_TAC[]];
-      DISCH_THEN(LABEL_TAC "kl")] THEN
-    REWRITE_TAC[SUBSET; group_kernel; IN_ELIM_THM] THEN
-    X_GEN_TAC `z:((B->B)->bool)` THEN STRIP_TAC THEN
-    REMOVE_THEN "kl" (MP_TAC o SPEC `z:((B->B)->bool)`) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SYM) THEN
-    W(MP_TAC o PART_MATCH (lhand o rand) RIGHT_COSET_EQ_SUBGROUP o
-      lhand o snd) THEN
-    ASM_SIMP_TAC[];
-    MP_TAC(ISPECL [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-                   `SND(kahler_module (r,s) (h:A->B))`;
-                   `({SND(kahler_module (r,s) (h:A->B)) a z | a,z |
-         a IN j /\ z IN group_carrier(FST(kahler_module (r,s) (h:A->B)))} UNION
-        {kahler_d (r,s) (h:A->B) x | x | x IN j})`;
-                   `group_kernel (FST(kahler_module (r,s) (h:A->B)),
-                                  FST(kahler_module (r,quotient_ring s j)
-                                      (ring_coset s j o (h:A->B))))
-                    (psi0:((B->B)->bool)->((((B->bool)->(B->bool))->bool)))`]
-      MODULE_SPAN_MINIMAL) THEN
-    REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-        `SND(kahler_module (r,s) (h:A->B))`;
-        `FST(restrict_scalars (ring_coset s (j:B->bool))
-              (kahler_module (r,quotient_ring s j)
-                             (ring_coset s j o (h:A->B))))`;
-        `SND(restrict_scalars (ring_coset s (j:B->bool))
-              (kahler_module (r,quotient_ring s j)
-                             (ring_coset s j o (h:A->B))))`;
-        `psi0:((B->B)->bool)->((((B->bool)->(B->bool))->bool))`]
-       SUBMODULE_GROUP_KERNEL) THEN
-      ASM_REWRITE_TAC[PAIR; RESTRICT_SCALARS];
-      REWRITE_TAC[SUBSET; IN_INTER; IN_UNION; IN_ELIM_THM; group_kernel] THEN
-      X_GEN_TAC `w:((B->B)->bool)` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THENL
-       [SUBGOAL_THEN `(a:B) IN ring_carrier s` ASSUME_TAC THENL
-         [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-        ASSUM_LIST(ASM_SIMP_TAC o mapfilter (MATCH_MP MODULE_0_SMUL));
-        SUBGOAL_THEN `(x:B) IN ring_carrier s` ASSUME_TAC THENL
-         [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-        ASM_SIMP_TAC[kd0]]]]);;
+  W(MP_TAC o PART_MATCH (rand o lhand o rand) KAHLER_LIFT o
+    rand o lhand o snd) THEN
+  ASM_REWRITE_TAC[o_THM] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "psi") ASSUME_TAC) THEN
+  REWRITE_TAC[GSYM(CONJUNCT1(ISPECL
+   [`ring_coset s (j:B->bool)`;
+    `kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))`]
+   RESTRICT_SCALARS))] THEN
+  MATCH_MP_TAC KAHLER_LIFT_KERNEL_SPAN THEN
+  ASM_REWRITE_TAC[RIGHT_EXISTS_AND_THM; o_THM] THEN
+  CONJ_TAC THENL
+   [USE_THEN "psi" (ASSUME_TAC o REWRITE_RULE[RESTRICT_SCALARS] o
+      MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+    USE_THEN "psi" (ASSUME_TAC o CONJUNCT2 o GEN_REWRITE_RULE I
+     [MODULE_HOMOMORPHISM_INTO_RESTRICT_SCALARS]) THEN
+    REWRITE_TAC[IMP_CONJ; FORALL_IN_UNION; FORALL_IN_GSPEC;
+                RESTRICT_SCALARS] THEN
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[MODULE_0_SMUL_GEN; MODULE_KAHLER_MODULE;
+                 MATCH_MP DERIVATION_0 (SPEC_ALL DERIVATION_KAHLER_D)];
+    ALL_TAC] THEN
+  ABBREV_TAC
+   `n = module_span s (kahler_module (r,s) (h:A->B))
+         ({SND(kahler_module (r,s) h) a z | a,z |
+           a IN j /\ z IN group_carrier(FST(kahler_module (r,s) h))} UNION
+          {kahler_d (r,s) h x | x | x IN j})` THEN
+  ASSUME_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`]
+    MODULE_KAHLER_MODULE) THEN
+  SUBGOAL_THEN
+   `submodule s (kahler_module (r,s) (h:A->B)) n /\
+    (!a z. a IN j /\ z IN group_carrier(FST(kahler_module (r,s) h))
+           ==> SND(kahler_module (r,s) h) a z IN n) /\
+    (!x. x IN j ==> kahler_d (r,s) h x IN n)`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "n" THEN
+    SIMP_TAC[SUBMODULE_MODULE_SPAN; MODULE_KAHLER_MODULE] THEN
+    CONJ_TAC THEN REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC MODULE_SPAN_INC_GEN THEN
+    MODULE_ASM_SIMP_TAC[KAHLER_D_IN_CARRIER] THEN
+    REWRITE_TAC[IN_UNION; IN_ELIM_THM] THEN ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  MATCH_MP_TAC KAHLER_MODULE_QUOTIENT_RING_UNIVERSAL THEN
+  MP_TAC(ISPECL
+   [`s:B ring`; `kahler_module (r,s) (h:A->B)`; `n:((B->B)->bool)->bool`]
+   (MODULE_VAR_RULE QUOTIENT_MODULE_CLAUSES)) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[MODULE_QUOTIENT_MODULE; KAHLER_D_IN_CARRIER] THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC] THEN
+    REPEAT STRIP_TAC THEN MODULE_ASM_SIMP_TAC[];
+    GEN_REWRITE_TAC RAND_CONV [GSYM o_DEF] THEN REWRITE_TAC[ETA_AX] THEN
+    MATCH_MP_TAC DERIVATION_COMPOSE THEN
+    EXISTS_TAC `kahler_module (r,s) (h:A->B)` THEN
+    ASM_SIMP_TAC[DERIVATION_KAHLER_D; MODULE_EPIMORPHISM_IMP_HOMOMORPHISM;
+                 MODULE_VAR_RULE MODULE_EPIMORPHISM_RIGHT_COSET]]);;
 
 (* In particular Omega_{(s/j)/r} is trivial when Omega_{s/r} is.             *)
 let TRIVIAL_KAHLER_MODULE_QUOTIENT_RING = prove
@@ -3280,9 +2741,89 @@ let TRIVIAL_KAHLER_MODULE_QUOTIENT_RING = prove
 (* t-linear map t (x)_s Omega_{s/r} -> Omega_{t/r}, 1 (x) dy |-> d(g y), has *)
 (* image the kernel of Omega_{t/r} -> Omega_{t/s}, which is onto: the        *)
 (* sequence t (x)_s Omega_{s/r} -> Omega_{t/r} -> Omega_{t/s} -> 0 is exact. *)
-(* The map comes from BASE_CHANGE_MODULE_UNIVERSAL of Algebra/tensor.ml, and *)
-(* its image is the kernel by the span form.                                 *)
+(* The map comes from the universal property of t (x)_s Omega_{s/r}          *)
+(* (BASE_CHANGE_KAHLER_MODULE_UNIVERSAL, by BASE_CHANGE_MODULE_UNIVERSAL of  *)
+(* Algebra/tensor.ml), which also gives its image, the span of the d(g y);   *)
+(* that is the kernel by the span form.                                      *)
 (* ------------------------------------------------------------------------- *)
+
+(* The universal property of t (x)_s Omega_{s/r} for a ring homomorphism     *)
+(* g: s -> t: it is spanned by the 1 (x) dx, and an r-derivation D of s into *)
+(* a t-module N is x |-> f(1 (x) dx) for a t-linear map f from               *)
+(* t (x)_s Omega_{s/r} to N, whose image is the span of the D x.             *)
+let MODULE_SPAN_BASE_CHANGE_KAHLER_D = prove
+ (`!r s t (h:A->B) (g:B->C).
+        ring_homomorphism(s,t) g
+        ==> module_span t (base_change_module (s,t) g (kahler_module (r,s) h))
+             {pure_tensor s (algebra_module (s,t) g,kahler_module (r,s) h)
+                          (ring_1 t) (kahler_d (r,s) h x) |
+              x | x IN ring_carrier s} =
+            group_carrier
+             (FST(base_change_module (s,t) g (kahler_module (r,s) h)))`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN
+  REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
+  MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `g:B->C`;
+                 `kahler_module (r,s) (h:A->B)`]
+    (MODULE_VAR_RULE BASE_CHANGE_MODULE_SPAN_UNIT)) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
+  DISCH_THEN(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
+  MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN
+  ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN; MODULE_BASE_CHANGE_MODULE;
+               MODULE_KAHLER_MODULE] THEN
+  MATCH_MP_TAC(SET_RULE `(t:A->bool) SUBSET u ==> s INTER t SUBSET u`) THEN
+  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [GSYM MODULE_SPAN_KAHLER_D] THEN
+  REWRITE_TAC[SET_RULE
+   `{(f:B->C)((d:A->B) x) | x | x IN s} = IMAGE f {d x | x | x IN s}`] THEN
+  MATCH_MP_TAC MODULE_SPAN_SEMILINEAR_IMAGE_SUBSET THEN
+  EXISTS_TAC `g:B->C` THEN
+  ASM_SIMP_TAC[MODULE_KAHLER_MODULE; MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT]);;
+
+let BASE_CHANGE_KAHLER_MODULE_UNIVERSAL = prove
+ (`!r s t (h:A->B) (g:B->C) (N:D group#(C->D->D)) D.
+        ring_homomorphism(s,t) g /\ module t N /\
+        derivation (r,s) h (restrict_scalars g N) D
+        ==> ?f. module_homomorphism t
+                 (base_change_module (s,t) g (kahler_module (r,s) h),N) f /\
+                (!w. w IN group_carrier(FST(kahler_module (r,s) h))
+                     ==> f(pure_tensor s
+                            (algebra_module (s,t) g,kahler_module (r,s) h)
+                            (ring_1 t) w) =
+                         kahler_lift (r,s) h (restrict_scalars g N) D w) /\
+                (!x. x IN ring_carrier s
+                     ==> f(pure_tensor s
+                            (algebra_module (s,t) g,kahler_module (r,s) h)
+                            (ring_1 t) (kahler_d (r,s) h x)) =
+                         D x) /\
+                group_image
+                 (FST(base_change_module (s,t) g (kahler_module (r,s) h)),
+                  FST N) f =
+                module_span t N {D x | x | x IN ring_carrier s}`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
+                 `restrict_scalars (g:B->C) (N:D group#(C->D->D))`; `D:B->D`]
+    KAHLER_LIFT) THEN
+  ANTS_TAC THENL
+   [ASM_MESON_TAC[MODULE_RESTRICT_SCALARS_GEN]; STRIP_TAC] THEN
+  MP_TAC(ISPECL
+   [`s:B ring`; `t:C ring`; `g:B->C`; `kahler_module (r,s) (h:A->B)`;
+    `N:D group#(C->D->D)`;
+    `kahler_lift (r,s) (h:A->B) (restrict_scalars (g:B->C) N) (D:B->D)`]
+   (MODULE_VAR_RULE BASE_CHANGE_MODULE_UNIVERSAL)) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; GSYM restrict_scalars; ETA_AX] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "f") (ASSUME_TAC o CONJUNCT1)) THEN
+  ASM_SIMP_TAC[KAHLER_D_IN_CARRIER; group_image;
+               GSYM MODULE_SPAN_BASE_CHANGE_KAHLER_D] THEN
+  USE_THEN "f" (fun th -> ASM_SIMP_TAC
+   [MATCH_MP (ONCE_REWRITE_RULE
+     [TAUT `p /\ q /\ r ==> s <=> q ==> p /\ r ==> s`]
+      MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN) th;
+    MODULE_BASE_CHANGE_MODULE; MODULE_KAHLER_MODULE; SUBSET; FORALL_IN_GSPEC;
+    BASE_CHANGE_UNIT_IN_CARRIER; KAHLER_D_IN_CARRIER]) THEN
+  AP_TERM_TAC THEN REWRITE_TAC[SIMPLE_IMAGE; GSYM IMAGE_o] THEN
+  MATCH_MP_TAC(SET_RULE
+   `(!x. x IN s ==> (f:A->B) x = g x) ==> IMAGE f s = IMAGE g s`) THEN
+  ASM_SIMP_TAC[o_THM; KAHLER_D_IN_CARRIER]);;
 
 let KAHLER_MODULE_FIRST_FUNDAMENTAL_TENSOR = prove
  (`!r s t (h:A->B) (g:B->C).
@@ -3302,185 +2843,21 @@ let KAHLER_MODULE_FIRST_FUNDAMENTAL_TENSOR = prove
                             (algebra_module (s,t) g,kahler_module (r,s) h)
                             (ring_1 t) (kahler_d (r,s) h y)) =
                          kahler_d (r,t) (g o h) (g y))`,
-  let kd = MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D)
-  and kda = MATCH_MP DERIVATION_ALGEBRA_MAP (SPEC_ALL DERIVATION_KAHLER_D) in
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `g:B->C`]
     KAHLER_MODULE_FIRST_FUNDAMENTAL) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "ker")) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_EPIMORPHISM_IMP_HOMOMORPHISM) THEN
-  SUBGOAL_THEN `!x. x IN ring_carrier s ==> (g:B->C) x IN ring_carrier t`
-  ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism; SUBSET;
-                                FORALL_IN_IMAGE]) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`r:A ring`; `t:C ring`; `(g:B->C) o (h:A->B)`]
-    DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `g:B->C`] DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `g:B->C`;
-                 `kahler_module (r,s) (h:A->B)`]
-    MODULE_BASE_CHANGE_MODULE) THEN
-  MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `g:B->C`;
-                 `kahler_module (r,s) (h:A->B)`]
-    MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; GSYM restrict_scalars; ETA_AX] THEN
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `!w. w IN group_carrier(FST(kahler_module (r,s) (h:A->B))) ==> pure_tensor
-    s (algebra_module (s,t) (g:B->C),kahler_module (r,s) (h:A->B)) (ring_1 t)
-    w IN group_carrier(FST(base_change_module (s,t) (g:B->C)
-                           (kahler_module (r,s) (h:A->B))))`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-      [module_homomorphism] o check
-        (fun th -> rand(concl th) =
-         `pure_tensor s
-          (algebra_module (s,t) (g:B->C),kahler_module (r,s) (h:A->B))
-          (ring_1 t)`)) THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
-                RESTRICT_SCALARS] THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module s (restrict_scalars (g:B->C)
-               (kahler_module (r,t) ((g:B->C) o (h:A->B)))) /\
-    module s (restrict_scalars (g:B->C) (kahler_module (s,t) (g:B->C)))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `t:C ring` THEN ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-    ALL_TAC] THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `h:A->B`;
-    `restrict_scalars (g:B->C) (kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
+   [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `g:B->C`;
+    `kahler_module (r,t) ((g:B->C) o (h:A->B))`;
     `kahler_d (r,t) ((g:B->C) o (h:A->B)) o (g:B->C)`]
-   KAHLER_LIFT) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `g:B->C`;
-                   `kahler_module (r,t) ((g:B->C) o (h:A->B))`;
-                   `kahler_d (r,t) ((g:B->C) o (h:A->B))`]
-                     DERIVATION_RESTRICT) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ABBREV_TAC
-   `u = kahler_lift (r,s) (h:A->B)
-         (restrict_scalars (g:B->C)
-           (kahler_module (r,t) ((g:B->C) o (h:A->B))))
-           (kahler_d (r,t) ((g:B->C) o (h:A->B)) o g)` THEN
-  REWRITE_TAC[o_THM] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `t:C ring`; `(g:B->C) o (h:A->B)`;
-    `kahler_module (s,t) (g:B->C)`;
-    `kahler_d (s,t) (g:B->C)`] KAHLER_LIFT) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`;
-                   `(g:B->C) o (h:A->B)`; `g:B->C`;
-                   `kahler_module (s,t) (g:B->C)`;
-                   `kahler_d (s,t) (g:B->C)`] DERIVATION_BASE_SUBSET) THEN
-    DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; o_THM] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism; SUBSET;
-                                FORALL_IN_IMAGE]) THEN
-    ASM_SIMP_TAC[FUN_IN_IMAGE];
-    DISCH_THEN(ASSUME_TAC o CONJUNCT2)] THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `t:C ring`; `g:B->C`; `FST(kahler_module (r,s) (h:A->B))`;
-    `SND(kahler_module (r,s) (h:A->B))`;
-    `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-    `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-    `u:((B->B)->bool)->((C->C)->bool)`] BASE_CHANGE_MODULE_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE; GSYM restrict_scalars;
-                  ETA_AX] THEN
-  DISCH_THEN(X_CHOOSE_THEN `f:((C#((B->B)->bool)->B)->bool)->((C->C)->bool)`
-   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))) THEN
-  EXISTS_TAC `f:((C#((B->B)->bool)->B)->bool)->((C->C)->bool)` THEN
-  ASM_REWRITE_TAC[module_exactness] THEN
-  CONJ_TAC THENL [ALL_TAC; ASM_SIMP_TAC[kd]] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [REMOVE_THEN "ker" (SUBST1_TAC o SYM) THEN
-    SUBGOAL_THEN
-     `!w. w IN group_carrier(FST(kahler_module (r,s) (h:A->B)))
-          ==> kahler_lift (r,t) ((g:B->C) o (h:A->B)) (kahler_module (s,t) g)
-            (kahler_d (s,t) g) ((u:((B->B)->bool)->((C->C)->bool)) w) =
-            group_id(FST(kahler_module (s,t) (g:B->C)))`
-    ASSUME_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `s:B ring`; `h:A->B`;
-        `restrict_scalars (g:B->C) (kahler_module (s,t) (g:B->C))`;
-        `kahler_lift (r,t) ((g:B->C) o (h:A->B)) (kahler_module (s,t) g)
-         (kahler_d (s,t) g) o (u:((B->B)->bool)->((C->C)->bool))`;
-        `\z:((B->B)->bool). group_id(FST(kahler_module (s,t) (g:B->C)))`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE) THEN
-      ASM_REWRITE_TAC[o_THM] THEN ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-      REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `restrict_scalars (g:B->C)
-           (kahler_module (r,t) ((g:B->C) o (h:A->B)))` THEN
-        ASM_REWRITE_TAC[] THEN
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-        EXISTS_TAC `t:C ring` THEN ASM_REWRITE_TAC[];
-        MP_TAC(ISPECL
-         [`s:B ring`; `kahler_module (r,s) (h:A->B)`;
-          `restrict_scalars (g:B->C) (kahler_module (s,t) (g:B->C))`]
-         MODULE_HOMOMORPHISM_ZERO) THEN
-        ASM_REWRITE_TAC[RESTRICT_SCALARS];
-        ASM_SIMP_TAC[kda]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`s:B ring`; `t:C ring`; `g:B->C`; `FST(kahler_module (r,s) (h:A->B))`;
-      `SND(kahler_module (r,s) (h:A->B))`;
-      `FST(kahler_module (s,t) (g:B->C))`; `SND(kahler_module (s,t) (g:B->C))`;
-      `kahler_lift (r,t) ((g:B->C) o (h:A->B)) (kahler_module (s,t) g)
-       (kahler_d (s,t) g) o (f:((C#((B->B)->bool)->B)->bool)->((C->C)->bool))`;
-      `\z:((C#((B->B)->bool)->B)->bool). group_id(FST(kahler_module (s,t)
-                                                      (g:B->C)))`]
-        MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE) THEN
-    ASM_REWRITE_TAC[PAIR; o_THM; MODULE_KAHLER_MODULE] THEN
-    ANTS_TAC THENL
-     [REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC
-        `kahler_module (r,t) ((g:B->C) o (h:A->B))` THEN
-        ASM_REWRITE_TAC[];
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_ZERO THEN
-        REWRITE_TAC[MODULE_KAHLER_MODULE];
-        ASM_SIMP_TAC[]];
-      DISCH_TAC] THEN
-    REWRITE_TAC[SUBSET; group_image; group_kernel; FORALL_IN_IMAGE;
-                IN_ELIM_THM] THEN
-    ASM_SIMP_TAC[] THEN
-    FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-     [module_homomorphism] o
-     check (fun th -> rand(concl th) =
-            `f:((C#((B->B)->bool)->B)->bool)->((C->C)->bool)`)) THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN SIMP_TAC[];
-    ALL_TAC] THEN
-  MATCH_MP_TAC(REWRITE_RULE[PAIR] (ISPECL
-   [`t:C ring`; `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-    `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`]
-   MODULE_SPAN_MINIMAL)) THEN
-  CONJ_TAC THENL
-   [MP_TAC(ISPECL
-     [`t:C ring`; `FST(base_change_module (s,t) (g:B->C)
-                       (kahler_module (r,s) (h:A->B)))`;
-      `SND(base_change_module (s,t) (g:B->C) (kahler_module (r,s) (h:A->B)))`;
-      `FST(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `SND(kahler_module (r,t) ((g:B->C) o (h:A->B)))`;
-      `f:((C#((B->B)->bool)->B)->bool)->((C->C)->bool)`]
-        SUBMODULE_GROUP_IMAGE) THEN
-    ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE];
-    REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; group_image; IN_IMAGE] THEN
-    X_GEN_TAC `z:((C->C)->bool)` THEN
-    DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC)
-     (X_CHOOSE_THEN `y:B` STRIP_ASSUME_TAC)) THEN
-    EXISTS_TAC `pure_tensor s
-                (algebra_module (s,t) (g:B->C),kahler_module (r,s) (h:A->B))
-                (ring_1 t) (kahler_d (r,s) (h:A->B) y)` THEN
-    ASM_SIMP_TAC[kd]]);;
+   BASE_CHANGE_KAHLER_MODULE_UNIVERSAL) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
+   [MATCH_MP_TAC DERIVATION_RESTRICT THEN EXISTS_TAC `t:C ring` THEN
+    ASM_REWRITE_TAC[DERIVATION_KAHLER_D];
+    REWRITE_TAC[o_THM]] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[module_exactness; MODULE_EPIMORPHISM_IMP_HOMOMORPHISM]);;
 
 (* For t = s/j the map t (x)_s Omega_{s/r} -> Omega_{t/r} is onto, with      *)
 (* kernel spanned by the 1 (x) dx, x IN j, the image of j/j^2. Since s -> t  *)
@@ -3516,8 +2893,6 @@ let KAHLER_MODULE_SECOND_FUNDAMENTAL_TENSOR = prove
                     kahler_module (r,s) h)
                    (ring_1(quotient_ring s j)) (kahler_d (r,s) h x) |
                   x | x IN j}`,
-  let kd = MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D)
-  and kd0 = MATCH_MP DERIVATION_0 (SPEC_ALL DERIVATION_KAHLER_D) in
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_EPIMORPHISM_RING_COSET) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_RING_COSET) THEN
@@ -3525,278 +2900,91 @@ let KAHLER_MODULE_SECOND_FUNDAMENTAL_TENSOR = prove
   SUBGOAL_THEN
    `!x. x IN j ==> ring_coset s j x = ring_0(quotient_ring s (j:B->bool))`
   ASSUME_TAC THENL
-   [ASM_SIMP_TAC[QUOTIENT_RING_0] THEN REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`s:B ring`; `j:B->bool`; `x:B`] RING_COSET_EQ_IDEAL) THEN
-    ASM SET_TAC[];
+   [ASM_SIMP_TAC[QUOTIENT_RING_0] THEN
+    ASM_MESON_TAC[RING_COSET_EQ_IDEAL; SUBSET];
     ALL_TAC] THEN
-  MP_TAC(REWRITE_RULE[MODULE_EPIMORPHISM_SURJECTIVE; RESTRICT_SCALARS]
-   (ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `j:B->bool`]
-     KAHLER_MODULE_SECOND_FUNDAMENTAL)) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC ASSUME_TAC)
-    ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`r:A ring`; `quotient_ring s (j:B->bool)`;
-                 `ring_coset s (j:B->bool) o (h:A->B)`]
-         DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`s:B ring`; `quotient_ring s (j:B->bool)`;
-                 `ring_coset s (j:B->bool)`; `kahler_module (r,s) (h:A->B)`]
-    MODULE_BASE_CHANGE_MODULE) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `j:B->bool`]
+    KAHLER_MODULE_SECOND_FUNDAMENTAL) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(LABEL_TAC "ker" o CONJUNCT2) THEN
   MP_TAC(ISPECL [`s:B ring`; `quotient_ring s (j:B->bool)`;
                  `ring_coset s (j:B->bool)`; `kahler_module (r,s) (h:A->B)`]
     MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; GSYM restrict_scalars; ETA_AX] THEN
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `!w. w IN group_carrier(FST(kahler_module (r,s) (h:A->B))) ==> pure_tensor
-    s (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-       kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j)) w IN
-    group_carrier(FST(base_change_module (s,quotient_ring s j)
-                      (ring_coset s (j:B->bool))
-                      (kahler_module (r,s) (h:A->B))))`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-      [module_homomorphism] o check
-        (fun th -> rand(concl th) =
-         `pure_tensor s
-          (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-           kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j))`)) THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
-                RESTRICT_SCALARS] THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module s (restrict_scalars (ring_coset s (j:B->bool))
-               (kahler_module (r,quotient_ring s j)
-                              (ring_coset s j o (h:A->B)))) /\
-    module s (restrict_scalars (ring_coset s (j:B->bool))
-               (base_change_module (s,quotient_ring s j)
-                 (ring_coset s (j:B->bool)) (kahler_module (r,s) (h:A->B))))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN DISCH_THEN(LABEL_TAC "u") THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `s:B ring`; `quotient_ring s (j:B->bool)`; `h:A->B`;
+    `ring_coset s (j:B->bool)`;
+    `kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))`;
+    `kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) o
+     ring_coset s j`]
+   BASE_CHANGE_KAHLER_MODULE_UNIVERSAL) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
+   [MATCH_MP_TAC DERIVATION_RESTRICT THEN
     EXISTS_TAC `quotient_ring s (j:B->bool)` THEN
-    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `h:A->B`;
-    `restrict_scalars (ring_coset s (j:B->bool))
-       (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-    `kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) o ring_coset s
-     (j:B->bool)`] KAHLER_LIFT) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `quotient_ring s (j:B->bool)`;
-                   `h:A->B`; `ring_coset s (j:B->bool)`;
-                   `kahler_module (r,quotient_ring s j)
-                    (ring_coset s j o (h:A->B))`;
-                   `kahler_d (r,quotient_ring s j)
-                     (ring_coset s j o (h:A->B))`]
-                     DERIVATION_RESTRICT) THEN
-    ASM_REWRITE_TAC[];
-    REWRITE_TAC[o_THM] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2)] THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `quotient_ring s (j:B->bool)`; `ring_coset s (j:B->bool)`;
-    `FST(kahler_module (r,s) (h:A->B))`; `SND(kahler_module (r,s) (h:A->B))`;
-    `FST(kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-    `SND(kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-    `kahler_lift (r,s) (h:A->B)
-     (restrict_scalars (ring_coset s j)
-       (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))
-     (kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) o ring_coset s
-      j)`] BASE_CHANGE_MODULE_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE; GSYM restrict_scalars;
-                  ETA_AX] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `f:((((B->bool)#((B->B)->bool))->B)->bool)->
-      (((B->bool)->(B->bool))->bool)`
-   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))) THEN
-  EXISTS_TAC
-   `f:((((B->bool)#((B->B)->bool))->B)->bool)->
-      (((B->bool)->(B->bool))->bool)` THEN
-  REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN ASM_REWRITE_TAC[] THEN
-    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-       [module_homomorphism] o
-       check (fun th -> rand(concl th) =
-                        `f:((((B->bool)#((B->B)->bool))->B)->bool)->
-                           (((B->bool)->(B->bool))->bool)`)) THEN
-      REWRITE_TAC[GROUP_HOMOMORPHISM] THEN SIMP_TAC[];
-      FIRST_ASSUM((fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) o
-        check (fun th -> is_eq(concl th) &&
-                         rand(concl th) =
-                           `group_carrier(FST(kahler_module
-                                              (r,quotient_ring s j)
-                                              (ring_coset s j o
-                                               (h:A->B))))`)) THEN
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_IMAGE] THEN
-      X_GEN_TAC `w:((B->B)->bool)` THEN DISCH_TAC THEN EXISTS_TAC
-        `pure_tensor s
-         (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-          kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j)) w` THEN
-      ASM_SIMP_TAC[]];
-    ASM_SIMP_TAC[kd];
+    ASM_REWRITE_TAC[DERIVATION_KAHLER_D];
+    REWRITE_TAC[o_THM]] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "f") (CONJUNCTS_THEN2
+   (LABEL_TAC "lift") STRIP_ASSUME_TAC)) THEN
+  ASM_REWRITE_TAC[MODULE_EPIMORPHISM] THEN CONJ_TAC THENL
+   [GEN_REWRITE_TAC RAND_CONV [GSYM MODULE_SPAN_KAHLER_D] THEN
+    AP_TERM_TAC THEN FIRST_ASSUM(SUBST1_TAC o SYM o CONJUNCT2 o
+      GEN_REWRITE_RULE I [ring_epimorphism]) THEN
+    SET_TAC[];
     ALL_TAC] THEN
   MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [REWRITE_TAC[SUBSET; group_kernel; IN_ELIM_THM] THEN
-    X_GEN_TAC `z:((((B->bool)#((B->B)->bool))->B)->bool)` THEN STRIP_TAC THEN
-    MP_TAC(ISPECL [`s:B ring`; `quotient_ring s (j:B->bool)`;
-                   `ring_coset s (j:B->bool)`;
-                   `FST(kahler_module (r,s) (h:A->B))`;
-                   `SND(kahler_module (r,s) (h:A->B))`;
-                   `z:((((B->bool)#((B->B)->bool))->B)->bool)`]
-                     BASE_CHANGE_MODULE_RING_EPIMORPHISM) THEN
-    ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN
-    DISCH_THEN(X_CHOOSE_THEN `w:((B->B)->bool)` STRIP_ASSUME_TAC) THEN
-    FIRST_X_ASSUM SUBST_ALL_TAC THEN
-    SUBGOAL_THEN
-     `(w:((B->B)->bool)) IN group_kernel
-      (FST(kahler_module (r,s) (h:A->B)),
-       FST(kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))
-      (kahler_lift (r,s) (h:A->B)
-       (restrict_scalars (ring_coset s j)
-         (kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B))))
-       (kahler_d (r,quotient_ring s j) (ring_coset s j o (h:A->B)) o
-        ring_coset s j))`
-    MP_TAC THENL
-     [REWRITE_TAC[group_kernel; IN_ELIM_THM] THEN
-      FIRST_X_ASSUM(MP_TAC o check (fun th -> is_eq(concl th) &&
-                     rand(concl th) =
-                       `group_id(FST(kahler_module (r,quotient_ring s j)
-                                     (ring_coset s j o (h:A->B))))`)) THEN
-      ASM_SIMP_TAC[];
-      ASM_REWRITE_TAC[]] THEN
-    SUBGOAL_THEN
-     `module_span s (kahler_module (r,s) (h:A->B))
-      ({SND(kahler_module (r,s) (h:A->B)) a z | a,z | a IN j /\ z IN
-        group_carrier(FST(kahler_module (r,s) (h:A->B)))} UNION
-       {kahler_d (r,s) (h:A->B) x | x | x IN j}) SUBSET
-      {w | w IN group_carrier(FST(kahler_module (r,s) (h:A->B))) /\
-       pure_tensor s (algebra_module (s,quotient_ring s j)
-                        (ring_coset s (j:B->bool)),
-                      kahler_module (r,s) (h:A->B))
-       (ring_1(quotient_ring s j)) w IN module_span
-       (quotient_ring s (j:B->bool))
-       (base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-        (kahler_module (r,s) (h:A->B)))
-       {pure_tensor s
-        (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-         kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j))
-        (kahler_d (r,s) h x) | x | x IN j}}`
-    MP_TAC THENL
-     [ALL_TAC; REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN SMT_TAC[]] THEN
-    MATCH_MP_TAC(REWRITE_RULE[PAIR] (ISPECL
-     [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-      `SND(kahler_module (r,s) (h:A->B))`] MODULE_SPAN_MINIMAL)) THEN
+   [REWRITE_TAC[SUBSET; group_kernel; IN_ELIM_THM] THEN GEN_TAC THEN
+    DISCH_THEN(CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
+    DISCH_THEN(MP_TAC o MATCH_MP (ONCE_REWRITE_RULE
+     [TAUT `p /\ q /\ r ==> s <=> r ==> p /\ q ==> s`]
+     (MODULE_VAR_RULE BASE_CHANGE_MODULE_RING_EPIMORPHISM))) THEN
+    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
+    DISCH_THEN(X_CHOOSE_THEN `w:(B->B)->bool`
+     (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC)) THEN
+    REMOVE_THEN "ker" (MP_TAC o SPEC `w:(B->B)->bool` o MATCH_MP (SET_RULE
+     `s = t ==> !x:(B->B)->bool. x IN s ==> x IN t`)) THEN
+    REWRITE_TAC[group_kernel; IN_ELIM_THM] THEN
+    ANTS_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+    MATCH_MP_TAC(SET_RULE
+     `IMAGE (f:A->B) s SUBSET t ==> x IN s ==> f x IN t`) THEN
+    REWRITE_TAC[ETA_AX] THEN
+    USE_THEN "u" (MP_TAC o MATCH_MP (ONCE_REWRITE_RULE
+     [TAUT `p /\ q /\ r ==> s <=> r ==> p /\ q ==> s`]
+     MODULE_SPAN_SEMILINEAR_IMAGE_SUBSET)) THEN
+    DISCH_THEN(MP_TAC o SPEC `quotient_ring s (j:B->bool)`) THEN
+    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
+    DISCH_THEN(fun th -> MATCH_MP_TAC(MATCH_MP
+      (REWRITE_RULE[IMP_CONJ] SUBSET_TRANS) (SPEC_ALL th))) THEN
+    MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN
+    ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN; MODULE_BASE_CHANGE_MODULE;
+                 MODULE_KAHLER_MODULE] THEN
+    MATCH_MP_TAC(SET_RULE `(t:A->bool) SUBSET u ==> s INTER t SUBSET u`) THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FORALL_IN_UNION; FORALL_IN_GSPEC] THEN
     CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`s:B ring`; `FST(kahler_module (r,s) (h:A->B))`;
-        `SND(kahler_module (r,s) (h:A->B))`;
-        `FST(restrict_scalars (ring_coset s (j:B->bool))
-              (base_change_module (s,quotient_ring s j)
-                (ring_coset s (j:B->bool)) (kahler_module (r,s) (h:A->B))))`;
-        `SND(restrict_scalars (ring_coset s (j:B->bool))
-              (base_change_module (s,quotient_ring s j)
-                (ring_coset s (j:B->bool)) (kahler_module (r,s) (h:A->B))))`;
-        `pure_tensor s
-         (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-          kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j))`;
-        `module_span (quotient_ring s (j:B->bool))
-         (base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-          (kahler_module (r,s) (h:A->B)))
-         {pure_tensor s
-          (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-           kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j))
-          (kahler_d (r,s) h x) | x | x IN j}`]
-       SUBMODULE_HOMOMORPHIC_PREIMAGE) THEN
-      ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN
-      ANTS_TAC THENL [ALL_TAC; REWRITE_TAC[]] THEN
-      MATCH_MP_TAC SUBMODULE_RESTRICT_SCALARS_GEN THEN
-      EXISTS_TAC `quotient_ring s (j:B->bool)` THEN
-      ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`quotient_ring s (j:B->bool)`;
-      `FST(base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-           (kahler_module (r,s) (h:A->B)))`;
-      `SND(base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-           (kahler_module (r,s) (h:A->B)))`;
-      `module_span (quotient_ring s (j:B->bool))
-       (base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-        (kahler_module (r,s) (h:A->B)))
-       {pure_tensor s
-        (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-         kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j))
-        (kahler_d (r,s) h x) | x | x IN j}`]
-     SUBMODULE_CLOSED) THEN
-    ASM_SIMP_TAC[PAIR; SUBMODULE_MODULE_SPAN] THEN STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`quotient_ring s (j:B->bool)`;
-      `FST(base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-           (kahler_module (r,s) (h:A->B)))`;
-      `SND(base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-           (kahler_module (r,s) (h:A->B)))`;
-      `{pure_tensor s
-        (algebra_module (s,quotient_ring s j) (ring_coset s (j:B->bool)),
-         kahler_module (r,s) (h:A->B)) (ring_1(quotient_ring s j))
-        (kahler_d (r,s) h x) | x | x IN j}`] MODULE_SPAN_SUPERSET) THEN
-    REWRITE_TAC[PAIR] THEN ANTS_TAC THENL
-     [REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN ASM_SIMP_TAC[kd];
-      DISCH_TAC] THEN
-    REWRITE_TAC[SUBSET; IN_INTER; IN_UNION; IN_ELIM_THM] THEN
-    X_GEN_TAC `v:((B->B)->bool)` THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN ASM_REWRITE_TAC[] THEN
-    STRIP_TAC THENL
-     [FIRST_X_ASSUM SUBST_ALL_TAC THEN
-      FIRST_ASSUM(MP_TAC o CONJUNCT2 o GEN_REWRITE_RULE I
-       [module_homomorphism] o
-       check (fun th -> rand(concl th) =
-              `pure_tensor s
-               (algebra_module (s,quotient_ring s j)
-                               (ring_coset s (j:B->bool)),
-                kahler_module (r,s) (h:A->B))
-               (ring_1(quotient_ring s j))`)) THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN
-      ASM_SIMP_TAC[RESTRICT_SCALARS] THEN DISCH_THEN(K ALL_TAC) THEN
-      MP_TAC(ISPECL [`quotient_ring s (j:B->bool)`;
-                     `FST(base_change_module (s,quotient_ring s j)
-                          (ring_coset s (j:B->bool))
-                          (kahler_module (r,s) (h:A->B)))`;
-                     `SND(base_change_module (s,quotient_ring s j)
-                          (ring_coset s (j:B->bool))
-                          (kahler_module (r,s) (h:A->B)))`] MODULE_0_SMUL) THEN
-      ASM_SIMP_TAC[PAIR];
-      FIRST_X_ASSUM SUBST_ALL_TAC THEN
-      FIRST_X_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET]) THEN
-      REWRITE_TAC[IN_ELIM_THM] THEN ASM_SMT_TAC[]];
-    MATCH_MP_TAC(REWRITE_RULE[PAIR] (ISPECL
-     [`quotient_ring s (j:B->bool)`;
-      `FST(base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-           (kahler_module (r,s) (h:A->B)))`;
-      `SND(base_change_module (s,quotient_ring s j) (ring_coset s (j:B->bool))
-           (kahler_module (r,s) (h:A->B)))`] MODULE_SPAN_MINIMAL)) THEN
-    CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`quotient_ring s (j:B->bool)`;
-        `FST(base_change_module (s,quotient_ring s j)
-             (ring_coset s (j:B->bool))
-             (kahler_module (r,s) (h:A->B)))`;
-        `SND(base_change_module (s,quotient_ring s j)
-             (ring_coset s (j:B->bool))
-             (kahler_module (r,s) (h:A->B)))`;
-        `FST(kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-        `SND(kahler_module (r,quotient_ring s j) (ring_coset s j o (h:A->B)))`;
-        `f:((((B->bool)#((B->B)->bool))->B)->bool)->
-           (((B->bool)->(B->bool))->bool)`]
-       SUBMODULE_GROUP_KERNEL) THEN
-      ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE];
-      REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; group_kernel] THEN
-      X_GEN_TAC `y:((((B->bool)#((B->B)->bool))->B)->bool)` THEN
-      DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-       (X_CHOOSE_THEN `x:B` STRIP_ASSUME_TAC)) THEN
-      ASM_REWRITE_TAC[] THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN ASM_SIMP_TAC[kd; kd0]]]);;
+     [MAP_EVERY X_GEN_TAC [`a:B`; `z:(B->B)->bool`] THEN STRIP_TAC THEN
+      SUBGOAL_THEN `(a:B) IN ring_carrier s` ASSUME_TAC THENL
+       [ASM SET_TAC[]; ALL_TAC] THEN
+      USE_THEN "u" (fun th -> ASM_SIMP_TAC[CONJUNCT2(GEN_REWRITE_RULE I
+       [MODULE_HOMOMORPHISM_INTO_RESTRICT_SCALARS] th)]) THEN
+      ASM_SIMP_TAC[MODULE_0_SMUL_GEN; MODULE_BASE_CHANGE_MODULE;
+                   MODULE_KAHLER_MODULE; BASE_CHANGE_UNIT_IN_CARRIER;
+                   MODULE_VAR_RULE MODULE_SPAN_CLOSED];
+      X_GEN_TAC `x:B` THEN DISCH_TAC THEN
+      MATCH_MP_TAC MODULE_SPAN_INC_GEN THEN
+      SUBGOAL_THEN `(x:B) IN ring_carrier s` ASSUME_TAC THENL
+       [ASM SET_TAC[]; ALL_TAC] THEN
+      ASM_SIMP_TAC[BASE_CHANGE_UNIT_IN_CARRIER; MODULE_KAHLER_MODULE;
+                   KAHLER_D_IN_CARRIER] THEN
+      ASM SET_TAC[]];
+    MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN CONJ_TAC THENL
+     [MATCH_MP_TAC SUBMODULE_GROUP_KERNEL_GEN THEN
+      ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE; MODULE_KAHLER_MODULE];
+      REWRITE_TAC[SET_RULE
+       `s INTER t SUBSET u <=> !x:A. x IN t ==> x IN s ==> x IN u`] THEN
+      REWRITE_TAC[FORALL_IN_GSPEC; group_kernel; IN_ELIM_THM] THEN
+      X_GEN_TAC `x:B` THEN REPEAT DISCH_TAC THEN
+      SUBGOAL_THEN `(x:B) IN ring_carrier s` ASSUME_TAC THENL
+       [ASM SET_TAC[]; ALL_TAC] THEN
+      ASM_SIMP_TAC[MATCH_MP DERIVATION_0 (SPEC_ALL DERIVATION_KAHLER_D)]]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Localization: S^-1 Omega_{s/r} = Omega_{S^-1 s/r} as S^-1 s-modules,      *)
@@ -3818,30 +3006,14 @@ let KAHLER_MODULE_LOCALIZATION = prove
                         kahler_d (r,ring_localization s S)
                                  (ring_fractionate s S o h)
                                  (ring_fractionate s S x)`,
-  let kd = MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D) in
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_localization s (S:B->bool)`;
-                 `ring_fractionate s (S:B->bool) o (h:A->B)`]
-    DERIVATION_KAHLER_D) THEN
   MP_TAC(ISPECL [`s:B ring`; `S:B->bool`; `kahler_module (r,s) (h:A->B)`]
     MODULE_MODULE_LOCALIZATION) THEN
   MP_TAC(ISPECL [`s:B ring`; `S:B->bool`; `kahler_module (r,s) (h:A->B)`]
     MODULE_HOMOMORPHISM_FRACTIONATE) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; GSYM restrict_scalars; ETA_AX] THEN
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `module s (restrict_scalars (ring_fractionate s (S:B->bool))
-               (kahler_module (r,ring_localization s S)
-                              (ring_fractionate s S o (h:A->B)))) /\
-    module s (restrict_scalars (ring_fractionate s (S:B->bool))
-               (module_localization s S (kahler_module (r,s) (h:A->B))))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `ring_localization s (S:B->bool)` THEN
-    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-    ALL_TAC] THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
+  DISCH_THEN(LABEL_TAC "mf") THEN DISCH_TAC THEN
   MP_TAC(ISPECL
    [`r:A ring`; `s:B ring`; `h:A->B`;
     `restrict_scalars (ring_fractionate s (S:B->bool))
@@ -3850,123 +3022,78 @@ let KAHLER_MODULE_LOCALIZATION = prove
     `kahler_d (r,ring_localization s S) (ring_fractionate s S o (h:A->B)) o
      ring_fractionate s (S:B->bool)`] KAHLER_LIFT) THEN
   ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `ring_localization s (S:B->bool)`;
-                   `h:A->B`; `ring_fractionate s (S:B->bool)`;
-                   `kahler_module (r,ring_localization s S)
-                    (ring_fractionate s S o (h:A->B))`;
-                   `kahler_d (r,ring_localization s S)
-                     (ring_fractionate s S o (h:A->B))`]
-                     DERIVATION_RESTRICT) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ABBREV_TAC
-   `u = kahler_lift (r,s) (h:A->B)
-         (restrict_scalars (ring_fractionate s (S:B->bool))
-           (kahler_module (r,ring_localization s S)
-                          (ring_fractionate s S o (h:A->B))))
-         (kahler_d (r,ring_localization s S)
-                   (ring_fractionate s S o (h:A->B)) o
-          ring_fractionate s (S:B->bool))` THEN
-  REWRITE_TAC[o_THM] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `S:B->bool`; `kahler_module (r,s) (h:A->B)`;
-    `kahler_module (r,ring_localization s S)
-                   (ring_fractionate s S o (h:A->B))`;
-    `u:((B->B)->bool)->(((B#B->bool)->(B#B->bool))->bool)`]
-      MODULE_LOCALIZATION_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; GSYM restrict_scalars; ETA_AX] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-             `g:(((B->B)->bool)#B->bool)->(((B#B->bool)->(B#B->bool))->bool)`
-             STRIP_ASSUME_TAC) THEN
+   [CONJ_TAC THENL
+     [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN;
+      MATCH_MP_TAC DERIVATION_RESTRICT] THEN
+    EXISTS_TAC `ring_localization s (S:B->bool)` THEN
+    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; DERIVATION_KAHLER_D];
+    REWRITE_TAC[o_THM]] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (MP_TAC o MATCH_MP (ONCE_REWRITE_RULE
+   [TAUT `p /\ q /\ r /\ s ==> t <=> s ==> p /\ q /\ r ==> t`]
+   MODULE_LOCALIZATION_UNIVERSAL)) ASSUME_TAC) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[KAHLER_D_IN_CARRIER] THEN
   MP_TAC(ISPECL
    [`r:A ring`; `s:B ring`; `h:A->B`; `S:B->bool`;
     `module_localization s S (kahler_module (r,s) (h:A->B))`;
-    `module_fractionate s S (kahler_module (r,s) (h:A->B)) o kahler_d (r,s)
-     (h:A->B)`] RING_LOCALIZATION_DERIVATION_EXISTS) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN MATCH_MP_TAC DERIVATION_COMPOSE THEN
+    `module_fractionate s S (kahler_module (r,s) (h:A->B)) o
+     kahler_d (r,s) h`] RING_LOCALIZATION_DERIVATION_EXISTS) THEN
+  ASM_REWRITE_TAC[o_THM] THEN ANTS_TAC THENL
+   [MATCH_MP_TAC DERIVATION_COMPOSE THEN
     EXISTS_TAC `kahler_module (r,s) (h:A->B)` THEN
-    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-    REWRITE_TAC[o_THM] THEN
+    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; DERIVATION_KAHLER_D];
     DISCH_THEN(X_CHOOSE_THEN `D:(B#B->bool)->(((B->B)->bool)#B->bool)`
-               STRIP_ASSUME_TAC)] THEN
-  EXISTS_TAC
-    `g:(((B->B)->bool)#B->bool)->(((B#B->bool)->(B#B->bool))->bool)` THEN
-  CONJ_TAC THENL [ALL_TAC; ASM_SIMP_TAC[kd]] THEN
-  MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM_ALT THEN EXISTS_TAC
-   `kahler_lift (r,ring_localization s (S:B->bool))
-     (ring_fractionate s (S:B->bool) o (h:A->B))
-     (module_localization s S (kahler_module (r,s) (h:A->B)))
-     (D:(B#B->bool)->(((B->B)->bool)#B->bool))` THEN
-  MATCH_MP_TAC KAHLER_MODULE_UNIQUE THEN ASM_REWRITE_TAC[] THEN
-  CONJ_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `s:B ring`; `S:B->bool`;
-      `ring_fractionate s (S:B->bool) o (h:A->B)`;
+      STRIP_ASSUME_TAC)] THEN
+  MATCH_MP_TAC KAHLER_MODULE_UNIQUE_ALT THEN
+  EXISTS_TAC `D:(B#B->bool)->(((B->B)->bool)#B->bool)` THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC DERIVATIONS_EQ_FROM_RING_LOCALIZATION THEN
+    MAP_EVERY EXISTS_TAC
+     [`r:A ring`; `ring_fractionate s (S:B->bool) o (h:A->B)`;
       `kahler_module (r,ring_localization s S)
-       (ring_fractionate s S o (h:A->B))`;
-      `(g:(((B->B)->bool)#B->bool)->(((B#B->bool)->(B#B->bool))->bool)) o
-       (D:(B#B->bool)->(((B->B)->bool)#B->bool))`;
-      `kahler_d (r,ring_localization s S) (ring_fractionate s S o (h:A->B))`]
-     DERIVATIONS_EQ_FROM_RING_LOCALIZATION) THEN
-    ASM_REWRITE_TAC[o_THM; MODULE_KAHLER_MODULE] THEN
-    DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-     [MATCH_MP_TAC DERIVATION_COMPOSE THEN EXISTS_TAC
-      `module_localization s S (kahler_module (r,s) (h:A->B))` THEN
-      ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[kd]];
+                     (ring_fractionate s S o (h:A->B))`] THEN
+    REWRITE_TAC[ETA_AX] THEN
+    ASM_SIMP_TAC[MODULE_KAHLER_MODULE; DERIVATION_KAHLER_D;
+                 KAHLER_D_IN_CARRIER] THEN
+    GEN_REWRITE_TAC RAND_CONV [GSYM o_DEF] THEN REWRITE_TAC[ETA_AX] THEN
+    MATCH_MP_TAC DERIVATION_COMPOSE THEN ASM_MESON_TAC[];
     ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN
-  REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
-  ASM_SIMP_TAC[SUBSET; MODULE_LOCALIZATION_ELEMENT; MODULE_KAHLER_MODULE] THEN
-  REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
+  ASM_SIMP_TAC[SUBSET; MODULE_LOCALIZATION_ELEMENT; MODULE_KAHLER_MODULE;
+               LEFT_IMP_EXISTS_THM] THEN
   MAP_EVERY X_GEN_TAC
    [`w:((B->B)->bool)#B->bool`; `x:(B->B)->bool`; `a:B`] THEN
-  STRIP_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 MP_TAC STRIP_ASSUME_TAC) THEN
   ASM_SIMP_TAC[MODULE_LOCALEQUIV_SPLIT; MODULE_KAHLER_MODULE] THEN
-  MP_TAC(ISPECL
-   [`ring_localization s (S:B->bool)`;
-    `module_localization s S (kahler_module (r,s) (h:A->B))`;
-    `{(D:(B#B->bool)->(((B->B)->bool)#B->bool)) z |
-      z | z IN ring_carrier(ring_localization s S)}`]
-   SUBMODULE_MODULE_SPAN) THEN
-  ASM_REWRITE_TAC[submodule] THEN DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
+    MATCH_MP (MODULE_VAR_RULE MODULE_SPAN_CLOSED)) THEN
   ASM_SIMP_TAC[RING_LOCALEQUIV_IN_CARRIER; RING_1] THEN
-  UNDISCH_TAC `(x:(B->B)->bool) IN
-               group_carrier(FST(kahler_module (r,s) (h:A->B)))` THEN
-  SPEC_TAC(`x:(B->B)->bool`,`x:(B->B)->bool`) THEN
-  REWRITE_TAC[GSYM MODULE_SPAN_KAHLER_D; SET_RULE
-   `(!x. x IN s ==> (f:A->B) x IN t) <=> IMAGE f s SUBSET t`] THEN
+  FIRST_X_ASSUM(MP_TAC o
+    GEN_REWRITE_RULE RAND_CONV [GSYM MODULE_SPAN_KAHLER_D]) THEN
+  MATCH_MP_TAC(SET_RULE
+   `IMAGE (f:A->B) s SUBSET t ==> x IN s ==> f x IN t`) THEN
   REWRITE_TAC[ETA_AX] THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `kahler_module (r,s) (h:A->B)`;
-    `restrict_scalars (ring_fractionate s (S:B->bool))
-      (module_localization s S (kahler_module (r,s) (h:A->B)))`;
-    `module_fractionate s S (kahler_module (r,s) (h:A->B))`;
-    `{kahler_d (r,s) (h:A->B) y | y | y IN ring_carrier s}`]
-   MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
-   [REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; kd]; DISCH_THEN SUBST1_TAC] THEN
-  TRANS_TAC SUBSET_TRANS
-   `module_span (ring_localization s (S:B->bool))
-     (module_localization s S (kahler_module (r,s) (h:A->B)))
-     (IMAGE (module_fractionate s S (kahler_module (r,s) h))
-            {kahler_d (r,s) h y | y | y IN ring_carrier s})` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC MODULE_SPAN_RESTRICT_SCALARS_SUBSET THEN ASM_REWRITE_TAC[];
-    MATCH_MP_TAC MODULE_SPAN_MONO THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FORALL_IN_GSPEC] THEN
-    X_GEN_TAC `y:B` THEN DISCH_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    EXISTS_TAC `ring_fractionate s (S:B->bool) y` THEN
-    ASM_SIMP_TAC[RING_FRACTIONATE_IN_CARRIER]]);;
+  USE_THEN "mf" (MP_TAC o MATCH_MP (ONCE_REWRITE_RULE
+   [TAUT `p /\ q /\ r ==> s <=> r ==> p /\ q ==> s`]
+   MODULE_SPAN_SEMILINEAR_IMAGE_SUBSET)) THEN
+  DISCH_THEN(MP_TAC o SPEC `ring_localization s (S:B->bool)`) THEN
+  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
+  DISCH_THEN(fun th -> MATCH_MP_TAC(MATCH_MP
+    (REWRITE_RULE[IMP_CONJ] SUBSET_TRANS) (SPEC_ALL th))) THEN
+  MATCH_MP_TAC MODULE_SPAN_MONO THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FORALL_IN_GSPEC] THEN
+  X_GEN_TAC `y:B` THEN DISCH_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  EXISTS_TAC `ring_fractionate s (S:B->bool) y` THEN
+  ASM_SIMP_TAC[RING_FRACTIONATE_IN_CARRIER]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Base change. For r-algebras s and r', and s' = s (x)_r r' as an           *)
 (* r'-algebra, Omega_{s'/r'} = s' (x)_s Omega_{s/r}, with                    *)
 (* 1 (x) dx |-> d(x (x) 1). The inverse comes from the r'-derivation of s'   *)
-(* into s' (x)_s Omega_{s/r} that the coproduct property of s' gives through *)
-(* the trivial extension.                                                    *)
+(* into s' (x)_s Omega_{s/r} that extends x |-> 1 (x) dx                     *)
+(* (TENSOR_RING_DERIVATION_EXISTS).                                          *)
 (* ------------------------------------------------------------------------- *)
 
 let KAHLER_MODULE_BASE_CHANGE = prove
@@ -3987,350 +3114,82 @@ let KAHLER_MODULE_BASE_CHANGE = prove
                         kahler_d (r',tensor_ring (r,s,r') (h,k))
                           (tensor_ring_inr (r,s,r') (h,k))
                           (tensor_ring_inl (r,s,r') (h,k) x)`,
-  let kd = MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D)
-  and kda = MATCH_MP DERIVATION_ALGEBRA_MAP (SPEC_ALL DERIVATION_KAHLER_D) in
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`]
     RING_HOMOMORPHISM_TENSOR_RING_INL) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`]
-    RING_HOMOMORPHISM_TENSOR_RING_INR) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`]
-    TENSOR_RING_INL_INR) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `(!c. c IN ring_carrier r ==> (h:A->B) c IN ring_carrier s) /\
-    (!c. c IN ring_carrier r ==> (k:A->C) c IN ring_carrier r') /\
-    (!x. x IN ring_carrier s ==> tensor_ring_inl (r,s,r') (h:A->B,k:A->C) x IN
-     ring_carrier(tensor_ring (r,s,r') (h:A->B,k:A->C))) /\
-    (!y. y IN ring_carrier r' ==> tensor_ring_inr (r,s,r') (h:A->B,k:A->C) y IN
-     ring_carrier(tensor_ring (r,s,r') (h:A->B,k:A->C)))`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism; SUBSET;
-                                FORALL_IN_IMAGE]) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`r':C ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-                 `tensor_ring_inr (r,s,r') (h:A->B,k:A->C)`]
-         DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`s:B ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-                 `tensor_ring_inl (r,s,r') (h:A->B,k:A->C)`;
-                 `kahler_module (r,s) (h:A->B)`]
-    MODULE_BASE_CHANGE_MODULE) THEN
-  MP_TAC(ISPECL [`s:B ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-                 `tensor_ring_inl (r,s,r') (h:A->B,k:A->C)`;
-                 `kahler_module (r,s) (h:A->B)`]
-    MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; GSYM restrict_scalars; ETA_AX] THEN
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `module s (restrict_scalars (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-               (kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-                 (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)))) /\
-    module s (restrict_scalars (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-               (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                 (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-                 (kahler_module (r,s) (h:A->B))))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `tensor_ring (r,s,r') (h:A->B,k:A->C)` THEN
-    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `derivation (r,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                (tensor_ring_inl (r,s,r') (h:A->B,k:A->C) o (h:A->B))
-                (kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-                 (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)))
-                (kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-                 (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)))`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `r':C ring`;
-                   `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-                   `tensor_ring_inl (r,s,r') (h:A->B,k:A->C) o (h:A->B)`;
-                   `tensor_ring_inr (r,s,r') (h:A->B,k:A->C)`;
-                   `kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-                    (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))`;
-                   `kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-                    (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))`]
-                     DERIVATION_BASE_SUBSET) THEN
-    DISCH_THEN MATCH_MP_TAC THEN
-    ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; o_THM] THEN
-    ASM_SIMP_TAC[FUN_IN_IMAGE];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `h:A->B`;
-    `restrict_scalars (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-      (kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-        (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)))`;
-    `kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-     (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)) o tensor_ring_inl (r,s,r')
-     (h:A->B,k:A->C)`] KAHLER_LIFT) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`;
-                   `tensor_ring (r,s,r') (h:A->B,k:A->C)`; `h:A->B`;
-                   `tensor_ring_inl (r,s,r') (h:A->B,k:A->C)`;
-                   `kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-                    (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))`;
-                   `kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-                    (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))`]
-                     DERIVATION_RESTRICT) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ABBREV_TAC
-   `u = kahler_lift (r,s) (h:A->B)
-         (restrict_scalars (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-           (kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-             (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))))
-           (kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-            (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)) o tensor_ring_inl
-            (r,s,r') (h:A->B,k:A->C))` THEN
-  REWRITE_TAC[o_THM] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-    `tensor_ring_inl (r,s,r') (h:A->B,k:A->C)`;
-    `FST(kahler_module (r,s) (h:A->B))`; `SND(kahler_module (r,s) (h:A->B))`;
-    `FST(kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-         (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)))`;
-    `SND(kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-         (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)))`;
-    `u:((B->B)->bool)->((((B#C->A)->bool)->((B#C->A)->bool))->bool)`]
-   BASE_CHANGE_MODULE_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE; GSYM restrict_scalars;
-                  ETA_AX] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `g:((((B#C->A)->bool)#((B->B)->bool)->B)->bool)->
-      ((((B#C->A)->bool)->((B#C->A)->bool))->bool)`
-   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))) THEN
-  SUBGOAL_THEN
-   `derivation (r,s) (h:A->B)
-    (restrict_scalars (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-      (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-        (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-        (kahler_module (r,s) (h:A->B))))
-               (pure_tensor s
-                (algebra_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                 (tensor_ring_inl (r,s,r') (h:A->B,k:A->C)),kahler_module (r,s)
-                 (h:A->B)) (ring_1(tensor_ring (r,s,r') (h:A->B,k:A->C))) o
-                kahler_d (r,s) h)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC DERIVATION_COMPOSE THEN EXISTS_TAC
-    `kahler_module (r,s) (h:A->B)` THEN
-    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`; `h:A->B`;
-    `tensor_ring_inl (r,s,r') (h:A->B,k:A->C)`;
-    `base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-     (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-     (kahler_module (r,s) (h:A->B))`;
-    `pure_tensor s
-     (algebra_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-      (tensor_ring_inl (r,s,r') (h:A->B,k:A->C)),kahler_module (r,s) (h:A->B))
-     (ring_1(tensor_ring (r,s,r') (h:A->B,k:A->C))) o kahler_d (r,s) (h:A->B)`]
-   RING_HOMOMORPHISM_INTO_TRIVIAL_EXTENSION) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r',trivial_extension_ring
-                      (tensor_ring (r,s,r') (h:A->B,k:A->C))
-                      (base_change_module
-                       (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                       (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-                       (kahler_module (r,s) (h:A->B))))
-    ((\x. x,group_id(FST(base_change_module
-                         (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                         (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-                         (kahler_module (r,s) (h:A->B))))) o tensor_ring_inr
-     (r,s,r') (h:A->B,k:A->C))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC
-    `tensor_ring (r,s,r') (h:A->B,k:A->C)` THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TRIVIAL_EXTENSION_INCLUSION];
-    ALL_TAC] THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `r':C ring`;
-    `trivial_extension_ring (tensor_ring (r,s,r') (h:A->B,k:A->C))
-     (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-      (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-      (kahler_module (r,s) (h:A->B)))`; `h:A->B`; `k:A->C`;
-    `\c. tensor_ring_inl (r,s,r') (h:A->B,k:A->C) ((h:A->B) c),
-     group_id(FST(base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                  (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-                  (kahler_module (r,s) (h:A->B))))`;
-    `\x. tensor_ring_inl (r,s,r') (h:A->B,k:A->C) x,
-     (pure_tensor s
-      (algebra_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (tensor_ring_inl (r,s,r') (h:A->B,k:A->C)),kahler_module (r,s) (h:A->B))
-      (ring_1(tensor_ring (r,s,r') (h:A->B,k:A->C))) o kahler_d (r,s)
-      (h:A->B)) x`;
-    `(\x. x,group_id(FST(base_change_module
-                         (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                         (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-                         (kahler_module (r,s) (h:A->B))))) o tensor_ring_inr
-     (r,s,r') (h:A->B,k:A->C)`] TENSOR_RING_UNIVERSAL) THEN
-  REWRITE_TAC[algebra_homomorphism] THEN ANTS_TAC THENL
-   [ASM_REWRITE_TAC[PAIR_EQ] THEN CONJ_TAC THENL
-     [FIRST_ASSUM(fun th -> ACCEPT_TAC(REWRITE_RULE[RESTRICT_SCALARS]
-        (MATCH_MP DERIVATION_ALGEBRA_MAP th)));
-      REWRITE_TAC[o_THM; PAIR_EQ] THEN ASM_SIMP_TAC[]];
-    ALL_TAC] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `q:((B#C->A)->bool)->
-      (((B#C->A)->bool)#((((B#C->A)->bool)#((B->B)->bool)->B)->bool))`
-   (CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC))
-     (CONJUNCTS_THEN2 (K ALL_TAC) STRIP_ASSUME_TAC))) THEN
-  SUBGOAL_THEN
-   `!z. z IN ring_carrier(tensor_ring (r,s,r') (h:A->B,k:A->C))
-        ==> FST((q:((B#C->A)->bool)->
-                   (((B#C->A)->bool)#
-                    ((((B#C->A)->bool)#((B->B)->bool)->B)->bool))) z) = z`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `s:B ring`; `r':C ring`;
-      `tensor_ring (r,s,r') (h:A->B,k:A->C)`; `h:A->B`; `k:A->C`;
-      `FST o (q:((B#C->A)->bool)->
-                 (((B#C->A)->bool)#
-                  ((((B#C->A)->bool)#((B->B)->bool)->B)->bool)))`;
-      `I:((B#C->A)->bool)->((B#C->A)->bool)`]
-     RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
-    ASM_SIMP_TAC[o_THM; I_THM; RING_HOMOMORPHISM_I] THEN
-    DISCH_THEN MATCH_MP_TAC THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC
-      `trivial_extension_ring (tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-        (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-        (kahler_module (r,s) (h:A->B)))` THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TRIVIAL_EXTENSION_FST];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `derivation (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-    (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))
-    (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-     (tensor_ring_inl (r,s,r') (h:A->B,k:A->C)) (kahler_module (r,s) (h:A->B)))
-               (SND o (q:((B#C->A)->bool)->
-                         (((B#C->A)->bool)#
-                          ((((B#C->A)->bool)#((B->B)->bool)->B)->bool))))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC RING_HOMOMORPHISM_TRIVIAL_EXTENSION_DERIVATION THEN
-    ASM_SIMP_TAC[o_THM];
-    ALL_TAC] THEN
-  EXISTS_TAC
-   `g:((((B#C->A)->bool)#((B->B)->bool)->B)->bool)->
-      ((((B#C->A)->bool)->((B#C->A)->bool))->bool)` THEN
-  CONJ_TAC THENL [ALL_TAC; ASM_SIMP_TAC[kd]] THEN
-  MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM_ALT THEN EXISTS_TAC
-   `kahler_lift (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-     (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))
-     (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-       (kahler_module (r,s) (h:A->B)))
-     (SND o (q:((B#C->A)->bool)->
-                (((B#C->A)->bool)#
-                 ((((B#C->A)->bool)#((B->B)->bool)->B)->bool))))` THEN
-  MATCH_MP_TAC KAHLER_MODULE_UNIQUE THEN ASM_REWRITE_TAC[o_THM] THEN
-  CONJ_TAC THENL
-   [SUBGOAL_THEN
-     `derivation (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-      (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))
-      (kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)))
-                 ((g:((((B#C->A)->bool)#((B->B)->bool)->B)->bool)->
-                      ((((B#C->A)->bool)->((B#C->A)->bool))->bool)) o SND o
-                  (q:((B#C->A)->bool)->
-                      (((B#C->A)->bool)#
-                       ((((B#C->A)->bool)#((B->B)->bool)->B)->bool))))`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC DERIVATION_COMPOSE THEN EXISTS_TAC
-      `base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-       (kahler_module (r,s) (h:A->B))` THEN
-      ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`r':C ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-      `tensor_ring_inr (r,s,r') (h:A->B,k:A->C)`;
-      `kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))`;
-      `(g:((((B#C->A)->bool)#((B->B)->bool)->B)->bool)->
-           ((((B#C->A)->bool)->((B#C->A)->bool))->bool)) o SND o
-       (q:((B#C->A)->bool)->
-           (((B#C->A)->bool)#((((B#C->A)->bool)#((B->B)->bool)->B)->bool)))`;
-      `kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (tensor_ring_inr (r,s,r') (h:A->B,k:A->C))`]
-     SUBRING_OF_DERIVATION_EQUALITIES) THEN
-    ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN DISCH_TAC THEN
-    MP_TAC(ISPECL
-     [`tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-      `{x | x IN ring_carrier(tensor_ring (r,s,r') (h:A->B,k:A->C)) /\
-            ((g:((((B#C->A)->bool)#((B->B)->bool)->B)->bool)->
-                 ((((B#C->A)->bool)->((B#C->A)->bool))->bool)) o SND o
-             (q:((B#C->A)->bool)->
-                 (((B#C->A)->bool)#
-                  ((((B#C->A)->bool)#((B->B)->bool)->B)->bool)))) x =
-            kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
-              (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)) x}`;
-      `IMAGE (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-             (ring_carrier s) UNION
-       IMAGE (tensor_ring_inr (r,s,r') (h:A->B,k:A->C)) (ring_carrier r')`]
-     SUBRING_GENERATED_MINIMAL) THEN
-    ASM_SIMP_TAC[TENSOR_RING_SUBRING_GENERATED] THEN ANTS_TAC THENL
-     [REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-      CONJ_TAC THENL
-       [ASM_SIMP_TAC[o_THM; kd];
-        ASM_SIMP_TAC[kda] THEN
-        FIRST_ASSUM(ACCEPT_TAC o MATCH_MP DERIVATION_ALGEBRA_MAP)];
-      SIMP_TAC[SUBSET; IN_ELIM_THM; o_THM]];
-    ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN
-  REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
-    `tensor_ring_inl (r,s,r') (h:A->B,k:A->C)`;
-    `FST(kahler_module (r,s) (h:A->B))`; `SND(kahler_module (r,s) (h:A->B))`]
-   BASE_CHANGE_MODULE_SPAN_UNIT) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN
-  DISCH_THEN(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
-  MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN
-  ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN] THEN
-  MATCH_MP_TAC(SET_RULE `(t:A->bool) SUBSET u ==> s INTER t SUBSET u`) THEN
-  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [GSYM MODULE_SPAN_KAHLER_D] THEN
-  MP_TAC(ISPECL
-   [`s:B ring`; `kahler_module (r,s) (h:A->B)`;
-    `restrict_scalars (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-      (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-        (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-        (kahler_module (r,s) (h:A->B)))`;
-    `pure_tensor s
-      (algebra_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-        (tensor_ring_inl (r,s,r') (h:A->B,k:A->C)),
-       kahler_module (r,s) (h:A->B))
-      (ring_1(tensor_ring (r,s,r') (h:A->B,k:A->C)))`;
-    `{kahler_d (r,s) (h:A->B) y | y | y IN ring_carrier s}`]
-   MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN) THEN
+   [`r:A ring`; `s:B ring`; `tensor_ring (r,s,r') (h:A->B,k:A->C)`;
+    `h:A->B`; `tensor_ring_inl (r,s,r') (h:A->B,k:A->C)`;
+    `kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
+                   (tensor_ring_inr (r,s,r') (h,k))`;
+    `kahler_d (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
+              (tensor_ring_inr (r,s,r') (h,k)) o
+     tensor_ring_inl (r,s,r') (h,k)`]
+   BASE_CHANGE_KAHLER_MODULE_UNIVERSAL) THEN
   ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
-   [REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; kd]; DISCH_THEN SUBST1_TAC] THEN
-  TRANS_TAC SUBSET_TRANS
-   `module_span (tensor_ring (r,s,r') (h:A->B,k:A->C))
-     (base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-       (tensor_ring_inl (r,s,r') (h:A->B,k:A->C))
-       (kahler_module (r,s) (h:A->B)))
-     (IMAGE (pure_tensor s
-              (algebra_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
-                (tensor_ring_inl (r,s,r') (h:A->B,k:A->C)),
-               kahler_module (r,s) (h:A->B))
-              (ring_1(tensor_ring (r,s,r') (h:A->B,k:A->C))))
-            {kahler_d (r,s) h y | y | y IN ring_carrier s})` THEN
+   [MATCH_MP_TAC DERIVATION_RESTRICT THEN
+    EXISTS_TAC `tensor_ring (r,s,r') (h:A->B,k:A->C)` THEN
+    ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC(INST_TYPE [`:C`,`:R`; `:D`,`:C`] DERIVATION_BASE_SUBSET) THEN
+    MAP_EVERY EXISTS_TAC
+     [`r':C ring`; `tensor_ring_inr (r,s,r') (h:A->B,k:A->C)`] THEN
+    REWRITE_TAC[DERIVATION_KAHLER_D; SUBSET; FORALL_IN_IMAGE; o_THM] THEN
+    X_GEN_TAC `c:A` THEN DISCH_TAC THEN ASM_SIMP_TAC[TENSOR_RING_INL_INR] THEN
+    MATCH_MP_TAC FUN_IN_IMAGE THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER];
+    REWRITE_TAC[o_THM]] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 (K ALL_TAC) (ASSUME_TAC o CONJUNCT1))) THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `s:B ring`; `r':C ring`; `h:A->B`; `k:A->C`;
+    `base_change_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
+       (tensor_ring_inl (r,s,r') (h,k)) (kahler_module (r,s) h)`;
+    `pure_tensor s
+       (algebra_module (s,tensor_ring (r,s,r') (h:A->B,k:A->C))
+                       (tensor_ring_inl (r,s,r') (h,k)),
+        kahler_module (r,s) h)
+       (ring_1(tensor_ring (r,s,r') (h,k))) o
+     kahler_d (r,s) h`]
+   TENSOR_RING_DERIVATION_EXISTS) THEN
+  ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE; MODULE_KAHLER_MODULE; o_THM] THEN
+  ANTS_TAC THENL
+   [MATCH_MP_TAC DERIVATION_COMPOSE THEN
+    EXISTS_TAC `kahler_module (r,s) (h:A->B)` THEN
+    ASM_SIMP_TAC[MODULE_KAHLER_MODULE; DERIVATION_KAHLER_D;
+                 MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT];
+    DISCH_THEN(X_CHOOSE_THEN
+     `D:((B#C->A)->bool)->((((B#C->A)->bool)#((B->B)->bool)->B)->bool)`
+     STRIP_ASSUME_TAC)] THEN
+  MATCH_MP_TAC KAHLER_MODULE_UNIQUE_ALT THEN EXISTS_TAC
+   `D:((B#C->A)->bool)->((((B#C->A)->bool)#((B->B)->bool)->B)->bool)` THEN
+  ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE; MODULE_KAHLER_MODULE] THEN
   CONJ_TAC THENL
-   [MATCH_MP_TAC MODULE_SPAN_RESTRICT_SCALARS_SUBSET THEN ASM_REWRITE_TAC[];
+   [MATCH_MP_TAC DERIVATIONS_EQ_FROM_TENSOR_RING THEN
+    EXISTS_TAC `kahler_module (r',tensor_ring (r,s,r') (h:A->B,k:A->C))
+                              (tensor_ring_inr (r,s,r') (h,k))` THEN
+    REWRITE_TAC[ETA_AX] THEN
+    ASM_SIMP_TAC[MODULE_KAHLER_MODULE; DERIVATION_KAHLER_D] THEN
+    REWRITE_TAC[GSYM o_DEF] THEN MATCH_MP_TAC DERIVATION_COMPOSE THEN
+    ASM_MESON_TAC[MODULE_BASE_CHANGE_MODULE; MODULE_KAHLER_MODULE];
+    MATCH_MP_TAC SUBSET_ANTISYM THEN REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
+    W(MP_TAC o PART_MATCH (rand o rand) MODULE_SPAN_BASE_CHANGE_KAHLER_D o
+      lhand o snd) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
     MATCH_MP_TAC MODULE_SPAN_MONO THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FORALL_IN_GSPEC] THEN
-    X_GEN_TAC `y:B` THEN DISCH_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    EXISTS_TAC `tensor_ring_inl (r,s,r') (h:A->B,k:A->C) (y:B)` THEN
-    ASM_SIMP_TAC[o_THM]]);;
+    REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
+    EXISTS_TAC `tensor_ring_inl (r,s,r') (h:A->B,k:A->C) x` THEN
+    ASM_SIMP_TAC[] THEN ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The Jacobian presentation. For a ring homomorphism q: r[X_s] -> t, the    *)
 (* base change t (x) Omega_{r[X_s]/r} is free on the 1 (x) dX_v, with        *)
-(* 1 (x) dp |-> (q(partial p/partial X_v))_v.                                *)
+(* 1 (x) dp |-> (q(partial p/partial X_v))_v: the isomorphism is the base    *)
+(* change of that of KAHLER_MODULE_POLY_RING_PARTIAL, followed by            *)
+(* t (x) r[X_s]^(s) = t^(s) (BASE_CHANGE_FREE_MODULE_MAP).                   *)
 (* ------------------------------------------------------------------------- *)
 
 let BASE_CHANGE_KAHLER_MODULE_POLY_RING = prove
@@ -4347,274 +3206,75 @@ let BASE_CHANGE_KAHLER_MODULE_POLY_RING = prove
                            (ring_1 t)
                            (kahler_d (r,poly_ring r s) (poly_const r) p)) =
                         free_module_map s q (\v. powser_pderiv r v p)`,
-  let kd = MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D) in
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-                 `poly_const (r:A ring):A->(V->num)->A`]
-    DERIVATION_KAHLER_D) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:V->bool`] KAHLER_MODULE_POLY_RING_PARTIAL) THEN
+  DISCH_THEN(X_CHOOSE_THEN
+   `f:((((V->num)->A)->((V->num)->A))->bool)->(V->(V->num)->A)`
+   STRIP_ASSUME_TAC) THEN
   MP_TAC(ISPECL [`poly_ring (r:A ring) (s:V->bool)`; `t:T ring`;
-                 `q:((V->num)->A)->T`;
-                 `kahler_module (r,poly_ring r (s:V->bool))
-                  (poly_const (r:A ring))`]
-    MODULE_BASE_CHANGE_MODULE) THEN
-  MP_TAC(ISPECL [`poly_ring (r:A ring) (s:V->bool)`; `t:T ring`;
-                 `q:((V->num)->A)->T`;
-                 `kahler_module (r,poly_ring r (s:V->bool))
-                  (poly_const (r:A ring))`]
-    MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; RING_HOMOMORPHISM_POLY_CONST;
-                  GSYM restrict_scalars; ETA_AX] THEN
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `!w. w IN group_carrier(FST(kahler_module (r,poly_ring r (s:V->bool))
-                               (poly_const (r:A ring)))) ==> pure_tensor
-    (poly_ring (r:A ring) (s:V->bool))
-    (algebra_module (poly_ring r s,t) (q:((V->num)->A)->T),kahler_module
-     (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))) (ring_1 (t:T ring))
-    w IN group_carrier(FST(base_change_module
-                           (poly_ring (r:A ring) (s:V->bool),t)
-                           (q:((V->num)->A)->T)
-                           (kahler_module (r,poly_ring r (s:V->bool))
-                            (poly_const (r:A ring)))))`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-      [module_homomorphism] o check
-        (fun th -> rand(concl th) =
-         `pure_tensor (poly_ring (r:A ring) (s:V->bool))
-          (algebra_module (poly_ring r s,t) (q:((V->num)->A)->T),kahler_module
-           (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-          (ring_1 (t:T ring))`)) THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
-                RESTRICT_SCALARS] THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module (poly_ring (r:A ring) (s:V->bool))
-     (restrict_scalars (q:((V->num)->A)->T)
-       (free_module (t:T ring) (s:V->bool))) /\
-    module (poly_ring (r:A ring) (s:V->bool))
-     (restrict_scalars (q:((V->num)->A)->T)
-       (base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-         (q:((V->num)->A)->T)
-         (kahler_module (r,poly_ring r (s:V->bool))
-                        (poly_const (r:A ring)))))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `t:T ring` THEN ASM_REWRITE_TAC[MODULE_FREE_MODULE];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:V->bool`; `t:T ring`; `q:((V->num)->A)->T`]
-    DERIVATION_POLY_PARTIALS) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-    `poly_const (r:A ring):A->(V->num)->A`;
-    `restrict_scalars (q:((V->num)->A)->T)
-       (free_module (t:T ring) (s:V->bool))`;
-    `\p. free_module_map (s:V->bool) (q:((V->num)->A)->T)
-          (\v. powser_pderiv (r:A ring) v p)`]
-   KAHLER_LIFT) THEN
-  ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST] THEN
-  ABBREV_TAC
-   `l = kahler_lift (r,poly_ring (r:A ring) (s:V->bool)) (poly_const r)
-         (restrict_scalars (q:((V->num)->A)->T)
-           (free_module (t:T ring) (s:V->bool)))
-           (\p. free_module_map (s:V->bool) (q:((V->num)->A)->T)
-                 (\v. powser_pderiv (r:A ring) v p))` THEN
-  STRIP_TAC THEN
+                 `q:((V->num)->A)->T`; `s:V->bool`]
+    BASE_CHANGE_FREE_MODULE_MAP) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN
+   `ps:((T#(V->(V->num)->A)->(V->num)->A)->bool)->V->T` STRIP_ASSUME_TAC) THEN
   MP_TAC(ISPECL
    [`poly_ring (r:A ring) (s:V->bool)`; `t:T ring`; `q:((V->num)->A)->T`;
-    `FST(kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))`;
-    `SND(kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))`;
-    `FST(free_module (t:T ring) (s:V->bool))`;
-    `SND(free_module (t:T ring) (s:V->bool))`;
-    `l:((((V->num)->A)->((V->num)->A))->bool)->(V->T)`]
-      BASE_CHANGE_MODULE_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE; MODULE_FREE_MODULE;
-                  GSYM restrict_scalars; ETA_AX] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `c:(((T#((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-      (V->T)`
-   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))) THEN
+    `kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))`;
+    `free_module (poly_ring (r:A ring) (s:V->bool)) s`;
+    `f:((((V->num)->A)->((V->num)->A))->bool)->(V->(V->num)->A)`]
+   MODULE_ISOMORPHISM_BASE_CHANGE_MAP) THEN
   MP_TAC(ISPECL
-   [`t:T ring`; `s:V->bool`;
-    `FST(base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-         (q:((V->num)->A)->T)
-         (kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))))`;
-    `SND(base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-         (q:((V->num)->A)->T)
-         (kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))))`;
-    `\v:V. pure_tensor (poly_ring (r:A ring) (s:V->bool))
-     (algebra_module (poly_ring r s,t) (q:((V->num)->A)->T),kahler_module
-      (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))) (ring_1 (t:T ring))
-     (kahler_d (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))
-      (poly_var r v))`] FREE_MODULE_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[PAIR] THEN ANTS_TAC THENL
-   [ASM_SIMP_TAC[kd; POLY_VAR];
-    DISCH_THEN(X_CHOOSE_THEN
-     `b:(V->T)->
-        (((T#((((V->num)->A)->((V->num)->A))->bool))->
-         ((V->num)->A))->bool)`
-     (CONJUNCTS_THEN2 ASSUME_TAC
-      (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC))))] THEN
-  SUBGOAL_THEN
-   `module_homomorphism (poly_ring (r:A ring) (s:V->bool))
-     (restrict_scalars (q:((V->num)->A)->T)
-       (free_module (t:T ring) (s:V->bool)),
-      restrict_scalars q
-       (base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-         (q:((V->num)->A)->T)
-         (kahler_module (r,poly_ring r (s:V->bool))
-                        (poly_const (r:A ring)))))
-     (b:(V->T)->
-        (((T#((((V->num)->A)->((V->num)->A))->bool))->
-         ((V->num)->A))->bool))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `t:T ring` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!p. p IN ring_carrier(poly_ring (r:A ring) (s:V->bool))
-        ==> (b:(V->T)->
-               (((T#((((V->num)->A)->((V->num)->A))->bool))->
-                ((V->num)->A))->bool))
-            (free_module_map s q (\v. powser_pderiv r v p)) =
-            pure_tensor (poly_ring (r:A ring) (s:V->bool))
-              (algebra_module (poly_ring r s,t) (q:((V->num)->A)->T),
-               kahler_module (r,poly_ring r (s:V->bool))
-               (poly_const (r:A ring))) (ring_1 (t:T ring))
-              (kahler_d (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)) p)`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `s:V->bool`;
-      `restrict_scalars (q:((V->num)->A)->T)
-        (base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-          (q:((V->num)->A)->T)
-          (kahler_module (r,poly_ring r (s:V->bool))
-            (poly_const (r:A ring))))`;
-      `(b:(V->T)->
-          (((T#((((V->num)->A)->((V->num)->A))->bool))->
-           ((V->num)->A))->bool)) o
-       (\p. free_module_map (s:V->bool) (q:((V->num)->A)->T)
-             (\v. powser_pderiv (r:A ring) v p))`;
-      `pure_tensor (poly_ring (r:A ring) (s:V->bool))
-       (algebra_module (poly_ring r s,t) (q:((V->num)->A)->T),kahler_module
-        (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-       (ring_1 (t:T ring)) o kahler_d (r,poly_ring r (s:V->bool))
-       (poly_const (r:A ring))`] DERIVATIONS_EQ_FROM_POLY_RING) THEN
-    REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THENL
-     [MATCH_MP_TAC DERIVATION_COMPOSE THEN
-      EXISTS_TAC `restrict_scalars (q:((V->num)->A)->T)
-                    (free_module (t:T ring) (s:V->bool))` THEN
-      ASM_REWRITE_TAC[];
-      MATCH_MP_TAC DERIVATION_COMPOSE THEN EXISTS_TAC
-       `kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))` THEN
-      ASM_REWRITE_TAC[MODULE_KAHLER_MODULE];
-      ASM_SIMP_TAC[]];
-    ALL_TAC] THEN
+   [`poly_ring (r:A ring) (s:V->bool)`; `t:T ring`; `q:((V->num)->A)->T`;
+    `kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))`;
+    `free_module (poly_ring (r:A ring) (s:V->bool)) s`;
+    `f:((((V->num)->A)->((V->num)->A))->bool)->(V->(V->num)->A)`]
+   (MODULE_VAR_RULE BASE_CHANGE_MAP)) THEN
+  ASM_SIMP_TAC[MODULE_KAHLER_MODULE; MODULE_FREE_MODULE;
+               MODULE_ISOMORPHISM_IMP_HOMOMORPHISM] THEN
+  REPEAT STRIP_TAC THEN
   EXISTS_TAC
-   `c:(((T#((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-      (V->T)` THEN
+   `(ps:((T#(V->(V->num)->A)->(V->num)->A)->bool)->V->T) o
+    base_change_map (poly_ring (r:A ring) (s:V->bool),t) (q:((V->num)->A)->T)
+     (kahler_module (r,poly_ring r s) (poly_const r),
+      free_module (poly_ring r s) s)
+     (f:((((V->num)->A)->((V->num)->A))->bool)->(V->(V->num)->A))` THEN
   CONJ_TAC THENL
-   [ALL_TAC; ASM_SIMP_TAC[kd]] THEN
-  MP_TAC(ISPECL
-   [`t:T ring`; `base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-                 (q:((V->num)->A)->T)
-                 (kahler_module (r,poly_ring r (s:V->bool))
-                  (poly_const (r:A ring)))`;
-    `free_module (t:T ring) (s:V->bool)`;
-    `c:(((T#((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-       (V->T)`;
-    `b:(V->T)->
-       (((T#((((V->num)->A)->((V->num)->A))->bool))->
-        ((V->num)->A))->bool)`]
-   MODULE_ISOMORPHISMS_IMP_ISOMORPHISM) THEN
-  REWRITE_TAC[module_isomorphisms] THEN
-  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-  CONJ_TAC THENL
-   [SUBGOAL_THEN
-     `!w. w IN group_carrier(FST(kahler_module (r,poly_ring r (s:V->bool))
-                                 (poly_const (r:A ring))))
-          ==> (b:(V->T)->
-                 (((T#((((V->num)->A)->((V->num)->A))->bool))->
-                  ((V->num)->A))->bool)) (l w) =
-              pure_tensor (poly_ring (r:A ring) (s:V->bool))
-                (algebra_module (poly_ring r s,t) (q:((V->num)->A)->T),
-                 kahler_module (r,poly_ring r (s:V->bool))
-                 (poly_const (r:A ring))) (ring_1 (t:T ring)) w`
-    ASSUME_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-        `poly_const (r:A ring):A->(V->num)->A`;
-        `restrict_scalars (q:((V->num)->A)->T)
-          (base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-            (q:((V->num)->A)->T)
-            (kahler_module (r,poly_ring r (s:V->bool))
-              (poly_const (r:A ring))))`;
-        `(b:(V->T)->
-            (((T#((((V->num)->A)->((V->num)->A))->bool))->
-             ((V->num)->A))->bool)) o
-         (l:((((V->num)->A)->((V->num)->A))->bool)->(V->T))`;
-        `pure_tensor (poly_ring (r:A ring) (s:V->bool))
-         (algebra_module (poly_ring r s,t) (q:((V->num)->A)->T),kahler_module
-          (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-         (ring_1 (t:T ring))`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE) THEN
-      ASM_REWRITE_TAC[o_THM] THEN ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-      CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC `restrict_scalars (q:((V->num)->A)->T)
-                      (free_module (t:T ring) (s:V->bool))` THEN
-        ASM_REWRITE_TAC[];
-        ASM_SIMP_TAC[]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`poly_ring (r:A ring) (s:V->bool)`; `t:T ring`; `q:((V->num)->A)->T`;
-      `FST(kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))`;
-      `SND(kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))`;
-      `FST(base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-           (q:((V->num)->A)->T)
-           (kahler_module (r,poly_ring r (s:V->bool))
-            (poly_const (r:A ring))))`;
-      `SND(base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-           (q:((V->num)->A)->T)
-           (kahler_module (r,poly_ring r (s:V->bool))
-            (poly_const (r:A ring))))`;
-      `(b:(V->T)->
-          (((T#((((V->num)->A)->((V->num)->A))->bool))->
-           ((V->num)->A))->bool)) o
-       (c:(((T#((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-          (V->T))`;
-      `\z:(((T#((((V->num)->A)->((V->num)->A))->bool))->
-          ((V->num)->A))->bool). z`]
-     MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE) THEN
-    ASM_REWRITE_TAC[PAIR; o_THM; MODULE_KAHLER_MODULE;
-                    MODULE_HOMOMORPHISM_ID] THEN
-    ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC
-      `free_module (t:T ring) (s:V->bool)` THEN
-      ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[]];
-    MP_TAC(ISPECL
-     [`t:T ring`; `s:V->bool`; `free_module (t:T ring) (s:V->bool)`;
-      `(c:(((T#((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-          (V->T)) o
-       (b:(V->T)->
-          (((T#((((V->num)->A)->((V->num)->A))->bool))->
-           ((V->num)->A))->bool))`;
-      `\z:(V->T). z`] MODULE_HOMOMORPHISMS_EQ_FROM_FREE_MODULE) THEN
-    REWRITE_TAC[o_THM; MODULE_FREE_MODULE; MODULE_HOMOMORPHISM_ID] THEN
-    DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-     [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC
-      `base_change_module (poly_ring (r:A ring) (s:V->bool),t)
-       (q:((V->num)->A)->T)
-       (kahler_module (r,poly_ring r (s:V->bool))
-                      (poly_const (r:A ring)))` THEN
-      ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[kd; POLY_VAR]]]);;
+   [MATCH_MP_TAC MODULE_ISOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `base_change_module (poly_ring (r:A ring) (s:V->bool),t)
+                 (q:((V->num)->A)->T) (free_module (poly_ring r s) s)` THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  X_GEN_TAC `p:(V->num)->A` THEN DISCH_TAC THEN REWRITE_TAC[o_THM] THEN
+  SUBGOAL_THEN
+   `kahler_d (r,poly_ring r (s:V->bool)) (poly_const r) (p:(V->num)->A) IN
+    group_carrier(FST(kahler_module (r,poly_ring r s) (poly_const r)))`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[DERIVATION_KAHLER_D; DERIVATION_IN_CARRIER]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `RESTRICTION (s:V->bool) (\v. powser_pderiv (r:A ring) v (p:(V->num)->A)) IN
+    group_carrier(FST(free_module (poly_ring r s) s))`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER;
+                  MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `free_module_map s (q:((V->num)->A)->T)
+     (RESTRICTION (s:V->bool) (\v. powser_pderiv (r:A ring) v (p:(V->num)->A)))
+    IN group_carrier(FST(free_module t s))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC FREE_MODULE_MAP_IN_CARRIER THEN
+    EXISTS_TAC `poly_ring (r:A ring) (s:V->bool)` THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[RING_1; GEN_ALL(MATCH_MP MODULE_1_SMUL_GEN
+                                (SPEC_ALL MODULE_FREE_MODULE))] THEN
+  REWRITE_TAC[free_module_map; FUN_EQ_THM; RESTRICTION; o_THM] THEN
+  MESON_TAC[]);;
 
 (* With the tensor form of the second fundamental sequence this presents     *)
 (* Omega_{t/r} for t = r[X_s]/j: the quotient of the free t-module on the    *)
-(* dX_v by the span of the reduced gradients of the p IN j.                  *)
+(* dX_v by the span of the reduced gradients of the p IN j. The map is the   *)
+(* epimorphism of that sequence carried along the isomorphism above          *)
+(* (MODULE_EPIMORPHISM_ISOMORPHISM_FACTOR).                                  *)
 let KAHLER_MODULE_JACOBIAN = prove
  (`!(r:A ring) (s:V->bool) j.
         ring_ideal (poly_ring r s) j
@@ -4639,571 +3299,60 @@ let KAHLER_MODULE_JACOBIAN = prove
                  {free_module_map s (ring_coset (poly_ring r s) j)
                                     (\v. powser_pderiv r v p) |
                   p | p IN j}`,
-  let kd = MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D) in
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_RING_COSET) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_IDEAL_IMP_SUBSET) THEN
-  SUBGOAL_THEN `!x. x IN ring_carrier(poly_ring (r:A ring) (s:V->bool)) ==>
-                ring_coset (poly_ring (r:A ring) (s:V->bool))
-                (j:((V->num)->A)->bool) x IN
-                ring_carrier(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                             (j:((V->num)->A)->bool))`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [ring_homomorphism] o
-      check (fun th -> rand(concl th) =
-             `ring_coset (poly_ring (r:A ring) (s:V->bool))
-              (j:((V->num)->A)->bool)`)) THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP RING_IDEAL_IMP_SUBSET) THEN
   MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
                  `poly_const (r:A ring):A->(V->num)->A`;
-                 `(j:((V->num)->A)->bool)`]
-                   KAHLER_MODULE_SECOND_FUNDAMENTAL_TENSOR) THEN
-  ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `g:((((((V->num)->A)->bool)#
-       ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-      ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))`
-   (CONJUNCTS_THEN2 (STRIP_ASSUME_TAC o REWRITE_RULE[MODULE_EPIMORPHISM;
-                                                     group_image])
-     (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "ker")))) THEN
+                 `j:((V->num)->A)->bool`]
+    KAHLER_MODULE_SECOND_FUNDAMENTAL_TENSOR) THEN
   MP_TAC(ISPECL [`r:A ring`; `s:V->bool`;
                  `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`;
+                                (j:((V->num)->A)->bool)`;
                  `ring_coset (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`]
+                             (j:((V->num)->A)->bool)`]
     BASE_CHANGE_KAHLER_MODULE_POLY_RING) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `c:((((((V->num)->A)->bool)#
-       ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-      (V->(((V->num)->A)->bool))`
-   (CONJUNCTS_THEN2 (STRIP_ASSUME_TAC o REWRITE_RULE[MODULE_EPIMORPHISM;
-                                                     group_image] o
-                     MATCH_MP MODULE_ISOMORPHISM_IMP_EPIMORPHISM)
-    ASSUME_TAC)) THEN
-  MP_TAC(ISPECL [`poly_ring (r:A ring) (s:V->bool)`;
-                 `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`;
-                 `ring_coset (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`;
-                 `kahler_module (r,poly_ring r (s:V->bool))
-                  (poly_const (r:A ring))`] MODULE_BASE_CHANGE_MODULE) THEN
-  MP_TAC(ISPECL [`poly_ring (r:A ring) (s:V->bool)`;
-                 `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`;
-                 `ring_coset (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`;
-                 `kahler_module (r,poly_ring r (s:V->bool))
-                  (poly_const (r:A ring))`]
-    MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT) THEN
-  MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-                 `poly_const (r:A ring):A->(V->num)->A`]
-    DERIVATION_KAHLER_D) THEN
-  MP_TAC(ISPECL [`r:A ring`;
-                 `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`;
-                 `ring_coset (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool) o poly_const (r:A ring)`]
-    DERIVATION_KAHLER_D) THEN
-  ASM_REWRITE_TAC[MODULE_KAHLER_MODULE; RING_HOMOMORPHISM_POLY_CONST;
-                  GSYM restrict_scalars; ETA_AX] THEN
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `(!w. w IN group_carrier(FST(kahler_module (r,poly_ring r (s:V->bool))
-                                (poly_const (r:A ring))))
-         ==> pure_tensor (poly_ring (r:A ring) (s:V->bool))
-           (algebra_module (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                            (poly_ring (r:A ring) (s:V->bool))
-                            (j:((V->num)->A)->bool))
-            (ring_coset (poly_ring (r:A ring) (s:V->bool))
-             (j:((V->num)->A)->bool)),kahler_module (r,poly_ring r (s:V->bool))
-            (poly_const (r:A ring)))
-           (ring_1(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                   (j:((V->num)->A)->bool))) w IN
-           group_carrier(FST(base_change_module
-                             (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                              (poly_ring (r:A ring) (s:V->bool))
-                              (j:((V->num)->A)->bool))
-                             (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                              (j:((V->num)->A)->bool))
-                             (kahler_module (r,poly_ring r (s:V->bool))
-                              (poly_const (r:A ring)))))) /\
-    (!z. z IN group_carrier(FST(base_change_module
-                                (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                                 (poly_ring (r:A ring) (s:V->bool))
-                                 (j:((V->num)->A)->bool))
-                                (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                                 (j:((V->num)->A)->bool))
-                                (kahler_module (r,poly_ring r (s:V->bool))
-                                 (poly_const (r:A ring)))))
-         ==> c z IN group_carrier(FST(free_module
-                                      (quotient_ring (poly_ring (r:A ring)
-                                                      (s:V->bool))
-                                       (j:((V->num)->A)->bool))
-                                      (s:V->bool)))) /\
-    (!z. z IN group_carrier(FST(base_change_module
-                                (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                                 (poly_ring (r:A ring) (s:V->bool))
-                                 (j:((V->num)->A)->bool))
-                                (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                                 (j:((V->num)->A)->bool))
-                                (kahler_module (r,poly_ring r (s:V->bool))
-                                 (poly_const (r:A ring)))))
-         ==> g z IN group_carrier(FST(kahler_module
-                                      (r,quotient_ring
-                                       (poly_ring (r:A ring) (s:V->bool))
-                                       (j:((V->num)->A)->bool))
-                                      (ring_coset (poly_ring (r:A ring)
-                                                   (s:V->bool))
-                                       (j:((V->num)->A)->bool) o
-                                       poly_const r))))`
-  STRIP_ASSUME_TAC THENL
-   [REPEAT CONJ_TAC THENL
-     [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-       [module_homomorphism] o
-       check (fun th -> rand(concl th) =
-              `pure_tensor (poly_ring (r:A ring) (s:V->bool))
-               (algebra_module (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                                (poly_ring (r:A ring) (s:V->bool))
-                                (j:((V->num)->A)->bool))
-                (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                 (j:((V->num)->A)->bool)),kahler_module
-                (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-               (ring_1(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool)))`));
-      FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-       [module_homomorphism] o
-       check (fun th -> let t = rand(concl th) in
-                        is_var t && fst(dest_var t) = "c"));
-      FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-       [module_homomorphism] o
-       check (fun th -> let t = rand(concl th) in
-                        is_var t && fst(dest_var t) = "g"))] THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
-                RESTRICT_SCALARS] THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module (poly_ring (r:A ring) (s:V->bool))
-    (restrict_scalars
-      (ring_coset (poly_ring (r:A ring) (s:V->bool))
-        (j:((V->num)->A)->bool))
-      (free_module
-        (quotient_ring (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool))
-        (s:V->bool))) /\
-    module (poly_ring (r:A ring) (s:V->bool))
-      (restrict_scalars
-        (ring_coset (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool))
-        (kahler_module
-          (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-              (j:((V->num)->A)->bool))
-          (ring_coset (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool) o poly_const r))) /\
-    module (poly_ring (r:A ring) (s:V->bool))
-      (restrict_scalars
-        (ring_coset (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool))
-        (base_change_module
-          (poly_ring (r:A ring) (s:V->bool),
-           quotient_ring (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool))
-          (ring_coset (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool))
-          (kahler_module (r,poly_ring r (s:V->bool))
-            (poly_const (r:A ring)))))`
-  STRIP_ASSUME_TAC THENL
-   [REPEAT CONJ_TAC THEN MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-    EXISTS_TAC `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                (j:((V->num)->A)->bool)` THEN
-    ASM_REWRITE_TAC[MODULE_FREE_MODULE; MODULE_KAHLER_MODULE];
-    ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `s:V->bool`;
                  `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`;
+                                (j:((V->num)->A)->bool)`;
                  `ring_coset (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)`]
+                             (j:((V->num)->A)->bool)`]
     DERIVATION_POLY_PARTIALS) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`quotient_ring (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool)`;
-    `s:V->bool`; `FST(kahler_module
-                      (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool))
-                      (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool) o poly_const r))`;
-    `SND(kahler_module
-         (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool))
-         (ring_coset (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool) o poly_const r))`;
-    `\v:V. kahler_d (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                     (j:((V->num)->A)->bool))
-     (ring_coset (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool) o
-      poly_const r) (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                     (j:((V->num)->A)->bool) (poly_var r v))`]
-      FREE_MODULE_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_KAHLER_MODULE] THEN ANTS_TAC THENL
-   [ASM_SIMP_TAC[kd; POLY_VAR];
-    DISCH_THEN(X_CHOOSE_THEN
-     `f:(V->(((V->num)->A)->bool))->
-        ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))`
-     (CONJUNCTS_THEN2 ASSUME_TAC
-      (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC))))] THEN
-  SUBGOAL_THEN
-   `!p. p IN ring_carrier(poly_ring (r:A ring) (s:V->bool))
-        ==> (f:(V->(((V->num)->A)->bool))->
-               ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool)))
-            (free_module_map s
-              (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                          (j:((V->num)->A)->bool))
-              (\v. powser_pderiv r v p)) =
-            kahler_d (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                      (j:((V->num)->A)->bool))
-              (ring_coset (poly_ring (r:A ring) (s:V->bool))
-               (j:((V->num)->A)->bool) o poly_const r)
-              (ring_coset (poly_ring (r:A ring) (s:V->bool))
-               (j:((V->num)->A)->bool) p)`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `s:V->bool`;
-      `restrict_scalars
-        (ring_coset (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool))
-        (kahler_module
-          (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-              (j:((V->num)->A)->bool))
-          (ring_coset (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool) o poly_const r))`;
-      `(f:(V->(((V->num)->A)->bool))->
-          ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))) o
-       (\p. free_module_map (s:V->bool)
-             (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                         (j:((V->num)->A)->bool))
-             (\v. powser_pderiv (r:A ring) v p))`;
-      `kahler_d (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                 (j:((V->num)->A)->bool))
-       (ring_coset (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool) o
-        poly_const r) o ring_coset (poly_ring (r:A ring) (s:V->bool))
-       (j:((V->num)->A)->bool)`] DERIVATIONS_EQ_FROM_POLY_RING) THEN
-    REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THENL
-     [MATCH_MP_TAC DERIVATION_COMPOSE THEN
-      EXISTS_TAC
-       `restrict_scalars
-         (ring_coset (poly_ring (r:A ring) (s:V->bool))
-           (j:((V->num)->A)->bool))
-         (free_module
-           (quotient_ring (poly_ring (r:A ring) (s:V->bool))
-             (j:((V->num)->A)->bool))
-           (s:V->bool))` THEN
-      ASM_REWRITE_TAC[] THEN
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-      EXISTS_TAC
-       `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                      (j:((V->num)->A)->bool)` THEN
-      ASM_REWRITE_TAC[];
-      MP_TAC(ISPECL [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-                     `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                      (j:((V->num)->A)->bool)`;
-                     `poly_const (r:A ring):A->(V->num)->A`;
-                     `ring_coset (poly_ring (r:A ring) (s:V->bool))
-                      (j:((V->num)->A)->bool)`;
-                     `kahler_module (r,quotient_ring
-                                     (poly_ring (r:A ring) (s:V->bool))
-                                     (j:((V->num)->A)->bool))
-                      (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool) o poly_const r)`;
-                     `kahler_d (r,quotient_ring
-                                (poly_ring (r:A ring) (s:V->bool))
-                                (j:((V->num)->A)->bool))
-                      (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool) o poly_const r)`]
-                       DERIVATION_RESTRICT) THEN
-      ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!z. z IN group_carrier(FST(base_change_module
-                               (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                                (poly_ring (r:A ring) (s:V->bool))
-                                (j:((V->num)->A)->bool))
-                               (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                                (j:((V->num)->A)->bool))
-                               (kahler_module (r,poly_ring r (s:V->bool))
-                                (poly_const (r:A ring)))))
-        ==> (f:(V->(((V->num)->A)->bool))->
-               ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool)))
-                 (c z) = g z`
-  ASSUME_TAC THENL
-   [SUBGOAL_THEN
-     `!w. w IN group_carrier(FST(kahler_module (r,poly_ring r (s:V->bool))
-                                 (poly_const (r:A ring))))
-          ==> (f:(V->(((V->num)->A)->bool))->
-                 ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool)))
-                   (c(pure_tensor (poly_ring (r:A ring) (s:V->bool))
-                      (algebra_module (poly_ring (r:A ring) (s:V->bool),
-                                       quotient_ring (poly_ring (r:A ring)
-                                                      (s:V->bool))
-                                       (j:((V->num)->A)->bool))
-                       (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                        (j:((V->num)->A)->bool)),kahler_module
-                       (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-                      (ring_1(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                              (j:((V->num)->A)->bool))) w)) =
-              g(pure_tensor (poly_ring (r:A ring) (s:V->bool))
-                (algebra_module (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                                 (poly_ring (r:A ring) (s:V->bool))
-                                 (j:((V->num)->A)->bool))
-                 (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                  (j:((V->num)->A)->bool)),kahler_module
-                 (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-                (ring_1(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                        (j:((V->num)->A)->bool))) w)`
-    ASSUME_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `poly_ring (r:A ring) (s:V->bool)`;
-        `poly_const (r:A ring):A->(V->num)->A`;
-        `restrict_scalars
-          (ring_coset (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool))
-          (kahler_module
-            (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                (j:((V->num)->A)->bool))
-            (ring_coset (poly_ring (r:A ring) (s:V->bool))
-              (j:((V->num)->A)->bool) o poly_const r))`;
-        `((f:(V->(((V->num)->A)->bool))->
-             ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))) o
-          (c:((((((V->num)->A)->bool)#
-              ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-             (V->(((V->num)->A)->bool)))) o pure_tensor
-               (poly_ring (r:A ring) (s:V->bool))
-               (algebra_module (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                                (poly_ring (r:A ring) (s:V->bool))
-                                (j:((V->num)->A)->bool))
-                (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                 (j:((V->num)->A)->bool)),kahler_module
-                (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-               (ring_1(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool)))`;
-        `(g:((((((V->num)->A)->bool)#
-             ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-            ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))) o
-              pure_tensor (poly_ring (r:A ring) (s:V->bool))
-              (algebra_module (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                               (poly_ring (r:A ring) (s:V->bool))
-                               (j:((V->num)->A)->bool))
-               (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                (j:((V->num)->A)->bool)),kahler_module
-               (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-              (ring_1(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                      (j:((V->num)->A)->bool)))`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_KAHLER_MODULE) THEN
-      ASM_REWRITE_TAC[o_THM] THEN ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-      REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `restrict_scalars
-           (ring_coset (poly_ring (r:A ring) (s:V->bool))
-             (j:((V->num)->A)->bool))
-           (base_change_module
-             (poly_ring (r:A ring) (s:V->bool),
-              quotient_ring (poly_ring (r:A ring) (s:V->bool))
-               (j:((V->num)->A)->bool))
-             (ring_coset (poly_ring (r:A ring) (s:V->bool))
-               (j:((V->num)->A)->bool))
-             (kahler_module (r,poly_ring r (s:V->bool))
-               (poly_const (r:A ring))))` THEN
-        ASM_REWRITE_TAC[] THEN
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-        EXISTS_TAC
-         `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                        (j:((V->num)->A)->bool)` THEN
-        ASM_REWRITE_TAC[] THEN
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC
-          `free_module (quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                        (j:((V->num)->A)->bool)) (s:V->bool)` THEN
-        ASM_REWRITE_TAC[];
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `restrict_scalars
-           (ring_coset (poly_ring (r:A ring) (s:V->bool))
-             (j:((V->num)->A)->bool))
-           (base_change_module
-             (poly_ring (r:A ring) (s:V->bool),
-              quotient_ring (poly_ring (r:A ring) (s:V->bool))
-               (j:((V->num)->A)->bool))
-             (ring_coset (poly_ring (r:A ring) (s:V->bool))
-               (j:((V->num)->A)->bool))
-             (kahler_module (r,poly_ring r (s:V->bool))
-               (poly_const (r:A ring))))` THEN
-        ASM_REWRITE_TAC[] THEN
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-        EXISTS_TAC
-         `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                        (j:((V->num)->A)->bool)` THEN
-        ASM_REWRITE_TAC[];
-        ASM_SIMP_TAC[]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`poly_ring (r:A ring) (s:V->bool)`;
-      `quotient_ring (poly_ring (r:A ring) (s:V->bool))
-       (j:((V->num)->A)->bool)`;
-      `ring_coset (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool)`;
-      `FST(kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))`;
-      `SND(kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))`;
-      `FST(kahler_module
-           (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool))
-           (ring_coset (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool) o poly_const r))`;
-      `SND(kahler_module
-           (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool))
-           (ring_coset (poly_ring (r:A ring) (s:V->bool))
-            (j:((V->num)->A)->bool) o poly_const r))`;
-      `(f:(V->(((V->num)->A)->bool))->
-          ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))) o
-       (c:((((((V->num)->A)->bool)#
-           ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-          (V->(((V->num)->A)->bool)))`;
-      `g:((((((V->num)->A)->bool)#
-          ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-         ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))`]
-     MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE) THEN
-    ASM_REWRITE_TAC[PAIR; o_THM; MODULE_KAHLER_MODULE] THEN
-    ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC
-      `free_module (quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                    (j:((V->num)->A)->bool)) (s:V->bool)` THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  EXISTS_TAC
-   `f:(V->(((V->num)->A)->bool))->
-      ((((((V->num)->A)->bool)->(((V->num)->A)->bool))->bool))` THEN
-  REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN ASM_REWRITE_TAC[] THEN
-    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-       [module_homomorphism] o
-       check (fun th -> let t = rand(concl th) in
-                        is_var t && fst(dest_var t) = "f")) THEN
-      REWRITE_TAC[GROUP_HOMOMORPHISM] THEN SIMP_TAC[];
-      FIRST_ASSUM((fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) o
-        check (fun th -> is_eq(concl th) &&
-                         rand(concl th) =
-                           `group_carrier(FST(kahler_module
-                                              (r,quotient_ring
-                                               (poly_ring (r:A ring)
-                                                (s:V->bool))
-                                               (j:((V->num)->A)->bool))
-                                              (ring_coset (poly_ring (r:A ring)
-                                                           (s:V->bool))
-                                               (j:((V->num)->A)->bool) o
-                                               poly_const r)))`)) THEN
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_IMAGE] THEN
-      X_GEN_TAC
-       `z:((((((V->num)->A)->bool)#
-           ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)` THEN
-      DISCH_TAC THEN EXISTS_TAC
-       `(c:((((((V->num)->A)->bool)#
-            ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-           (V->(((V->num)->A)->bool))) z` THEN
-      ASM_SIMP_TAC[]];
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_kernel (FST(free_module
-                      (quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool)) (s:V->bool)),
-                  FST(kahler_module
-                      (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool))
-                      (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool) o poly_const r))) f =
-    IMAGE c (group_kernel
-             (FST(base_change_module
-                  (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                   (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool))
-                  (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                   (j:((V->num)->A)->bool))
-                  (kahler_module (r,poly_ring r (s:V->bool))
-                   (poly_const (r:A ring)))),
-              FST(kahler_module
-                  (r,quotient_ring (poly_ring (r:A ring) (s:V->bool))
-                   (j:((V->num)->A)->bool))
-                  (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                   (j:((V->num)->A)->bool) o poly_const r))) g)`
-  SUBST1_TAC THENL
-   [REWRITE_TAC[EXTENSION; group_kernel; IN_ELIM_THM; IN_IMAGE] THEN
-    X_GEN_TAC `x:(V->(((V->num)->A)->bool))` THEN EQ_TAC THENL
-     [STRIP_TAC THEN
-      SUBGOAL_THEN
-       `(x:(V->(((V->num)->A)->bool))) IN IMAGE c
-        (group_carrier(FST(base_change_module
-                           (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                            (poly_ring (r:A ring) (s:V->bool))
-                            (j:((V->num)->A)->bool))
-                           (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                            (j:((V->num)->A)->bool))
-                           (kahler_module (r,poly_ring r (s:V->bool))
-                            (poly_const (r:A ring))))))`
-      MP_TAC THENL [ASM_REWRITE_TAC[]; REWRITE_TAC[IN_IMAGE]] THEN
-      MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC
-       `z:((((((V->num)->A)->bool)#
-           ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)` THEN
-      STRIP_TAC THEN
-      ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[];
-      STRIP_TAC THEN ASM_SIMP_TAC[]];
-    ALL_TAC] THEN
-  REMOVE_THEN "ker" SUBST1_TAC THEN
-  MP_TAC(ISPECL
-   [`quotient_ring (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool)`;
-    `FST(base_change_module
-         (poly_ring (r:A ring) (s:V->bool),quotient_ring
-          (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool))
-         (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                     (j:((V->num)->A)->bool))
-         (kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))))`;
-    `SND(base_change_module
-         (poly_ring (r:A ring) (s:V->bool),quotient_ring
-          (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool))
-         (ring_coset (poly_ring (r:A ring) (s:V->bool))
-                     (j:((V->num)->A)->bool))
-         (kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring))))`;
-    `FST(free_module
-         (quotient_ring (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool)) (s:V->bool))`;
-    `SND(free_module
-         (quotient_ring (poly_ring (r:A ring) (s:V->bool))
-          (j:((V->num)->A)->bool)) (s:V->bool))`;
-    `c:((((((V->num)->A)->bool)#
-        ((((V->num)->A)->((V->num)->A))->bool))->((V->num)->A))->bool)->
-       (V->(((V->num)->A)->bool))`;
-    `{pure_tensor (poly_ring (r:A ring) (s:V->bool))
-      (algebra_module (poly_ring (r:A ring) (s:V->bool),quotient_ring
-                       (poly_ring (r:A ring) (s:V->bool))
-                       (j:((V->num)->A)->bool))
-       (ring_coset (poly_ring (r:A ring) (s:V->bool)) (j:((V->num)->A)->bool)),
-       kahler_module (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)))
-      (ring_1(quotient_ring (poly_ring (r:A ring) (s:V->bool))
-              (j:((V->num)->A)->bool)))
-      (kahler_d (r,poly_ring r (s:V->bool)) (poly_const (r:A ring)) p) | p |
-      p IN (j:((V->num)->A)->bool)}`] MODULE_SPAN_HOMOMORPHIC_IMAGE) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_FREE_MODULE] THEN ANTS_TAC THENL
-   [REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN ASM_SIMP_TAC[kd];
-    DISCH_THEN SUBST1_TAC THEN AP_TERM_TAC] THEN
-  MATCH_MP_TAC(SET_RULE
-   `(!x. x IN s ==> (f:B->C)((g:A->B) x) = h x)
-    ==> IMAGE f {g x | x IN s} = {h x | x IN s}`) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN ASM_SIMP_TAC[]);;
+  ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST; LEFT_IMP_EXISTS_THM] THEN
+  DISCH_THEN(LABEL_TAC "e" o CONJUNCT2) THEN GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "c") (LABEL_TAC "cv")) THEN
+  GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "g")
+   (CONJUNCTS_THEN2 (LABEL_TAC "gv") (LABEL_TAC "ker"))) THEN
+  USE_THEN "g" (fun g -> USE_THEN "c" (fun c ->
+    MP_TAC(MATCH_MP MODULE_EPIMORPHISM_ISOMORPHISM_FACTOR (CONJ c g)))) THEN
+  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC)) THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+   [X_GEN_TAC `v:V` THEN DISCH_TAC THEN
+    REMOVE_THEN "cv" (MP_TAC o SPEC `poly_var r (v:V):(V->num)->A`) THEN
+    ASM_REWRITE_TAC[POLY_VAR] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+    ASM_SIMP_TAC[POLY_VAR; BASE_CHANGE_UNIT_IN_CARRIER; MODULE_KAHLER_MODULE;
+                 KAHLER_D_IN_CARRIER];
+    USE_THEN "c" (fun th -> W(MP_TAC o PART_MATCH (lhand o rand)
+     (MATCH_MP (ONCE_REWRITE_RULE
+       [TAUT `p /\ q /\ r ==> s <=> q ==> p /\ r ==> s`]
+       MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN)
+       (MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM th)) o lhand o snd)) THEN
+    ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE; MODULE_KAHLER_MODULE; SUBSET;
+                 FORALL_IN_GSPEC; BASE_CHANGE_UNIT_IN_CARRIER;
+                 KAHLER_D_IN_CARRIER] THEN
+    DISCH_THEN SUBST1_TAC THEN AP_TERM_TAC THEN
+    REWRITE_TAC[SIMPLE_IMAGE; GSYM IMAGE_o] THEN
+    MATCH_MP_TAC(SET_RULE
+     `(!x. x IN s ==> (f:A->B) x = g x) ==> IMAGE f s = IMAGE g s`) THEN
+    ASM_SIMP_TAC[o_THM]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Field extensions. For a separable algebraic field extension l/k the       *)
 (* module Omega_{l/k} is trivial: the minimal polynomial p of an element x   *)
-(* has p'(x) nonzero.                                                        *)
+(* has p'(x) nonzero (POLY_SEPARABLE_ROOT_DERIV of Library/fieldtheory.ml).  *)
 (* ------------------------------------------------------------------------- *)
 
 let TRIVIAL_KAHLER_MODULE_SEPARABLE_EXTENSION = prove
@@ -5214,43 +3363,17 @@ let TRIVIAL_KAHLER_MODULE_SEPARABLE_EXTENSION = prove
   REWRITE_TAC[separable_extension; separable_element; algebraic_extension] THEN
   STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
-  MATCH_MP_TAC TRIVIAL_KAHLER_MODULE_SIMPLE_ROOTS THEN
-  CONJ_TAC THENL [ASM_SMT_TAC[ring_monomorphism]; ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  MATCH_MP_TAC TRIVIAL_KAHLER_MODULE_SIMPLE_ROOTS THEN ASM_REWRITE_TAC[] THEN
   X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(poly_ring k (:1),l)
-    (poly_extend (k,l) (h:A->B) (\v:1. x))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC RING_HOMOMORPHISM_POLY_EXTEND THEN
-    ASM_SMT_TAC[ring_monomorphism];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `algebraic_over (k,l) (h:A->B) x` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[]; ALL_TAC] THEN
   EXISTS_TAC `minimal_polynomial (k,l) (h:A->B) x` THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`;
+                 `minimal_polynomial (k,l) (h:A->B) x`; `x:B`]
+    POLY_SEPARABLE_ROOT_DERIV) THEN
+  FIRST_ASSUM(fun th ->
+    REWRITE_TAC[poly_eval; GSYM(MATCH_MP POLY_EXTEND_EVALUATE th)]) THEN
   ASM_SIMP_TAC[MINIMAL_POLYNOMIAL_IN_CARRIER; MINIMAL_POLYNOMIAL_VANISHES;
-               FIELD_UNIT] THEN
-  CONJ_TAC THENL
-   [FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
-      CONJUNCT1 o GEN_REWRITE_RULE I [ring_homomorphism] o
-      check (fun th -> rand(concl th) =
-                       `poly_extend (k,l) (h:A->B) (\v:1. x)`)) THEN
-    ASM_SIMP_TAC[POLY_DERIV_IN_CARRIER; MINIMAL_POLYNOMIAL_IN_CARRIER];
-    DISCH_TAC] THEN
-  SUBGOAL_THEN
-   `ring_divides (poly_ring k (:1)) (minimal_polynomial (k,l) h x)
-                 (poly_deriv k (minimal_polynomial (k,l) (h:A->B) x))`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[MINIMAL_POLYNOMIAL_DIVIDES; POLY_DERIV_IN_CARRIER;
-                 MINIMAL_POLYNOMIAL_IN_CARRIER];
-    ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `x:B` o
-    check (can (find_term (fun t -> try fst(dest_const t) = "poly_separable"
-                                    with Failure _ -> false)) o concl)) THEN
-  ASM_REWRITE_TAC[poly_separable; ring_coprime] THEN
-  DISCH_THEN(MP_TAC o SPEC `minimal_polynomial (k,l) (h:A->B) x` o
-    CONJUNCT2 o CONJUNCT2) THEN
-  ASM_SIMP_TAC[RING_DIVIDES_REFL; MINIMAL_POLYNOMIAL_IN_CARRIER] THEN
-  ASM_SMT_TAC[MINIMAL_POLYNOMIAL_IRREDUCIBLE; ring_irreducible]);;
+               FIELD_UNIT; POLY_EXTEND]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A finite field extension l/k is separable if and only if Omega_{l/k} is   *)
@@ -5259,10 +3382,12 @@ let TRIVIAL_KAHLER_MODULE_SEPARABLE_EXTENSION = prove
 (* l. If K is not l, generate l over K by a finite set and take a generator  *)
 (* z such that the field M generated by the others is not l. Then l is M(z), *)
 (* z is not separable over M, and so its minimal polynomial f has f' = 0.    *)
-(* Then d/dt on M[t] descends to a derivation of M[t]/(f) that sends the     *)
-(* class of t to 1, and composing it with l -> M[t]/(f), z |-> t, gives a    *)
-(* nonzero derivation of l over M (lemma1 of the proof). So Omega_{l/M} is   *)
-(* not trivial, hence neither is Omega_{l/K} (lemma2) nor Omega_{l/k}.       *)
+(* Then p |-> (p(z),p'(z)) is a ring homomorphism from M[t] to the trivial   *)
+(* extension of l by itself (the dual numbers over l) that sends f to 0, so  *)
+(* there is a homomorphism from l = M(z) to that ring that fixes M and sends *)
+(* z to (z,1); its second component is a derivation of l over M with value 1 *)
+(* at z (lemma1 of the proof). So Omega_{l/M} is not trivial, hence neither  *)
+(* is Omega_{l/K} (lemma2) nor Omega_{l/k}.                                  *)
 (* ------------------------------------------------------------------------- *)
 
 let SEPARABLE_EXTENSION_EQ_TRIVIAL_KAHLER_MODULE = prove
@@ -5277,200 +3402,98 @@ let SEPARABLE_EXTENSION_EQ_TRIVIAL_KAHLER_MODULE = prove
           subring_generated l (z INSERT ring_carrier k) = l /\
           poly_deriv k (minimal_polynomial (k,l) I z) = poly_0 k
           ==> ~trivial_group(FST(kahler_module (k,l) I))`,
-    REPEAT GEN_TAC THEN STRIP_TAC THEN DISCH_TAC THEN
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
     MP_TAC(ISPECL [`I:B->B`; `k:B ring`; `l:B ring`; `z:B`]
       MINIMAL_POLYNOMIAL) THEN
     ASM_REWRITE_TAC[] THEN
     ABBREV_TAC `mu = minimal_polynomial (k,l) I (z:B)` THEN STRIP_TAC THEN
-    ABBREV_TAC `J = ideal_generated (poly_ring k (:1)) {mu:(1->num)->B}` THEN
-    SUBGOAL_THEN `ring_ideal (poly_ring k (:1)) (J:((1->num)->B)->bool)`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "J" THEN REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED];
-      ALL_TAC] THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_RING_COSET) THEN
+    FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_extension]) THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
     SUBGOAL_THEN
-     `ring_coset (poly_ring k (:1)) J (mu:(1->num)->B) =
-      ring_0(quotient_ring (poly_ring k (:1)) J)`
+     `ring_homomorphism (poly_ring k (:1),l)
+                        (poly_extend (k,l) I (\v:1. (z:B)))`
     ASSUME_TAC THENL
-     [ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL] THEN
-      EXPAND_TAC "J" THEN MATCH_MP_TAC IDEAL_GENERATED_INC_GEN THEN
-      ASM_REWRITE_TAC[IN_SING];
+     [MATCH_MP_TAC RING_HOMOMORPHISM_POLY_EXTEND THEN ASM_REWRITE_TAC[];
       ALL_TAC] THEN
     SUBGOAL_THEN
-     `~(ring_1(quotient_ring (poly_ring k (:1)) J) =
-        ring_0(quotient_ring (poly_ring (k:B ring) (:1)) J))`
-    ASSUME_TAC THENL
-     [ASM_SIMP_TAC[QUOTIENT_RING_0; QUOTIENT_RING_1] THEN
-      ASM_SIMP_TAC[RING_COSET_EQ_IDEAL; RING_1] THEN
-      EXPAND_TAC "J" THEN
-      ASM_SIMP_TAC[GSYM RING_IDEAL_EQ_CARRIER; RING_IDEAL_IDEAL_GENERATED;
-                   IDEAL_GENERATED_SING_EQ_CARRIER] THEN
-      ASM_SMT_TAC[ring_irreducible];
-      ALL_TAC] THEN
+     `derivation (k,poly_ring k (:1)) (poly_const k)
+        (restrict_scalars (poly_extend (k,l) I (\v:1. (z:B))) (ring_module l))
+        (poly_extend (k,l) I (\v:1. z) o powser_pderiv k one)`
+     (MP_TAC o SPEC `l:B ring` o MATCH_MP (REWRITE_RULE[IMP_CONJ_ALT]
+        RING_HOMOMORPHISM_INTO_TRIVIAL_EXTENSION))
+    THENL
+     [MATCH_MP_TAC DERIVATION_COMPOSE THEN
+      EXISTS_TAC `ring_module(poly_ring (k:B ring) (:1))` THEN
+      REWRITE_TAC[MODULE_RING_MODULE; DERIVATION_POLY_PDERIV] THEN
+      MP_TAC(ISPECL
+       [`poly_ring (k:B ring) (:1)`; `poly_ring (k:B ring) (:1)`;
+        `l:B ring`; `l:B ring`; `\x:(1->num)->B. x`; `\x:B. x`;
+        `poly_extend (k,l) I (\v:1. (z:B))`;
+        `poly_extend (k,l) I (\v:1. (z:B))`]
+       MODULE_HOMOMORPHISM_ALGEBRA_MODULE_SEMILINEAR) THEN
+      ASM_REWRITE_TAC[RING_HOMOMORPHISM_ID; ALGEBRA_MODULE_ID];
+      ASM_REWRITE_TAC[MODULE_RING_MODULE; o_THM] THEN DISCH_TAC] THEN
     SUBGOAL_THEN
-     `ring_homomorphism(k,quotient_ring (poly_ring k (:1)) J)
-        (ring_coset (poly_ring k (:1)) J o poly_const (k:B ring))`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `poly_ring (k:B ring) (:1)` THEN
-      ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST];
+     `ring_homomorphism (k,trivial_extension_ring l (ring_module l))
+                        (\a:B. a,ring_0 l)`
+     (LABEL_TAC "g")
+    THENL
+     [MP_TAC(ISPECL [`l:B ring`; `ring_module(l:B ring)`]
+        RING_HOMOMORPHISM_TRIVIAL_EXTENSION_INCLUSION) THEN
+      REWRITE_TAC[MODULE_RING_MODULE; RING_MODULE] THEN
+      UNDISCH_TAC `ring_homomorphism (k,l) (I:B->B)` THEN
+      REWRITE_TAC[IMP_IMP] THEN
+      DISCH_THEN(MP_TAC o MATCH_MP RING_HOMOMORPHISM_COMPOSE) THEN
+      REWRITE_TAC[o_DEF; I_THM];
       ALL_TAC] THEN
-    SUBGOAL_THEN
-     `poly_eval (quotient_ring (poly_ring k (:1)) J)
-        ((ring_coset (poly_ring k (:1)) J o poly_const k) o mu)
-        (ring_coset (poly_ring k (:1)) J (poly_var k one)) =
-      ring_0(quotient_ring (poly_ring (k:B ring) (:1)) J)`
-    ASSUME_TAC THENL
-     [REWRITE_TAC[poly_eval] THEN
-      MP_TAC(ISPECL [`k:B ring`; `quotient_ring (poly_ring (k:B ring) (:1)) J`;
-                     `ring_coset (poly_ring (k:B ring) (:1)) J o poly_const k`;
-                     `\v:1. ring_coset (poly_ring (k:B ring) (:1)) J
-                              (poly_var k one)`;
-                     `mu:(1->num)->B`] POLY_EXTEND_EVALUATE) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-      SUBGOAL_THEN
-       `ring_0(quotient_ring (poly_ring k (:1)) J) =
-        ring_coset (poly_ring k (:1)) J (mu:(1->num)->B)`
-      SUBST1_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-      GEN_REWRITE_TAC (RAND_CONV o RAND_CONV)
-       [GSYM(MATCH_MP POLY_EXTEND_ID
-         (ASSUME `mu IN ring_carrier(poly_ring (k:B ring) (:1))`))] THEN
-      MP_TAC(ISPECL [`k:B ring`; `poly_ring (k:B ring) (:1)`;
-                     `quotient_ring (poly_ring (k:B ring) (:1)) J`;
-                     `poly_const (k:B ring):B->(1->num)->B`; `(:1)`;
-                     `poly_var (k:B ring):1->(1->num)->B`;
-                     `ring_coset (poly_ring (k:B ring) (:1)) J`;
-                     `mu:(1->num)->B`] POLY_EXTEND_HOMOMORPHIC_IMAGE) THEN
-      ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST; SUBSET; FORALL_IN_IMAGE;
-                      POLY_VAR; IN_UNIV] THEN
-      DISCH_THEN SUBST1_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
-      GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC `v:1` THEN
-      REWRITE_TAC[o_THM] THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
-      MESON_TAC[one];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`k:B ring`; `l:B ring`;
-                   `quotient_ring (poly_ring (k:B ring) (:1)) J`; `I:B->B`;
-                   `ring_coset (poly_ring (k:B ring) (:1)) J o poly_const k`;
-                   `z:B`;
-                   `ring_coset (poly_ring (k:B ring) (:1)) J (poly_var k one)`]
-      SIMPLE_ALGEBRAIC_EXTEND_HOMOMORPHISM_ROOT) THEN
+    MP_TAC(ISPECL
+     [`k:B ring`; `l:B ring`;
+      `trivial_extension_ring l (ring_module(l:B ring))`; `I:B->B`;
+      `\a:B. a,ring_0(l:B ring)`; `z:B`; `(z:B),ring_1(l:B ring)`]
+     SIMPLE_ALGEBRAIC_EXTEND_HOMOMORPHISM_ROOT) THEN
+    ASM_REWRITE_TAC[IMAGE_I; I_THM; poly_eval] THEN
+    USE_THEN "g" (fun th ->
+      REWRITE_TAC[GSYM(MATCH_MP POLY_EXTEND_EVALUATE th)]) THEN
     ANTS_TAC THENL
-     [ASM_REWRITE_TAC[] THEN
-      MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN
-      EXISTS_TAC `poly_ring (k:B ring) (:1)` THEN
-      ASM_REWRITE_TAC[POLY_VAR; IN_UNIV];
-      ALL_TAC] THEN
-    ASM_REWRITE_TAC[IMAGE_I] THEN
-    DISCH_THEN(X_CHOOSE_THEN `ps:B->(((1->num)->B)->bool)`
-      STRIP_ASSUME_TAC) THEN
-    SUBGOAL_THEN
-     `module (poly_ring (k:B ring) (:1))
-       (restrict_scalars (ring_coset (poly_ring k (:1)) J)
-         (ring_module(quotient_ring (poly_ring (k:B ring) (:1)) J)))`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-      EXISTS_TAC `quotient_ring (poly_ring (k:B ring) (:1)) J` THEN
-      ASM_REWRITE_TAC[MODULE_RING_MODULE];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`k:B ring`; `(:1)`;
-     `restrict_scalars (ring_coset (poly_ring k (:1)) J)
-       (ring_module(quotient_ring (poly_ring (k:B ring) (:1)) J))`;
-     `\v:1. ring_1(quotient_ring (poly_ring (k:B ring) (:1)) J)`]
-     POLY_RING_DERIVATION_EXISTS) THEN
-    ASM_REWRITE_TAC[RESTRICT_SCALARS; RING_MODULE; RING_ADDITIVE_GROUP; RING_1;
-                    IN_UNIV] THEN
-    DISCH_THEN(X_CHOOSE_THEN
-      `D0:((1->num)->B)->((1->num)->B)->bool` STRIP_ASSUME_TAC) THEN
-    SUBGOAL_THEN `(\v:1. poly_var k one) = poly_var (k:B ring)`
-    ASSUME_TAC THENL
-     [GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC `v:1` THEN
-      REWRITE_TAC[] THEN AP_TERM_TAC THEN MESON_TAC[one];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `(D0:((1->num)->B)->((1->num)->B)->bool) mu =
-      ring_0(quotient_ring (poly_ring (k:B ring) (:1)) J)`
-    ASSUME_TAC THENL
-     [MP_TAC(ISPECL [`k:B ring`; `poly_ring (k:B ring) (:1)`;
-                     `poly_const (k:B ring):B->(1->num)->B`;
-       `restrict_scalars (ring_coset (poly_ring k (:1)) J)
-         (ring_module(quotient_ring (poly_ring (k:B ring) (:1)) J))`;
-       `D0:((1->num)->B)->((1->num)->B)->bool`;
-       `poly_var (k:B ring) one`; `mu:(1->num)->B`]
-       DERIVATION_POLY_EXTEND_UNIVARIATE) THEN
-      ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST; POLY_VAR; IN_UNIV] THEN
-      SUBGOAL_THEN `poly_0 k = ring_0(poly_ring (k:B ring) (:1))` SUBST1_TAC
-      THENL [REWRITE_TAC[POLY_RING_CLAUSES]; ALL_TAC] THEN
-      ASM_SIMP_TAC[POLY_EXTEND_ID; RING_0] THEN DISCH_THEN SUBST1_TAC THEN
-      REWRITE_TAC[RESTRICT_SCALARS; RING_MODULE] THEN
-      MP_TAC(MATCH_MP RING_HOMOMORPHISM_0 (ASSUME
-       `ring_homomorphism(poly_ring k (:1),quotient_ring (poly_ring k (:1)) J)
-          (ring_coset (poly_ring (k:B ring) (:1)) J)`)) THEN
+     [ASM_SIMP_TAC[TRIVIAL_EXTENSION_RING; MODULE_RING_MODULE; RING_MODULE;
+                   IN_CROSS; RING_1] THEN
+      MP_TAC(ISPECL
+       [`k:B ring`; `trivial_extension_ring l (ring_module(l:B ring))`;
+        `(:1)`; `\a:B. a,ring_0(l:B ring)`; `\v:1. (z:B),ring_1(l:B ring)`;
+        `\p. poly_extend (k,l) I (\v:1. (z:B)) p,
+             poly_extend (k,l) I (\v:1. z) (powser_pderiv k one p)`;
+        `mu:(1->num)->B`]
+       POLY_EXTEND_UNIQUE) THEN
+      ASM_SIMP_TAC[FORALL_ONE_THM; IN_UNIV; POLY_EXTEND_CONST; POLY_EXTEND_VAR;
+                   POWSER_PDERIV_CONST; POWSER_PDERIV_VAR; POLY_EXTEND_0;
+                   POLY_EXTEND_1; I_THM] THEN
       DISCH_THEN SUBST1_TAC THEN
-      MATCH_MP_TAC RING_MUL_LZERO THEN REWRITE_TAC[RING_1];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!x. x IN J
-          ==> (D0:((1->num)->B)->((1->num)->B)->bool) x =
-              ring_0(quotient_ring (poly_ring (k:B ring) (:1)) J)`
+      ASM_SIMP_TAC[POWSER_PDERIV_UNIVARIATE; POLY_EXTEND_0];
+      DISCH_THEN(X_CHOOSE_THEN `f:B->B#B` STRIP_ASSUME_TAC)] THEN
+    SUBGOAL_THEN `!x:B. x IN ring_carrier l ==> FST((f:B->B#B) x) = x`
     ASSUME_TAC THENL
-     [X_GEN_TAC `x:(1->num)->B` THEN DISCH_TAC THEN
-      SUBGOAL_THEN
-       `?g. g IN ring_carrier(poly_ring k (:1)) /\
-            x = ring_mul (poly_ring k (:1)) mu (g:(1->num)->B)`
-      (X_CHOOSE_THEN `g:(1->num)->B` (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC))
-      THENL
-       [UNDISCH_TAC `(x:(1->num)->B) IN J` THEN EXPAND_TAC "J" THEN
-        REWRITE_TAC[MATCH_MP IDEAL_GENERATED_SING
-         (ASSUME `mu IN ring_carrier(poly_ring (k:B ring) (:1))`)] THEN
-        REWRITE_TAC[IN_ELIM_THM; ring_divides] THEN MESON_TAC[];
-        ALL_TAC] THEN
-      FIRST_ASSUM(MP_TAC o SPECL [`mu:(1->num)->B`; `g:(1->num)->B`] o
-        REWRITE_RULE[RESTRICT_SCALARS; RING_MODULE; RING_ADDITIVE_GROUP] o
-        MATCH_MP DERIVATION_MUL) THEN
-      FIRST_ASSUM(MP_TAC o SPEC `g:(1->num)->B` o
-        REWRITE_RULE[RESTRICT_SCALARS; RING_MODULE; RING_ADDITIVE_GROUP] o
-        MATCH_MP DERIVATION_IN_CARRIER) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_TAC THEN DISCH_THEN SUBST1_TAC THEN
-      SUBGOAL_THEN
-       `ring_coset (poly_ring k (:1)) J g IN
-        ring_carrier(quotient_ring (poly_ring (k:B ring) (:1)) J)`
-      ASSUME_TAC THENL
-       [MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN
-        EXISTS_TAC `poly_ring (k:B ring) (:1)` THEN ASM_REWRITE_TAC[];
-        ASM_SIMP_TAC[RING_MUL_LZERO; RING_MUL_RZERO; RING_ADD_LZERO; RING_0]];
+     [MP_TAC(ISPECL
+       [`FST o (f:B->B#B)`; `\x:B. x`; `l:B ring`; `l:B ring`;
+        `(z:B) INSERT ring_carrier k`]
+       RING_HOMOMORPHISMS_EQ_FROM_SUBRING_GENERATED) THEN
+      ASM_REWRITE_TAC[RING_HOMOMORPHISM_ID; o_THM; IN_INSERT] THEN
+      DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
+       [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+        EXISTS_TAC `trivial_extension_ring l (ring_module(l:B ring))` THEN
+        ASM_SIMP_TAC[RING_HOMOMORPHISM_TRIVIAL_EXTENSION_FST;
+                     MODULE_RING_MODULE];
+        REPEAT STRIP_TAC THEN ASM_SIMP_TAC[]];
       ALL_TAC] THEN
-    MP_TAC(ISPECL [`k:B ring`; `poly_ring (k:B ring) (:1)`;
-                   `poly_const (k:B ring):B->(1->num)->B`;
-                   `J:((1->num)->B)->bool`;
-                   `ring_module(quotient_ring (poly_ring (k:B ring) (:1)) J)`;
-                   `D0:((1->num)->B)->((1->num)->B)->bool`]
-      DERIVATION_QUOTIENT_DESCENT) THEN
-    ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST; RING_MODULE;
-                    RING_ADDITIVE_GROUP] THEN
-    ABBREV_TAC
-     `D1 = ring_quotient_lift (poly_ring (k:B ring) (:1)) J
-            (D0:((1->num)->B)->((1->num)->B)->bool)` THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL [`k:B ring`; `l:B ring`; `I:B->B`;
-       `restrict_scalars (ps:B->(((1->num)->B)->bool))
-         (ring_module(quotient_ring (poly_ring (k:B ring) (:1)) J))`;
-       `(D1:(((1->num)->B)->bool)->((1->num)->B)->bool) o
-        (ps:B->(((1->num)->B)->bool))`; `z:B`]
-      DERIVATION_TRIVIAL_KAHLER_MODULE) THEN
-    ASM_SIMP_TAC[o_THM; RESTRICT_SCALARS; RING_MODULE; RING_ADDITIVE_GROUP;
-                 POLY_VAR; IN_UNIV] THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
-      EXISTS_TAC `quotient_ring (poly_ring (k:B ring) (:1)) J` THEN
-      ASM_REWRITE_TAC[MODULE_RING_MODULE];
-      MATCH_MP_TAC DERIVATION_RESTRICT THEN
-      EXISTS_TAC `quotient_ring (poly_ring (k:B ring) (:1)) J` THEN
-      ASM_REWRITE_TAC[] THEN
-      FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ_ALT]
-        DERIVATION_BASE_SUBSET)) THEN
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN X_GEN_TAC `a:B` THEN
-      DISCH_TAC THEN GEN_REWRITE_TAC LAND_CONV [o_THM] THEN
-      ASM_SIMP_TAC[FUN_IN_IMAGE]]) in
+    MP_TAC(ISPECL
+     [`k:B ring`; `l:B ring`; `I:B->B`; `ring_module(l:B ring)`; `f:B->B#B`]
+     RING_HOMOMORPHISM_TRIVIAL_EXTENSION_DERIVATION) THEN
+    ASM_SIMP_TAC[MODULE_RING_MODULE; I_THM; RING_MODULE] THEN
+    DISCH_TAC THEN DISCH_TAC THEN
+    MP_TAC(ISPECL
+     [`k:B ring`; `l:B ring`; `I:B->B`; `ring_module(l:B ring)`;
+      `SND o (f:B->B#B)`; `z:B`]
+     DERIVATION_TRIVIAL_KAHLER_MODULE) THEN
+    ASM_SIMP_TAC[MODULE_RING_MODULE; RING_MODULE; o_THM; FIELD_NONTRIVIAL]) in
   let lemma2 = prove
    (`!(l:B ring) b.
           FINITE b
@@ -5663,11 +3686,7 @@ let KAHLER_MODULE_PURELY_TRANSCENDENTAL = prove
    `(!x. x IN s ==> x IN ring_carrier l) /\
     (!c. c IN ring_carrier k ==> (h:A->B) c IN ring_carrier l)`
   STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THENL [ASM_MESON_TAC[SUBSET]; ALL_TAC] THEN
-    FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [ring_homomorphism] o
-      check (fun th -> rand(concl th) = `h:A->B`)) THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE];
-    ALL_TAC] THEN
+   [ASM_MESON_TAC[SUBSET; RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
   MP_TAC(ISPECL [`k:A ring`; `l:B ring`; `s:B->bool`; `h:A->B`]
     RING_MONOMORPHISM_POLY_EXTEND) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
@@ -5693,36 +3712,27 @@ let KAHLER_MODULE_PURELY_TRANSCENDENTAL = prove
                   RING_CARRIER_SUBRING_GENERATED_SUBSET];
       ASM_SIMP_TAC[SUBRING_GENERATED_MINIMAL_EQ]];
     ALL_TAC] THEN
-  REWRITE_TAC[fraction_ring] THEN
+  REWRITE_TAC[fraction_ring; ring_isomorphism; ring_isomorphisms] THEN
   DISCH_THEN(X_CHOOSE_THEN `g:((((B->num)->A)#((B->num)->A))->bool)->B`
-   (CONJUNCTS_THEN2 MP_TAC ASSUME_TAC)) THEN
-  REWRITE_TAC[ring_isomorphism; ring_isomorphisms] THEN
-  DISCH_THEN(X_CHOOSE_THEN `g':B->((((B->num)->A)#((B->num)->A))->bool)`
-    STRIP_ASSUME_TAC) THEN
+   (CONJUNCTS_THEN2
+     (X_CHOOSE_THEN `g':B->((((B->num)->A)#((B->num)->A))->bool)`
+       STRIP_ASSUME_TAC)
+     (LABEL_TAC "g"))) THEN
   SUBGOAL_THEN
    `(!c. c IN ring_carrier k
          ==> (g':B->((((B->num)->A)#((B->num)->A))->bool)) ((h:A->B) c) =
              ring_fractionate (poly_ring k s)
                {a | ring_regular (poly_ring k s) a} (poly_const k c)) /\
     (!x. x IN s
-         ==> (g':B->((((B->num)->A)#((B->num)->A))->bool)) x =
+         ==> g' x =
              ring_fractionate (poly_ring (k:A ring) s)
                {a | ring_regular (poly_ring k s) a} (poly_var k x))`
   STRIP_ASSUME_TAC THENL
    [CONJ_TAC THENL [X_GEN_TAC `c:A`; X_GEN_TAC `x:B`] THEN DISCH_TAC THENL
-     [SUBGOAL_THEN
-       `(h:A->B) c =
-        (g:((((B->num)->A)#((B->num)->A))->bool)->B)
-         (ring_fractionate (poly_ring k s)
-            {a | ring_regular (poly_ring k s) a} (poly_const k c))`
-      SUBST1_TAC THENL [ASM_SIMP_TAC[POLY_CONST; POLY_EXTEND_CONST]; ALL_TAC];
-      SUBGOAL_THEN
-       `(x:B) =
-        (g:((((B->num)->A)#((B->num)->A))->bool)->B)
-         (ring_fractionate (poly_ring (k:A ring) s)
-            {a | ring_regular (poly_ring k s) a} (poly_var k x))`
-      (fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]) THENL
-       [ASM_SIMP_TAC[POLY_VAR; POLY_EXTEND_VAR]; ALL_TAC]] THEN
+     [REMOVE_THEN "g" (MP_TAC o SPEC `poly_const k (c:A):(B->num)->A`);
+      REMOVE_THEN "g" (MP_TAC o SPEC `poly_var k (x:B):(B->num)->A`)] THEN
+    ASM_SIMP_TAC[POLY_CONST; POLY_VAR; POLY_EXTEND_CONST; POLY_EXTEND_VAR] THEN
+    DISCH_THEN(fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [SYM th]) THEN
     FIRST_ASSUM MATCH_MP_TAC THEN
     ASM_SIMP_TAC[RING_FRACTIONATE_IN_CARRIER; RING_MULTSYS_REGULAR;
                  POLY_CONST; POLY_VAR];
@@ -5750,67 +3760,37 @@ let KAHLER_MODULE_PURELY_TRANSCENDENTAL = prove
       SET_TAC[]]] THEN
   SUBGOAL_THEN
    `module (ring_localization (poly_ring (k:A ring) (s:B->bool))
-             {a | ring_regular (poly_ring k s) a})
-           (restrict_scalars (g:((((B->num)->A)#((B->num)->A))->bool)->B)
-             (free_module (l:B ring) s))`
+                              {a | ring_regular (poly_ring k s) a})
+           (restrict_scalars g (free_module (l:B ring) s))`
   ASSUME_TAC THENL
    [MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN EXISTS_TAC `l:B ring` THEN
     ASM_REWRITE_TAC[MODULE_FREE_MODULE];
     ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`k:A ring`; `s:B->bool`;
-    `restrict_scalars
-      (ring_fractionate (poly_ring (k:A ring) s)
-        {a | ring_regular (poly_ring k s) a})
-      (restrict_scalars (g:((((B->num)->A)#((B->num)->A))->bool)->B)
-        (free_module (l:B ring) (s:B->bool)))`;
-    `free_module_basis (l:B ring) (s:B->bool)`]
-   POLY_RING_DERIVATION_EXISTS) THEN
-  ANTS_TAC THENL
-   [SIMP_TAC[RESTRICT_SCALARS; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
+  SUBGOAL_THEN
+   `?D. derivation (k,poly_ring k s) (poly_const k)
+         (restrict_scalars
+           (ring_fractionate (poly_ring k s)
+             {a | ring_regular (poly_ring k s) a})
+           (restrict_scalars g (free_module l s))) D /\
+        !x:B. x IN s
+              ==> D(poly_var (k:A ring) x) = free_module_basis (l:B ring) s x`
+  STRIP_ASSUME_TAC THENL
+   [MATCH_MP_TAC POLY_RING_DERIVATION_EXISTS THEN
+    SIMP_TAC[RESTRICT_SCALARS; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
     MATCH_MP_TAC MODULE_RESTRICT_SCALARS_GEN THEN
     EXISTS_TAC
      `ring_localization (poly_ring (k:A ring) (s:B->bool))
-        {a | ring_regular (poly_ring k s) a}` THEN
+                        {a | ring_regular (poly_ring k s) a}` THEN
     ASM_SIMP_TAC[RING_HOMOMORPHISM_FRACTIONATE; RING_MULTSYS_REGULAR];
-    DISCH_THEN(X_CHOOSE_THEN `D0:((B->num)->A)->(B->B)` STRIP_ASSUME_TAC)] THEN
-  MP_TAC(ISPECL
-   [`k:A ring`; `poly_ring (k:A ring) (s:B->bool)`;
-    `poly_const (k:A ring):A->(B->num)->A`;
-    `{a | ring_regular (poly_ring (k:A ring) (s:B->bool)) a}`;
-    `restrict_scalars (g:((((B->num)->A)#((B->num)->A))->bool)->B)
-      (free_module (l:B ring) (s:B->bool))`;
-    `D0:((B->num)->A)->(B->B)`] RING_LOCALIZATION_DERIVATION_EXISTS) THEN
-  ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST; RING_MULTSYS_REGULAR] THEN
+    ALL_TAC] THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ_ALT]
+    RING_LOCALIZATION_DERIVATION_EXISTS)) THEN
+  ASM_REWRITE_TAC[RING_MULTSYS_REGULAR; RING_HOMOMORPHISM_POLY_CONST] THEN
   DISCH_THEN(X_CHOOSE_THEN
    `D1:((((B->num)->A)#((B->num)->A))->bool)->(B->B)` STRIP_ASSUME_TAC) THEN
   EXISTS_TAC
    `(D1:((((B->num)->A)#((B->num)->A))->bool)->(B->B)) o
     (g':B->((((B->num)->A)#((B->num)->A))->bool))` THEN
-  ASM_SIMP_TAC[o_THM; POLY_VAR] THEN
-  MP_TAC(ISPECL
-   [`k:A ring`; `l:B ring`; `h:A->B`;
-    `FST(restrict_scalars (g':B->((((B->num)->A)#((B->num)->A))->bool))
-          (restrict_scalars (g:((((B->num)->A)#((B->num)->A))->bool)->B)
-            (free_module (l:B ring) (s:B->bool))))`;
-    `SND(free_module (l:B ring) (s:B->bool))`;
-    `SND(restrict_scalars (g':B->((((B->num)->A)#((B->num)->A))->bool))
-          (restrict_scalars (g:((((B->num)->A)#((B->num)->A))->bool)->B)
-            (free_module (l:B ring) (s:B->bool))))`;
-    `(D1:((((B->num)->A)#((B->num)->A))->bool)->(B->B)) o
-     (g':B->((((B->num)->A)#((B->num)->A))->bool))`] DERIVATION_ACTION_EQ) THEN
-  REWRITE_TAC[PAIR] THEN ASM_SIMP_TAC[RESTRICT_SCALARS] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC DERIVATION_RESTRICT THEN
-  EXISTS_TAC
-   `ring_localization (poly_ring (k:A ring) (s:B->bool))
-      {a | ring_regular (poly_ring k s) a}` THEN
-  ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC(INST_TYPE [`:A`,`:R`] DERIVATION_BASE_SUBSET) THEN
-  MAP_EVERY EXISTS_TAC
-   [`k:A ring`;
-    `ring_fractionate (poly_ring (k:A ring) (s:B->bool))
-      {a | ring_regular (poly_ring k s) a} o poly_const k`] THEN
-  ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_IMAGE; o_THM] THEN
-  X_GEN_TAC `c:A` THEN DISCH_TAC THEN EXISTS_TAC `c:A` THEN
-  ASM_SIMP_TAC[]);;
+  ASM_SIMP_TAC[o_THM; POLY_VAR] THEN REWRITE_TAC[derivation; o_THM] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism; SUBSET; FORALL_IN_IMAGE]) THEN
+  DERIVATION_ASM_SIMP_TAC[POLY_CONST]);;

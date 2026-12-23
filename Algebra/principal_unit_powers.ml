@@ -306,12 +306,7 @@ let RING_FILTRATION_UNIT_ONE_ADD = prove
        (ring_mul c (ring_add c (ring_1 c) y) (ring_sub c a ((s:num->C) m)))
        (ring_sub c (ring_mul c (ring_add c (ring_1 c) y) (s m)) (ring_1 c))`
     SUBST1_TAC THENL
-     [MP_TAC(SPEC `m:num` (ASSUME `!j. (s:num->C) j IN ring_carrier c`)) THEN
-      UNDISCH_TAC `(a:C) IN ring_carrier c` THEN
-      UNDISCH_TAC `(y:C) IN ring_carrier c` THEN
-      POP_ASSUM_LIST(K ALL_TAC) THEN
-      SPEC_TAC(`(s:num->C) m`,`b:C`) THEN
-      REPEAT GEN_TAC THEN REPEAT DISCH_TAC THEN RING_TAC;
+     [W(fun (_,w) -> MP_TAC(RING_RULE w)) THEN ASM_SIMP_TAC[];
       MATCH_MP_TAC IN_RING_IDEAL_ADD THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
        [MATCH_MP_TAC IN_RING_IDEAL_LMUL THEN
         ASM_SIMP_TAC[RING_ADD; RING_1];
@@ -323,10 +318,7 @@ let RING_FILTRATION_UNIT_ONE_ADD = prove
      `ring_sub c (a:C) (ring_1 c) = ring_neg c (ring_mul c y a)`
     SUBST1_TAC THENL
      [REMOVE_THEN "inv" MP_TAC THEN
-      UNDISCH_TAC `(a:C) IN ring_carrier c` THEN
-      UNDISCH_TAC `(y:C) IN ring_carrier c` THEN
-      POP_ASSUM_LIST(K ALL_TAC) THEN
-      REPEAT DISCH_TAC THEN RING_TAC;
+      W(fun (_,w) -> MP_TAC(RING_RULE w)) THEN ASM_SIMP_TAC[];
       MATCH_MP_TAC IN_RING_IDEAL_NEG THEN ASM_REWRITE_TAC[] THEN
       MATCH_MP_TAC IN_RING_IDEAL_RMUL THEN ASM_REWRITE_TAC[]]]);;
 
@@ -571,26 +563,16 @@ let RING_FILTRATION_PTH_ROOT_EXISTS =
         ring_add c (ring_1 c) (ring_mul c (ring_of_num c p) z)`
        (SUBST1_TAC o SYM) THEN
       ASM_SIMP_TAC[GSYM RING_MUL_POW; RING_ADD; RING_1; RING_POW_ONE]]] THEN
-  X_CHOOSE_THEN `s:num->C`
-   (CONJUNCTS_THEN2 (LABEL_TAC "s0") (LABEL_TAC "sSUC"))
-   (prove_recursive_functions_exist num_RECURSION
-     `(s 0 = (z:C)) /\
-      (!j. s (SUC j) =
-           @y'. y' IN (fl:num->C->bool) n /\
-                ring_sub (c:C ring) y' (s j) IN fl (n + j + 1) /\
-                ring_sub c (ring_pow c (ring_add c (ring_1 c) y') p)
-                           (ring_add c (ring_1 c)
-                                       (ring_mul c (ring_of_num c p) z))
-                IN fl ((n + j + 2) + ee))`) THEN
-  SUBGOAL_THEN
-   `!j. (s:num->C) j IN (fl:num->C->bool) n /\
-        ring_sub c (ring_pow c (ring_add c (ring_1 c) (s j)) p)
-                   (ring_add c (ring_1 c) (ring_mul c (ring_of_num c p) z))
-        IN fl ((n + j + 1) + ee)`
-  (LABEL_TAC "approx") THENL
-   [INDUCT_TAC THENL
-     [REMOVE_THEN "s0" SUBST1_TAC THEN
-      ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL
+   [`\j y. y IN (fl:num->C->bool) n /\
+           ring_sub c (ring_pow c (ring_add c (ring_1 c) y) p)
+                      (ring_add c (ring_1 c) (ring_mul c (ring_of_num c p) z))
+           IN fl ((n + j + 1) + ee)`;
+    `\j (y:C) y'. ring_sub c y' y IN (fl:num->C->bool) (n + j + 1)`]
+   DEPENDENT_CHOICE) THEN
+  REWRITE_TAC[] THEN ANTS_TAC THENL
+   [CONJ_TAC THENL
+     [EXISTS_TAC `z:C` THEN ASM_REWRITE_TAC[] THEN
       MP_TAC(ISPECL [`c:C ring`; `p:num`; `ring_1 c:C`; `z:C`]
         RING_PRIME_POW_ADD_SPLIT) THEN
       ASM_REWRITE_TAC[RING_1; RING_POW_ONE] THEN
@@ -619,27 +601,14 @@ let RING_FILTRATION_PTH_ROOT_EXISTS =
             ASM_ARITH_TAC];
           REWRITE_TAC[SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
           MATCH_MP_TAC RING_FILTRATION_POW_IN THEN ASM_REWRITE_TAC[]]];
-      FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC) THEN
+      MAP_EVERY X_GEN_TAC [`j:num`; `y:C`] THEN STRIP_TAC THEN
       MP_TAC(ISPECL [`c:C ring`; `p:num`; `ee:num`; `fl:num->C->bool`;
-                     `n:num`; `z:C`; `j:num`; `(s:num->C) j`]
+                     `n:num`; `z:C`; `j:num`; `y:C`]
         RING_FILTRATION_PTH_ROOT_LIFT) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-      DISCH_THEN(MP_TAC o SELECT_RULE) THEN
-      REMOVE_THEN "sSUC" (fun th -> REWRITE_TAC[GSYM th]) THEN
-      REWRITE_TAC[ARITH_RULE `n + SUC j + 1 = n + j + 2`] THEN SIMP_TAC[]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!j. ring_sub c ((s:num->C) (SUC j)) (s j) IN (fl:num->C->bool) (n + j + 1)`
-  (LABEL_TAC "step") THENL
-   [GEN_TAC THEN
-    MP_TAC(ISPECL [`c:C ring`; `p:num`; `ee:num`; `fl:num->C->bool`;
-                   `n:num`; `z:C`; `j:num`; `(s:num->C) j`]
-      RING_FILTRATION_PTH_ROOT_LIFT) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-    DISCH_THEN(MP_TAC o SELECT_RULE) THEN
-    REMOVE_THEN "sSUC" (fun th -> REWRITE_TAC[GSYM th]) THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
+      ASM_REWRITE_TAC[ARITH_RULE `n + SUC j + 1 = n + j + 2`] THEN
+      MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC[]];
+    DISCH_THEN(X_CHOOSE_THEN `s:num->C`
+     (CONJUNCTS_THEN2 (LABEL_TAC "approx") (LABEL_TAC "step")))] THEN
   REMOVE_THEN "lim" (MP_TAC o SPEC `s:num->C`) THEN
   ANTS_TAC THENL
    [CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN GEN_TAC THEN

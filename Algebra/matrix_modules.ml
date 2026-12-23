@@ -290,37 +290,18 @@ let MODULE_HOMOMORPHISM_RING_VECTOR_SUM = prove
              (ring_vector_module r:(A^N)group#(A->A^N->A^N),M)
              (\v. group_sum (FST M) (1..dimindex(:N))
                     (\i. SND M (v$i) (b i)))`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `b:num->B`] THEN
-  STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_IMP_ABELIAN_GROUP) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`] MODULE_SMUL) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`] MODULE_ADD_SMUL) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`] MODULE_MUL_SMUL) THEN
+  REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC MODULE_HOMOMORPHISM_GROUP_SUM_POINTWISE THEN
+  ASM_REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN
+  X_GEN_TAC `i:num` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_SMUL_GEN) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_ADD_SMUL_GEN) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_MUL_SMUL_GEN) THEN
   ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  REWRITE_TAC[ring_vector_module; module_homomorphism; GROUP_HOMOMORPHISM;
-              RING_VECTOR_GROUP; ring_vector_add; ring_vector_cmul; SUBSET;
-              FORALL_IN_IMAGE; IN_ELIM_THM; ring_vector] THEN
-  SIMP_TAC[GROUP_SUM] THEN CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`v:A^N`; `w:A^N`] THEN STRIP_TAC THEN
-    W(MP_TAC o PART_MATCH (rand o rand) ABELIAN_GROUP_SUM_MUL o
-      rand o snd) THEN
-    ASM_SIMP_TAC[FINITE_RESTRICT; FINITE_NUMSEG; IN_NUMSEG] THEN
-    DISCH_THEN(SUBST1_TAC o SYM) THEN
-    MATCH_MP_TAC GROUP_SUM_EQ THEN
-    ASM_SIMP_TAC[IN_NUMSEG; LAMBDA_BETA];
-    MAP_EVERY X_GEN_TAC [`a:A`; `v:A^N`] THEN STRIP_TAC THEN
-    MP_TAC(ISPECL [`G:B group`; `G:B group`; `(e:A->B->B) a`;
-                   `1..dimindex(:N)`;
-                   `\i. (e:A->B->B) ((v:A^N)$i) (b i)`]
-      GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-    ANTS_TAC THENL
-     [ASM_SIMP_TAC[FINITE_RESTRICT; FINITE_NUMSEG; IN_NUMSEG] THEN
-      ASM_SMT_TAC[MODULE_HOMOMORPHISM_SCALAR;
-                    MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM];
-      DISCH_THEN SUBST1_TAC] THEN
-    MATCH_MP_TAC GROUP_SUM_EQ THEN
-    ASM_SIMP_TAC[IN_NUMSEG; LAMBDA_BETA; o_THM]]);;
+  REWRITE_TAC[module_homomorphism; RING_VECTOR_MODULE; GROUP_HOMOMORPHISM;
+              RING_VECTOR_GROUP; SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
+              ring_vector] THEN
+  ASM_SIMP_TAC[RING_VECTOR_ADD_COMPONENT; RING_VECTOR_CMUL_COMPONENT]);;
 
 (* The last hypothesis is the independence of b_1, ..., b_N: a combination   *)
 (* sum_i v_i b_i is zero only if all its coefficients are.                   *)
@@ -337,48 +318,26 @@ let MODULE_ISOMORPHISM_RING_VECTOR_SUM = prove
              (ring_vector_module r:(A^N)group#(A->A^N->A^N),M)
              (\v. group_sum (FST M) (1..dimindex(:N))
                     (\i. SND M (v$i) (b i)))`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `b:num->B`] THEN
-  STRIP_TAC THEN
-  SIMP_TAC[MODULE_ISOMORPHISM_GROUP_ISOMORPHISM;
-           MODULE_RING_VECTOR_MODULE] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,(e:A->B->B))`; `b:num->B`]
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `b:num->B`]
     MODULE_HOMOMORPHISM_RING_VECTOR_SUM) THEN
-  MP_TAC(ISPEC `r:A ring` MODULE_RING_VECTOR_MODULE) THEN
-  ASM_REWRITE_TAC[FST; SND; ring_vector_module] THEN REPEAT DISCH_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o
-    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-  ASM_REWRITE_TAC[GROUP_ISOMORPHISM] THEN CONJ_TAC THENL
-   [MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [SIMP_TAC[SUBSET; FORALL_IN_IMAGE; GROUP_SUM]; ALL_TAC] THEN
-    SUBGOAL_THEN
-     `module_span r (G,e) (IMAGE (b:num->B) (1..dimindex(:N))) SUBSET
-      IMAGE (\v:A^N. group_sum G (1..dimindex(:N))
-                        (\i. (e:A->B->B) (v$i) (b i)))
-            (group_carrier(ring_vector_group r))`
-    MP_TAC THENL [ALL_TAC; ASM_REWRITE_TAC[]] THEN
-    MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_IMAGE THEN
-      EXISTS_TAC `(ring_vector_group r:(A^N)group,
-                   ring_vector_cmul r:A->A^N->A^N)` THEN
-      ASM_SIMP_TAC[SUBMODULE_CARRIER];
-      ALL_TAC] THEN
-    REWRITE_TAC[SUBSET; IN_INTER; IN_IMAGE; IN_NUMSEG; RING_VECTOR_GROUP;
-                IN_ELIM_THM] THEN
-    X_GEN_TAC `y:B` THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-     (X_CHOOSE_THEN `j:num` STRIP_ASSUME_TAC)) THEN
-    EXISTS_TAC `ring_vector_basis r j:A^N` THEN
-    REWRITE_TAC[RING_VECTOR_BASIS] THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G:B group,(e:A->B->B))`; `b:num->B`;
-                   `j:num`] GROUP_SUM_RING_VECTOR_BASIS) THEN
-    ASM_SIMP_TAC[FST; SND];
-    MP_TAC(ISPECL
-     [`ring_vector_group r:(A^N)group`; `G:B group`;
-      `\v:A^N. group_sum G (1..dimindex(:N)) (\i. (e:A->B->B) (v$i) (b i))`]
-     GROUP_MONOMORPHISM_ALT) THEN
-    ASM_REWRITE_TAC[group_monomorphism] THEN DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC[RING_VECTOR_GROUP; IN_ELIM_THM] THEN ASM_SMT_TAC[]]);;
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MATCH_MP_TAC MODULE_ISOMORPHISM_KERNEL_IMAGE THEN
+  ASM_REWRITE_TAC[MODULE_RING_VECTOR_MODULE] THEN CONJ_TAC THENL
+   [ASM_REWRITE_TAC[RING_VECTOR_MODULE; RING_VECTOR_GROUP; IN_ELIM_THM];
+    MATCH_MP_TAC(SET_RULE
+     `IMAGE f s = t ==> !y. y IN t ==> ?x. x IN s /\ f x = y`)] THEN
+  REWRITE_TAC[GSYM MODULE_SPAN_RING_VECTOR_BASIS] THEN
+  FIRST_X_ASSUM(MP_TAC o
+    SPEC `IMAGE (ring_vector_basis r:num->A^N) (1..dimindex(:N))` o
+    MATCH_MP (MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN)
+     (ISPEC `r:A ring` MODULE_RING_VECTOR_MODULE))) THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; RING_VECTOR_MODULE; RING_VECTOR_GROUP;
+              IN_ELIM_THM; RING_VECTOR_BASIS] THEN
+  DISCH_THEN SUBST1_TAC THEN FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  AP_TERM_TAC THEN REWRITE_TAC[GSYM IMAGE_o] THEN MATCH_MP_TAC IMAGE_EQ THEN
+  ASM_SIMP_TAC[IN_NUMSEG; o_THM; GROUP_SUM_RING_VECTOR_BASIS]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Every homomorphism f between modules of column vectors is the product     *)
@@ -456,44 +415,25 @@ let RING_MATRIX_OF_IN_GENERAL_LINEAR_GROUP = prove
         module_isomorphism r
          (ring_vector_module r:(A^N)group#(A->A^N->A^N),ring_vector_module r) f
         ==> ring_matrix_of r f IN group_carrier(general_linear_group r)`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM) THEN
-  MP_TAC(REWRITE_RULE[ring_vector_module]
-   (ISPEC `r:A ring` MODULE_RING_VECTOR_MODULE)) THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_CHOICE_INVERSE o
-              REWRITE_RULE[ring_vector_module]) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `ring_vector_group r:(A^N)group`;
-    `ring_vector_cmul r:A->A^N->A^N`;
-    `ring_vector_group r:(A^N)group`;
-    `ring_vector_cmul r:A->A^N->A^N`;
-    `f:A^N->A^N`;
-    `\y:A^N. @x. x IN group_carrier(ring_vector_group r) /\
-                 (f:A^N->A^N) x = y`] MODULE_ISOMORPHISM_INVERSE) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[ring_vector_module]) THEN
-  ASM_SIMP_TAC[] THEN REWRITE_TAC[GSYM ring_vector_module] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[GSYM ring_vector_module]) THEN
-  REWRITE_TAC[GENERAL_LINEAR_GROUP; IN_ELIM_THM] THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[module_isomorphism; module_isomorphisms] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g:A^N->A^N` STRIP_ASSUME_TAC) THEN
+  REWRITE_TAC[IN_GENERAL_LINEAR_GROUP_INVERTIBLE] THEN
   ASM_SIMP_TAC[RING_MATRIX_OF] THEN
-  REWRITE_TAC[ring_unit; RING_MATRIX_DET] THEN
-  EXISTS_TAC `ring_matrix_det r (ring_matrix_of r
-    (\y:A^N. @x. x IN group_carrier(ring_vector_group r) /\
-                 (f:A^N->A^N) x = y))` THEN
-  REWRITE_TAC[RING_MATRIX_DET] THEN
-  ASM_SIMP_TAC[GSYM RING_MATRIX_DET_MUL; RING_MATRIX_OF] THEN
-  MATCH_MP_TAC(MESON[RING_MATRIX_DET_1]
-   `m = ring_matrix_1 r ==> ring_matrix_det r (m:A^N^N) = ring_1 r`) THEN
+  EXISTS_TAC `ring_matrix_of r (g:A^N->A^N)` THEN
+  ASM_SIMP_TAC[RING_MATRIX_OF] THEN
   MATCH_MP_TAC RING_MATRIX_EQ_VECTOR_MUL_BASIS THEN EXISTS_TAC `r:A ring` THEN
-  ASM_SIMP_TAC[RING_MATRIX_MUL; RING_MATRIX_1; RING_MATRIX_OF] THEN
-  X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-  ASM_SIMP_TAC[GSYM RING_MATRIX_VECTOR_MUL_ASSOC; RING_MATRIX_OF;
-               RING_VECTOR_BASIS; RING_MATRIX_VECTOR_MUL_LID;
+  ASM_SIMP_TAC[RING_MATRIX_MUL; RING_MATRIX_1; RING_MATRIX_OF;
+               GSYM RING_MATRIX_VECTOR_MUL_ASSOC; RING_VECTOR_BASIS;
+               RING_MATRIX_VECTOR_MUL_LID;
                RING_MATRIX_VECTOR_MUL_MATRIX_OF] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[RING_VECTOR_GROUP; IN_ELIM_THM]) THEN
-  REWRITE_TAC[RING_VECTOR_GROUP; IN_ELIM_THM] THEN
-  ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_MATRIX_OF;
-               RING_VECTOR_BASIS]);;
+  REPEAT STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `ring_vector_basis r j:A^N`) THEN
+  MP_TAC(ISPECL [`r:A ring`; `ring_vector_module r:(A^N)group#(A->A^N->A^N)`;
+                 `ring_vector_module r:(A^N)group#(A->A^N->A^N)`;
+                 `g:A^N->A^N`] MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  ASM_REWRITE_TAC[RING_VECTOR_MODULE; RING_VECTOR_GROUP; IN_ELIM_THM] THEN
+  DISCH_THEN(MP_TAC o SPEC `ring_vector_basis r j:A^N`) THEN
+  ASM_SIMP_TAC[RING_VECTOR_BASIS; RING_MATRIX_VECTOR_MUL_MATRIX_OF]);;
 
 (* The elements of module_automorphism_group are the identity outside the    *)
 (* carrier of the module, hence the conditional.                             *)
@@ -505,68 +445,31 @@ let GROUP_ISOMORPHISM_GENERAL_LINEAR_GROUP_AUTOMORPHISM = prove
            (ring_vector_module r:(A^N)group#(A->A^N->A^N)))
          (\m v. if ring_vector r v then ring_matrix_vector_mul r m v else v)`,
   GEN_TAC THEN
-  MP_TAC(REWRITE_RULE[ring_vector_module]
-   (ISPEC `r:A ring` MODULE_RING_VECTOR_MODULE)) THEN
-  DISCH_TAC THEN
-  REWRITE_TAC[GROUP_ISOMORPHISM; GROUP_HOMOMORPHISM;
-              MODULE_AUTOMORPHISM_GROUP] THEN
-  REWRITE_TAC[ring_vector_module; FST; RING_VECTOR_GROUP] THEN
-  SUBGOAL_THEN
-   `!m:A^N^N.
-        m IN group_carrier(general_linear_group r)
-        ==> (\v. if ring_vector r v then ring_matrix_vector_mul r m v
-                 else v) IN
-            {f | f permutes {v | ring_vector r v} /\
-                 module_isomorphism r
-                  ((ring_vector_group r,ring_vector_cmul r),
-                   ring_vector_group r,
-                   (ring_vector_cmul r:A->A^N->A^N)) f}`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `m:A^N^N` THEN DISCH_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC PERMUTES_BIJECTIONS THEN
-      EXISTS_TAC
-       `\v:A^N. if ring_vector r v
-                then ring_matrix_vector_mul r (ring_matrix_inv r (m:A^N^N)) v
-                else v` THEN
-      FIRST_X_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[IN_ELIM_THM] o
-        GEN_REWRITE_RULE RAND_CONV [GENERAL_LINEAR_GROUP]) THEN
-      REWRITE_TAC[IN_ELIM_THM] THEN SIMP_TAC[RING_MATRIX_VECTOR_MUL] THEN
-      CONJ_TAC THEN X_GEN_TAC `v:A^N` THEN
-      ASM_CASES_TAC `ring_vector r (v:A^N)` THEN
-      ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL; RING_MATRIX_VECTOR_MUL_ASSOC;
-                   RING_MATRIX_INV; RING_MATRIX_MUL_LINV;
-                   RING_MATRIX_MUL_RINV; RING_MATRIX_VECTOR_MUL_LID];
-      MATCH_MP_TAC MODULE_ISOMORPHISM_EQ THEN
-      EXISTS_TAC `ring_matrix_vector_mul r (m:A^N^N)` THEN
-      ASM_SIMP_TAC[REWRITE_RULE[ring_vector_module]
-                    MODULE_ISOMORPHISM_RING_MATRIX_VECTOR_MUL] THEN
-      SIMP_TAC[RING_VECTOR_GROUP; IN_ELIM_THM]];
-    ALL_TAC] THEN
+  MP_TAC(MATCH_MP GROUP_ACTION_SYMMETRIC_GROUP_HOMOMORPHISM
+   (ISPEC `r:A ring` GROUP_ACTION_GENERAL_LINEAR_GROUP)) THEN
+  REWRITE_TAC[GROUP_ISOMORPHISM; GROUP_HOMOMORPHISM; MODULE_AUTOMORPHISM_GROUP;
+              SYMMETRIC_GROUP; RING_VECTOR_MODULE; RING_VECTOR_GROUP] THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[] THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) /\ r ==> p /\ q /\ r`) THEN
   REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_REWRITE_TAC[];
-    REWRITE_TAC[GENERAL_LINEAR_GROUP; IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
-    REWRITE_TAC[FUN_EQ_THM; o_THM] THEN X_GEN_TAC `v:A^N` THEN
-    ASM_CASES_TAC `ring_vector r (v:A^N)` THEN
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL; RING_MATRIX_VECTOR_MUL_ASSOC];
-    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_REWRITE_TAC[];
+   [X_GEN_TAC `m:A^N^N` THEN DISCH_TAC THEN
+    MATCH_MP_TAC(MODULE_VAR_RULE MODULE_ISOMORPHISM_EQ) THEN
+    EXISTS_TAC `ring_matrix_vector_mul r (m:A^N^N)` THEN
+    ASM_SIMP_TAC[MODULE_RING_VECTOR_MODULE; RING_VECTOR_MODULE;
+                 MODULE_ISOMORPHISM_RING_MATRIX_VECTOR_MUL;
+                 RING_VECTOR_GROUP; IN_ELIM_THM];
+    DISCH_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+     [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN ASM_SIMP_TAC[];
       ALL_TAC] THEN
     REWRITE_TAC[SUBSET; IN_IMAGE; IN_ELIM_THM] THEN
     X_GEN_TAC `f:A^N->A^N` THEN STRIP_TAC THEN
     EXISTS_TAC `ring_matrix_of r (f:A^N->A^N)` THEN
-    MP_TAC(ISPECL [`r:A ring`; `f:A^N->A^N`]
-           RING_MATRIX_OF_IN_GENERAL_LINEAR_GROUP) THEN
-    MP_TAC(ISPECL [`r:A ring`;
-                   `ring_vector_module r:(A^N)group#(A->A^N->A^N)`;
-                   `ring_vector_module r:(A^N)group#(A->A^N->A^N)`;
-                   `f:A^N->A^N`] MODULE_ISOMORPHISM_IMP_HOMOMORPHISM) THEN
-    ASM_REWRITE_TAC[ring_vector_module] THEN
-    REWRITE_TAC[GSYM ring_vector_module] THEN REPEAT STRIP_TAC THEN
-    ASM_REWRITE_TAC[] THEN REWRITE_TAC[FUN_EQ_THM] THEN
-    X_GEN_TAC `v:A^N` THEN COND_CASES_TAC THEN
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_MATRIX_OF] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[permutes; IN_ELIM_THM]) THEN ASM_SIMP_TAC[];
+    ASM_SIMP_TAC[RING_MATRIX_OF_IN_GENERAL_LINEAR_GROUP] THEN
+    REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `v:A^N` THEN COND_CASES_TAC THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[permutes; IN_ELIM_THM]) THEN
+    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_MATRIX_OF;
+                 MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
     REWRITE_TAC[GENERAL_LINEAR_GROUP; IN_ELIM_THM; FUN_EQ_THM] THEN
     REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_MATRIX_EQ_VECTOR_MUL_BASIS THEN
     EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[] THEN
@@ -593,50 +496,35 @@ let RING_MATRIX_SIMILAR_INTERTWINE = prove
                   !x. ring_vector r x
                       ==> g(ring_matrix_vector_mul r A x) =
                           ring_matrix_vector_mul r B (g x)))`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN STRIP_TAC THENL
+  REPEAT STRIP_TAC THEN EQ_TAC THEN REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN
+  STRIP_TAC THENL
    [EXISTS_TAC `ring_matrix_vector_mul r (ring_matrix_inv r (P:A^N^N))` THEN
-    FIRST_ASSUM(MP_TAC o
-      GEN_REWRITE_RULE RAND_CONV [GENERAL_LINEAR_GROUP]) THEN
-    REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN CONJ_TAC THENL
+    CONJ_TAC THENL
      [MATCH_MP_TAC MODULE_ISOMORPHISM_RING_MATRIX_VECTOR_MUL THEN
-      ASM_SIMP_TAC[GENERAL_LINEAR_GROUP; IN_ELIM_THM; RING_MATRIX_INV;
+      ASM_SIMP_TAC[IN_GENERAL_LINEAR_GROUP; RING_MATRIX_INV;
                    RING_MATRIX_DET_INV; RING_UNIT_INV];
-      X_GEN_TAC `x:A^N` THEN DISCH_TAC THEN
-      ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ASSOC; RING_MATRIX_INV;
-                   RING_MATRIX_MUL; RING_MATRIX_VECTOR_MUL] THEN
-      AP_THM_TAC THEN AP_TERM_TAC THEN
-      ASM_SIMP_TAC[RING_MATRIX_MUL_ASSOC; RING_MATRIX_INV; RING_MATRIX_MUL;
+      ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ASSOC; RING_MATRIX_MUL_ASSOC;
+                   RING_MATRIX_INV; RING_MATRIX_MUL; RING_MATRIX_VECTOR_MUL;
                    RING_MATRIX_MUL_LINV; RING_MATRIX_MUL_LID]];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `g:A^N->A^N`]
     RING_MATRIX_OF_IN_GENERAL_LINEAR_GROUP) THEN
   MP_TAC(ISPECL [`r:A ring`; `g:A^N->A^N`]
     RING_MATRIX_VECTOR_MUL_MATRIX_OF) THEN
-  ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM] THEN
-  ABBREV_TAC `Q = ring_matrix_of r (g:A^N->A^N)` THEN
-  REPEAT DISCH_TAC THEN
+  ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM;
+               IN_GENERAL_LINEAR_GROUP] THEN
+  ABBREV_TAC `Q = ring_matrix_of r (g:A^N->A^N)` THEN REPEAT STRIP_TAC THEN
   EXISTS_TAC `ring_matrix_inv r (Q:A^N^N)` THEN
-  MP_TAC(ISPECL [`general_linear_group r:(A^N^N)group`; `Q:A^N^N`]
-    GROUP_INV_INV) THEN
-  MP_TAC(ISPECL [`general_linear_group r:(A^N^N)group`; `Q:A^N^N`]
-    GROUP_INV) THEN
-  ASM_REWRITE_TAC[] THEN REWRITE_TAC[GENERAL_LINEAR_GROUP] THEN
-  DISCH_TAC THEN DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[] THEN
-  FIRST_X_ASSUM(MP_TAC o
-    GEN_REWRITE_RULE RAND_CONV [GENERAL_LINEAR_GROUP]) THEN
-  REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[RING_MATRIX_INV; RING_MATRIX_DET_INV; RING_UNIT_INV;
+               RING_MATRIX_INV_INV] THEN
   SUBGOAL_THEN
    `ring_matrix_mul r (Q:A^N^N) (A:A^N^N) = ring_matrix_mul r (B:A^N^N) Q`
-  ASSUME_TAC THENL
+  (MP_TAC o AP_TERM
+    `ring_matrix_mul r (ring_matrix_inv r (Q:A^N^N)):A^N^N->A^N^N`)
+  THENL
    [MATCH_MP_TAC RING_MATRIX_EQ_VECTOR_MUL_BASIS THEN
-    EXISTS_TAC `r:A ring` THEN ASM_SIMP_TAC[RING_MATRIX_MUL] THEN
-    X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[GSYM RING_MATRIX_VECTOR_MUL_ASSOC; RING_VECTOR_BASIS;
-                 RING_MATRIX_VECTOR_MUL];
-    ALL_TAC] THEN
-  TRANS_TAC EQ_TRANS
-   `ring_matrix_mul r (ring_matrix_mul r (ring_matrix_inv r Q) Q)
-                    (A:A^N^N)` THEN
-  CONJ_TAC THENL
-   [ASM_SIMP_TAC[RING_MATRIX_MUL_LINV; RING_MATRIX_MUL_LID]; ALL_TAC] THEN
-  ASM_SIMP_TAC[GSYM RING_MATRIX_MUL_ASSOC; RING_MATRIX_INV]);;
+    EXISTS_TAC `r:A ring` THEN
+    ASM_SIMP_TAC[RING_MATRIX_MUL; GSYM RING_MATRIX_VECTOR_MUL_ASSOC;
+                 RING_VECTOR_BASIS; RING_MATRIX_VECTOR_MUL];
+    ASM_SIMP_TAC[RING_MATRIX_MUL_ASSOC; RING_MATRIX_INV;
+                 RING_MATRIX_MUL_LINV; RING_MATRIX_MUL_LID]]);;

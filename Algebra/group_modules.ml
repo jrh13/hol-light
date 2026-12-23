@@ -131,17 +131,8 @@ let GROUP_MODULE_ACTION_INV = prove
         x IN group_carrier(FST M)
         ==> act (group_inv G g) (act g x) = x /\
             act g (act (group_inv G g) x) = x`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
-  CONJ_TAC THENL
-   [TRANS_TAC EQ_TRANS `(act:K->B->B) (group_mul G (group_inv G g) g) x` THEN
-    CONJ_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-    SUBGOAL_THEN `group_mul G (group_inv G g) (g:K) = group_id G`
-    SUBST1_TAC THEN ASM_SIMP_TAC[GROUP_MUL_LINV];
-    TRANS_TAC EQ_TRANS `(act:K->B->B) (group_mul G g (group_inv G g)) x` THEN
-    CONJ_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-    SUBGOAL_THEN `group_mul G (g:K) (group_inv G g) = group_id G`
-    SUBST1_TAC THEN ASM_SIMP_TAC[GROUP_MUL_RINV]]);;
+  MESON_TAC[GROUP_MODULE_IMP_GROUP_ACTION; GROUP_ACTION_LINV;
+            GROUP_ACTION_RINV]);;
 
 let GROUP_MODULE_IMP_ABELIAN_GROUP = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B).
@@ -406,18 +397,11 @@ let GROUP_MODULE_HOMOMORPHISM_EQ = prove
         group_module_homomorphism r G (M,N) (act,act') f /\
         (!x. x IN group_carrier(FST M) ==> f' x = f x)
         ==> group_module_homomorphism r G (M,N) (act,act') f'`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
-  STRIP_TAC THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`; `FST(N:C group#(A->C->C))`;
-                   `SND(N:C group#(A->C->C))`; `f:B->C`; `f':B->C`]
-      MODULE_HOMOMORPHISM_EQ) THEN
-    REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_SMT_TAC[group_module];
-    REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN `(act:K->B->B) g x IN group_carrier(FST(M:B group#(A->B->B)))`
-    ASSUME_TAC THENL
-     [ASM_SMT_TAC[group_module; group_action]; ASM_SIMP_TAC[]]]);;
+  REWRITE_TAC[group_module_homomorphism] THEN REPEAT STRIP_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_EQ_GEN THEN EXISTS_TAC `f:B->C` THEN
+    ASM_MESON_TAC[GROUP_MODULE_IMP_MODULE];
+    FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+    ASM_SIMP_TAC[]]);;
 
 let GROUP_MODULE_HOMOMORPHISM_RESTRICTION = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act' f.
@@ -442,17 +426,8 @@ let GROUP_MODULE_HOMOMORPHISM_COMPOSE = prove
         group_module_homomorphism r G (N,P) (act',act'') g
         ==> group_module_homomorphism r G (M,P) (act,act'') (g o f)`,
   REWRITE_TAC[group_module_homomorphism] THEN REPEAT STRIP_TAC THENL
-   [ASM_SMT_TAC[MODULE_HOMOMORPHISM_COMPOSE]; ALL_TAC] THEN
-  REWRITE_TAC[o_THM] THEN
-  SUBGOAL_THEN `(f:B->C) x IN group_carrier(FST(N:C group#(A->C->C)))`
-   (fun th -> ASM_SIMP_TAC[th]) THEN
-  FIRST_X_ASSUM(MP_TAC o check (fun th ->
-    concl th = `module_homomorphism r (M:B group#(A->B->B),
-                                       N:C group#(A->C->C)) f`)) THEN
-  DISCH_THEN(MP_TAC o
-    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN) THEN
-  REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-  ASM_SIMP_TAC[]);;
+   [ASM_MESON_TAC[MODULE_HOMOMORPHISM_COMPOSE];
+    ASM_SIMP_TAC[o_THM; MODULE_HOMOMORPHISM_IN_CARRIER]]);;
 
 let GROUP_MODULE_HOMOMORPHISM_OPERATIONS = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act'.
@@ -462,45 +437,12 @@ let GROUP_MODULE_HOMOMORPHISM_OPERATIONS = prove
             (!h. group_module_homomorphism r G (M,N) (act,act') h
                  ==> group_module_homomorphism r G (M,N) (act,act')
                        (\x. group_inv (FST N) (h x)))`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `W:C group`;
-    `e':A->C->C`; `act:K->B->B`; `act':K->C->C`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `(W:C group,e':A->C->C)`;
-                 `act':K->C->C`] GROUP_MODULE_ACTION) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN STRIP_TAC THEN
-  SUBGOAL_THEN `abelian_group(W:C group)` ASSUME_TAC THENL
-   [ASM_SMT_TAC[MODULE_IMP_ABELIAN_GROUP]; ALL_TAC] THEN
-  CONJ_TAC THENL
-   [REWRITE_TAC[group_module_homomorphism; FST] THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL [`r:A ring`; `(V:B group,e:A->B->B)`;
-                     `(W:C group,e':A->C->C)`] MODULE_HOMOMORPHISM_ZERO) THEN
-      ASM_REWRITE_TAC[FST];
-      ASM_SIMP_TAC[]];
-    ALL_TAC] THEN
-  X_GEN_TAC `h:B->C` THEN REWRITE_TAC[group_module_homomorphism; FST] THEN
-  STRIP_TAC THEN CONJ_TAC THENL
-   [REWRITE_TAC[module_homomorphism] THEN CONJ_TAC THENL
-     [REWRITE_TAC[GSYM o_DEF] THEN
-      MATCH_MP_TAC GROUP_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `W:C group` THEN
-      ASM_REWRITE_TAC[ABELIAN_GROUP_HOMOMORPHISM_INVERSION] THEN
-      ASM_SMT_TAC[module_homomorphism];
-      MAP_EVERY X_GEN_TAC [`a:A`; `x:B`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN `(h:B->C)((e:A->B->B) a x) = e' a (h x) /\
-                    h x IN group_carrier W`
-      STRIP_ASSUME_TAC THENL
-       [ASM_SMT_TAC[module_homomorphism; MODULE_HOMOMORPHISM_IN_CARRIER;
-                      FST];
-        ASM_REWRITE_TAC[] THEN CONV_TAC SYM_CONV THEN
-        MATCH_MP_TAC(MATCH_MP MODULE_SMUL_INV
-          (ASSUME `module r (W:C group,e':A->C->C)`)) THEN
-        ASM_REWRITE_TAC[]]];
-    MAP_EVERY X_GEN_TAC [`g:K`; `x:B`] THEN STRIP_TAC THEN
-    SUBGOAL_THEN `(h:B->C) x IN group_carrier W` ASSUME_TAC THENL
-     [ASM_SMT_TAC[MODULE_HOMOMORPHISM_IN_CARRIER; FST]; ALL_TAC] THEN
-    ASM_SIMP_TAC[]]);;
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+  ASM_SIMP_TAC[group_module_homomorphism; MODULE_HOMOMORPHISM_ZERO] THEN
+  X_GEN_TAC `h:B->C` THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_GROUP_INV_GEN]);;
 
 let GROUP_MODULE_HOMOMORPHISM_GROUP_MUL = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act' u1 u2.
@@ -530,19 +472,9 @@ let GROUP_MODULE_HOMOMORPHISM_GROUP_DIV = prove
         group_module_homomorphism r G (M,N) (act,act') g
         ==> group_module_homomorphism r G (M,N) (act,act')
               (\x. group_div (FST N) (f x) (g x))`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
-  STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC MODULE_HOMOMORPHISM_GROUP_DIV_GEN THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier(FST(M:B group#(A->B->B)))
-        ==> (f:B->C) x IN group_carrier(FST(N:C group#(A->C->C))) /\
-            (g:B->C) x IN group_carrier(FST N)`
-  ASSUME_TAC THENL
-   [ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  REWRITE_TAC[group_div] THEN ASM_SIMP_TAC[GROUP_INV]);;
+  REPEAT STRIP_TAC THEN REWRITE_TAC[group_div] THEN
+  MATCH_MP_TAC GROUP_MODULE_HOMOMORPHISM_GROUP_MUL THEN
+  ASM_SIMP_TAC[GROUP_MODULE_HOMOMORPHISM_OPERATIONS]);;
 
 let GROUP_MODULE_HOMOMORPHISM_ZPOWERING = prove
  (`!r (G:K group) (M:B group#(A->B->B)) act k.
@@ -587,48 +519,30 @@ let GROUP_SUBMODULE_GROUP_KERNEL = prove
         group_module r G M act /\ group_module r G N act' /\
         group_module_homomorphism r G (M,N) (act,act') f
         ==> group_submodule r G M act (group_kernel (FST M,FST N) f)`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `W:C group`;
-    `e':A->C->C`; `act:K->B->B`; `act':K->C->C`; `f:B->C`] THEN
-  REWRITE_TAC[group_module_homomorphism; group_submodule; FST] THEN
-  STRIP_TAC THEN CONJ_TAC THENL
-   [MATCH_MP_TAC SUBMODULE_GROUP_KERNEL THEN
-    ASM_SMT_TAC[GROUP_MODULE_ACTION];
-    ALL_TAC] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-    MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th =
-      `group_module r (G:K group) (V,e:A->B->B) (act:K->B->B)`)) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-    MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th =
-      `group_module r (G:K group) (W,e':A->C->C) (act':K->C->C)`)) THEN
-  REWRITE_TAC[group_kernel; IN_ELIM_THM] THEN ASM_SIMP_TAC[]);;
+  REWRITE_TAC[group_module_homomorphism; group_submodule] THEN
+  REPEAT STRIP_TAC THENL
+   [MATCH_MP_TAC SUBMODULE_GROUP_KERNEL_GEN THEN
+    ASM_MESON_TAC[GROUP_MODULE_IMP_MODULE];
+    REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION)) THEN
+    UNDISCH_TAC
+     `(x:B) IN group_kernel
+       (FST(M:B group#(A->B->B)),FST(N:C group#(A->C->C))) f` THEN
+    REWRITE_TAC[group_kernel; IN_ELIM_THM] THEN ASM_SIMP_TAC[]]);;
 
 let GROUP_SUBMODULE_GROUP_IMAGE = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act' f.
         group_module r G M act /\
         group_module_homomorphism r G (M,N) (act,act') f
         ==> group_submodule r G N act' (group_image (FST M,FST N) f)`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `W:C group`;
-    `e':A->C->C`; `act:K->B->B`; `act':K->C->C`; `f:B->C`] THEN
-  REWRITE_TAC[group_module_homomorphism; group_submodule; FST] THEN
-  STRIP_TAC THEN CONJ_TAC THENL
-   [MATCH_MP_TAC SUBMODULE_GROUP_IMAGE THEN
-    ASM_SMT_TAC[GROUP_MODULE_ACTION];
-    ALL_TAC] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-    MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th =
-      `group_module r (G:K group) (V,e:A->B->B) (act:K->B->B)`)) THEN
-  REWRITE_TAC[group_image; IMP_CONJ; RIGHT_FORALL_IMP_THM;
-              FORALL_IN_IMAGE] THEN
-  X_GEN_TAC `g:K` THEN DISCH_TAC THEN X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-  SUBGOAL_THEN `(act':K->C->C) g (f y) = f((act:K->B->B) g y)` SUBST1_TAC
-  THENL [ASM_SIMP_TAC[]; MATCH_MP_TAC FUN_IN_IMAGE THEN ASM_SIMP_TAC[]]);;
+  REWRITE_TAC[group_module_homomorphism; group_submodule] THEN
+  REPEAT STRIP_TAC THENL
+   [MATCH_MP_TAC SUBMODULE_GROUP_IMAGE_GEN THEN
+    ASM_MESON_TAC[GROUP_MODULE_IMP_MODULE];
+    FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+    UNDISCH_TAC
+     `(x:C) IN group_image
+       (FST(M:B group#(A->B->B)),FST(N:C group#(A->C->C))) f` THEN
+    REWRITE_TAC[group_image; IN_IMAGE] THEN ASM_MESON_TAC[]]);;
 
 let GROUP_MODULE_HOMOMORPHISM_INTO_SUBMODULE = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act' t f.
@@ -660,43 +574,22 @@ let GROUP_MODULE_HOMOMORPHISM_FACTOR = prove
         ==> ?f. group_module_homomorphism r G (P,M) (actP,actM) f /\
                 !x. x IN group_carrier(FST P) ==> u(f x) = w x`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o check (fun th ->
-    can (find_term (fun t -> is_const t && fst(dest_const t) = "IMAGE"))
-        (concl th))) THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_IMAGE] THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `?f. !x. x IN group_carrier(FST(P:C group#(A->C->C)))
-            ==> (f:C->B) x IN group_carrier(FST(M:B group#(A->B->B))) /\
-                (u:B->D)(f x) = (w:C->D) x`
-  (X_CHOOSE_TAC `f:C->B`) THENL
-   [REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM] THEN ASM_MESON_TAC[];
-    EXISTS_TAC `f:C->B` THEN ASM_SIMP_TAC[]] THEN
-  MAP_EVERY (fun t ->
-    FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-      check (fun th -> concl th = t)))
-   [`group_module r G (P:C group#(A->C->C)) (actP:K->C->C)`;
-    `group_module r G (M:B group#(A->B->B)) (actM:K->B->B)`] THEN
-  MAP_EVERY (fun t ->
-    FIRST_ASSUM(STRIP_ASSUME_TAC o
-      REWRITE_RULE[group_module_homomorphism; module_homomorphism;
-                   GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] o
-      check (fun th -> concl th = t)))
-   [`group_module_homomorphism r G
-      (M:B group#(A->B->B),N:D group#(A->D->D)) (actM:K->B->B,actN:K->D->D)
-      (u:B->D)`;
-    `group_module_homomorphism r G
-      (P:C group#(A->C->C),N:D group#(A->D->D)) (actP:K->C->C,actN:K->D->D)
-      (w:C->D)`] THEN
-  MAP_EVERY (fun t ->
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-      check (fun th -> concl th = t)))
-   [`module r (P:C group#(A->C->C))`; `module r (M:B group#(A->B->B))`] THEN
-  REWRITE_TAC[group_module_homomorphism; module_homomorphism;
-              GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
-  ASM_SIMP_TAC[] THEN REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `P:C group#(A->C->C)`; `M:B group#(A->B->B)`;
+                 `N:D group#(A->D->D)`; `w:C->D`; `u:B->D`]
+    MODULE_HOMOMORPHISM_MONOMORPHISM_FACTOR) THEN
+  ANTS_TAC THENL
+   [ASM_MESON_TAC[GROUP_MODULE_IMP_MODULE;
+                  GROUP_MODULE_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM];
+    ALL_TAC] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `f:C->B` THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[group_module_homomorphism] THEN
+  MAP_EVERY X_GEN_TAC [`g:K`; `x:C`] THEN STRIP_TAC THEN
   FIRST_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
     GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE]) THEN
-  ASM_SIMP_TAC[GROUP_MUL]);;
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION)) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[group_module_homomorphism]) THEN
+  ASM_SIMP_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Isomorphisms of G-modules: the homomorphisms of G-modules that are        *)
@@ -731,21 +624,17 @@ let GROUP_MODULE_ISOMORPHISM_INVERSE_EXISTS = prove
                 (!y. y IN group_carrier(FST N) ==> f(g y) = y)`,
   REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
   STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`;
-                 `f:B->C`] MODULE_ISOMORPHISM_INVERSE_EXISTS_GEN) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_ISOMORPHISM_INVERSE_EXISTS_GEN) THEN
   MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `g:C->B` THEN STRIP_TAC THEN
   ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM] THEN
   MAP_EVERY X_GEN_TAC [`h:K`; `y:C`] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `N:C group#(A->C->C)`; `M:B group#(A->B->B)`;
-                 `g:C->B`] MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-  ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM] THEN
-  DISCH_THEN(MP_TAC o SPEC `y:C`) THEN ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th ->
-      concl th = `group_module r G (M:B group#(A->B->B)) (act:K->B->B)`)) THEN
+  SUBGOAL_THEN `(g:C->B) y IN group_carrier(FST(M:B group#(A->B->B)))`
+  ASSUME_TAC THENL
+   [ASM_SMT_TAC[MODULE_HOMOMORPHISM_IN_CARRIER;
+                MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC] THEN
   SUBGOAL_THEN `(act':K->C->C) h y = f((act:K->B->B) h ((g:C->B) y))`
-  SUBST1_TAC THENL [ASM_SIMP_TAC[]; ASM_SIMP_TAC[]]);;
+  SUBST1_TAC THEN ASM_SIMP_TAC[GROUP_MODULE_ACTION]);;
 
 let GROUP_MODULE_HOMOMORPHISM_INVERSE = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) (N:C group#(A->C->C))
@@ -756,27 +645,16 @@ let GROUP_MODULE_HOMOMORPHISM_INVERSE = prove
              ==> g y IN group_carrier(FST M) /\ f(g y) = y) /\
         (!x. x IN group_carrier(FST M) ==> g(f x) = x)
         ==> group_module_homomorphism r G (N,M) (act',act) g`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> rand(concl th) = `act:K->B->B`)) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[group_module_homomorphism]) THEN
-  REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`; `FST(N:C group#(A->C->C))`;
-                   `SND(N:C group#(A->C->C))`; `f:B->C`; `g:C->B`]
-                  MODULE_ISOMORPHISM_INVERSE) THEN
-    REWRITE_TAC[PAIR] THEN ANTS_TAC THENL
-     [ASM_SIMP_TAC[MODULE_ISOMORPHISM; GROUP_ISOMORPHISM] THEN
-      CONJ_TAC THENL
-       [REWRITE_TAC[EXTENSION; IN_IMAGE] THEN X_GEN_TAC `y:C` THEN
-        EQ_TAC THENL
-         [ASM_SMT_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ASM_SMT_TAC[]];
-        ASM_SMT_TAC[]];
-      SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM]];
+  REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
+  STRIP_TAC THEN CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_ISOMORPHISM_IMP_HOMOMORPHISM THEN
+    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`;
+                   `f:B->C`; `g:C->B`] MODULE_ISOMORPHISM_FROM_INVERSE) THEN
+    ASM_SIMP_TAC[GROUP_MODULE_IMP_MODULE];
     MAP_EVERY X_GEN_TAC [`h:K`; `y:C`] THEN STRIP_TAC THEN
     SUBGOAL_THEN
      `(act':K->C->C) h y = (f:B->C)((act:K->B->B) h ((g:C->B) y))`
-    SUBST1_TAC THENL [ASM_SMT_TAC[]; ASM_SMT_TAC[]]]);;
+    SUBST1_TAC THEN ASM_SIMP_TAC[GROUP_MODULE_ACTION]]);;
 
 let GROUP_MODULE_ISOMORPHISM_TRIVIAL = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act'.
@@ -823,8 +701,7 @@ let GROUP_MODULE_ISOMORPHIC_COPY = prove
   FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
               MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [module_def] o
-    check (fun th ->
-      concl th = `module (r:A ring) (V:B group,e:A->B->B)`)) THEN
+    MATCH_MP GROUP_MODULE_IMP_MODULE) THEN
   MP_TAC(ISPECL
    [`f:B->C`; `g:C->B`; `V:B group`; `IMAGE (f:B->C) (group_carrier V)`;
     `(f:B->C)(group_id V)`; `\y. (f:B->C)(group_inv V ((g:C->B) y))`;
@@ -963,108 +840,39 @@ let GROUP_MODULE_PRODUCT_MODULE = prove
         (!i. i IN k ==> group_module r G (M i) (act i))
         ==> group_module r G (product_module k M)
                          (\g x. RESTRICTION k (\i. act i g (x i)))`,
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!i. i IN k
-        ==> module r ((M:J->B group#(A->B->B)) i) /\
-            group_action G (group_carrier(FST(M i))) ((act:J->K->B->B) i) /\
-            !g. g IN group_carrier G
-                ==> module_homomorphism r (M i,M i) (act i g)`
-  ASSUME_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-  REWRITE_TAC[group_module] THEN REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[MODULE_PRODUCT_MODULE] THEN ASM_MESON_TAC[];
-    SUBGOAL_THEN
-     `(!i g x. i IN k /\ g IN group_carrier G /\
-               x IN group_carrier(FST((M:J->B group#(A->B->B)) i))
-               ==> (act:J->K->B->B) i g x IN group_carrier(FST(M i))) /\
-      (!i x. i IN k /\ x IN group_carrier(FST(M i))
-             ==> act i (group_id G) x = x) /\
-      (!i g h x. i IN k /\ g IN group_carrier G /\ h IN group_carrier G /\
-                 x IN group_carrier(FST(M i))
-                 ==> act i (group_mul G g h) x = act i g (act i h x))`
-    STRIP_ASSUME_TAC THENL
-     [REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
-      REPEAT CONJ_TAC THEN X_GEN_TAC `i:J` THEN DISCH_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o SPEC `i:J`) THEN
-      ASM_REWRITE_TAC[group_action] THEN SIMP_TAC[];
-      ALL_TAC] THEN
-    REWRITE_TAC[group_action; product_module; PRODUCT_GROUP; FST] THEN
-    REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT; IN_CARTESIAN_PRODUCT] THEN
-    REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[] THEN
-    REWRITE_TAC[RESTRICTION_UNIQUE; RESTRICTION_IN_EXTENSIONAL;
-      MESON[IN] `!s (f:J->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[MESON[IN]
-     `!s (f:J->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`]) THEN
-    ASM_SIMP_TAC[RESTRICTION];
-    X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `product_module k (M:J->B group#(A->B->B))`;
-                   `M:J->B group#(A->B->B)`;
-                   `\i (x:J->B). (act:J->K->B->B) i g (x i)`; `k:J->bool`]
-      MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE) THEN
-    REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
-    X_GEN_TAC `i:J` THEN DISCH_TAC THEN
-    SUBGOAL_THEN
-     `(\x. (act:J->K->B->B) i g (x i)) = act i g o (\x. x i)`
-    SUBST1_TAC THENL [REWRITE_TAC[FUN_EQ_THM; o_THM]; ALL_TAC] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-    EXISTS_TAC `(M:J->B group#(A->B->B)) i` THEN
-    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_PRODUCT_PROJECTION]]);;
+  REPEAT GEN_TAC THEN REWRITE_TAC[GROUP_MODULE] THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[MODULE_PRODUCT_MODULE; PRODUCT_MODULE; IN_CARTESIAN_PRODUCT;
+               REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION]);;
 
 let GROUP_MODULE_SUM_MODULE = prove
  (`!r G k (M:I->B group#(A->B->B)) (act:I->K->B->B).
         (!i. i IN k ==> group_module r G (M i) (act i))
         ==> group_module r G (sum_module k M)
                          (\g x. RESTRICTION k (\i. act i g (x i)))`,
-  let lemma = prove
-   (`!k (H:I->B group) (f:I->B->B) x.
-          (!i y. i IN k /\ y IN group_carrier(H i)
-                 ==> f i y IN group_carrier(H i)) /\
-          (!i. i IN k ==> f i (group_id(H i)) = group_id(H i)) /\
-          x IN cartesian_product k (\i. group_carrier(H i)) /\
-          FINITE {i | i IN k /\ ~(x i = group_id(H i))}
-          ==> RESTRICTION k (\i. f i (x i)) IN
-              cartesian_product k (\i. group_carrier(H i)) /\
-              FINITE {i | i IN k /\
-                          ~(RESTRICTION k (\i. f i (x i)) i =
-                            group_id(H i))}`,
-    REPEAT GEN_TAC THEN
-    REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT; IN_CARTESIAN_PRODUCT] THEN
-    STRIP_TAC THEN ASM_SIMP_TAC[] THEN
-    FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
-     (REWRITE_RULE[IMP_CONJ] FINITE_SUBSET)) THEN
-    REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN X_GEN_TAC `i:I` THEN
-    ASM_CASES_TAC `(i:I) IN k` THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-    REWRITE_TAC[CONTRAPOS_THM] THEN DISCH_THEN SUBST1_TAC THEN
-    ASM_SIMP_TAC[]) in
-  REPEAT STRIP_TAC THEN
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
   SUBGOAL_THEN
-   `sum_module k (M:I->B group#(A->B->B)) =
-    module_on (product_module k M)
-     {x | x IN cartesian_product k (\i. group_carrier(FST(M i))) /\
-          FINITE {i | i IN k /\ ~(x i = group_id(FST(M i)))}}`
-  SUBST1_TAC THENL
-   [REWRITE_TAC[sum_module; sum_group; module_on; product_module; FST; SND];
+   `!i g. i IN k /\ g IN group_carrier G
+          ==> (act:I->K->B->B) i g (group_id(FST(M i))) =
+              group_id(FST((M:I->B group#(A->B->B)) i))`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `i:I`) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN ASM_SIMP_TAC[];
     ALL_TAC] THEN
-  MATCH_MP_TAC GROUP_SUBMODULE_IMP_GROUP_MODULE THEN
-  ASM_SIMP_TAC[GROUP_MODULE_PRODUCT_MODULE] THEN
-  REWRITE_TAC[group_submodule; submodule] THEN
-  REWRITE_TAC[product_module; FST; SND; SUBGROUP_SUM_GROUP] THEN
-  REWRITE_TAC[IN_ELIM_THM] THEN CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`a:A`; `x:I->B`] THEN STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`k:I->bool`; `\i:I. FST((M:I->B group#(A->B->B)) i)`;
-      `\i:I. SND((M:I->B group#(A->B->B)) i) (a:A)`; `x:I->B`] lemma);
-    MAP_EVERY X_GEN_TAC [`g:K`; `x:I->B`] THEN STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`k:I->bool`; `\i:I. FST((M:I->B group#(A->B->B)) i)`;
-      `\i:I. (act:I->K->B->B) i g`; `x:I->B`] lemma)] THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
-  CONJ_TAC THEN X_GEN_TAC `i:I` THEN REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `i:I` o check (is_forall o concl)) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
-  ASM_SIMP_TAC[MODULE_SMUL_GEN; MODULE_SMUL_ID_GEN]);;
+  RULE_ASSUM_TAC(REWRITE_RULE[GROUP_MODULE]) THEN
+  REWRITE_TAC[GROUP_MODULE] THEN
+  ASM_SIMP_TAC[MODULE_SUM_MODULE; SUM_MODULE; IN_ELIM_THM;
+               IN_CARTESIAN_PRODUCT;
+               REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION] THEN
+  REPEAT STRIP_TAC THEN
+  FIRST_X_ASSUM(MATCH_MP_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ] FINITE_SUBSET)) THEN
+  REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN X_GEN_TAC `i:I` THEN
+  ASM_CASES_TAC `(i:I) IN k` THEN ASM_REWRITE_TAC[RESTRICTION] THEN
+  REWRITE_TAC[CONTRAPOS_THM] THEN DISCH_THEN SUBST1_TAC THEN
+  ASM_SIMP_TAC[]);;
 
 let GROUP_MODULE_HOMOMORPHISM_SUM_INJECTION = prove
  (`!r G k (M:I->B group#(A->B->B)) (act:I->K->B->B) j.
@@ -1213,10 +1021,7 @@ let GROUP_MODULE_QUOTIENT_MODULE = prove
   REWRITE_TAC[module_on] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_submodule]) THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`; `s:B->bool`]
-                SUBMODULE_IMP_SUBGROUP) THEN
-  ASM_REWRITE_TAC[PAIR] THEN DISCH_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_SUBMODULE_IMP_SUBGROUP) THEN
   SUBGOAL_THEN `abelian_group(FST(M:B group#(A->B->B)))` ASSUME_TAC THENL
    [ASM_MESON_TAC[GROUP_MODULE_IMP_ABELIAN_GROUP]; ALL_TAC] THEN
   SUBGOAL_THEN `(s:B->bool) normal_subgroup_of FST(M:B group#(A->B->B))`
@@ -1227,19 +1032,11 @@ let GROUP_MODULE_QUOTIENT_MODULE = prove
     {right_coset (FST M) s x | x | x IN group_carrier(FST M)}`
   ASSUME_TAC THENL
    [ASM_SIMP_TAC[quotient_module; QUOTIENT_GROUP]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`; `s:B->bool`]
-                MODULE_EPIMORPHISM_RIGHT_COSET) THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`; `s:B->bool`]
-                QUOTIENT_MODULE_SMUL) THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`; `s:B->bool`]
-                SHORT_EXACT_MODULE_SEQUENCE_SUBMODULE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`; `s:B->bool`]
-                MODULE_SUBMODULE) THEN
-  ASM_REWRITE_TAC[PAIR] THEN
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `M:B group#(A->B->B)`; `s:B->bool`] (MODULE_VAR_RULE th)))
+   [MODULE_EPIMORPHISM_RIGHT_COSET; QUOTIENT_MODULE_SMUL;
+    SHORT_EXACT_MODULE_SEQUENCE_SUBMODULE; MODULE_SUBMODULE] THEN
+  ASM_REWRITE_TAC[] THEN
   REPEAT DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
                  `act:K->B->B`; `s:B->bool`] GROUP_MODULE_QUOTIENT_ACTION) THEN
@@ -1251,9 +1048,8 @@ let GROUP_MODULE_QUOTIENT_MODULE = prove
   SUBGOAL_THEN `!x:B. x IN s ==> x IN group_carrier(FST(M:B group#(A->B->B)))`
   ASSUME_TAC THENL
    [ASM_SMT_TAC[subgroup_of; SUBSET]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`] MODULE_SMUL) THEN
-  ASM_REWRITE_TAC[PAIR] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_SMUL_GEN) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   REPEAT CONJ_TAC THENL
    [REWRITE_TAC[group_module] THEN REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC MODULE_QUOTIENT_MODULE THEN ASM_REWRITE_TAC[];
@@ -1309,45 +1105,27 @@ let GROUP_MODULE_SHORT_EXACT_QUOTIENT = prove
              (M,N,quotient_module N (group_image (FST M,FST N) u))
              (u,right_coset (FST N) (group_image (FST M,FST N) u))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
-    [group_module_homomorphism]) THEN
-  SUBGOAL_THEN
-   `module (r:A ring) (M:B group#(A->B->B)) /\
-    module r (N:C group#(A->C->C))`
-  STRIP_ASSUME_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `N:C group#(A->C->C)`; `act:K->B->B`; `act':K->C->C`;
+                 `u:B->C`] GROUP_SUBMODULE_GROUP_IMAGE) THEN
+  ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
    `s = group_image (FST(M:B group#(A->B->B)),FST(N:C group#(A->C->C)))
                     (u:B->C)` THEN
-  SUBGOAL_THEN
-   `group_submodule r G (N:C group#(A->C->C)) (act':K->C->C) s`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "s" THEN MATCH_MP_TAC GROUP_SUBMODULE_GROUP_IMAGE THEN
-    EXISTS_TAC `act:K->B->B` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_SUBMODULE_IMP_SUBGROUP) THEN
-  SUBGOAL_THEN `(s:C->bool) normal_subgroup_of FST(N:C group#(A->C->C))`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `N:C group#(A->C->C)`]
-      MODULE_IMP_ABELIAN_GROUP_GEN) THEN
-    ASM_SIMP_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP];
-    ALL_TAC] THEN
+  DISCH_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `N:C group#(A->C->C)`;
                  `act':K->C->C`; `s:C->bool`]
-                GROUP_MODULE_QUOTIENT_MODULE) THEN
+    GROUP_MODULE_QUOTIENT_MODULE) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[short_exact_module_sequence; module_exactness] THEN
-  ASM_REWRITE_TAC[] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[short_exact_module_sequence;
-                              module_exactness]) THEN
-  ASM_REWRITE_TAC[] THEN
-  GEN_REWRITE_TAC I [EXTENSION] THEN
-  REWRITE_TAC[group_kernel; quotient_module; IN_ELIM_THM] THEN
-  ASM_SIMP_TAC[QUOTIENT_GROUP_ID] THEN X_GEN_TAC `x:C` THEN
-  ASM_CASES_TAC `x IN group_carrier(FST(N:C group#(A->C->C)))` THEN
-  ASM_SIMP_TAC[RIGHT_COSET_EQ_SUBGROUP] THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
-  REWRITE_TAC[SUBSET] THEN DISCH_THEN(MP_TAC o SPEC `x:C`) THEN
-  ASM_REWRITE_TAC[]);;
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
+  ASM_REWRITE_TAC[short_exact_module_sequence; module_exactness] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) (CONJUNCTS_THEN2
+   (CONJUNCTS_THEN2 (K ALL_TAC) (CONJUNCTS_THEN2 ASSUME_TAC
+     (SUBST1_TAC o SYM))) ASSUME_TAC)) THEN
+  ASM_SIMP_TAC[GROUP_MODULE_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM;
+               group_image; MODULE_ON; IMAGE_ID;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+               GROUP_SUBMODULE_IMP_SUBGROUP]);;
 
 let GROUP_MODULE_QUOTIENT_MAP = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act'
@@ -1366,11 +1144,10 @@ let GROUP_MODULE_QUOTIENT_MAP = prove
                        (f(@y. y IN right_coset (FST M) s x)) =
                      right_coset (FST N) t (f x))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`; `s:B->bool`;
-                 `FST(N:C group#(A->C->C))`; `SND(N:C group#(A->C->C))`;
-                 `t:C->bool`; `f:B->C`] MODULE_HOMOMORPHISM_QUOTIENT_MAP) THEN
-  REWRITE_TAC[PAIR] THEN ANTS_TAC THENL
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `s:B->bool`;
+                 `N:C group#(A->C->C)`; `t:C->bool`; `f:B->C`]
+    (MODULE_VAR_RULE MODULE_HOMOMORPHISM_QUOTIENT_MAP)) THEN
+  ANTS_TAC THENL
    [ASM_SMT_TAC[group_module; group_submodule; group_module_homomorphism];
     STRIP_TAC] THEN
   ASM_REWRITE_TAC[group_module_homomorphism] THEN
@@ -1378,21 +1155,10 @@ let GROUP_MODULE_QUOTIENT_MAP = prove
                  `act:K->B->B`; `s:B->bool`] GROUP_MODULE_QUOTIENT_MODULE) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1 o CONJUNCT2) THEN
   REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC] THEN
-  X_GEN_TAC `g:K` THEN DISCH_TAC THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th =
-      `group_module r (G:K group) (M:B group#(A->B->B)) act`)) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
     [group_module_homomorphism]) THEN
-  SUBGOAL_THEN `(f:B->C) x IN group_carrier(FST(N:C group#(A->C->C)))`
-  ASSUME_TAC THENL [ASM_SMT_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `s:B->bool`; `g:K`; `x:B`]
-    GROUP_MODULE_QUOTIENT_ACTION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `N:C group#(A->C->C)`;
-                 `act':K->C->C`; `t:C->bool`; `g:K`; `(f:B->C) x`]
-    GROUP_MODULE_QUOTIENT_ACTION) THEN
-  ASM_SIMP_TAC[]);;
+  ASM_SIMP_TAC[GROUP_MODULE_QUOTIENT_ACTION; GROUP_MODULE_ACTION;
+               MODULE_HOMOMORPHISM_IN_CARRIER]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The module of homomorphisms. G acts on hom_module r (M,N), the module of  *)
@@ -1405,8 +1171,8 @@ let GROUP_MODULE_QUOTIENT_MAP = prove
 (* is the product of the modules of homomorphisms, as G-modules; and for a   *)
 (* divisible G-module C over the integers, Hom(-,C) takes a short exact      *)
 (* sequence R -> P -> X of G-modules with P finitely generated to a short    *)
-(* exact sequence of G-modules (by Baer's lemma for finitely generated       *)
-(* modules).                                                                 *)
+(* exact sequence of G-modules (only this case is proved: it rests on Baer's *)
+(* lemma in the form for finitely generated modules).                        *)
 (* ------------------------------------------------------------------------- *)
 
 let hom_module_action = new_definition
@@ -1420,106 +1186,55 @@ let GROUP_MODULE_HOM_MODULE = prove
         group_module r G M act /\ group_module r G N act'
         ==> group_module r G (hom_module r (M,N))
                              (hom_module_action G M act act')`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `W:C group`;
-    `e':A->C->C`; `act:K->B->B`; `act':K->C->C`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `(V:B group,e:A->B->B)`;
-                 `act:K->B->B`] GROUP_MODULE_ACTION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `(W:C group,e':A->C->C)`;
-                 `act':K->C->C`] GROUP_MODULE_ACTION) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN REPEAT STRIP_TAC THEN
-  MAP_EVERY (fun t -> FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o CONJUNCT2 o
-     REWRITE_RULE[FST] o GEN_REWRITE_RULE I [group_module] o
-     check (fun th -> concl th = t)))
-   [`group_module r G (V:B group,e:A->B->B) (act:K->B->B)`;
-    `group_module r G (W:C group,e':A->C->C) (act':K->C->C)`] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(V:B group,e:A->B->B)`; `(W:C group,e':A->C->C)`]
+  REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN (fun th ->
+    ASSUME_TAC th THEN STRIP_ASSUME_TAC(MATCH_MP GROUP_MODULE_ACTION th) THEN
+    STRIP_ASSUME_TAC(GEN_REWRITE_RULE I [group_module] th))) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
     HOM_MODULE_CLAUSES) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!g f. g IN group_carrier G /\
-          f IN EXTENSIONAL (group_carrier V) /\
-          module_homomorphism r ((V,e),(W,e')) f
-          ==> hom_module_action G (V,e) act act' g f IN
-              EXTENSIONAL (group_carrier V) /\
-              module_homomorphism r ((V:B group,e:A->B->B),
-                                     (W:C group,e':A->C->C))
-               (hom_module_action G (V,e) (act:K->B->B) (act':K->C->C) g f)`
-  ASSUME_TAC THENL
-   [REPEAT GEN_TAC THEN STRIP_TAC THEN
-    REWRITE_TAC[hom_module_action; RESTRICTION_IN_EXTENSIONAL; FST] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_EQ THEN
-    EXISTS_TAC
-     `\x. (act':K->C->C) g ((f:B->C) ((act:K->B->B) (group_inv G g) x))` THEN
-    ASM_SIMP_TAC[RESTRICTION] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
-    EXISTS_TAC `(W:C group,e':A->C->C)` THEN ASM_SIMP_TAC[] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
-    EXISTS_TAC `(V:B group,e:A->B->B)` THEN ASM_SIMP_TAC[GROUP_INV; ETA_AX];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_module; group_action] THEN
-  ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-  REPEAT CONJ_TAC THENL
-   [X_GEN_TAC `f:B->C` THEN REWRITE_TAC[IN_ELIM_THM; IN] THEN STRIP_TAC THEN
-    REWRITE_TAC[hom_module_action; FST; RESTRICTION_UNIQUE] THEN
-    ASM_REWRITE_TAC[GROUP_INV_ID] THEN
-    FIRST_ASSUM(MP_TAC o
-      MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-    REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-    ASM_SIMP_TAC[];
-    MAP_EVERY X_GEN_TAC [`g:K`; `h:K`; `f:B->C`] THEN
-    STRIP_TAC THEN
-    FIRST_ASSUM(MP_TAC o
-      MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-    REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-    STRIP_TAC THEN
-    REWRITE_TAC[hom_module_action; FST; RESTRICTION_EXTENSION] THEN
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (fun th ->
+    let car = CONJUNCT1 th in
     SUBGOAL_THEN
-     `(f:B->C) ((act:K->B->B) (group_inv G h) (act (group_inv G g) x)) IN
-      group_carrier W`
+     `!g. g IN group_carrier G
+          ==> module_homomorphism r (hom_module r (M,N),hom_module r (M,N))
+               (hom_module_action G (M:B group#(A->B->B)) (act:K->B->B)
+                                  (act':K->C->C) g)`
     ASSUME_TAC THENL
-     [FIRST_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_INV; GROUP_INV_MUL; GROUP_MUL];
-    X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-    REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM] THEN
-    ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN CONJ_TAC THENL
-     [CONJ_TAC THENL
-       [REWRITE_TAC[IN_ELIM_THM] THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-      MAP_EVERY X_GEN_TAC [`f1:B->C`; `f2:B->C`] THEN
-      REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
-      REWRITE_TAC[hom_module_action; FST; RESTRICTION_EXTENSION] THEN
+     [X_GEN_TAC `g:K` THEN DISCH_TAC THEN
+      MATCH_MP_TAC MODULE_HOMOMORPHISM_EQ_GEN THEN
+      EXISTS_TAC
+       `(\f. RESTRICTION (group_carrier(FST(M:B group#(A->B->B))))
+                         ((act':K->C->C) g o f)) o
+        (\f:B->C. RESTRICTION (group_carrier(FST(M:B group#(A->B->B))))
+                         (f o (act:K->B->B) (group_inv G g)))` THEN
+      ASM_REWRITE_TAC[car; IN_ELIM_THM] THEN CONJ_TAC THENL
+       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+        EXISTS_TAC
+         `hom_module r (M:B group#(A->B->B),N:C group#(A->C->C))` THEN
+        CONJ_TAC THENL
+         [MATCH_MP_TAC(MODULE_VAR_RULE HOM_MODULE_PRECOMPOSE);
+          MATCH_MP_TAC(MODULE_VAR_RULE HOM_MODULE_POSTCOMPOSE)] THEN
+        ASM_SIMP_TAC[GROUP_INV];
+        X_GEN_TAC `f:B->C` THEN STRIP_TAC THEN
+        REWRITE_TAC[hom_module_action; o_THM; RESTRICTION_EXTENSION] THEN
+        ASM_SIMP_TAC[RESTRICTION; o_THM; GROUP_INV]];
+      ALL_TAC] THEN
+    REWRITE_TAC[group_module; group_action] THEN ASM_SIMP_TAC[] THEN
+    CONJ_TAC THENL
+     [ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
+    REWRITE_TAC[car; IN_ELIM_THM] THEN CONJ_TAC THENL
+     [X_GEN_TAC `f:B->C` THEN REWRITE_TAC[IN] THEN STRIP_TAC THEN
+      REWRITE_TAC[hom_module_action; RESTRICTION_UNIQUE] THEN
+      ASM_SIMP_TAC[GROUP_INV_ID; GROUP_ID; MODULE_HOMOMORPHISM_IN_CARRIER];
+      MAP_EVERY X_GEN_TAC [`g:K`; `h:K`; `f:B->C`] THEN STRIP_TAC THEN
+      REWRITE_TAC[hom_module_action; RESTRICTION_EXTENSION] THEN
       X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-      SUBGOAL_THEN `(act:K->B->B) (group_inv G g) x IN group_carrier V`
-      ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-      ASM_SIMP_TAC[RESTRICTION] THEN
-      MP_TAC(MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM (ASSUME
-       `module_homomorphism r ((V:B group,e:A->B->B),(W:C group,e':A->C->C))
-                            (f1:B->C)`)) THEN
-      MP_TAC(MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM (ASSUME
-       `module_homomorphism r ((V:B group,e:A->B->B),(W:C group,e':A->C->C))
-                            (f2:B->C)`)) THEN
-      REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-      ASM_SIMP_TAC[];
-      MAP_EVERY X_GEN_TAC [`a:A`; `f:B->C`] THEN
-      REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
-      REWRITE_TAC[hom_module_action; FST; RESTRICTION_EXTENSION] THEN
-      X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-      SUBGOAL_THEN `(act:K->B->B) (group_inv G g) x IN group_carrier V`
-      ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-      ASM_SIMP_TAC[RESTRICTION] THEN
-      MP_TAC(MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM (ASSUME
-       `module_homomorphism r ((V:B group,e:A->B->B),(W:C group,e':A->C->C))
-                            (f:B->C)`)) THEN
-      REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-      STRIP_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_SMUL o
-        C MATCH_MP (ASSUME `(g:K) IN group_carrier G`) o check (fun th ->
-        can (find_term ((=) `act':K->C->C`)) (concl th) &&
-        is_forall(concl th))) THEN
-      ASM_SIMP_TAC[]]]);;
+      FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+      SUBGOAL_THEN
+       `(f:B->C) ((act:K->B->B) (group_inv G h) (act (group_inv G g) x)) IN
+        group_carrier(FST(N:C group#(A->C->C)))`
+      ASSUME_TAC THENL [ASM_MESON_TAC[GROUP_INV]; ALL_TAC] THEN
+      ASM_SIMP_TAC[RESTRICTION; GROUP_INV; GROUP_INV_MUL; GROUP_MUL]])));;
 
 let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_POSTCOMPOSE = prove
  (`!r G (V:C group#(A->C->C)) (actV:K->C->C) (M:B group#(A->B->B))
@@ -1532,28 +1247,17 @@ let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_POSTCOMPOSE = prove
              (hom_module_action G V actV actM,
               hom_module_action G V actV actN)
              (\f. RESTRICTION (group_carrier(FST V)) (u o f))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module r (V:C group#(A->C->C)) /\ module r (M:B group#(A->B->B)) /\
-    module r (N:D group#(A->D->D))`
-  STRIP_ASSUME_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
-    GEN_REWRITE_RULE I [group_module_homomorphism]) THEN
-  REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
-   [MATCH_MP_TAC(MODULE_VAR_RULE HOM_MODULE_POSTCOMPOSE) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  MAP_EVERY X_GEN_TAC [`g:K`; `f:C->B`] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `V:C group#(A->C->C)`; `M:B group#(A->B->B)`;
-                 `f:C->B`] HOM_MODULE_IMP_MODULE_HOMOMORPHISM) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> rand(concl th) = `actV:K->C->C`)) THEN
-  REWRITE_TAC[hom_module_action; RESTRICTION_EXTENSION; o_THM] THEN
-  X_GEN_TAC `x:C` THEN DISCH_TAC THEN
-  ASM_SIMP_TAC[RESTRICTION; o_THM; GROUP_INV] THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[GROUP_INV]);;
+  REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
+  STRIP_TAC THEN
+  EVERY_ASSUM(fun th ->
+    try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
+    with Failure _ -> ALL_TAC) THEN
+  REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION)) THEN
+  CONJ_TAC THENL
+   [ASM_SIMP_TAC[MODULE_VAR_RULE HOM_MODULE_POSTCOMPOSE]; ALL_TAC] THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM;
+    module_homomorphism; GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
+    hom_module_action; RESTRICTION_EXTENSION; RESTRICTION; o_THM; GROUP_INV]);;
 
 let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE = prove
  (`!r G (V:C group#(A->C->C)) (W:D group#(A->D->D)) (actV:K->C->C) actW
@@ -1566,24 +1270,18 @@ let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE = prove
              (hom_module_action G V actV actM,
               hom_module_action G W actW actM)
              (\f. RESTRICTION (group_carrier(FST W)) (f o u))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module r (V:C group#(A->C->C)) /\ module r (W:D group#(A->D->D)) /\
-    module r (M:B group#(A->B->B))`
-  STRIP_ASSUME_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
-    GEN_REWRITE_RULE I [group_module_homomorphism]) THEN
-  REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
-   [MATCH_MP_TAC(MODULE_VAR_RULE HOM_MODULE_PRECOMPOSE) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  MAP_EVERY X_GEN_TAC [`g:K`; `f:C->B`] THEN STRIP_TAC THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
+  STRIP_TAC THEN
+  EVERY_ASSUM(fun th ->
+    try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
+    with Failure _ -> ALL_TAC) THEN
+  REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION)) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> rand(concl th) = `actW:K->D->D`)) THEN
-  REWRITE_TAC[hom_module_action; RESTRICTION_EXTENSION; o_THM] THEN
-  X_GEN_TAC `y:D` THEN DISCH_TAC THEN
-  ASM_SIMP_TAC[RESTRICTION; o_THM; GROUP_INV]);;
+  CONJ_TAC THENL
+   [ASM_SIMP_TAC[MODULE_VAR_RULE HOM_MODULE_PRECOMPOSE]; ALL_TAC] THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM;
+    module_homomorphism; GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
+    hom_module_action; RESTRICTION_EXTENSION; RESTRICTION; o_THM; GROUP_INV]);;
 
 (* The action is the same function for every subgroup of G, and it commutes  *)
 (* with the change of group along a homomorphism iv.                         *)
@@ -1616,14 +1314,10 @@ let HOM_MODULE_ACTION_SCALAR = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
     MATCH_MP GROUP_MODULE_ACTION) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[FST] o
+    MATCH_MP(REWRITE_RULE[IMP_CONJ] GROUP_MODULE_ACTION_INV)) THEN
   REWRITE_TAC[hom_module_action; FST; FUN_EQ_THM; RESTRICTION] THEN
-  X_GEN_TAC `x:B` THEN COND_CASES_TAC THEN ASM_SIMP_TAC[GROUP_INV] THEN
-  AP_TERM_TAC THEN
-  TRANS_TAC EQ_TRANS `(act:K->B->B) (group_mul G g (group_inv G g)) x` THEN
-  CONJ_TAC THENL
-   [CONV_TAC SYM_CONV THEN FIRST_ASSUM MATCH_MP_TAC THEN
-    ASM_SIMP_TAC[GROUP_INV];
-    ASM_SIMP_TAC[GROUP_MUL_RINV]]);;
+  X_GEN_TAC `x:B` THEN COND_CASES_TAC THEN ASM_SIMP_TAC[GROUP_INV]);;
 
 let HOM_MODULE_ACTION_SMUL_ACTION = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) g c f.
@@ -1647,12 +1341,7 @@ let HOM_MODULE_ACTION_SMUL_ACTION = prove
                 group_carrier(FST(M:B group#(A->B->B)))`
   ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
   SUBGOAL_THEN `(act:K->B->B) g (act (group_inv G g) x) = x` MP_TAC THENL
-   [TRANS_TAC EQ_TRANS `(act:K->B->B) (group_mul G g (group_inv G g)) x` THEN
-    CONJ_TAC THENL
-     [CONV_TAC SYM_CONV THEN FIRST_ASSUM MATCH_MP_TAC THEN
-      ASM_SIMP_TAC[GROUP_INV];
-      ASM_SIMP_TAC[GROUP_MUL_RINV]];
-    ALL_TAC] THEN
+   [ASM_MESON_TAC[GROUP_MODULE_ACTION_INV]; ALL_TAC] THEN
   DISCH_THEN(fun th -> GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [SYM th]) THEN
   ASM_SIMP_TAC[] THEN
   FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [module_homomorphism]) THEN
@@ -1676,12 +1365,7 @@ let HOM_MODULE_ACTION_TRIVIAL_CHARACTER = prove
   AP_TERM_TAC THEN AP_TERM_TAC THEN
   TRANS_TAC EQ_TRANS `(act:K->B->B) (group_inv G g) (act g x)` THEN
   CONJ_TAC THENL
-   [ASM_SIMP_TAC[];
-    TRANS_TAC EQ_TRANS `(act:K->B->B) (group_mul G (group_inv G g) g) x` THEN
-    CONJ_TAC THENL
-     [CONV_TAC SYM_CONV THEN FIRST_ASSUM MATCH_MP_TAC THEN
-      ASM_SIMP_TAC[GROUP_INV];
-      ASM_SIMP_TAC[GROUP_MUL_LINV]]]);;
+   [ASM_SIMP_TAC[]; ASM_MESON_TAC[GROUP_MODULE_ACTION_INV]]);;
 
 let GROUP_MODULE_DUAL_TWIST = prove
  (`!k (G:H group) (M:X group#(K->X->X)) (act:H->X->X) (chi:H->K).
@@ -1718,63 +1402,16 @@ let HOM_MODULE_PRODUCT_MODULE_ISOMORPHISM = prove
              (\f. RESTRICTION k
                    (\i. RESTRICTION (group_carrier(FST V)) (\v. f v i)))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `module r (V:C group#(A->C->C))` ASSUME_TAC THENL
-   [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!i. i IN k ==> module r ((M:J->B group#(A->B->B)) i)`
-  ASSUME_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_module r G (product_module k (M:J->B group#(A->B->B)))
-      (\g x. RESTRICTION k (\i. (act:J->K->B->B) i g (x i)))`
-  ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_MODULE_PRODUCT_MODULE]; ALL_TAC] THEN
-  (* each component: postcomposition with the projection *)
-  SUBGOAL_THEN
-   `!i. i IN k
-        ==> group_module_homomorphism r G
-             (hom_module r ((V:C group#(A->C->C)),
-                            product_module k (M:J->B group#(A->B->B))),
-              hom_module r (V,M i))
-             (hom_module_action G V (actV:K->C->C)
-                (\g x. RESTRICTION k (\i. (act:J->K->B->B) i g (x i))),
-              hom_module_action G V actV (act i))
-             (\f. RESTRICTION (group_carrier(FST V)) (\v. f v i))`
-  (LABEL_TAC "comp") THENL
-   [X_GEN_TAC `i:J` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `G:K group`; `V:C group#(A->C->C)`; `actV:K->C->C`;
-      `product_module k (M:J->B group#(A->B->B))`;
-      `(M:J->B group#(A->B->B)) i`;
-      `\g x. RESTRICTION k (\i. (act:J->K->B->B) i g (x i))`;
-      `(act:J->K->B->B) i`; `\x:J->B. x i`]
-     GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_POSTCOMPOSE) THEN
-    ASM_SIMP_TAC[o_DEF; ETA_AX] THEN DISCH_THEN MATCH_MP_TAC THEN
-    REWRITE_TAC[group_module_homomorphism] THEN
-    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_PRODUCT_PROJECTION; RESTRICTION];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism r
-     (hom_module r ((V:C group#(A->C->C)),
-                    product_module k (M:J->B group#(A->B->B))),
-      product_module k (\i. hom_module r (V,M i)))
-     (\f. RESTRICTION k
-           (\i. RESTRICTION (group_carrier(FST V)) (\v. f v i)))`
-  (LABEL_TAC "hom") THENL
-   [MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE THEN
-    X_GEN_TAC `i:J` THEN DISCH_TAC THEN
-    USE_THEN "comp" (fun th -> MP_TAC(MATCH_MP th (ASSUME `(i:J) IN k`))) THEN
-    REWRITE_TAC[group_module_homomorphism] THEN SIMP_TAC[];
-    ALL_TAC] THEN
-  CONJ_TAC THENL
-   [ASM_REWRITE_TAC[group_module_homomorphism] THEN
-    MAP_EVERY X_GEN_TAC [`g:K`; `f:C->J->B`] THEN STRIP_TAC THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `i:J` THEN DISCH_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION] THEN
-    USE_THEN "comp" (fun th -> MP_TAC(MATCH_MP th (ASSUME `(i:J) IN k`))) THEN
-    REWRITE_TAC[group_module_homomorphism] THEN
-    DISCH_THEN(MP_TAC o SPECL [`g:K`; `f:C->J->B`] o CONJUNCT2) THEN
-    ASM_REWRITE_TAC[];
-    MATCH_MP_TAC MODULE_ISOMORPHISM_HOM_MODULE_PRODUCT_MODULE THEN
-    ASM_REWRITE_TAC[]]);;
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+  SUBGOAL_THEN `!i. i IN k ==> module r ((M:J->B group#(A->B->B)) i)`
+  ASSUME_TAC THENL [ASM_MESON_TAC[GROUP_MODULE_IMP_MODULE]; ALL_TAC] THEN
+  MATCH_MP_TAC(TAUT `q /\ (q ==> p) ==> p /\ q`) THEN CONJ_TAC THENL
+   [ASM_SIMP_TAC[MODULE_ISOMORPHISM_HOM_MODULE_PRODUCT_MODULE];
+    DISCH_THEN(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM)] THEN
+  ASM_REWRITE_TAC[group_module_homomorphism] THEN
+  ASM_SIMP_TAC[HOM_MODULE; MODULE_PRODUCT_MODULE; IN_ELIM_THM;
+               hom_module_action; RESTRICTION_EXTENSION; RESTRICTION;
+               GROUP_INV]);;
 
 (* Hom(-,C) is exact on R -> P -> X when C is divisible and P is finitely    *)
 (* generated: a homomorphism from R to C extends along R -> P.               *)
@@ -1809,78 +1446,37 @@ let GROUP_MODULE_HOM_MODULE_SHORT_EXACT_DIVISIBLE = prove
    (`!s (f:A->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`,
     REWRITE_TAC[IN]) in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module integer_ring (R:E group#(int->E->E)) /\
-    module integer_ring (P:Q group#(int->Q->Q)) /\
-    module integer_ring (X:Y group#(int->Y->Y)) /\
-    module integer_ring (C:B group#(int->B->B))`
-  STRIP_ASSUME_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
+  EVERY_ASSUM(fun th -> try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
+                        with Failure _ -> ALL_TAC) THEN
   ASM_SIMP_TAC[GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE] THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
-  REWRITE_TAC[short_exact_module_sequence; MODULE_MONOMORPHISM_INJECTIVE;
-              module_exactness; MODULE_EPIMORPHISM; group_image;
-              group_kernel] THEN
-  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SUBSET; FORALL_IN_IMAGE; IN_IMAGE;
-              IN_ELIM_THM] THEN
-  STRIP_TAC THEN ASM_SIMP_TAC[MODULE_VAR_RULE HOM_MODULE_PRECOMPOSE] THEN
-  REPEAT CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`f1:Y->B`; `f2:Y->B`] THEN
-    ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM; RESTRICTION_EXTENSION; o_THM] THEN
-    STRIP_TAC THEN MATCH_MP_TAC EXTENSIONAL_EQ THEN
-    EXISTS_TAC `group_carrier(FST(X:Y group#(int->Y->Y)))` THEN
-    ASM_REWRITE_TAC[] THEN X_GEN_TAC `x:Y` THEN
-    DISCH_THEN(fun th -> FIRST_X_ASSUM(MP_TAC o C MATCH_MP th)) THEN
-    STRIP_TAC THEN ASM_SIMP_TAC[];
-    X_GEN_TAC `f:Y->B` THEN
-    ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM; RESTRICTION_IN_EXTENSIONAL;
-                 MODULE_HOMOMORPHISM_RESTRICTION; RESTRICTION_EXTENSION;
-                 RESTRICTION; o_THM] THEN
-    STRIP_TAC THEN CONJ_TAC THENL
-     [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `X:Y group#(int->Y->Y)` THEN ASM_REWRITE_TAC[];
-      FIRST_ASSUM(MP_TAC o
-        MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN) THEN
-      SIMP_TAC[group_homomorphism]];
-    X_GEN_TAC `g:Q->B` THEN
-    ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM; RESTRICTION_EXTENSION; o_THM] THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`integer_ring`; `P:Q group#(int->Q->Q)`; `X:Y group#(int->Y->Y)`;
-      `C:B group#(int->B->B)`; `q:Q->Y`; `g:Q->B`]
-     MODULE_HOMOMORPHISM_EPIMORPHISM_FACTOR) THEN
-    REWRITE_TAC[MODULE_EPIMORPHISM; group_image; group_kernel] THEN
-    ASM_REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ; SUBSET; FORALL_IN_IMAGE; IN_IMAGE;
-                    IN_ELIM_THM] THEN
-    ANTS_TAC THENL
-     [X_GEN_TAC `p:Q` THEN DISCH_THEN(fun th ->
-        REWRITE_TAC[th] THEN FIRST_X_ASSUM(MP_TAC o C MATCH_MP th)) THEN
-      STRIP_TAC THEN ASM_SIMP_TAC[];
-      ALL_TAC] THEN
-    DISCH_THEN(X_CHOOSE_THEN `h:Y->B` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC
-     `RESTRICTION (group_carrier(FST(X:Y group#(int->Y->Y)))) (h:Y->B)` THEN
-    ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
-                 RESTRICTION_UNIQUE_ALT; ext; RESTRICTION; o_THM];
-    X_GEN_TAC `g:Q->B` THEN
-    ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM; RESTRICTION_IN_EXTENSIONAL;
-                 MODULE_HOMOMORPHISM_RESTRICTION] THEN
-    STRIP_TAC THEN MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-    EXISTS_TAC `P:Q group#(int->Q->Q)` THEN ASM_REWRITE_TAC[];
-    X_GEN_TAC `k:E->B` THEN ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM] THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`integer_ring`;
-      `FST(P:Q group#(int->Q->Q))`; `SND(P:Q group#(int->Q->Q))`;
-      `FST(C:B group#(int->B->B))`; `SND(C:B group#(int->B->B))`;
-      `FST(R:E group#(int->E->E))`; `SND(R:E group#(int->E->E))`;
-      `j:E->Q`; `k:E->B`]
-     MODULE_HOMOMORPHISM_EXTEND_DIVISIBLE_INJECTIVE) THEN
-    ASM_REWRITE_TAC[PAIR; PID_INTEGER_RING; INTEGER_RING; IN_UNIV] THEN
-    DISCH_THEN(X_CHOOSE_THEN `hg:Q->B` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC
-     `RESTRICTION (group_carrier(FST(P:Q group#(int->Q->Q)))) (hg:Q->B)` THEN
-    ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
-                 RESTRICTION_UNIQUE_ALT; ext; RESTRICTION; o_THM]]);;
+  FIRST_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  REWRITE_TAC[short_exact_module_sequence] THEN
+  MATCH_MP_TAC(TAUT `(p /\ q) /\ r ==> p /\ q /\ r`) THEN CONJ_TAC THENL
+   [MATCH_MP_TAC HOM_MODULE_LEFT_EXACT_CONTRAVARIANT THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[MODULE_EPIMORPHISM_SURJECTIVE; HOM_MODULE; IN_ELIM_THM;
+               MODULE_VAR_RULE HOM_MODULE_PRECOMPOSE;
+               RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
+               MODULE_HOMOMORPHISM_COMPOSE;
+               SET_RULE `IMAGE (f:P->Q) s = t <=>
+                         (!x. x IN s ==> f x IN t) /\
+                         (!y. y IN t ==> ?x. x IN s /\ f x = y)`] THEN
+  X_GEN_TAC `k:E->B` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`integer_ring`; `P:Q group#(int->Q->Q)`; `C:B group#(int->B->B)`;
+    `R:E group#(int->E->E)`; `j:E->Q`; `k:E->B`]
+   (MODULE_VAR_RULE MODULE_HOMOMORPHISM_EXTEND_DIVISIBLE_INJECTIVE)) THEN
+  FIRST_ASSUM(fun th -> ASM_REWRITE_TAC
+   [PID_INTEGER_RING; INTEGER_RING; IN_UNIV;
+    CONJUNCT1(MATCH_MP SHORT_EXACT_MODULE_SEQUENCE_ELEMENTWISE th)]) THEN
+  DISCH_THEN(X_CHOOSE_THEN `hg:Q->B` STRIP_ASSUME_TAC) THEN
+  EXISTS_TAC
+   `RESTRICTION (group_carrier(FST(P:Q group#(int->Q->Q)))) (hg:Q->B)` THEN
+  ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
+               RESTRICTION_UNIQUE; ext; RESTRICTION; o_THM;
+               MODULE_HOMOMORPHISM_IN_CARRIER]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Invariants. group_invariants G M act is the set M^G of the elements of M  *)
@@ -1996,87 +1592,35 @@ let GROUP_INVARIANTS_HOM_MODULE = prove
                                      (hom_module_action G M act act') <=>
              f IN EXTENSIONAL (group_carrier(FST M)) /\
              group_module_homomorphism r G (M,N) (act,act') f)`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `W:C group`;
-    `e':A->C->C`; `act:K->B->B`; `act':K->C->C`; `f:B->C`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `(V:B group,e:A->B->B)`;
-                 `act:K->B->B`] GROUP_MODULE_ACTION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `(W:C group,e':A->C->C)`;
-                 `act':K->C->C`] GROUP_MODULE_ACTION) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(V:B group,e:A->B->B)`; `(W:C group,e':A->C->C)`]
-    HOM_MODULE_CLAUSES) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[group_invariants; group_module_homomorphism; IN_ELIM_THM;
-                  FST] THEN
-  ASM_CASES_TAC `(f:B->C) IN EXTENSIONAL (group_carrier V)` THEN
-  ASM_REWRITE_TAC[] THEN
-  ASM_CASES_TAC `module_homomorphism r ((V:B group,e:A->B->B),
-                                        (W:C group,e':A->C->C)) (f:B->C)` THEN
-  ASM_REWRITE_TAC[] THEN
-  FIRST_ASSUM(MP_TAC o
-    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-  REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN STRIP_TAC THEN
-  REWRITE_TAC[hom_module_action; FST] THEN
-  ASSUME_TAC(GEN_REWRITE_RULE I [IN]
-   (ASSUME `(f:B->C) IN EXTENSIONAL (group_carrier V)`)) THEN
-  ASM_REWRITE_TAC[RESTRICTION_UNIQUE] THEN EQ_TAC THENL
-   [DISCH_THEN(fun th -> MAP_EVERY X_GEN_TAC [`g:K`; `x:B`] THEN STRIP_TAC THEN
-      MP_TAC(SPEC `(act:K->B->B) g x`
-        (MP (SPEC `g:K` th) (ASSUME `(g:K) IN group_carrier G`)))) THEN
-    ASM_SIMP_TAC[] THEN
-    SUBGOAL_THEN `(act:K->B->B) (group_inv G g) (act g x) = x` SUBST1_TAC THENL
-     [TRANS_TAC EQ_TRANS `(act:K->B->B) (group_mul G (group_inv G g) g) x` THEN
-      CONJ_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ASM_SIMP_TAC[GROUP_MUL_LINV]];
-      DISCH_THEN(ACCEPT_TAC o SYM)];
-    DISCH_THEN(fun th -> X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-      X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-      MP_TAC(SPECL [`g:K`; `(act:K->B->B) (group_inv G g) x`] th)) THEN
-    ASM_SIMP_TAC[GROUP_INV] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    AP_TERM_TAC THEN
-    TRANS_TAC EQ_TRANS `(act:K->B->B) (group_mul G g (group_inv G g)) x` THEN
-    CONJ_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ASM_SIMP_TAC[GROUP_MUL_RINV]]]);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  EVERY_ASSUM(fun th ->
+    try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
+    with Failure _ -> ALL_TAC) THEN
+  MAP_EVERY (MP_TAC o ISPECL
+   [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`; `act:K->B->B`])
+   [GROUP_MODULE_ACTION_INV; GROUP_MODULE_ACTION] THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[IN_GROUP_INVARIANTS; HOM_MODULE; IN_ELIM_THM;
+               group_module_homomorphism; hom_module_action;
+               RESTRICTION_UNIQUE; GSYM CONJ_ASSOC;
+               ISPEC `EXTENSIONAL(s:C->bool):(C->D)->bool` IN] THEN
+  REPEAT(MATCH_MP_TAC(TAUT `(p ==> (q <=> q')) ==> (p /\ q <=> p /\ q')`) THEN
+         DISCH_TAC) THEN
+  ASM_REWRITE_TAC[RIGHT_IMP_FORALL_THM; IMP_IMP] THEN
+  EQ_TAC THEN
+  DISCH_THEN(fun th ->
+    MAP_EVERY X_GEN_TAC [`g:K`; `x:B`] THEN STRIP_TAC THEN MP_TAC th) THENL
+   [DISCH_THEN(MP_TAC o SPECL [`g:K`; `(act:K->B->B) g x`]);
+    DISCH_THEN(MP_TAC o SPECL [`g:K`; `(act:K->B->B) (group_inv G g) x`])]
+  THEN ASM_SIMP_TAC[GROUP_INV]);;
 
 let MODULE_HOMOMORPHISM_GROUP_MODULE_DIFFERENCE = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) g.
         group_module r G M act /\ g IN group_carrier G
         ==> module_homomorphism r (M,M) (\x. group_div (FST M) (act g x) x)`,
-  PURE_REWRITE_TAC[group_div] THEN
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `act:K->B->B`;
-    `g:K`] THEN
-  STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[FST] o
-              MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
-  SUBGOAL_THEN
-   `module (r:A ring) (V:B group,e:A->B->B) /\
-    module_homomorphism r ((V,e),(V,e)) ((act:K->B->B) g)`
-  STRIP_ASSUME_TAC THENL
-   [UNDISCH_TAC `group_module r (G:K group) (V:B group,e:A->B->B)
-                              (act:K->B->B)` THEN
-    REWRITE_TAC[group_module] THEN STRIP_TAC THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism r ((V:B group,e:A->B->B),(V,e)) (group_inv V)`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-                FORALL_IN_IMAGE] THEN
-    ASM_SIMP_TAC[GROUP_INV; GROUP_INV_MUL] THEN CONJ_TAC THENL
-     [REPEAT STRIP_TAC THEN
-      FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[abelian_group] o
-        check (fun th -> concl th = `abelian_group (V:B group)`)) THEN
-      ASM_SIMP_TAC[GROUP_INV];
-      FIRST_ASSUM((fun th -> ASM_SIMP_TAC[MATCH_MP MODULE_SMUL_INV th]) o
-        check (fun th ->
-          concl th = `module (r:A ring) (V:B group,e:A->B->B)`))];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `V:B group`; `e:A->B->B`; `V:B group`;
-                 `e:A->B->B`; `(act:K->B->B) g`; `group_inv (V:B group)`]
-                MODULE_HOMOMORPHISM_GROUP_MUL) THEN
-  ASM_REWRITE_TAC[]);;
+  REWRITE_TAC[group_module] THEN REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC MODULE_HOMOMORPHISM_GROUP_DIV_GEN THEN
+  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_ID; ETA_AX]);;
 
 let GROUP_INVARIANTS_CYCLIC = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) s.
@@ -2219,71 +1763,32 @@ let GROUP_MODULE_QUOTIENT_GROUP = prove
         ==> group_module r (quotient_group G N)
              (module_on M (group_invariants (subgroup_generated G N) M act))
              (group_quotient_action act)`,
-  PURE_REWRITE_TAC[module_on] THEN
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `act:K->B->B`;
-    `N:K->bool`] THEN
-  STRIP_TAC THEN
-  ABBREV_TAC
-   `s = group_invariants (subgroup_generated (G:K group) N)
-                         (V:B group,e:A->B->B) (act:K->B->B)` THEN
-  SUBGOAL_THEN `submodule (r:A ring) (V:B group,e:A->B->B) s` ASSUME_TAC THENL
-   [EXPAND_TAC "s" THEN MATCH_MP_TAC SUBMODULE_GROUP_INVARIANTS THEN
-    MATCH_MP_TAC GROUP_MODULE_SUBGROUP_GENERATED THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBMODULE_IMP_SUBGROUP) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
-              MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-              MATCH_MP GROUP_MODULE_ACTION) THEN
+  REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NORMAL_SUBGROUP_IMP_SUBGROUP) THEN
-  SUBGOAL_THEN
-   `!g x. g IN group_carrier G /\ x IN s
-          ==> group_quotient_action (act:K->B->B) (right_coset G N g) x =
-              act g x /\
-              act g x IN s`
-  ASSUME_TAC THENL
-   [REPEAT GEN_TAC THEN STRIP_TAC THEN CONJ_TAC THENL
-     [MATCH_MP_TAC GROUP_QUOTIENT_ACTION THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `(V:B group,e:A->B->B)`];
-      EXPAND_TAC "s" THEN MATCH_MP_TAC GROUP_INVARIANTS_NORMAL THEN
-      EXISTS_TAC `r:A ring`] THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x. x IN s ==> group_quotient_action (act:K->B->B) N x = x`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN `N = right_coset (G:K group) N (group_id G)` SUBST1_TAC THENL
-     [CONV_TAC SYM_CONV THEN MATCH_MP_TAC RIGHT_COSET_ID THEN
-      ASM_SIMP_TAC[SUBGROUP_OF_IMP_SUBSET];
-      ASM_SIMP_TAC[GROUP_ID]];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[group_module; MODULE_SUBMODULE;
-               CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  ASM_SIMP_TAC[group_action; QUOTIENT_GROUP_ID; QUOTIENT_GROUP; IMP_CONJ;
-               RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC] THEN
-  CONJ_TAC THENL
-   [REPEAT STRIP_TAC THEN ASM_SIMP_TAC[GROUP_SETMUL_RIGHT_COSET; GROUP_MUL];
-    ALL_TAC] THEN
-  X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-  MATCH_MP_TAC MODULE_HOMOMORPHISM_EQ THEN
-  EXISTS_TAC `(act:K->B->B) g` THEN
-  ASM_SIMP_TAC[MODULE_SUBMODULE; CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `(subgroup_generated (V:B group) s,(e:A->B->B))`;
-    `(V:B group,e:A->B->B)`; `s:B->bool`; `(act:K->B->B) g`]
-   (REWRITE_RULE[module_on] MODULE_HOMOMORPHISM_INTO_SUBMODULE)) THEN
-  REWRITE_TAC[FST; SND] THEN DISCH_THEN MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE;
-               CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `(V:B group,e:A->B->B)`; `(V:B group,e:A->B->B)`;
-    `s:B->bool`; `(act:K->B->B) g`]
-   (REWRITE_RULE[module_on] MODULE_HOMOMORPHISM_FROM_SUBMODULE)) THEN
-  REWRITE_TAC[FST; SND] THEN DISCH_THEN MATCH_MP_TAC THEN
-  ASM_SMT_TAC[group_module]);;
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`; `act:K->B->B`;
+     `N:K->bool`] th))
+   [GROUP_QUOTIENT_ACTION; GROUP_SUBMODULE_GROUP_INVARIANTS_NORMAL] THEN
+  ASM_REWRITE_TAC[] THEN
+  ABBREV_TAC
+   `s = group_invariants (subgroup_generated G N) (M:B group#(A->B->B))
+                         (act:K->B->B)` THEN
+  DISCH_TAC THEN
+  DISCH_THEN(fun th -> MP_TAC th THEN MP_TAC(SPEC `group_id G:K` th)) THEN
+  ASM_SIMP_TAC[RIGHT_COSET_ID; SUBGROUP_OF_IMP_SUBSET; GROUP_ID] THEN
+  REPEAT DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`; `s:B->bool`]
+    GROUP_SUBMODULE_IMP_GROUP_MODULE) THEN
+  ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[submodule] o
+    GEN_REWRITE_RULE I [group_submodule]) THEN
+  REWRITE_TAC[GROUP_MODULE] THEN
+  ASM_SIMP_TAC[MODULE_ON; CONJUNCT2 SUBGROUP_GENERATED;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP; QUOTIENT_GROUP_ID;
+               QUOTIENT_GROUP_MUL; CONJUNCT1 QUOTIENT_GROUP; IMP_CONJ;
+               RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC; GROUP_MUL;
+               IN_SUBGROUP_MUL]);;
 
 let GROUP_MODULE_QUOTIENT_GROUP_TRIVIAL = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) N.
@@ -2332,10 +1837,10 @@ let GROUP_INVARIANTS_QUOTIENT_SUBGROUP = prove
              (module_on M (group_invariants (subgroup_generated G V) M act))
              (group_quotient_action act) =
             group_invariants (subgroup_generated G U) M act`,
-  PURE_REWRITE_TAC[module_on] THEN REPEAT STRIP_TAC THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[SUBSET] THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NORMAL_SUBGROUP_IMP_SUBGROUP) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o check (fun th ->
-    lhand(concl th) = `U:K->bool`)) THEN
+  SUBGOAL_THEN `!x. x IN U ==> x IN group_carrier(G:K group)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[SUBGROUP_OF_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
   SUBGOAL_THEN
    `{right_coset G V x | x IN U} subgroup_of quotient_group G (V:K->bool)`
   ASSUME_TAC THENL
@@ -2343,48 +1848,19 @@ let GROUP_INVARIANTS_QUOTIENT_SUBGROUP = prove
     MATCH_MP_TAC SUBGROUP_OF_HOMOMORPHIC_IMAGE THEN
     EXISTS_TAC `G:K group` THEN ASM_SIMP_TAC[GROUP_HOMOMORPHISM_RIGHT_COSET];
     ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP CARRIER_MODULE_ON_SUBMODULE o
+    MATCH_MP SUBMODULE_GROUP_INVARIANTS o SPEC `V:K->bool` o
+    MATCH_MP GROUP_MODULE_SUBGROUP_GENERATED) THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `V:K->bool`] GROUP_MODULE_QUOTIENT_GROUP) THEN
-  ASM_REWRITE_TAC[module_on] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `quotient_group G (V:K->bool)`;
-    `(subgroup_generated (FST(M:B group#(A->B->B)))
-       (group_invariants (subgroup_generated G (V:K->bool)) M
-          (act:K->B->B)),SND M)`;
-    `group_quotient_action (act:K->B->B)`;
-    `{right_coset G V x | x IN U}:(K->bool)->bool`]
-   GROUP_INVARIANTS_SUBGROUP_GENERATED_CARRIER) THEN
-  ASM_REWRITE_TAC[FST] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT2) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `V:K->bool`]
-   GROUP_INVARIANTS_SUBGROUP_GENERATED_CARRIER) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC) THEN
-  GEN_REWRITE_TAC I [EXTENSION] THEN X_GEN_TAC `y:B` THEN
-  REWRITE_TAC[IN_ELIM_THM; FORALL_IN_GSPEC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `U:K->bool`]
-   GROUP_INVARIANTS_SUBGROUP_GENERATED_CARRIER) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN
-  ASM_REWRITE_TAC[IN_ELIM_THM] THEN EQ_TAC THENL
-   [STRIP_TAC THEN ASM_REWRITE_TAC[] THEN X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-    TRANS_TAC EQ_TRANS
-     `group_quotient_action (act:K->B->B) (right_coset G (V:K->bool) x)
-        (y:B)` THEN
-    CONJ_TAC THENL
-     [CONV_TAC SYM_CONV THEN MATCH_MP_TAC GROUP_QUOTIENT_ACTION THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `M:B group#(A->B->B)`] THEN
-      ASM_REWRITE_TAC[IN_ELIM_THM] THEN ASM SET_TAC[];
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]];
-    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [ASM_SMT_TAC[SUBSET];
-      X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-      TRANS_TAC EQ_TRANS `(act:K->B->B) x y` THEN CONJ_TAC THENL
-       [MATCH_MP_TAC GROUP_QUOTIENT_ACTION THEN
-        MAP_EVERY EXISTS_TAC [`r:A ring`; `M:B group#(A->B->B)`] THEN
-        ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-        CONJ_TAC THENL [ASM SET_TAC[]; ASM_SMT_TAC[SUBSET]];
-        ASM_SIMP_TAC[]]]]);;
+                 `act:K->B->B`; `V:K->bool`] GROUP_QUOTIENT_ACTION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  REWRITE_TAC[EXTENSION] THEN X_GEN_TAC `y:B` THEN
+  GEN_REWRITE_TAC BINOP_CONV [IN_GROUP_INVARIANTS] THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP; FORALL_IN_GSPEC] THEN
+  EQ_TAC THEN STRIP_TAC THENL
+   [ASM_MESON_TAC[IN_GROUP_INVARIANTS];
+    MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN
+    ASM_SIMP_TAC[IN_GROUP_INVARIANTS; CARRIER_SUBGROUP_GENERATED_SUBGROUP]]);;
 
 let GROUP_INVARIANTS_QUOTIENT_GROUP_INVARIANTS = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) N.
@@ -2413,65 +1889,34 @@ let GROUP_MODULE_HOMOMORPHISM_INVARIANTS_QUOTIENT = prove
               module_on M2
                (group_invariants (subgroup_generated G N) M2 act2))
              (group_quotient_action act1,group_quotient_action act2) u`,
-  PURE_REWRITE_TAC[module_on] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP NORMAL_SUBGROUP_IMP_SUBGROUP) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M1:B group#(A->B->B)`;
-                 `act1:K->B->B`; `N:K->bool`]
-                GROUP_INVARIANTS_SUBGROUP_GENERATED_CARRIER) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M2:C group#(A->C->C)`;
-                 `act2:K->C->C`; `N:K->bool`]
-                GROUP_INVARIANTS_SUBGROUP_GENERATED_CARRIER) THEN
-  ASM_REWRITE_TAC[] THEN
-  REPEAT(DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (fun th ->
-    RULE_ASSUM_TAC(REWRITE_RULE[th]) THEN REWRITE_TAC[th]))) THEN
-  MP_TAC(REWRITE_RULE[group_module_homomorphism] (ASSUME
-   `group_module_homomorphism r G (M1:B group#(A->B->B),M2:C group#(A->C->C))
-      (act1:K->B->B,act2:K->C->C) (u:B->C)`)) THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "equ")) THEN
   SUBGOAL_THEN
-   `!x. x IN group_carrier(FST(M1:B group#(A->B->B)))
-        ==> (u:B->C) x IN group_carrier(FST(M2:C group#(A->C->C)))`
+   `!x. x IN group_invariants (subgroup_generated G N)
+                              (M1:B group#(A->B->B)) (act1:K->B->B)
+        ==> (u:B->C) x IN group_invariants (subgroup_generated G N)
+                              (M2:C group#(A->C->C)) (act2:K->C->C)`
   ASSUME_TAC THENL
-   [ASM_SMT_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!X. X IN group_carrier(quotient_group G (N:K->bool))
-        ==> (@x:K. x IN X) IN group_carrier G`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[QUOTIENT_GROUP; FORALL_IN_GSPEC] THEN
-    ASM_SMT_TAC[RIGHT_COSET_REPRESENTATIVE];
+   [ASM_MESON_TAC[GROUP_MODULE_HOMOMORPHISM_INVARIANTS;
+                  GROUP_MODULE_HOMOMORPHISM_SUBGROUP_GENERATED];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier(FST(M1:B group#(A->B->B))) /\
-        (!g. g IN N ==> (act1:K->B->B) g x = x)
-        ==> (u:B->C) x IN group_carrier(FST(M2:C group#(A->C->C))) /\
-            (!g. g IN N ==> (act2:K->C->C) g (u x) = u x)`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `x:B` THEN STRIP_TAC THEN ASM_SIMP_TAC[] THEN
-    X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `(g:K) IN group_carrier G` ASSUME_TAC THENL
-     [ASM SET_TAC[]; ALL_TAC] THEN
-    TRANS_TAC EQ_TRANS `(u:B->C)((act1:K->B->B) g x)` THEN
-    CONJ_TAC THENL
-     [CONV_TAC SYM_CONV THEN USE_THEN "equ" MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[];
-      AP_TERM_TAC THEN ASM_SIMP_TAC[]];
+  MAP_EVERY MP_TAC
+   [ISPECL [`r:A ring`; `G:K group`; `M1:B group#(A->B->B)`; `act1:K->B->B`;
+            `N:K->bool`] GROUP_QUOTIENT_ACTION;
+    ISPECL [`r:A ring`; `G:K group`; `M2:C group#(A->C->C)`; `act2:K->C->C`;
+            `N:K->bool`] GROUP_QUOTIENT_ACTION] THEN
+  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+  REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_SUBMODULE THEN CONJ_TAC THENL
+     [MATCH_MP_TAC MODULE_HOMOMORPHISM_FROM_SUBMODULE THEN
+      ASM_MESON_TAC[GROUP_MODULE_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM];
+      ALL_TAC];
     ALL_TAC] THEN
-  REWRITE_TAC[group_module_homomorphism; FST; SND] THEN
-  ASM_REWRITE_TAC[] THEN REWRITE_TAC[group_quotient_action] THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC(PURE_REWRITE_RULE[module_on]
-      MODULE_HOMOMORPHISM_INTO_SUBMODULE) THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC(PURE_REWRITE_RULE[module_on]
-        MODULE_HOMOMORPHISM_FROM_SUBMODULE) THEN
-      ASM_REWRITE_TAC[];
-      REWRITE_TAC[FST] THEN ASM_REWRITE_TAC[] THEN
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-      ASM_SIMP_TAC[]];
-    MAP_EVERY X_GEN_TAC [`X:K->bool`; `x:B`] THEN
-    REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
-    USE_THEN "equ" MATCH_MP_TAC THEN ASM_SIMP_TAC[]]);;
+  ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE; CONJUNCT1 QUOTIENT_GROUP; IMP_CONJ;
+               RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC; MODULE_ON;
+               MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+                (SPEC_ALL GROUP_INVARIANTS_SUBGROUP_GENERATED_CARRIER)] THEN
+  ASM_MESON_TAC[GROUP_MODULE_HOMOMORPHISM_ACTION; IN_GROUP_INVARIANTS]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The norm. group_module_norm G M act x is the sum of the g x over the      *)
@@ -2497,68 +1942,52 @@ let GROUP_MODULE_NORM = prove
             (!g x. g IN group_carrier G /\ x IN group_carrier(FST M)
                    ==> group_module_norm G M act (act g x) =
                        group_module_norm G M act x)`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `act:K->B->B`] THEN
-  STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-              MATCH_MP GROUP_MODULE_ACTION) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[FST] o
-              MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
+  FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o CONJUNCT2 o
+    GEN_REWRITE_RULE I [group_module]) THEN
   SUBGOAL_THEN
    `!g. g IN group_carrier G
-        ==> group_homomorphism (V,V) ((act:K->B->B) g)`
+        ==> group_homomorphism (FST(M:B group#(A->B->B)),FST M)
+                               ((act:K->B->B) g)`
   ASSUME_TAC THENL
-   [ASM_SMT_TAC[group_module; FST;
-                  MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN];
-    ALL_TAC] THEN
-  REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-              FORALL_IN_IMAGE; group_invariants; IN_ELIM_THM] THEN
-  REWRITE_TAC[group_module_norm; FST; GROUP_SUM] THEN
-  REPEAT CONJ_TAC THENL
    [REPEAT STRIP_TAC THEN
-    TRANS_TAC EQ_TRANS
-     `group_sum V (group_carrier G)
-       (\g. group_mul V ((act:K->B->B) g x) (act g y))` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[];
-      MATCH_MP_TAC ABELIAN_GROUP_SUM_MUL THEN
-      ASM_SIMP_TAC[FINITE_RESTRICT]];
-    REPEAT STRIP_TAC THEN
-    TRANS_TAC EQ_TRANS
-     `group_sum V (group_carrier G)
-      (\g. (e:A->B->B) a ((act:K->B->B) g x))` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`V:B group`; `V:B group`; `(e:A->B->B) a`; `group_carrier(G:K group)`;
-      `\g:K. (act:K->B->B) g x`] GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-    ANTS_TAC THENL
-     [ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_HOMOMORPHISM; SUBSET;
-                   FORALL_IN_IMAGE] THEN
-      ASM_SMT_TAC[MODULE_SMUL; MODULE_SMUL_MUL];
-      REWRITE_TAC[o_DEF] THEN DISCH_THEN(ACCEPT_TAC o SYM)];
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
+    EXISTS_TAC `r:A ring` THEN ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  REPEAT CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_EQ_GEN THEN
+    EXISTS_TAC `\y. group_sum (FST(M:B group#(A->B->B))) (group_carrier G)
+                               (\g. (act:K->B->B) g y)` THEN
+    ASM_REWRITE_TAC[group_module_norm] THEN
+    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `M:B group#(A->B->B)`;
+                   `act:K->B->B`; `group_carrier(G:K group)`]
+      MODULE_HOMOMORPHISM_GROUP_SUM_POINTWISE) THEN
+    ASM_REWRITE_TAC[];
+    REWRITE_TAC[IN_GROUP_INVARIANTS; group_module_norm; GROUP_SUM] THEN
     X_GEN_TAC `x:B` THEN DISCH_TAC THEN X_GEN_TAC `h:K` THEN DISCH_TAC THEN
     MP_TAC(ISPECL
-     [`V:B group`; `V:B group`; `(act:K->B->B) h`; `group_carrier(G:K group)`;
+     [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
+      `(act:K->B->B) h`; `group_carrier(G:K group)`;
       `\g:K. (act:K->B->B) g x`] GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
     ANTS_TAC THENL [ASM_SIMP_TAC[FINITE_RESTRICT]; ALL_TAC] THEN
     REWRITE_TAC[o_DEF] THEN DISCH_THEN SUBST1_TAC THEN
     TRANS_TAC EQ_TRANS
-     `group_sum V (group_carrier G)
+     `group_sum (FST(M:B group#(A->B->B))) (group_carrier G)
        (\g. (\k. (act:K->B->B) k x) (group_mul G h g))` THEN
     CONJ_TAC THENL
      [MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[];
-      MP_TAC(ISPECL [`G:K group`; `V:B group`; `h:K`;
+      MP_TAC(ISPECL [`G:K group`; `FST(M:B group#(A->B->B))`; `h:K`;
                      `\k:K. (act:K->B->B) k x`] GROUP_SUM_LEFT_TRANSLATE) THEN
       ASM_REWRITE_TAC[]];
-    REPEAT STRIP_TAC THEN
+    REWRITE_TAC[group_module_norm] THEN REPEAT STRIP_TAC THEN
     TRANS_TAC EQ_TRANS
-     `group_sum V (group_carrier G)
+     `group_sum (FST(M:B group#(A->B->B))) (group_carrier G)
        (\g'. (\k. (act:K->B->B) k x) (group_mul G g' g))` THEN
     CONJ_TAC THENL
      [MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[];
-      MP_TAC(ISPECL [`G:K group`; `V:B group`; `g:K`;
+      MP_TAC(ISPECL [`G:K group`; `FST(M:B group#(A->B->B))`; `g:K`;
                      `\k:K. (act:K->B->B) k x`] GROUP_SUM_RIGHT_TRANSLATE) THEN
       ASM_REWRITE_TAC[]]]);;
 
@@ -2583,25 +2012,16 @@ let GROUP_MODULE_HOMOMORPHISM_NORM = prove
         ==> !x. x IN group_carrier(FST M)
                 ==> u(group_module_norm G M act x) =
                     group_module_norm G N act' (u x)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th =
-      `group_module r (G:K group) (M:B group#(A->B->B)) (act:K->B->B)`)) THEN
-  UNDISCH_TAC
-   `group_module_homomorphism r (G:K group)
-     (M:B group#(A->B->B),N:C group#(A->C->C)) (act:K->B->B,act') u` THEN
-  REWRITE_TAC[group_module_homomorphism] THEN STRIP_TAC THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
+  STRIP_TAC THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
   REWRITE_TAC[group_module_norm] THEN
   MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `FST(N:C group#(A->C->C))`;
                  `u:B->C`; `group_carrier(G:K group)`;
                  `\g:K. (act:K->B->B) g x`] GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-  ANTS_TAC THENL
-   [ASM_SIMP_TAC[FINITE_RESTRICT] THEN REPEAT CONJ_TAC THENL
-     [ASM_MESON_TAC[GROUP_MODULE_IMP_ABELIAN_GROUP];
-      ASM_MESON_TAC[GROUP_MODULE_IMP_ABELIAN_GROUP];
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-      EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[]];
-    DISCH_THEN SUBST1_TAC] THEN
+  ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_MODULE_IMP_ABELIAN_GROUP;
+               MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN;
+               GROUP_MODULE_ACTION] THEN
+  DISCH_THEN SUBST1_TAC THEN
   MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[o_THM]);;
 
 let GROUP_MODULE_NORM_PRODUCT_MODULE = prove
@@ -2612,50 +2032,25 @@ let GROUP_MODULE_NORM_PRODUCT_MODULE = prove
         ==> group_module_norm G (product_module k M)
              (\g x. RESTRICTION k (\i. act i g (x i))) x =
             RESTRICTION k (\i. group_module_norm G (M i) (act i) (x i))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REPEAT STRIP_TAC THEN
   SUBGOAL_THEN
-   `group_module (r:A ring) (G:K group)
-     (product_module k (M:J->B group#(A->B->B)))
-     (\g x. RESTRICTION k (\i. (act:J->K->B->B) i g (x i)))`
-  ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_MODULE_PRODUCT_MODULE]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`;
-                 `product_module k (M:J->B group#(A->B->B))`;
-                 `\g x. RESTRICTION k (\i. (act:J->K->B->B) i g (x i))`]
-    GROUP_MODULE_NORM) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(MP_TAC o SPEC `x:J->B` o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
-    CONJUNCT1) THEN
-  ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[product_module; PRODUCT_GROUP; FST; IN_CARTESIAN_PRODUCT] THEN
-  STRIP_TAC THEN
-  REWRITE_TAC[RESTRICTION_UNIQUE_ALT] THEN
-  CONJ_TAC THENL
-   [ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  X_GEN_TAC `i:J` THEN DISCH_TAC THEN
+   `!i. i IN k ==> abelian_group(FST((M:J->B group#(A->B->B)) i))`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[GROUP_MODULE_IMP_ABELIAN_GROUP]; ALL_TAC] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [GROUP_MODULE; PRODUCT_MODULE; IN_CARTESIAN_PRODUCT]) THEN
   REWRITE_TAC[group_module_norm; FST_PRODUCT_MODULE] THEN
-  MP_TAC(ISPECL [`product_group k (\i. FST((M:J->B group#(A->B->B)) i))`;
-                 `FST((M:J->B group#(A->B->B)) i)`; `\y:J->B. y i`;
-                 `group_carrier(G:K group)`;
-                 `\g. RESTRICTION k (\i. (act:J->K->B->B) i g (x i))`]
-    GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-  REWRITE_TAC[o_DEF; RESTRICTION] THEN ASM_REWRITE_TAC[] THEN
-  ANTS_TAC THENL
-   [ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_HOMOMORPHISM_PRODUCT_PROJECTION;
-                 ABELIAN_PRODUCT_GROUP] THEN
-    SUBGOAL_THEN
-     `!i. i IN k ==> abelian_group(FST((M:J->B group#(A->B->B)) i))`
-    ASSUME_TAC THENL
-     [ASM_SMT_TAC[GROUP_MODULE_IMP_ABELIAN_GROUP]; ASM_SIMP_TAC[]] THEN
-    X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-    FIRST_ASSUM(MP_TAC o SPECL [`g:K`; `x:J->B`] o CONJUNCT1 o CONJUNCT2 o
-      MATCH_MP GROUP_MODULE_ACTION o check (fun th ->
-        can (find_term ((=) `product_module k (M:J->B group#(A->B->B))`))
-            (concl th) &&
-        can (find_term (fun t -> try fst(dest_const t) = "group_module"
-                                 with _ -> false)) (concl th))) THEN
-    ASM_REWRITE_TAC[] THEN REWRITE_TAC[FST_PRODUCT_MODULE];
-    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[]]);;
+  CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN CONJ_TAC THENL
+   [MP_TAC(ISPECL
+     [`product_group k (\i. FST((M:J->B group#(A->B->B)) i))`;
+      `group_carrier(G:K group)`;
+      `\g. RESTRICTION k (\i. (act:J->K->B->B) i g (x i))`] GROUP_SUM) THEN
+    SIMP_TAC[PRODUCT_GROUP; IN_CARTESIAN_PRODUCT];
+    X_GEN_TAC `i:J` THEN DISCH_TAC THEN
+    W(MP_TAC o PART_MATCH (lhand o rand) GROUP_SUM_PRODUCT_GROUP_COMPONENT o
+      rand o snd) THEN
+    ASM_SIMP_TAC[PRODUCT_GROUP; RESTRICTION_IN_CARTESIAN_PRODUCT;
+                 RESTRICTION]]);;
 
 let GROUP_INVARIANTS_SUBSET_NORMS_ISOMORPHISM = prove
  (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (act:K->B->B) act' f.
@@ -2725,41 +2120,23 @@ let GROUP_PARTIAL_NORM = prove
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
-  SUBGOAL_THEN
-   `!k. group_partial_norm (G:K group) (M:B group#(A->B->B)) (act:K->B->B)
-                           s k x IN group_carrier(FST M)`
-  ASSUME_TAC THENL [REWRITE_TAC[group_partial_norm; GROUP_SUM]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_partial_norm (G:K group) (M:B group#(A->B->B)) (act:K->B->B)
-                       s 0 x = group_id(FST M)`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[group_partial_norm; NUMSEG_CLAUSES_LT;
-                GROUP_SUM_CLAUSES_EXISTS];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!k. group_partial_norm (G:K group) (M:B group#(A->B->B)) (act:K->B->B)
-                           s (SUC k) x =
-        group_mul (FST M) (group_partial_norm G M act s k x)
-                          (act (group_pow G s k) x)`
-  ASSUME_TAC THENL
-   [GEN_TAC THEN REWRITE_TAC[group_partial_norm; NUMSEG_CLAUSES_LT] THEN
-    W(fun (asl,w) -> MP_TAC(PART_MATCH (lhand o rand)
-                              ABELIAN_GROUP_SUM_CLAUSES (lhand w))) THEN
+  MATCH_MP_TAC(TAUT
+   `(a /\ b /\ c) /\ (a /\ b /\ c ==> d) ==> a /\ b /\ c /\ d`) THEN
+  CONJ_TAC THENL
+   [REWRITE_TAC[group_partial_norm; GROUP_SUM; NUMSEG_CLAUSES_LT;
+                GROUP_SUM_CLAUSES_EXISTS] THEN
+    GEN_TAC THEN
+    W(MP_TAC o PART_MATCH (lhand o rand) ABELIAN_GROUP_SUM_CLAUSES o
+      lhand o snd) THEN
     ASM_SIMP_TAC[FINITE_RESTRICT; FINITE_NUMSEG_LT; IN_ELIM_THM; LT_REFL;
                  GROUP_POW] THEN
     DISCH_THEN SUBST1_TAC THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[abelian_group]) THEN
-    FIRST_ASSUM(MATCH_MP_TAC o check (fun th -> is_forall(concl th) &&
-      can (find_term ((=) `group_mul (FST(M:B group#(A->B->B)))`))
-          (concl th) &&
-      (let ls = snd(strip_forall(concl th)) in is_imp ls &&
-       let c = rand ls in is_eq c && rand(lhs c) = rand(rator(rhs c))))) THEN
+    FIRST_X_ASSUM(MATCH_MP_TAC o GEN_REWRITE_RULE I [abelian_group]) THEN
     ASM_SIMP_TAC[GROUP_SUM; GROUP_POW];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[] THEN GEN_TAC THEN INDUCT_TAC THENL
-   [ASM_SIMP_TAC[ADD_CLAUSES; GROUP_POW; GROUP_MUL_RID];
-    ASM_REWRITE_TAC[ADD_CLAUSES] THEN
-    ASM_SIMP_TAC[GROUP_POW_ADD; GROUP_POW; GSYM GROUP_MUL_ASSOC]]);;
+    STRIP_TAC THEN GEN_TAC THEN INDUCT_TAC THENL
+     [ASM_SIMP_TAC[ADD_CLAUSES; GROUP_POW; GROUP_MUL_RID];
+      ASM_REWRITE_TAC[ADD_CLAUSES] THEN
+      ASM_SIMP_TAC[GROUP_POW_ADD; GROUP_POW; GSYM GROUP_MUL_ASSOC]]]);;
 
 let GROUP_PARTIAL_NORM_ORDER = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) s x.
@@ -2770,18 +2147,13 @@ let GROUP_PARTIAL_NORM_ORDER = prove
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
   MP_TAC(ISPECL [`G:K group`; `s:K`] FINITE_CYCLIC_GROUP_POWERS) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  REWRITE_TAC[group_partial_norm; group_module_norm] THEN
-  FIRST_X_ASSUM((fun th -> GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [th]) o
-    check (fun th -> is_eq(concl th) &&
-                     lhs(concl th) = `group_carrier(G:K group)`)) THEN
-  MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `group_pow G (s:K)`;
-                 `\g:K. (act:K->B->B) g x`;
-                 `{k:num | k < CARD(group_carrier(G:K group))}`]
-                GROUP_SUM_IMAGE) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[IN_ELIM_THM] THEN MESON_TAC[CONG_IMP_EQ];
-    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[o_DEF]]);;
+  ASM_REWRITE_TAC[group_partial_norm; group_module_norm] THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (fun th -> GEN_REWRITE_TAC (RAND_CONV o LAND_CONV) [th]) ASSUME_TAC) THEN
+  CONV_TAC SYM_CONV THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) GROUP_SUM_IMAGE o lhand o snd) THEN
+  ASM_REWRITE_TAC[IN_ELIM_THM; o_DEF] THEN DISCH_THEN MATCH_MP_TAC THEN
+  MESON_TAC[CONG_IMP_EQ]);;
 
 (* The identity (a - b) + (c - a) = c - b of abelian groups, by which the    *)
 (* sum of the s^i (s m - m) telescopes.                                      *)
@@ -2792,15 +2164,12 @@ let ABELIAN_GROUP_DIV_TELESCOPE = prove
         ==> group_mul G (group_mul G a (group_inv G b))
                         (group_mul G c (group_inv G a)) =
             group_mul G c (group_inv G b)`,
-  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[GSYM group_div] THEN REPEAT STRIP_TAC THEN
   TRANS_TAC EQ_TRANS
-   `group_mul G (group_mul G c (group_inv G a))
-                (group_mul G a (group_inv G (b:A)))` THEN
-  CONJ_TAC THENL [ASM_MESON_TAC[abelian_group; GROUP_MUL; GROUP_INV];
-                  ALL_TAC] THEN
-  ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL] THEN
-  AP_TERM_TAC THEN
-  ASM_SIMP_TAC[GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV; GROUP_MUL_LID]);;
+   `group_mul G (group_div G c a) (group_div G a (b:A))` THEN
+  CONJ_TAC THENL
+   [ASM_MESON_TAC[abelian_group; GROUP_DIV];
+    ASM_SIMP_TAC[GROUP_MUL_DIV_DIV_CANCEL]]);;
 
 let GROUP_PARTIAL_NORM_TELESCOPE = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) s m k.
@@ -2843,12 +2212,6 @@ let GROUP_PARTIAL_NORM_CONG = prove
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
                  `act:K->B->B`; `s:K`; `x:B`] GROUP_PARTIAL_NORM_ORDER) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`G:K group`; `s:K`] SUBGROUP_GENERATED_ELEMENT_ORDER) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  SUBGOAL_THEN `~(CARD(group_carrier(G:K group)) = 0)` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[CARD_EQ_0; GROUP_CARRIER_NONEMPTY]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`G:K group`; `s:K`] FINITE_CYCLIC_GROUP_POWERS) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
                  `act:K->B->B`; `s:K`; `x:B`] GROUP_PARTIAL_NORM) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
@@ -2856,28 +2219,17 @@ let GROUP_PARTIAL_NORM_CONG = prove
    `!q i. group_partial_norm (G:K group) (M:B group#(A->B->B)) (act:K->B->B)
             s (i + CARD(group_carrier G) * q) x =
           group_partial_norm G M act s i x`
-  ASSUME_TAC THENL
-   [INDUCT_TAC THEN REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES] THEN
-    X_GEN_TAC `i:num` THEN REWRITE_TAC[ADD_ASSOC] THEN
-    FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [th]) THEN
+  (LABEL_TAC "per") THENL
+   [MATCH_MP_TAC num_INDUCTION THEN
+    REWRITE_TAC[MULT_CLAUSES; ADD_CLAUSES; ADD_ASSOC] THEN
+    X_GEN_TAC `q:num` THEN DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
     ASM_SIMP_TAC[GROUP_POW; GROUP_MUL_RID];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!l. group_partial_norm (G:K group) (M:B group#(A->B->B)) (act:K->B->B)
-          s l x =
-        group_partial_norm G M act s (l MOD CARD(group_carrier G)) x`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `l:num` THEN
-    MP_TAC(SPECL [`l:num`; `CARD(group_carrier(G:K group))`] DIVISION) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(fun th -> GEN_REWRITE_TAC (LAND_CONV o LAND_CONV)
-                          [CONJUNCT1 th]) THEN
-    ONCE_REWRITE_TAC[ARITH_RULE `a * n + b:num = b + n * a`] THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ONCE_ASM_REWRITE_TAC[] THEN AP_THM_TAC THEN AP_TERM_TAC THEN
   UNDISCH_TAC `group_pow G s j = group_pow G (s:K) k` THEN
-  ASM_REWRITE_TAC[CONG]);;
+  MP_TAC(ISPECL [`G:K group`; `s:K`] FINITE_CYCLIC_GROUP_POWERS) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[CONJUNCT2 th; cong; nat_mod]) THEN
+  USE_THEN "per" (fun th -> MESON_TAC[th]));;
 
 (* ------------------------------------------------------------------------- *)
 (* The relative norm. For a subgroup h of G,                                 *)
@@ -2964,72 +2316,29 @@ let GROUP_MODULE_RELATIVE_NORM_INVARIANT = prove
    [ASM_SIMP_TAC[FINITE_LEFT_COSETS_GROUP_COSETS]; ALL_TAC] THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
-  SUBGOAL_THEN `(x:B) IN group_carrier(FST(M:B group#(A->B->B)))` ASSUME_TAC
-  THENL
-   [UNDISCH_TAC
-     `x IN group_invariants (subgroup_generated (G:K group) h)
-                            (M:B group#(A->B->B)) (act:K->B->B)` THEN
-    SIMP_TAC[group_invariants; IN_ELIM_THM];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_invariants; IN_ELIM_THM; group_module_relative_norm;
-              GROUP_SUM] THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [IN_GROUP_INVARIANTS]) THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN STRIP_TAC THEN
+  REWRITE_TAC[IN_GROUP_INVARIANTS; group_module_relative_norm; GROUP_SUM] THEN
   X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `g:K`] LEFT_COSETS_LEFT_MUL) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-   (LABEL_TAC "cinj" o EQT_INTRO)) THEN
   MP_TAC(ISPECL
    [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
     `(act:K->B->B) g`; `{left_coset G g h |g| g IN group_carrier (G:K group)}`;
     `\X:K->bool. (act:K->B->B) (@y. y IN X) x`]
    GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
   ANTS_TAC THENL
-   [ASM_SIMP_TAC[FINITE_RESTRICT] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-      EXISTS_TAC `r:A ring` THEN ASM_SMT_TAC[group_module];
-      REWRITE_TAC[FORALL_IN_GSPEC] THEN REPEAT STRIP_TAC THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_SIMP_TAC[LEFT_COSET_REPRESENTATIVE]];
+   [ASM_SIMP_TAC[FINITE_RESTRICT; FORALL_IN_GSPEC;
+                 LEFT_COSET_REPRESENTATIVE] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
+    EXISTS_TAC `r:A ring` THEN ASM_MESON_TAC[group_module];
     DISCH_THEN SUBST1_TAC] THEN
-  REWRITE_TAC[o_DEF] THEN
-  TRANS_TAC EQ_TRANS
-   `group_sum (FST(M:B group#(A->B->B)))
-     {left_coset G g h |g| g IN group_carrier (G:K group)}
-     (\X. (act:K->B->B) (@y. y IN left_coset G g X) x)` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC GROUP_SUM_EQ THEN REWRITE_TAC[FORALL_IN_GSPEC] THEN
-    X_GEN_TAC `a:K` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `a:K`]
-                  LEFT_COSET_REPRESENTATIVE) THEN
-    MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `group_mul G g (a:K)`]
-                  LEFT_COSET_REPRESENTATIVE) THEN
-    ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-    [ASM_SIMP_TAC[GROUP_MUL]; ALL_TAC] THEN
-    REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN
-     `left_coset G g (left_coset G a h) =
-      left_coset G (group_mul G g a) (h:K->bool)`
-    SUBST1_TAC THENL
-     [MATCH_MP_TAC LEFT_COSET_LEFT_COSET THEN
-      ASM_SIMP_TAC[SUBGROUP_OF_IMP_SUBSET];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                   `act:K->B->B`; `h:K->bool`; `a:K`;
-                   `@y. y IN left_coset (G:K group) a h`; `x:B`]
-           GROUP_INVARIANTS_LEFT_COSET) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                   `act:K->B->B`; `h:K->bool`; `group_mul G g (a:K)`;
-                   `@y. y IN left_coset (G:K group) (group_mul G g a) h`;
-                   `x:B`]
-           GROUP_INVARIANTS_LEFT_COSET) THEN
-    ASM_SIMP_TAC[GROUP_MUL];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`FST(M:B group#(A->B->B))`; `left_coset (G:K group) g`;
-    `\X:K->bool. (act:K->B->B) (@y. y IN X) x`;
-    `{left_coset G g h |g| g IN group_carrier (G:K group)}`]
-   GROUP_SUM_IMAGE) THEN
-  ASM_REWRITE_TAC[o_DEF] THEN DISCH_THEN(fun th -> REWRITE_TAC[th]));;
+  MP_TAC(ISPECL [`G:K group`; `FST(M:B group#(A->B->B))`; `h:K->bool`;
+                 `\y:K. (act:K->B->B) y x`; `g:K`]
+    GROUP_SUM_LEFT_COSETS_LEFT_MUL) THEN
+  ASM_SIMP_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MATCH_MP_TAC GROUP_SUM_EQ THEN
+  ASM_SIMP_TAC[FORALL_IN_GSPEC; o_THM; LEFT_COSET_REPRESENTATIVE]);;
 
 let MODULE_HOMOMORPHISM_GROUP_MODULE_RELATIVE_NORM = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h.
@@ -3039,76 +2348,23 @@ let MODULE_HOMOMORPHISM_GROUP_MODULE_RELATIVE_NORM = prove
              (module_on M (group_invariants (subgroup_generated G h) M act),
               module_on M (group_invariants G M act))
              (group_module_relative_norm G h M act)`,
-  PURE_REWRITE_TAC[module_on] THEN
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `act:K->B->B`;
-    `h:K->bool`] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `FINITE {left_coset G g (h:K->bool) |g| g IN group_carrier G}`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[FINITE_LEFT_COSETS_GROUP_COSETS]; ALL_TAC] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-              MATCH_MP GROUP_MODULE_ACTION) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[FST] o
-              MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
-  SUBGOAL_THEN
-   `group_invariants (subgroup_generated G h) (V:B group,e:A->B->B)
-                     (act:K->B->B) subgroup_of V /\
-    group_invariants (G:K group) (V,e) act subgroup_of V`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC SUBMODULE_IMP_SUBGROUP THEN
-    MAP_EVERY EXISTS_TAC [`r:A ring`; `e:A->B->B`] THEN
-    MATCH_MP_TAC SUBMODULE_GROUP_INVARIANTS THEN
-    ASM_SIMP_TAC[GROUP_MODULE_SUBGROUP_GENERATED];
-    ALL_TAC] THEN
-  REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-              FORALL_IN_IMAGE; CONJUNCT2 SUBGROUP_GENERATED] THEN
-  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  REWRITE_TAC[GSYM CONJ_ASSOC] THEN CONJ_TAC THENL
-   [REPEAT STRIP_TAC THEN
+  REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_SUBMODULE THEN CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_FROM_SUBMODULE THEN
+    GEN_REWRITE_TAC RAND_CONV [GSYM ETA_AX] THEN
+    REWRITE_TAC[group_module_relative_norm] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_GROUP_SUM_POINTWISE THEN
+    FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_module]) THEN
+    ASM_SIMP_TAC[FINITE_LEFT_COSETS_GROUP_COSETS; FORALL_IN_GSPEC;
+                 LEFT_COSET_REPRESENTATIVE; ETA_AX];
+    MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                   `M:B group#(A->B->B)`; `act:K->B->B`]
+      SUBMODULE_GROUP_INVARIANTS) THEN
+    ASM_SIMP_TAC[GROUP_MODULE_SUBGROUP_GENERATED; SUBSET; FORALL_IN_IMAGE;
+                 CARRIER_MODULE_ON_SUBMODULE] THEN
+    DISCH_THEN(K ALL_TAC) THEN REPEAT STRIP_TAC THEN
     MATCH_MP_TAC GROUP_MODULE_RELATIVE_NORM_INVARIANT THEN
-    EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x. x IN group_invariants (subgroup_generated (G:K group) h)
-                              (V:B group,e:A->B->B) (act:K->B->B)
-        ==> x IN group_carrier V`
-  ASSUME_TAC THENL
-   [SIMP_TAC[group_invariants; IN_ELIM_THM; FST]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!X. X IN {left_coset G g h |g| g IN group_carrier (G:K group)}
-        ==> (@g:K. g IN X) IN group_carrier G`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[FORALL_IN_GSPEC] THEN ASM_SIMP_TAC[LEFT_COSET_REPRESENTATIVE];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_module_relative_norm; FST] THEN CONJ_TAC THEN
-  REPEAT STRIP_TAC THENL
-   [TRANS_TAC EQ_TRANS
-     `group_sum V {left_coset G g h |g| g IN group_carrier (G:K group)}
-       (\X. group_mul V ((act:K->B->B) (@g. g IN X) x)
-        (act (@g. g IN X) y))` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-    MATCH_MP_TAC GROUP_SUM_MUL THEN
-    ASM_SIMP_TAC[FINITE_RESTRICT; pairwise] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[abelian_group]) THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  TRANS_TAC EQ_TRANS
-   `group_sum V {left_coset G g h |g| g IN group_carrier (G:K group)}
-     (\X. (e:A->B->B) a ((act:K->B->B) (@g. g IN X) x))` THEN
-  CONJ_TAC THENL [MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`V:B group`; `V:B group`; `(e:A->B->B) a`;
-    `{left_coset G g h |g| g IN group_carrier (G:K group)}`;
-    `\X:K->bool. (act:K->B->B) (@g. g IN X) x`]
-   GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-  ANTS_TAC THENL
-   [ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_HOMOMORPHISM; SUBSET;
-                 FORALL_IN_IMAGE] THEN
-    ASM_SMT_TAC[MODULE_SMUL; MODULE_SMUL_MUL];
-    REWRITE_TAC[o_DEF] THEN DISCH_THEN(ACCEPT_TAC o SYM)]);;
+    EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[]]);;
 
 let GROUP_MODULE_RELATIVE_NORM_RESTRICTION = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h x.
@@ -3238,20 +2494,12 @@ let GROUP_MODULE_QUOTIENT_INTEGER_MOD_RING = prove
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   REWRITE_TAC[FORALL_IN_GSPEC] THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_SUBMODULE_IMP_SUBGROUP) THEN
-  MP_TAC(ISPECL [`integer_ring`; `FST(M:B group#(int->B->B))`;
-                 `SND(M:B group#(int->B->B))`; `s:B->bool`]
-    QUOTIENT_MODULE_SMUL) THEN
-  REWRITE_TAC[PAIR] THEN ANTS_TAC THENL
+  MP_TAC(ISPECL [`integer_ring`; `M:B group#(int->B->B)`; `s:B->bool`]
+    (MODULE_VAR_RULE QUOTIENT_MODULE_SMUL)) THEN
+  ANTS_TAC THENL
    [ASM_SMT_TAC[group_submodule; group_module]; ALL_TAC] THEN
   DISCH_THEN(MP_TAC o SPECL [`&n:int`; `x:B`]) THEN
-  ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV] THEN
-  SUBGOAL_THEN
-   `!(P:B group#(int->B->B)) t.
-        FST(quotient_module P t) = quotient_group (FST P) t /\
-        (!a X. SND(quotient_module P t) a X =
-               group_setmul (FST P) t (IMAGE (SND P a) X))`
-  (fun th -> REWRITE_TAC[th]) THENL
-   [REWRITE_TAC[FORALL_PAIR_THM; quotient_module; FST; SND]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV; quotient_module] THEN
   DISCH_THEN SUBST1_TAC THEN
   SUBGOAL_THEN `(s:B->bool) normal_subgroup_of FST(M:B group#(int->B->B))`
   ASSUME_TAC THENL
@@ -3276,8 +2524,9 @@ let GROUP_MODULE_REDUCTION = prove
                SUBSET_REFL]);;
 
 (* Reduction modulo p is exact on M1 -> M2 -> M3 when M3 has no p-torsion:   *)
-(* u x in p M2 implies x in p M1, and an element y of M2 with v y in p M3    *)
-(* differs from an element of u(M1) by an element of p M2.                   *)
+(* the exactness is SHORT_EXACT_MODULE_SEQUENCE_QUOTIENT_IMAGE_SMUL of       *)
+(* Algebra/modules.ml, a fact about modules over any ring, at the scalar p   *)
+(* of the ring of integers; the maps are those of GROUP_MODULE_QUOTIENT_MAP. *)
 let GROUP_MODULE_REDUCTION_SHORT_EXACT = prove
  (`!p G (M1:B group#(int->B->B)) (act1:K->B->B) (M2:C group#(int->C->C))
     act2 (M3:D group#(int->D->D)) act3 u v.
@@ -3326,253 +2575,22 @@ let GROUP_MODULE_REDUCTION_SHORT_EXACT = prove
               (\X. right_coset (FST M3)
                     (IMAGE (SND M3 (&p)) (group_carrier(FST M3)))
                     (v(@x. x IN X))))`,
-  REPEAT GEN_TAC THEN
-  ABBREV_TAC
-   `n1 = IMAGE (SND(M1:B group#(int->B->B)) (&p)) (group_carrier(FST M1))` THEN
-  ABBREV_TAC
-   `n2 = IMAGE (SND(M2:C group#(int->C->C)) (&p)) (group_carrier(FST M2))` THEN
-  ABBREV_TAC
-   `n3 = IMAGE (SND(M3:D group#(int->D->D)) (&p)) (group_carrier(FST M3))` THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `group_submodule integer_ring G (M1:B group#(int->B->B)) act1 n1 /\
-    group_submodule integer_ring G (M2:C group#(int->C->C)) act2 n2 /\
-    group_submodule integer_ring (G:K group) (M3:D group#(int->D->D)) act3 n3`
-  STRIP_ASSUME_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["n1"; "n2"; "n3"] THEN REPEAT CONJ_TAC THEN
-    MATCH_MP_TAC GROUP_SUBMODULE_IMAGE_SMUL THEN
-    ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV];
-    ALL_TAC] THEN
-  MAP_EVERY (fun t ->
-    FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-      check (fun th -> concl th = t)))
-   [`group_module integer_ring (G:K group) (M1:B group#(int->B->B)) act1`;
-    `group_module integer_ring (G:K group) (M2:C group#(int->C->C)) act2`;
-    `group_module integer_ring (G:K group) (M3:D group#(int->D->D)) act3`] THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I
-    [short_exact_module_sequence]) THEN
-  REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE;
-              REWRITE_RULE[group_image] MODULE_EPIMORPHISM;
-              module_exactness] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `(!x. x IN group_carrier(FST(M1:B group#(int->B->B)))
-         ==> (u:B->C) x IN group_carrier(FST(M2:C group#(int->C->C)))) /\
-    (!y. y IN group_carrier(FST M2)
-         ==> (v:C->D) y IN group_carrier(FST(M3:D group#(int->D->D)))) /\
-    (!n x. x IN group_carrier(FST M1) ==> u(SND M1 n x) = SND M2 n (u x)) /\
-    (!n y. y IN group_carrier(FST M2) ==> v(SND M2 n y) = SND M3 n (v y)) /\
-    group_homomorphism (FST M1,FST M2) u /\
-    group_homomorphism (FST M2,FST M3) v`
-  STRIP_ASSUME_TAC THENL
-   [REPEAT(FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [module_homomorphism] o
-      check (fun th -> can (fun t -> fst(dest_const(fst(strip_comb t))) =
-                                     "module_homomorphism") (concl th) &&
-                       fst(dest_const(fst(strip_comb(concl th)))) =
-                       "module_homomorphism"))) THEN
-    REWRITE_TAC[INTEGER_RING; IN_UNIV; group_homomorphism; SUBSET;
-                FORALL_IN_IMAGE] THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(!x. x IN group_carrier(FST(M1:B group#(int->B->B)))
-         ==> (v:C->D)((u:B->C) x) = group_id(FST(M3:D group#(int->D->D)))) /\
-    (!y. y IN group_carrier(FST(M2:C group#(int->C->C))) /\
-         v y = group_id(FST M3)
-         ==> ?x. x IN group_carrier(FST M1) /\ u x = y)`
-  STRIP_ASSUME_TAC THENL
-   [UNDISCH_TAC
-     `group_image (FST(M1:B group#(int->B->B)),FST(M2:C group#(int->C->C)))
-                  (u:B->C) =
-      group_kernel (FST M2,FST(M3:D group#(int->D->D))) (v:C->D)` THEN
-    REWRITE_TAC[group_image; group_kernel; EXTENSION; IN_IMAGE;
-                IN_ELIM_THM] THEN
-    MESON_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(!x. x IN n1 ==> (u:B->C) x IN n2) /\ (!y. y IN n2 ==> (v:C->D) y IN n3)`
-  STRIP_ASSUME_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["n1"; "n2"; "n3"] THEN
-    REWRITE_TAC[FORALL_IN_IMAGE] THEN CONJ_TAC THEN
-    GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[IN_IMAGE] THEN ASM_SMT_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier(FST(M1:B group#(int->B->B))) /\ (u:B->C) x IN n2
-        ==> x IN n1`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `x:B` THEN STRIP_TAC THEN
-    UNDISCH_TAC `(u:B->C) x IN n2` THEN EXPAND_TAC "n2" THEN
-    REWRITE_TAC[IN_IMAGE] THEN
-    DISCH_THEN(X_CHOOSE_THEN `y:C` STRIP_ASSUME_TAC) THEN
-    SUBGOAL_THEN `?z. z IN group_carrier(FST(M1:B group#(int->B->B))) /\
-                      (u:B->C) z = y`
-    STRIP_ASSUME_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
-    SUBGOAL_THEN
-     `SND (M1:B group#(int->B->B)) (&p) z IN group_carrier(FST M1)`
-    ASSUME_TAC THENL
-     [MP_TAC(ISPECL [`integer_ring`; `M1:B group#(int->B->B)`]
-        MODULE_SMUL_GEN) THEN
-      ANTS_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-      DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV];
-      ALL_TAC] THEN
-    EXPAND_TAC "n1" THEN REWRITE_TAC[IN_IMAGE] THEN
-    EXISTS_TAC `z:B` THEN ASM_REWRITE_TAC[] THEN
-    ASM_SMT_TAC[]; ALL_TAC] THEN
-  MAP_EVERY (fun t -> UNDISCH_THEN t (K ALL_TAC))
-   [`!z. z IN group_carrier(FST(M3:D group#(int->D->D))) /\
-         SND M3 (&p) z = group_id(FST M3)
-         ==> z = group_id(FST M3)`;
-    `!x y. x IN group_carrier(FST(M1:B group#(int->B->B))) /\
-           y IN group_carrier(FST M1) /\ (u:B->C) x = u y
-           ==> x = y`] THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M1:B group#(int->B->B)`;
-                 `M2:C group#(int->C->C)`; `act1:K->B->B`; `act2:K->C->C`;
-                 `n1:B->bool`; `n2:C->bool`; `u:B->C`]
-    GROUP_MODULE_QUOTIENT_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M2:C group#(int->C->C)`;
-                 `M3:D group#(int->D->D)`; `act2:K->C->C`; `act3:K->D->D`;
-                 `n2:C->bool`; `n3:D->bool`; `v:C->D`]
-    GROUP_MODULE_QUOTIENT_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M1:B group#(int->B->B)`;
-                 `act1:K->B->B`; `n1:B->bool`]
-                   GROUP_MODULE_QUOTIENT_MODULE) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1)) THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M2:C group#(int->C->C)`;
-                 `act2:K->C->C`; `n2:C->bool`]
-                   GROUP_MODULE_QUOTIENT_MODULE) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1)) THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M3:D group#(int->D->D)`;
-                 `act3:K->D->D`; `n3:D->bool`]
-                   GROUP_MODULE_QUOTIENT_MODULE) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1)) THEN
-  SUBGOAL_THEN
-   `short_exact_module_sequence integer_ring
-     (quotient_module (M1:B group#(int->B->B)) n1,
-      quotient_module (M2:C group#(int->C->C)) n2,
-      quotient_module (M3:D group#(int->D->D)) n3)
-     ((\X. right_coset (FST M2) n2 ((u:B->C) (@x. x IN X))),
-      (\X. right_coset (FST M3) n3 ((v:C->D) (@x. x IN X))))`
-  ASSUME_TAC THENL
-   [ALL_TAC;
-    ASM_SIMP_TAC[MODULE_MAPS_INTEGER_MOD_RING;
-                 GROUP_MODULE_HOMOMORPHISM_INTEGER_MOD_RING]] THEN
-  REWRITE_TAC[short_exact_module_sequence; MODULE_MONOMORPHISM_INJECTIVE;
-              REWRITE_RULE[group_image] MODULE_EPIMORPHISM;
-              module_exactness] THEN
-  MAP_EVERY (fun (q1,q2) ->
-    FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
-      GEN_REWRITE_RULE I [group_module_homomorphism] o
-      check (fun th -> can (find_term ((=) q1)) (concl th) &&
-                       can (find_term ((=) q2)) (concl th) &&
-                       can (fun t -> fst(dest_const(fst(strip_comb t))) =
-                                     "group_module_homomorphism") (concl th) &&
-                       fst(dest_const(fst(strip_comb(concl th)))) =
-                       "group_module_homomorphism")))
-   [`quotient_module (M1:B group#(int->B->B)) n1`,
-    `quotient_module (M2:C group#(int->C->C)) n2`;
-    `quotient_module (M2:C group#(int->C->C)) n2`,
-    `quotient_module (M3:D group#(int->D->D)) n3`] THEN
-  ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[group_image; group_kernel] THEN
-  SUBGOAL_THEN
-   `group_id(FST(quotient_module (M3:D group#(int->D->D)) n3)) = n3`
-  SUBST1_TAC THENL
-   [REWRITE_TAC[quotient_module] THEN MATCH_MP_TAC QUOTIENT_GROUP_ID THEN
-    ASM_SMT_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP;
-                  GROUP_MODULE_IMP_ABELIAN_GROUP;
-                  GROUP_SUBMODULE_IMP_SUBGROUP];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN
-   `(n1:B->bool) subgroup_of FST(M1:B group#(int->B->B)) /\
-    (n2:C->bool) subgroup_of FST(M2:C group#(int->C->C)) /\
-    (n3:D->bool) subgroup_of FST(M3:D group#(int->D->D))`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SMT_TAC[GROUP_SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
+  let qmap = MATCH_MP_TAC GROUP_MODULE_HOMOMORPHISM_INTEGER_MOD_RING THEN
+             MATCH_MP_TAC(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+              (SPEC_ALL GROUP_MODULE_QUOTIENT_MAP)) in
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  EVERY_ASSUM(fun th ->
+    try STRIP_ASSUME_TAC(MATCH_MP
+         (MODULE_VAR_RULE MODULE_HOMOMORPHISM_GROUP_FACTS)
+         (MATCH_MP GROUP_MODULE_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM th))
+    with Failure _ -> ALL_TAC) THEN
   REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC] THEN
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RIGHT_COSET_EQ] THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
-      is_forall(concl th) &&
-      can (find_term ((=) `n1:B->bool`)) (concl th) &&
-      can (find_term ((=) `n2:C->bool`)) (concl th) &&
-      not(can (find_term ((=) `n3:D->bool`)) (concl th)) &&
-      can (find_term ((=) `group_carrier(FST(M1:B group#(int->B->B)))`))
-          (concl th))) THEN
-    ASM_SIMP_TAC[GROUP_DIV] THEN ASM_SMT_TAC[GROUP_HOMOMORPHISM_DIV];
-    GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
-    X_GEN_TAC `X:C->bool` THEN EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `Y:B->bool` (CONJUNCTS_THEN2 SUBST1_TAC
-        (X_CHOOSE_THEN `x:B` STRIP_ASSUME_TAC))) THEN
-      ASM_SIMP_TAC[] THEN CONJ_TAC THENL
-       [EXISTS_TAC `(u:B->C) x` THEN ASM_SIMP_TAC[];
-        MATCH_MP_TAC RIGHT_COSET_ID THEN ASM_SMT_TAC[subgroup_of]];
-      DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_THEN `y:C` STRIP_ASSUME_TAC)
-        MP_TAC) THEN
-      ASM_SIMP_TAC[RIGHT_COSET_EQ_SUBGROUP] THEN
-      EXPAND_TAC "n3" THEN REWRITE_TAC[IN_IMAGE] THEN
-      DISCH_THEN(X_CHOOSE_THEN `w:D` STRIP_ASSUME_TAC) THEN
-      SUBGOAL_THEN `?y'. y' IN group_carrier(FST(M2:C group#(int->C->C))) /\
-                         (v:C->D) y' = w`
-      STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN
-       `SND (M2:C group#(int->C->C)) (&p) y' IN group_carrier(FST M2) /\
-        SND M2 (&p) y' IN n2`
-      STRIP_ASSUME_TAC THENL
-       [CONJ_TAC THENL
-         [MP_TAC(ISPECL [`integer_ring`; `M2:C group#(int->C->C)`]
-            MODULE_SMUL_GEN) THEN
-          ANTS_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-          DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV];
-          EXPAND_TAC "n2" THEN REWRITE_TAC[IN_IMAGE] THEN ASM_SMT_TAC[]];
-        ALL_TAC] THEN
-      SUBGOAL_THEN
-       `?x. x IN group_carrier(FST(M1:B group#(int->B->B))) /\
-            (u:B->C) x = group_mul (FST(M2:C group#(int->C->C)))
-                          (group_inv (FST M2) (SND M2 (&p) y')) y`
-      STRIP_ASSUME_TAC THENL
-       [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[GROUP_MUL; GROUP_INV] THEN
-        FIRST_ASSUM((fun th -> ASM_SIMP_TAC[MATCH_MP GROUP_HOMOMORPHISM_MUL th;
-          MATCH_MP GROUP_HOMOMORPHISM_INV th; GROUP_INV]) o check (fun th ->
-            concl th = `group_homomorphism
-              (FST(M2:C group#(int->C->C)),FST(M3:D group#(int->D->D)))
-              (v:C->D)`)) THEN
-        MATCH_MP_TAC GROUP_MUL_LINV THEN
-        MP_TAC(ISPECL [`integer_ring`; `M3:D group#(int->D->D)`]
-          MODULE_SMUL_GEN) THEN
-        ANTS_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-        DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV];
-        ALL_TAC] THEN
-      EXISTS_TAC `right_coset (FST(M1:B group#(int->B->B))) n1 x` THEN
-      CONJ_TAC THENL [ALL_TAC; EXISTS_TAC `x:B` THEN ASM_REWRITE_TAC[]] THEN
-      ASM_SIMP_TAC[] THEN
-      W(MP_TAC o PART_MATCH (rand o rand) RIGHT_COSET_RIGHT_COSET o
-        rand o snd) THEN
-      ANTS_TAC THENL [ASM_SIMP_TAC[GROUP_INV] THEN ASM_SMT_TAC[subgroup_of];
-        DISCH_THEN(SUBST1_TAC o SYM)] THEN
-      AP_THM_TAC THEN AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN
-      MP_TAC(ISPECL [`FST(M2:C group#(int->C->C))`; `n2:C->bool`;
-        `group_inv (FST(M2:C group#(int->C->C))) (SND M2 (&p) y')`]
-        RIGHT_COSET_EQ_SUBGROUP) THEN
-      ASM_SIMP_TAC[GROUP_INV] THEN DISCH_THEN SUBST1_TAC THEN
-      ASM_SMT_TAC[subgroup_of]];
-    GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
-    X_GEN_TAC `Z:D->bool` THEN EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `Y:C->bool` (CONJUNCTS_THEN2 SUBST1_TAC
-        (X_CHOOSE_THEN `y:C` STRIP_ASSUME_TAC))) THEN
-      ASM_SIMP_TAC[] THEN EXISTS_TAC `(v:C->D) y` THEN ASM_SIMP_TAC[];
-      DISCH_THEN(X_CHOOSE_THEN `z:D` STRIP_ASSUME_TAC) THEN
-      SUBGOAL_THEN `?y. y IN group_carrier(FST(M2:C group#(int->C->C))) /\
-                        (v:C->D) y = z`
-      STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      EXISTS_TAC `right_coset (FST(M2:C group#(int->C->C))) n2 y` THEN
-      ASM_SIMP_TAC[] THEN EXISTS_TAC `y:C` THEN ASM_REWRITE_TAC[]]]);;
+   [qmap; qmap;
+    MATCH_MP_TAC(CONJUNCT2(CONJUNCT2(SPEC `p:num`
+      MODULE_MAPS_INTEGER_MOD_RING))) THEN
+    MATCH_MP_TAC SHORT_EXACT_MODULE_SEQUENCE_QUOTIENT_IMAGE_SMUL] THEN
+  ASM_SIMP_TAC[GROUP_SUBMODULE_IMAGE_SMUL; GROUP_MODULE_IMP_MODULE;
+               INTEGER_RING; IN_UNIV; FORALL_IN_IMAGE; FUN_IN_IMAGE]);;
 
 let GROUP_MODULE_REDUCTION_ISOMORPHISM = prove
  (`!p G (M:B group#(int->B->B)) (N:C group#(int->C->C)) (act:K->B->B) act' f.
@@ -3597,82 +2615,48 @@ let GROUP_MODULE_REDUCTION_ISOMORPHISM = prove
                    (IMAGE (SND N (&p)) (group_carrier(FST N)))
                    (f(@x. x IN X)))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M:B group#(int->B->B)`;
-                 `N:C group#(int->C->C)`; `act:K->B->B`; `act':K->C->C`;
-                 `f:B->C`] GROUP_MODULE_ISOMORPHISM_INVERSE_EXISTS) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `g:C->B` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN
-   `(!x. x IN group_carrier(FST(M:B group#(int->B->B)))
-         ==> (f:B->C) x IN group_carrier(FST(N:C group#(int->C->C))) /\
-             f(SND M (&p) x) = SND N (&p) (f x)) /\
-    (!y. y IN group_carrier(FST N)
-         ==> (g:C->B) y IN group_carrier(FST M) /\
-             g(SND N (&p) y) = SND M (&p) (g y))`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[group_module_homomorphism]) THEN
-    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_IN_CARRIER] THEN
-    RULE_ASSUM_TAC
-     (REWRITE_RULE[module_homomorphism; INTEGER_RING; IN_UNIV]) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(!x. x IN IMAGE (SND(M:B group#(int->B->B)) (&p)) (group_carrier(FST M))
-         ==> (f:B->C) x IN
-             IMAGE (SND(N:C group#(int->C->C)) (&p)) (group_carrier(FST N))) /\
-    (!y. y IN IMAGE (SND N (&p)) (group_carrier(FST N))
-         ==> (g:C->B) y IN IMAGE (SND M (&p)) (group_carrier(FST M)))`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[FORALL_IN_IMAGE] THEN ASM_SIMP_TAC[FUN_IN_IMAGE]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M:B group#(int->B->B)`;
-                 `act:K->B->B`; `&p:int`] GROUP_SUBMODULE_IMAGE_SMUL) THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `N:C group#(int->C->C)`;
-                 `act':K->C->C`; `&p:int`] GROUP_SUBMODULE_IMAGE_SMUL) THEN
-  ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV] THEN
-  ABBREV_TAC
-   `pN = IMAGE (SND(N:C group#(int->C->C)) (&p)) (group_carrier(FST N))` THEN
-  ABBREV_TAC
-   `pM = IMAGE (SND(M:B group#(int->B->B)) (&p)) (group_carrier(FST M))` THEN
-  REPEAT DISCH_TAC THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `M:B group#(int->B->B)`;
-                 `N:C group#(int->C->C)`; `act:K->B->B`; `act':K->C->C`;
-                 `pM:B->bool`; `pN:C->bool`; `f:B->C`]
-    GROUP_MODULE_QUOTIENT_MAP) THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`; `N:C group#(int->C->C)`;
-                 `M:B group#(int->B->B)`; `act':K->C->C`; `act:K->B->B`;
-                 `pN:C->bool`; `pM:B->bool`; `g:C->B`]
-    GROUP_MODULE_QUOTIENT_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN STRIP_TAC THEN
-  ASM_SIMP_TAC[GROUP_MODULE_HOMOMORPHISM_INTEGER_MOD_RING] THEN
-  MATCH_MP_TAC(CONJUNCT1(CONJUNCT2(SPEC `p:num`
-    MODULE_MAPS_INTEGER_MOD_RING))) THEN
-  MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM THEN
-  EXISTS_TAC
-   `\Y. right_coset (FST(M:B group#(int->B->B))) pM
-                    ((g:C->B)(@y. y IN Y))` THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[group_module_homomorphism]) THEN
-  ASM_REWRITE_TAC[module_isomorphisms] THEN
-  MP_TAC(ISPECL
-   [`integer_ring`; `G:K group`; `M:B group#(int->B->B)`; `act:K->B->B`;
-    `pM:B->bool`] GROUP_MODULE_QUOTIENT_MODULE) THEN
-  MP_TAC(ISPECL
-   [`integer_ring`; `G:K group`; `N:C group#(int->C->C)`; `act':K->C->C`;
-    `pN:C->bool`] GROUP_MODULE_QUOTIENT_MODULE) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(SUBST1_TAC o CONJUNCT1 o CONJUNCT2) THEN
-  DISCH_THEN(SUBST1_TAC o CONJUNCT1 o CONJUNCT2) THEN
-  REWRITE_TAC[FORALL_IN_GSPEC] THEN ASM_SIMP_TAC[]);;
+  FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o
+    REWRITE_RULE[MODULE_EPIMORPHISM_SURJECTIVE] o
+    MATCH_MP MODULE_ISOMORPHISM_IMP_EPIMORPHISM) THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `g:C->B` STRIP_ASSUME_TAC o
+    MATCH_MP MODULE_ISOMORPHISM_INVERSE_EXISTS_GEN) THEN
+  EVERY_ASSUM(fun th ->
+    try STRIP_ASSUME_TAC(MATCH_MP
+         (MODULE_VAR_RULE MODULE_HOMOMORPHISM_GROUP_FACTS)
+         (MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM th))
+    with Failure _ -> ALL_TAC) THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC GROUP_MODULE_HOMOMORPHISM_INTEGER_MOD_RING THEN
+    MATCH_MP_TAC(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+     (SPEC_ALL GROUP_MODULE_QUOTIENT_MAP));
+    MATCH_MP_TAC(CONJUNCT1(CONJUNCT2(SPEC `p:num`
+      MODULE_MAPS_INTEGER_MOD_RING))) THEN
+    MATCH_MP_TAC(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+     (SPEC_ALL MODULE_ISOMORPHISM_QUOTIENT_MAP))] THEN
+  ASM_SIMP_TAC[GROUP_SUBMODULE_IMAGE_SMUL; GROUP_MODULE_IMP_MODULE;
+               MODULE_VAR_RULE SUBMODULE_IMAGE_SMUL;
+               MODULE_ISOMORPHISM_IMP_HOMOMORPHISM;
+               INTEGER_RING; IN_UNIV; FORALL_IN_IMAGE; FUN_IN_IMAGE] THEN
+  X_GEN_TAC `x:B` THEN DISCH_TAC THEN REWRITE_TAC[IN_IMAGE] THEN EQ_TAC THENL
+   [DISCH_THEN(X_CHOOSE_THEN `n:C` (fun th ->
+      EXISTS_TAC `(g:C->B) n` THEN ASSUME_TAC(CONJUNCT2 th) THEN
+      MP_TAC(AP_TERM `g:C->B` (CONJUNCT1 th))));
+    DISCH_THEN(X_CHOOSE_THEN `y:B` (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC))
+    THEN EXISTS_TAC `(f:B->C) y`] THEN
+  ASM_SIMP_TAC[INTEGER_RING; IN_UNIV]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Co-induced modules. For a subgroup h of G and a module M with an action   *)
 (* of h, group_coinduced G h M act is the module of the functions f from G   *)
 (* to M, EXTENSIONAL on the carrier of G, with f(y x) = y (f x) for y in h:  *)
 (* a submodule of the product of copies of M, with the pointwise operations. *)
-(* It is finite when M is finite and h has finite index. G acts by           *)
+(* It is isomorphic to the product of the copies of M indexed by a right     *)
+(* transversal of h (GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM), and so it  *)
+(* is finite when M is finite and h has finite index. G acts by              *)
 (* (g f)(x) = f(x g) (group_coinduced_action), which makes it a G-module.    *)
 (* For the trivial subgroup, with the trivial action on M, it is the module  *)
-(* of all the functions from G to M, which is finitely generated when G is   *)
-(* finite and M is a free module of finite rank over the integers.           *)
+(* of all the functions from G to M; that it is finitely generated is proved *)
+(* only for G finite and M a free module of finite rank over the integers.   *)
 (* Evaluation at an element of G is a homomorphism of groups to M, so that   *)
 (* sums are evaluated pointwise, and evaluation at the identity is a module  *)
 (* homomorphism that is compatible with the inclusion of h in G. An element  *)
@@ -3707,49 +2691,33 @@ let GROUP_COINDUCED = prove
                                (\x. group_mul (FST M) (f x) (g x))) /\
             SND(group_coinduced G h M act) =
             (\a f. RESTRICTION (group_carrier G) (\x. SND M a (f x)))`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `V:B group`; `e:A->B->B`; `act:K->B->B`;
-    `h:K->bool`] THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                 `M:B group#(A->B->B)`; `act:K->B->B`]
+    GROUP_MODULE_ACTION) THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+               CONJUNCT2 SUBGROUP_GENERATED] THEN
   STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-              MATCH_MP GROUP_MODULE_ACTION) THEN
-  SUBGOAL_THEN `group_carrier (subgroup_generated (G:K group) h) = h`
-   (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th]) THEN ASSUME_TAC th) THENL
-   [ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP]; ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
   SUBGOAL_THEN
-   `(!y. y IN h ==> (y:K) IN group_carrier G) /\
-    (!y x. y IN h /\ x IN group_carrier G
-           ==> group_mul G y x IN group_carrier G)`
-  STRIP_ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
-    SIMP_TAC[SUBSET; GROUP_MUL];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `group_carrier(G:K group)`;
-                 `\x:K. (V:B group,e:A->B->B)`] MODULE_PRODUCT_MODULE) THEN
-  ASM_REWRITE_TAC[product_module; FST; SND] THEN DISCH_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL o
-    check (fun th ->
-      concl th = `module (r:A ring) (V:B group,e:A->B->B)`)) THEN
-  SUBGOAL_THEN
-   `{f | f IN cartesian_product (group_carrier G) (\x:K. group_carrier V) /\
-         !y x. y IN h /\ x IN group_carrier G
-               ==> f(group_mul G y x) = (act:K->B->B) y (f x)}
-    subgroup_of product_group (group_carrier G) (\x:K. V)`
+   `submodule r (product_module (group_carrier G) (\x:K. M))
+     {f | f IN cartesian_product (group_carrier G)
+                (\x:K. group_carrier(FST(M:B group#(A->B->B)))) /\
+          !y x. y IN h /\ x IN group_carrier G
+                ==> f(group_mul G y x) = (act:K->B->B) y (f x)}`
   ASSUME_TAC THENL
-   [REWRITE_TAC[subgroup_of; SUBSET; IN_ELIM_THM; PRODUCT_GROUP] THEN
-    REWRITE_TAC[IN_CARTESIAN_PRODUCT; RESTRICTION_IN_EXTENSIONAL;
-      MESON[IN] `!s (f:K->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`] THEN
+   [REWRITE_TAC[submodule; subgroup_of; SUBSET; PRODUCT_MODULE; IN_ELIM_THM;
+                IN_CARTESIAN_PRODUCT;
+                REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
     MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION; GROUP_ID; GROUP_INV;
                                    GROUP_MUL];
     ALL_TAC] THEN
-  ASM_SIMP_TAC[group_coinduced; module_on; product_module;
-               CARRIER_SUBGROUP_GENERATED_SUBGROUP;
-               CONJUNCT2 SUBGROUP_GENERATED; PRODUCT_GROUP; FST; SND] THEN
-  MATCH_MP_TAC MODULE_SUBMODULE THEN ASM_REWRITE_TAC[submodule] THEN
-  REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; RESTRICTION_IN_EXTENSIONAL;
-    MESON[IN] `!s (f:K->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`] THEN
-  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION]);;
+  FIRST_ASSUM(fun th -> REWRITE_TAC
+   [group_coinduced; MATCH_MP CARRIER_MODULE_ON_SUBMODULE th]) THEN
+  ASM_SIMP_TAC[MODULE_MODULE_ON; MODULE_PRODUCT_MODULE; MODULE_ON;
+               CONJUNCT2 SUBGROUP_GENERATED; PRODUCT_MODULE]);;
 
 let IN_GROUP_COINDUCED = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h f.
@@ -3763,97 +2731,112 @@ let IN_GROUP_COINDUCED = prove
   DISCH_THEN(fun th -> REWRITE_TAC[MATCH_MP GROUP_COINDUCED th]) THEN
   REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; IN; CONJ_ASSOC]);;
 
+let MODULE_HOMOMORPHISM_COINDUCED_PROJECTION = prove
+ (`!r G h (M:B group#(A->B->B)) (act:K->B->B) x.
+        x IN group_carrier G
+        ==> module_homomorphism r (group_coinduced G h M act,M) (\f. f x)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[group_coinduced] THEN
+  MATCH_MP_TAC MODULE_HOMOMORPHISM_FROM_SUBMODULE THEN
+  MP_TAC(ISPECL [`r:A ring`; `group_carrier(G:K group)`;
+                 `\x:K. (M:B group#(A->B->B))`; `x:K`]
+    MODULE_HOMOMORPHISM_PRODUCT_PROJECTION) THEN
+  ASM_REWRITE_TAC[]);;
+
+(* Restriction to a set t of representatives of the right cosets of h is an  *)
+(* isomorphism from the co-induced module onto the product of the copies of  *)
+(* M indexed by t.                                                           *)
+let GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM = prove
+ (`!r G h (M:B group#(A->B->B)) (act:K->B->B) t.
+        h subgroup_of G /\ group_module r (subgroup_generated G h) M act /\
+        t SUBSET group_carrier G /\
+        (!x. x IN group_carrier G
+             ==> ?!y. y IN t /\ x IN right_coset G h y)
+        ==> module_isomorphism r
+             (group_coinduced G h M act,product_module t (\x. M))
+             (RESTRICTION t)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[EXISTS_UNIQUE; RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC
+     (X_CHOOSE_THEN `rep:K->K` (LABEL_TAC "rep"))))) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  SUBGOAL_THEN
+   `(!x. x IN group_carrier G
+         ==> (rep:K->K) x IN t /\ rep x IN group_carrier G /\
+             group_mul G x (group_inv G (rep x)) IN h) /\
+    (!x y. x IN group_carrier G /\ y IN t /\
+           group_mul G x (group_inv G y) IN h
+           ==> rep x = y)`
+  (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "unique")) THENL
+   [ASM_MESON_TAC[IN_RIGHT_COSET; SUBSET]; ALL_TAC] THEN
+  REMOVE_THEN "rep" (K ALL_TAC) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN
+  SUBGOAL_THEN
+   `(!y x. y IN h /\ x IN group_carrier G
+           ==> (rep:K->K) (group_mul G y x) = rep x) /\
+    (!s. s IN t ==> rep s = s)`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THEN REPEAT STRIP_TAC THEN
+    REMOVE_THEN "unique" MATCH_MP_TAC THEN
+    ASM_SIMP_TAC[GROUP_MUL; GSYM GROUP_MUL_ASSOC; GROUP_INV; IN_SUBGROUP_MUL;
+                 GROUP_MUL_RINV; IN_SUBGROUP_ID];
+    REMOVE_THEN "unique" (K ALL_TAC)] THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                 `M:B group#(A->B->B)`; `act:K->B->B`]
+    GROUP_MODULE_ACTION) THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+               CONJUNCT2 SUBGROUP_GENERATED] THEN
+  STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `group_coinduced G h (M:B group#(A->B->B)) (act:K->B->B)`;
+    `product_module t (\x:K. (M:B group#(A->B->B)))`;
+    `RESTRICTION (t:K->bool):(K->B)->K->B`;
+    `\b:K->B. RESTRICTION (group_carrier G)
+       (\x. (act:K->B->B) (group_mul G x (group_inv G (rep x)))
+                          (b((rep:K->K) x)))`]
+   MODULE_ISOMORPHISM_FROM_INVERSE) THEN
+  ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
+  ASM_SIMP_TAC[IN_GROUP_COINDUCED; GROUP_COINDUCED; PRODUCT_MODULE;
+               IN_CARTESIAN_PRODUCT] THEN
+  REPEAT CONJ_TAC THENL
+   [MP_TAC(ISPECL
+     [`r:A ring`; `group_coinduced G h (M:B group#(A->B->B)) (act:K->B->B)`;
+      `\i:K. (M:B group#(A->B->B))`; `\(i:K) (f:K->B). f i`; `t:K->bool`]
+     MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE) THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_COINDUCED_PROJECTION; ETA_AX];
+    X_GEN_TAC `b:K->B` THEN STRIP_TAC THEN
+    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL; RESTRICTION_UNIQUE] THEN
+    MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION; GROUP_MUL; GROUP_INV;
+      GSYM GROUP_MUL_ASSOC; GROUP_MUL_RINV];
+    X_GEN_TAC `f:K->B` THEN
+    DISCH_THEN(CONJUNCTS_THEN2 (ASSUME_TAC o GEN_REWRITE_RULE I [IN])
+     (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "equi"))) THEN
+    ASM_REWRITE_TAC[RESTRICTION_UNIQUE] THEN
+    X_GEN_TAC `x:K` THEN DISCH_TAC THEN
+    REMOVE_THEN "equi" (MP_TAC o SPECL
+     [`group_mul G x (group_inv G ((rep:K->K) x))`; `(rep:K->K) x`]) THEN
+    MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION; GSYM GROUP_MUL_ASSOC;
+      GROUP_MUL_LINV; GROUP_MUL_RID; GROUP_INV]]);;
+
 let FINITE_GROUP_COINDUCED = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h.
      h subgroup_of G /\ group_module r (subgroup_generated G h) M act /\
      FINITE(group_cosets G h) /\ FINITE(group_carrier(FST M))
      ==> FINITE(group_carrier(FST(group_coinduced G h M act)))`,
-  REWRITE_TAC[group_cosets] THEN REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                   `act:K->B->B`;
-                   `h:K->bool`] GROUP_COINDUCED) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1 o CONJUNCT2) THEN
-  MATCH_MP_TAC(SMT[FINITE_IMAGE_INJ_EQ]
-     `!f:(K->B)->((K->bool)->B) s.
-        (!x y. x IN s /\ y IN s /\ f x = f y ==> x = y) /\ FINITE(IMAGE f s)
-        ==> FINITE s`) THEN
-    EXISTS_TAC `\f:K->B. RESTRICTION
-                {right_coset G h x | x | x IN group_carrier G}
-                           (\X:K->bool. f(@x. x IN X))` THEN
-    SUBGOAL_THEN `!x:K. x IN group_carrier G
-                  ==> (@y. y IN right_coset G h x) IN right_coset G h x /\
-                      (@y. y IN right_coset G h x) IN group_carrier G`
-    ASSUME_TAC THENL
-     [X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-      MATCH_MP_TAC(MESON[] `a /\ (a ==> b) ==> a /\ b`) THEN CONJ_TAC THENL
-       [ASM_MESON_TAC[RIGHT_COSET_NONEMPTY; MEMBER_NOT_EMPTY];
-        MATCH_MP_TAC(SET_RULE
-         `(s:K->bool) SUBSET t ==> x IN s ==> x IN t`) THEN
-        REWRITE_TAC[right_coset; group_setmul; SUBSET; FORALL_IN_GSPEC;
-                    IN_SING] THEN
-        ASM_SMT_TAC[subgroup_of; SUBSET; GROUP_MUL]];
-      ALL_TAC] THEN
-    CONJ_TAC THENL
-     [MAP_EVERY X_GEN_TAC [`f1:K->B`; `f2:K->B`] THEN
-    REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; EXTENSIONAL] THEN
-    STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `g:K` THEN
-  ASM_CASES_TAC `(g:K) IN group_carrier G` THENL [ALL_TAC; ASM_SMT_TAC[]] THEN
-  FIRST_X_ASSUM(MP_TAC o C AP_THM `right_coset G h (g:K)`) THEN
-  REWRITE_TAC[RESTRICTION; IN_ELIM_THM] THEN
-  SUBGOAL_THEN `?x:K. x IN group_carrier G /\ right_coset G h g =
-                right_coset G h x`
-     (fun th -> REWRITE_TAC[th]) THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
-  MP_TAC(SPEC `g:K` (ASSUME
-     `!x:K. x IN group_carrier G
-            ==> (@y. y IN right_coset G h x) IN right_coset G h x /\
-                (@y. y IN right_coset G h x) IN group_carrier G`)) THEN
-    ASM_REWRITE_TAC[] THEN
-    ABBREV_TAC `t = @y:K. y IN right_coset G h g` THEN STRIP_TAC THEN
-  SUBGOAL_THEN `(t:K) IN right_coset G h g /\ t IN group_carrier G`
-     STRIP_ASSUME_TAC THENL [EXPAND_TAC "t" THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `t:K`; `g:K`] IN_RIGHT_COSET) THEN
-    ASM_SIMP_TAC[SUBGROUP_OF_IMP_SUBSET] THEN DISCH_TAC THEN
-  ABBREV_TAC `y = group_mul G (t:K) (group_inv G g)` THEN
-    SUBGOAL_THEN `t = group_mul G (y:K) g` ASSUME_TAC THENL
-     [EXPAND_TAC "y" THEN
-      ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV;
-                                        GROUP_MUL_RID];
-      ALL_TAC] THEN
-  SUBGOAL_THEN `(act:K->B->B) y ((f1:K->B) g) = act y (f2 g)` MP_TAC THENL
-     [UNDISCH_TAC `(f1:K->B) t = f2 t` THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-  DISCH_TAC THEN
-    SUBGOAL_THEN
-     `group_action (subgroup_generated G (h:K->bool))
-        (group_carrier(FST(M:B group#(A->B->B)))) (act:K->B->B)`
-     ASSUME_TAC THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-    SUBGOAL_THEN `(y:K) IN group_carrier(subgroup_generated G h)`
-      ASSUME_TAC THENL
-     [ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP]; ALL_TAC] THEN
-    MP_TAC(INST [`y:K`,`g:K`; `(f1:K->B) g`,`x:B`; `(f2:K->B) g`,`y:B`]
-      (ISPECL [`subgroup_generated G (h:K->bool)`;
-               `group_carrier(FST(M:B group#(A->B->B)))`; `act:K->B->B`]
-        GROUP_ACTION_INJECTIVE)) THEN
-    ASM_SIMP_TAC[];
-      MATCH_MP_TAC FINITE_SUBSET THEN
-    EXISTS_TAC
-     `{u:(K->bool)->B |
-         (!X. X IN {right_coset G h x | x | x IN group_carrier G}
-              ==> u X IN group_carrier(FST(M:B group#(A->B->B)))) /\
-         (!X. ~(X IN {right_coset G h x | x | x IN group_carrier G})
-              ==> u X = ARB)}` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC FINITE_FUNSPACE THEN ASM_REWRITE_TAC[];
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM; RESTRICTION] THEN
-      X_GEN_TAC `f:K->B` THEN REWRITE_TAC[IN_CARTESIAN_PRODUCT] THEN
-      STRIP_TAC THEN
-      CONJ_TAC THENL [ALL_TAC; MESON_TAC[]] THEN
-      X_GEN_TAC `X:K->bool` THEN
-      DISCH_THEN(X_CHOOSE_THEN `x0:K` STRIP_ASSUME_TAC) THEN
-      COND_CASES_TAC THENL [ALL_TAC; ASM_MESON_TAC[]] THEN
-      FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
-        can (term_match [] `!i:K. i IN group_carrier G ==> (f:K->B) i IN s`)
-          (concl th))) THEN
-      ASM_SIMP_TAC[]]]);;
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `t:K->bool` STRIP_ASSUME_TAC o
+    MATCH_MP RIGHT_COSET_REPRESENTATIVES_EXIST) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `h:K->bool`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`; `t:K->bool`]
+    GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(SUBST1_TAC o MATCH_MP ISOMORPHIC_MODULE_FINITENESS o
+    MATCH_MP MODULE_ISOMORPHISM_IMP_ISOMORPHIC) THEN
+  REWRITE_TAC[PRODUCT_MODULE] THEN
+  MATCH_MP_TAC FINITE_CARTESIAN_PRODUCT_FINITE THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `t:K->bool`]
+    RIGHT_COSET_REPRESENTATIVES_CARD) THEN
+  ASM_SIMP_TAC[]);;
 
 let GROUP_HOMOMORPHISM_COINDUCED_EVAL = prove
  (`!G h (M:B group#(A->B->B)) (act:K->B->B) x.
@@ -3971,87 +2954,10 @@ let FINITELY_GENERATED_COINDUCED_FREE_MODULE = prove
              (group_coinduced G {group_id G} (free_module integer_ring S)
                 (\g:K z:Y->int. z))`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`integer_ring`; `G:K group`;
-                 `free_module integer_ring (S:Y->bool)`]
-    GROUP_COINDUCED_TRIVIAL_SUBGROUP) THEN
-  REWRITE_TAC[MODULE_FREE_MODULE] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "gm")
-   (CONJUNCTS_THEN2 (LABEL_TAC "in")
-   (CONJUNCTS_THEN2 (K ALL_TAC)
-   (CONJUNCTS_THEN2 (K ALL_TAC)
-   (CONJUNCTS_THEN2 (LABEL_TAC "mul") (K ALL_TAC)))))) THEN
-  SUBGOAL_THEN
-   `module integer_ring
-     (group_coinduced G {group_id G} (free_module integer_ring (S:Y->bool))
-        (\g:K z:Y->int. z))`
-  (LABEL_TAC "mPX") THENL [ASM_SMT_TAC[group_module]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!c:K#Y->int.
-      RESTRICTION (group_carrier G) (\x. RESTRICTION S (\y. c(x,y))) IN
-      group_carrier(FST(group_coinduced G {group_id G}
-                          (free_module integer_ring (S:Y->bool))
-                          (\g:K z:Y->int. z)))`
-  (LABEL_TAC "Ein") THENL
-   [X_GEN_TAC `c:K#Y->int` THEN USE_THEN "in" (fun th -> REWRITE_TAC[th]) THEN
-    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
-    SIMP_TAC[RESTRICTION] THEN X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-    MATCH_MP_TAC RESTRICTION_IN_FREE_MODULE THEN
-    ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV];
-    ALL_TAC] THEN
-  MATCH_MP_TAC(INST_TYPE [`:K#Y->int`,`:B`]
-    FINITELY_GENERATED_MODULE_EPIMORPHIC_IMAGE) THEN
-  EXISTS_TAC
-   `free_module integer_ring (group_carrier(G:K group) CROSS (S:Y->bool))` THEN
-  EXISTS_TAC
-   `\c:K#Y->int. RESTRICTION (group_carrier G)
-                   (\x. RESTRICTION (S:Y->bool) (\y. c(x,y)))` THEN
-  ASM_SIMP_TAC[MODULE_FREE_MODULE; FINITELY_GENERATED_FREE_MODULE;
-               FINITE_CROSS] THEN
-  REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN CONJ_TAC THENL
-   [MATCH_MP_TAC MODULE_HOMOMORPHISM_INTEGER_RING THEN
-    ASM_REWRITE_TAC[MODULE_FREE_MODULE] THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
-    ASM_REWRITE_TAC[] THEN
-    MAP_EVERY X_GEN_TAC [`c1:K#Y->int`; `c2:K#Y->int`] THEN STRIP_TAC THEN
-    REWRITE_TAC[FREE_MODULE; RESTRICTION_EXTENSION] THEN
-    X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION; FREE_MODULE] THEN
-    X_GEN_TAC `y:Y` THEN DISCH_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION; IN_CROSS];
-    ALL_TAC] THEN
-  REWRITE_TAC[EXTENSION; IN_IMAGE] THEN X_GEN_TAC `f:K->Y->int` THEN
-  EQ_TAC THENL
-   [DISCH_THEN(X_CHOOSE_THEN `c:K#Y->int` (CONJUNCTS_THEN2 SUBST1_TAC
-      (K ALL_TAC))) THEN
-    USE_THEN "Ein" (fun th -> REWRITE_TAC[th]);
-    ALL_TAC] THEN
-  DISCH_TAC THEN
-  EXISTS_TAC
-   `RESTRICTION (group_carrier(G:K group) CROSS (S:Y->bool))
-      (\i. (f:K->Y->int) (FST i) (SND i))` THEN
-  CONJ_TAC THENL
-   [ALL_TAC;
-    MATCH_MP_TAC RESTRICTION_IN_FREE_MODULE THEN
-    ASM_SIMP_TAC[FINITE_CROSS; INTEGER_RING; IN_UNIV]] THEN
-  UNDISCH_TAC
-   `(f:K->Y->int) IN
-    group_carrier(FST(group_coinduced G {group_id G}
-                        (free_module integer_ring (S:Y->bool))
-                        (\g:K z:Y->int. z)))` THEN
-  USE_THEN "in" (fun th -> REWRITE_TAC[th]) THEN
-  REWRITE_TAC[CONJUNCT1 FREE_MODULE; IN_ELIM_THM] THEN STRIP_TAC THEN
-  MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC `group_carrier(G:K group)` THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_REWRITE_TAC[];
-    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL];
-    ALL_TAC] THEN
-  X_GEN_TAC `x:K` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-  MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC `S:Y->bool` THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_SMT_TAC[IN];
-    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL];
-    ALL_TAC] THEN
-  X_GEN_TAC `y:Y` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION; IN_CROSS]);;
+  REWRITE_TAC[GROUP_COINDUCED_TRIVIAL_SUBGROUP_EQ_PRODUCT_MODULE] THEN
+  ASM_SIMP_TAC[GSYM SUM_MODULE_EQ_PRODUCT_MODULE] THEN
+  MATCH_MP_TAC FINITELY_GENERATED_SUM_MODULE THEN
+  ASM_SIMP_TAC[MODULE_FREE_MODULE; FINITELY_GENERATED_FREE_MODULE]);;
 
 let MODULE_HOMOMORPHISM_COINDUCED_EVAL = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h.
@@ -4062,19 +2968,14 @@ let MODULE_HOMOMORPHISM_COINDUCED_EVAL = prove
                   ==> group_coinduced_action G g f (group_id G) =
                       act g (f(group_id G))`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-                  FORALL_IN_IMAGE; IN_ELIM_THM; IN_CARTESIAN_PRODUCT;
-                  group_coinduced_action] THEN
-  SIMP_TAC[RESTRICTION; GROUP_ID] THEN
-  REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPECL [`g:K`; `group_id G:K`] o
-    check (fun th -> is_forall(concl th) &&
-      can (find_term (fun t -> try fst(dest_const t) = "act" with _ -> false))
-          (concl th) = false)) THEN
-  ASM_SIMP_TAC[GROUP_ID; GROUP_MUL_LID; GROUP_MUL_RID] THEN
+  SIMP_TAC[MODULE_HOMOMORPHISM_COINDUCED_PROJECTION; GROUP_ID] THEN
+  REPEAT GEN_TAC THEN
+  FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP IN_GROUP_COINDUCED th]) THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (MP_TAC o SPECL [`g:K`; `group_id G:K`] o CONJUNCT2 o CONJUNCT2)) THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o CONJUNCT1) THEN
-  ASM_SIMP_TAC[SUBSET; GROUP_MUL_LID; GROUP_MUL_RID]);;
+  ASM_SIMP_TAC[group_coinduced_action; RESTRICTION; SUBSET; GROUP_ID;
+               GROUP_MUL_LID; GROUP_MUL_RID]);;
 
 let GROUP_INVARIANTS_COINDUCED = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h u.
@@ -4085,50 +2986,33 @@ let GROUP_INVARIANTS_COINDUCED = prove
              group_invariants (subgroup_generated G h) M act /\
              u = RESTRICTION (group_carrier G) (\x. u(group_id G)))`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_COINDUCED) THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o check (fun th -> is_conj(concl th) &&
-    can (find_term ((=) `h subgroup_of (G:K group)`)) (concl th))) THEN
-  SUBGOAL_THEN `group_carrier (subgroup_generated (G:K group) h) = h`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP]; ALL_TAC] THEN
-  SUBGOAL_THEN `!y. y IN h ==> (y:K) IN group_carrier G` ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
-    SIMP_TAC[SUBSET];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[group_invariants; IN_ELIM_THM; IN_CARTESIAN_PRODUCT;
-                  group_coinduced_action] THEN
-  EQ_TAC THENL
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET o CONJUNCT1) THEN
+  FIRST_ASSUM(fun th -> REWRITE_TAC
+   [IN_GROUP_INVARIANTS; MATCH_MP IN_GROUP_COINDUCED th;
+    MATCH_MP CARRIER_SUBGROUP_GENERATED_SUBGROUP (CONJUNCT1 th);
+    group_coinduced_action]) THEN
+  ABBREV_TAC `m = (u:K->B)(group_id G)` THEN EQ_TAC THENL
    [STRIP_TAC THEN
-    SUBGOAL_THEN
-     `(u:K->B)(group_id G) IN group_carrier(FST(M:B group#(A->B->B))) /\
-      (!y. y IN h ==> (act:K->B->B) y (u(group_id G)) = u y)`
-    STRIP_ASSUME_TAC THENL
-     [ASM_SIMP_TAC[GROUP_ID] THEN X_GEN_TAC `y:K` THEN DISCH_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o SPECL [`y:K`; `group_id G:K`] o
-        check (fun th -> can (find_term ((=) `h:K->bool`)) (concl th) &&
-                         is_forall(concl th))) THEN
-      ASM_SIMP_TAC[GROUP_ID; GROUP_MUL_RID];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `!g. g IN group_carrier G ==> u g = (u:K->B)(group_id G)`
+    SUBGOAL_THEN `!g. g IN group_carrier G ==> (u:K->B) g = m`
     ASSUME_TAC THENL
      [X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o SPEC `g:K` o check (fun th ->
-        is_forall(concl th) &&
-        can (find_term (fun t -> try fst(dest_const t) = "RESTRICTION"
-                                 with _ -> false)) (concl th))) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o C AP_THM `group_id G:K`) THEN
-      REWRITE_TAC[RESTRICTION; GROUP_ID] THEN ASM_SIMP_TAC[GROUP_MUL_LID];
+      FIRST_X_ASSUM(MP_TAC o C AP_THM `group_id G:K` o
+        C MATCH_MP (ASSUME `(g:K) IN group_carrier G`)) THEN
+      ASM_SIMP_TAC[RESTRICTION; GROUP_ID; GROUP_MUL_LID];
       ALL_TAC] THEN
-    ASM_REWRITE_TAC[] THEN CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
-    CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-    ASM_SMT_TAC[IN];
-    ALL_TAC] THEN
-  ABBREV_TAC `m = (u:K->B)(group_id G)` THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(SUBST_ALL_TAC o check (fun th -> is_eq(concl th) &&
-    lhs(concl th) = `u:K->B`)) THEN
-  REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL; RESTRICTION_EXTENSION;
-    MESON[IN] `!s (f:K->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`] THEN
-  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION; GROUP_MUL]);;
+    REPEAT CONJ_TAC THENL
+     [ASM_MESON_TAC[GROUP_ID];
+      X_GEN_TAC `y:K` THEN DISCH_TAC THEN
+      FIRST_X_ASSUM(MP_TAC o SPECL [`y:K`; `group_id G:K`]) THEN
+      ASM_REWRITE_TAC[GROUP_ID] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+      ASM_SIMP_TAC[GROUP_MUL_RID];
+      MATCH_MP_TAC EXTENSIONAL_EQ THEN
+      EXISTS_TAC `group_carrier(G:K group)` THEN
+      ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; RESTRICTION]];
+    DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC SUBST_ALL_TAC) THEN
+    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL; RESTRICTION_EXTENSION] THEN
+    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Co-induction as a functor, and Frobenius reciprocity. A homomorphism u of *)
@@ -4192,10 +3076,6 @@ let GROUP_COINDUCED_SHORT_EXACT = prove
               group_coinduced G h M3 act3)
              ((\f. RESTRICTION (group_carrier G) (\x. u(f x))),
               (\f. RESTRICTION (group_carrier G) (\x. v(f x))))`,
-  let mentions s tm =
-    can (find_term (fun t -> is_const t && fst(dest_const t) = s)) tm in
-  let head s tm =
-    try fst(dest_const(fst(strip_comb tm))) = s with Failure _ -> false in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `h:K->bool`;
                  `M1:B group#(A->B->B)`; `act1:K->B->B`;
@@ -4208,270 +3088,104 @@ let GROUP_COINDUCED_SHORT_EXACT = prove
   ASM_REWRITE_TAC[group_module_homomorphism] THEN
   DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
   DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
-  UNDISCH_TAC `short_exact_module_sequence r
-    (M1:B group#(A->B->B),M2:C group#(A->C->C),M3:D group#(A->D->D))
-    (u:B->C,v:C->D)` THEN
-  REWRITE_TAC[short_exact_module_sequence] THEN
-  REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE; module_exactness;
-              REWRITE_RULE[group_image] MODULE_EPIMORPHISM] THEN STRIP_TAC THEN
-  UNDISCH_THEN
-   `!x y. x IN group_carrier(FST(M1:B group#(A->B->B))) /\
-          y IN group_carrier(FST M1) /\ (u:B->C) x = u y
-          ==> x = y`
-   (fun uinj ->
-  ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M1:B group#(A->B->B)`;
-                 `act1:K->B->B`; `h:K->bool`] GROUP_COINDUCED) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M2:C group#(A->C->C)`;
-                 `act2:K->C->C`; `h:K->bool`] GROUP_COINDUCED) THEN
+  FIRST_X_ASSUM(MP_TAC o MATCH_MP SHORT_EXACT_MODULE_SEQUENCE_ELEMENTWISE) THEN
+  REWRITE_TAC[INJECTIVE_ON_LEFT_INVERSE; SURJECTIVE_ON_RIGHT_INVERSE] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `w1:C->B`)
+   (CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 (LABEL_TAC "ker") (X_CHOOSE_TAC `w3:D->C`)))) THEN
+  FIRST_ASSUM(fun th -> RULE_ASSUM_TAC(REWRITE_RULE
+   [group_module_homomorphism;
+    MATCH_MP CARRIER_SUBGROUP_GENERATED_SUBGROUP th])) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                 `M1:B group#(A->B->B)`; `act1:K->B->B`]
+    GROUP_MODULE_ACTION) THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+  DISCH_THEN(ASSUME_TAC o CONJUNCT1 o CONJUNCT2) THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M3:D group#(A->D->D)`;
                  `act3:K->D->D`; `h:K->bool`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THENL
-   [UNDISCH_TAC `(y:K->B) IN group_carrier(FST(group_coinduced G h
-                 (M1:B group#(A->B->B)) (act1:K->B->B)))` THEN
-    UNDISCH_TAC `(x:K->B) IN group_carrier(FST(group_coinduced G h
-                   (M1:B group#(A->B->B)) (act1:K->B->B)))` THEN
-    ASM_REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT] THEN
-    REWRITE_TAC[EXTENSIONAL; IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
-    REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `z:K` THEN
-    ASM_CASES_TAC `(z:K) IN group_carrier G` THEN ASM_SIMP_TAC[] THEN
-    MATCH_MP_TAC uinj THEN
-    ASM_SIMP_TAC[] THEN
-    FIRST_X_ASSUM(MP_TAC o C AP_THM `z:K` o check (fun th ->
-      is_eq(concl th) && head "RESTRICTION" (lhs(concl th)))) THEN
-    ASM_REWRITE_TAC[RESTRICTION];
-    UNDISCH_TAC `group_image
-                 (FST(M1:B group#(A->B->B)),FST(M2:C group#(A->C->C)))
-                 (u:B->C) =
-               group_kernel (FST M2,FST(M3:D group#(A->D->D))) (v:C->D)` THEN
-    REWRITE_TAC[group_image; group_kernel] THEN
-    GEN_REWRITE_TAC (LAND_CONV o ONCE_DEPTH_CONV) [EXTENSION] THEN
-    REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN DISCH_TAC THEN
-    UNDISCH_TAC `group_module_homomorphism r (subgroup_generated G h)
-        (M1:B group#(A->B->B),M2:C group#(A->C->C)) (act1:K->B->B,act2:K->C->C)
-        (u:B->C)` THEN
-    REWRITE_TAC[group_module_homomorphism; module_homomorphism;
-                GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
-    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN STRIP_TAC THEN
-    GEN_REWRITE_TAC I [EXTENSION] THEN X_GEN_TAC `ff:K->C` THEN
-    ASM_REWRITE_TAC[IN_IMAGE; IN_ELIM_THM; IN_CARTESIAN_PRODUCT] THEN
-    EQ_TAC THENL
-     [FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o
-                  check (fun th ->
-        head "subgroup_of" (concl th) && lhand(concl th) = `h:K->bool`)) THEN
-      DISCH_THEN(X_CHOOSE_THEN `f:K->B`
-        (CONJUNCTS_THEN2 SUBST1_TAC STRIP_ASSUME_TAC)) THEN
-      REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-      REWRITE_TAC[RESTRICTION_EXTENSION] THEN
-      SIMP_TAC[RESTRICTION] THEN REPEAT CONJ_TAC THENL
-       [ASM_SIMP_TAC[];
-        REPEAT STRIP_TAC THEN
-        SUBGOAL_THEN `group_mul G y x IN group_carrier (G:K group)`
-        ASSUME_TAC THENL
-         [ASM_SMT_TAC[GROUP_MUL; SUBSET]; ASM_SIMP_TAC[]];
-        X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-        FIRST_X_ASSUM(MP_TAC o SPEC `(u:B->C)((f:K->B) x)` o check (fun th ->
-          is_forall(concl th) &&
-          (let _,bd = dest_forall(concl th) in is_iff bd))) THEN
-        MATCH_MP_TAC(TAUT `a ==> (a <=> b /\ c) ==> c`) THEN
-        EXISTS_TAC `(f:K->B) x` THEN ASM_SIMP_TAC[]];
-      REWRITE_TAC[RESTRICTION_EXTENSION] THEN STRIP_TAC THEN
-      SUBGOAL_THEN
-       `!x. x IN group_carrier G
-            ==> (@m. m IN group_carrier(FST(M1:B group#(A->B->B))) /\
-                     (u:B->C) m = (ff:K->C) x) IN group_carrier(FST M1) /\
-                u(@m. m IN group_carrier(FST M1) /\ u m = ff x) = ff x`
-      ASSUME_TAC THENL
-       [X_GEN_TAC `x:K` THEN DISCH_TAC THEN CONV_TAC SELECT_CONV THEN
-        FIRST_X_ASSUM(MP_TAC o SPEC `(ff:K->C) x` o check (fun th ->
-          is_forall(concl th) &&
-          (let _,bd = dest_forall(concl th) in is_iff bd))) THEN
-        ASM_SIMP_TAC[] THEN MESON_TAC[];
-        ALL_TAC] THEN
-      EXISTS_TAC
-       `RESTRICTION (group_carrier G)
-          (\x. @m. m IN group_carrier(FST(M1:B group#(A->B->B))) /\
-                   (u:B->C) m = (ff:K->C) x)` THEN
-      REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-      ASM_SIMP_TAC[RESTRICTION] THEN CONJ_TAC THENL
-       [REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `z:K` THEN
-        ASM_CASES_TAC `(z:K) IN group_carrier G` THEN
-        ASM_SIMP_TAC[RESTRICTION] THEN
-        UNDISCH_TAC `EXTENSIONAL (group_carrier G) (ff:K->C)` THEN
-        REWRITE_TAC[EXTENSIONAL; IN_ELIM_THM] THEN ASM_SIMP_TAC[];
-        ALL_TAC] THEN
-      MAP_EVERY X_GEN_TAC [`y:K`; `x:K`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN `group_mul G y x IN group_carrier (G:K group)`
-      ASSUME_TAC THENL
-       [MATCH_MP_TAC GROUP_MUL THEN ASM_REWRITE_TAC[] THEN
-        FIRST_ASSUM(MP_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o check (fun th ->
-          head "subgroup_of" (concl th) && lhand(concl th) = `h:K->bool`)) THEN
-        REWRITE_TAC[SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
-        ASM_REWRITE_TAC[];
-        ASM_SIMP_TAC[]] THEN
-      MATCH_MP_TAC uinj THEN
-      ASM_SIMP_TAC[] THEN
-      SUBGOAL_THEN
-       `(act1:K->B->B) y
-          (@m. m IN group_carrier(FST(M1:B group#(A->B->B))) /\
-               (u:B->C) m = (ff:K->C) x) IN group_carrier(FST M1)`
-      ASSUME_TAC THENL
-       [MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
-                       `M1:B group#(A->B->B)`; `act1:K->B->B`]
-          GROUP_MODULE_ACTION) THEN
-        ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP];
-        ASM_SIMP_TAC[]] THEN
-      CONV_TAC SELECT_CONV THEN
-      EXISTS_TAC
-       `(act1:K->B->B) y (@m. m IN group_carrier(FST(M1:B group#(A->B->B))) /\
-                              (u:B->C) m = (ff:K->C) x)` THEN
-      ASM_SIMP_TAC[]];
-    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
-      FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
-        check (fun th -> head "module_homomorphism" (concl th) &&
-          can (find_term ((=) `v:C->D`)) (concl th) &&
-          mentions "group_coinduced" (concl th))) THEN
-      REWRITE_TAC[];
-      ALL_TAC] THEN
-    REWRITE_TAC[SUBSET; IN_IMAGE] THEN X_GEN_TAC `f3:K->D` THEN
-    ASM_REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; EXTENSIONAL] THEN
-    STRIP_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o check (fun th ->
-    head "subgroup_of" (concl th) && lhand(concl th) = `h:K->bool`)) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(ASSUME_TAC o CONJUNCT1 o CONJUNCT2 o CONJUNCT2) THEN
+  ASM_SIMP_TAC[short_exact_module_sequence; MODULE_MONOMORPHISM_INJECTIVE;
+               MODULE_EXACTNESS_ELEMENTWISE; MODULE_EPIMORPHISM_SURJECTIVE;
+               IN_GROUP_COINDUCED; RESTRICTION_EXTENSION] THEN
+  REPEAT CONJ_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`f:K->B`; `f':K->B`] THEN STRIP_TAC THEN
+    MATCH_MP_TAC EXTENSIONAL_EQ THEN
+    EXISTS_TAC `group_carrier(G:K group)` THEN ASM_REWRITE_TAC[] THEN
+    X_GEN_TAC `x:K` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o AP_TERM `w1:C->B` o
+      C MATCH_MP (ASSUME `(x:K) IN group_carrier G`)) THEN
+    ASM_SIMP_TAC[];
+    X_GEN_TAC `f:K->B` THEN STRIP_TAC THEN ASM_SIMP_TAC[RESTRICTION];
+    X_GEN_TAC `ff:K->C` THEN STRIP_TAC THEN
     SUBGOAL_THEN
-     `!x:K. x IN group_carrier G
-            ==> (@t. t IN right_coset G h x) IN group_carrier G /\
-                group_mul G x (group_inv G (@t. t IN right_coset G h x)) IN h`
+     `!x. x IN group_carrier G
+          ==> (w1:C->B) ((ff:K->C) x) IN
+              group_carrier(FST(M1:B group#(A->B->B))) /\
+              (u:B->C) (w1 (ff x)) = ff x`
     ASSUME_TAC THENL
      [X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-      SUBGOAL_THEN `(@t:K. t IN right_coset G h x) IN right_coset G h x`
-      ASSUME_TAC THENL
-       [CONV_TAC SELECT_CONV THEN EXISTS_TAC `x:K` THEN
-        ASM_SIMP_TAC[IN_RIGHT_COSET_SELF];
-        ALL_TAC] THEN
-      SUBGOAL_THEN `(@t:K. t IN right_coset G h x) IN group_carrier G`
-      ASSUME_TAC THENL
-       [UNDISCH_TAC `(@t:K. t IN right_coset G h x) IN right_coset G h x` THEN
-        REWRITE_TAC[RIGHT_COSET_AS_IMAGE; IN_IMAGE] THEN
-        DISCH_THEN(X_CHOOSE_THEN `y0:K` STRIP_ASSUME_TAC) THEN
-        ASM_REWRITE_TAC[] THEN MATCH_MP_TAC GROUP_MUL THEN
-        ASM_REWRITE_TAC[] THEN
-        FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o check (fun th ->
-          is_binary "SUBSET" (concl th) && lhand(concl th) = `h:K->bool`)) THEN
-        ASM_REWRITE_TAC[];
-        ALL_TAC] THEN
-      ASM_REWRITE_TAC[] THEN
-      UNDISCH_TAC `(@t:K. t IN right_coset G h x) IN right_coset G h x` THEN
-      ASM_SIMP_TAC[IN_RIGHT_COSET] THEN
-      DISCH_THEN(MP_TAC o MATCH_MP IN_SUBGROUP_INV o
-        CONJ (ASSUME `(h:K->bool) subgroup_of G`)) THEN
-      ASM_SIMP_TAC[GROUP_INV_MUL; GROUP_INV_INV; GROUP_INV];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!y x:K. y IN h /\ x IN group_carrier G
-              ==> right_coset G h (group_mul G y x) = right_coset G h x`
-    ASSUME_TAC THENL
-     [REPEAT STRIP_TAC THEN
-      SUBGOAL_THEN `(y:K) IN group_carrier G` ASSUME_TAC THENL
-       [FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o check (fun th ->
-          is_binary "SUBSET" (concl th) && lhand(concl th) = `h:K->bool`)) THEN
-        ASM_REWRITE_TAC[];
-        ALL_TAC] THEN
-      ASM_SIMP_TAC[RIGHT_COSET_EQ; GROUP_MUL; group_div; GSYM GROUP_MUL_ASSOC;
-                   GROUP_INV; GROUP_MUL_RINV; GROUP_MUL_RID];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!t:K. t IN group_carrier G
-            ==> (@m. m IN group_carrier(FST(M2:C group#(A->C->C))) /\
-                     (v:C->D) m = (f3:K->D) t) IN group_carrier(FST M2) /\
-                v(@m. m IN group_carrier(FST M2) /\ v m = f3 t) = f3 t`
-    ASSUME_TAC THENL
-     [GEN_TAC THEN DISCH_TAC THEN CONV_TAC SELECT_CONV THEN
-      UNDISCH_TAC
-       `IMAGE (v:C->D) (group_carrier(FST(M2:C group#(A->C->C)))) =
-        group_carrier(FST(M3:D group#(A->D->D)))` THEN
-      REWRITE_TAC[EXTENSION; IN_IMAGE] THEN
-      DISCH_THEN(MP_TAC o SPEC `(f3:K->D) t`) THEN ASM_SIMP_TAC[] THEN
-      MESON_TAC[];
-      ALL_TAC] THEN
-    UNDISCH_TAC `group_module_homomorphism r (subgroup_generated G h)
-      (M2:C group#(A->C->C),M3:D group#(A->D->D)) (act2:K->C->C,act3:K->D->D)
-      (v:C->D)` THEN
-    REWRITE_TAC[group_module_homomorphism] THEN
-    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN STRIP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
-                   `M2:C group#(A->C->C)`; `act2:K->C->C`]
-                     GROUP_MODULE_ACTION) THEN
-    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP; CONJUNCT2
-                 SUBGROUP_GENERATED] THEN
-    STRIP_TAC THEN
-    EXISTS_TAC
-     `RESTRICTION (group_carrier G)
-       (\x:K. (act2:K->C->C)
-               (group_mul G x (group_inv G (@t. t IN right_coset G h x)))
-               (@m. m IN group_carrier(FST(M2:C group#(A->C->C))) /\
-                    (v:C->D) m = (f3:K->D) (@t. t IN right_coset G h x)))` THEN
-    REWRITE_TAC[RESTRICTION] THEN REPEAT CONJ_TAC THENL
-     [REWRITE_TAC[FUN_EQ_THM; RESTRICTION] THEN X_GEN_TAC `z:K` THEN
-      ASM_CASES_TAC `(z:K) IN group_carrier G` THEN ASM_SIMP_TAC[] THEN
-      FIRST_ASSUM(STRIP_ASSUME_TAC o C MATCH_MP
-        (ASSUME `(z:K) IN group_carrier G`) o check (fun th ->
-        is_forall(concl th) &&
-        (let _,bd = dest_forall(concl th) in
-         is_imp bd && is_conj(rand bd) &&
-         mentions "group_inv" (rand bd) &&
-         mentions "right_coset" (rand bd)))) THEN
-      ABBREV_TAC `t = @t:K. t IN right_coset G h z` THEN
-      TRANS_TAC EQ_TRANS
-       `(act3:K->D->D) (group_mul G z (group_inv G t)) ((f3:K->D) t)` THEN
-      CONJ_TAC THENL
-       [SUBGOAL_THEN `z:K = group_mul G (group_mul G z (group_inv G t)) t`
-         (fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]) THENL
-         [ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV;
-                       GROUP_MUL_RID];
-          FIRST_ASSUM(MATCH_MP_TAC o check (fun th ->
-            let c = concl th in is_forall c &&
-            length(fst(strip_forall c)) = 2 &&
-            can (find_term ((=) `f3:K->D`)) c)) THEN
-          ASM_REWRITE_TAC[]];
-        ASM_SIMP_TAC[]];
-      SIMP_TAC[];
-      X_GEN_TAC `z:K` THEN DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
-      FIRST_ASSUM(STRIP_ASSUME_TAC o C MATCH_MP
-        (ASSUME `(z:K) IN group_carrier G`) o check (fun th ->
-        is_forall(concl th) &&
-        (let _,bd = dest_forall(concl th) in
-         is_imp bd && is_conj(rand bd) &&
-         mentions "group_inv" (rand bd) &&
-         mentions "right_coset" (rand bd)))) THEN
-      ABBREV_TAC `t = @t:K. t IN right_coset G h z` THEN
+      REMOVE_THEN "ker" (MP_TAC o SPEC `(ff:K->C) x`) THEN
+      ASM_SIMP_TAC[LEFT_IMP_EXISTS_THM] THEN X_GEN_TAC `a:B` THEN
+      DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (SUBST1_TAC o SYM)) THEN
       ASM_SIMP_TAC[];
-      MAP_EVERY X_GEN_TAC [`y:K`; `z:K`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN `(y:K) IN group_carrier G` ASSUME_TAC THENL
-       [FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o check (fun th ->
-          is_binary "SUBSET" (concl th) && lhand(concl th) = `h:K->bool`)) THEN
-        ASM_REWRITE_TAC[];
-        ALL_TAC] THEN
-      SUBGOAL_THEN `group_mul G y z IN group_carrier (G:K group)`
-      ASSUME_TAC THENL
-       [MATCH_MP_TAC GROUP_MUL THEN ASM_REWRITE_TAC[]; ASM_REWRITE_TAC[]] THEN
-      FIRST_ASSUM((fun th -> REWRITE_TAC[MATCH_MP th
-        (CONJ (ASSUME `(y:K) IN h`) (ASSUME `(z:K) IN group_carrier G`))]) o
-        check (fun th -> is_forall(concl th) &&
-          length(fst(strip_forall(concl th))) = 2 &&
-          (let bd = snd(strip_forall(concl th)) in
-           is_imp bd && is_eq(rand bd) &&
-           head "right_coset" (lhs(rand bd))))) THEN
-      FIRST_ASSUM(STRIP_ASSUME_TAC o C MATCH_MP
-        (ASSUME `(z:K) IN group_carrier G`) o check (fun th ->
-        is_forall(concl th) &&
-        (let _,bd = dest_forall(concl th) in
-         is_imp bd && is_conj(rand bd) &&
-         mentions "group_inv" (rand bd) &&
-         mentions "right_coset" (rand bd)))) THEN
-      ABBREV_TAC `t = @t:K. t IN right_coset G h z` THEN
-      ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV]]]));;
+      ALL_TAC] THEN
+    EXISTS_TAC
+     `RESTRICTION (group_carrier G) (\x. (w1:C->B) ((ff:K->C) x))` THEN
+    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
+    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL] THEN CONJ_TAC THENL
+     [MAP_EVERY X_GEN_TAC [`y:K`; `x:K`] THEN STRIP_TAC THEN
+      SUBGOAL_THEN
+       `(act2:K->C->C) y ((ff:K->C) x) = u ((act1:K->B->B) y (w1 (ff x)))`
+      SUBST1_TAC THEN ASM_SIMP_TAC[];
+      MATCH_MP_TAC EXTENSIONAL_EQ THEN
+      EXISTS_TAC `group_carrier(G:K group)` THEN
+      ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; RESTRICTION]];
+    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+     [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
+      ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER];
+      ALL_TAC] THEN
+    REWRITE_TAC[SUBSET; IN_IMAGE] THEN X_GEN_TAC `f3:K->D` THEN
+    DISCH_THEN(fun th -> ASSUME_TAC th THEN
+      STRIP_ASSUME_TAC(REWRITE_RULE[MATCH_MP IN_GROUP_COINDUCED
+       (CONJ (ASSUME `(h:K->bool) subgroup_of G`)
+             (ASSUME `group_module r (subgroup_generated G h)
+                       (M3:D group#(A->D->D)) (act3:K->D->D)`))] th)) THEN
+    FIRST_ASSUM(X_CHOOSE_THEN `t:K->bool` STRIP_ASSUME_TAC o
+      MATCH_MP RIGHT_COSET_REPRESENTATIVES_EXIST) THEN
+    MP_TAC(ISPECL
+     [`r:A ring`; `G:K group`; `h:K->bool`; `M2:C group#(A->C->C)`;
+      `act2:K->C->C`; `t:K->bool`]
+     GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o CONJUNCT2 o
+      REWRITE_RULE[MODULE_EPIMORPHISM_SURJECTIVE] o
+      MATCH_MP MODULE_ISOMORPHISM_IMP_EPIMORPHISM) THEN
+    DISCH_THEN(MP_TAC o
+      SPEC `RESTRICTION t (\s:K. (w3:D->C) ((f3:K->D) s))` o
+      GEN_REWRITE_RULE I [EXTENSION]) THEN
+    REWRITE_TAC[IN_IMAGE; PRODUCT_MODULE;
+                RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
+    MATCH_MP_TAC(TAUT `q /\ (p ==> r) ==> (p <=> q) ==> r`) THEN
+    CONJ_TAC THENL [ASM_MESON_TAC[SUBSET]; ALL_TAC] THEN
+    DISCH_THEN(X_CHOOSE_THEN `f2:K->C` (CONJUNCTS_THEN2
+     (ASSUME_TAC o GSYM o REWRITE_RULE[RESTRICTION_EXTENSION])
+     ASSUME_TAC)) THEN
+    EXISTS_TAC `f2:K->C` THEN ASM_REWRITE_TAC[] THEN
+    MP_TAC(ISPECL
+     [`r:A ring`; `G:K group`; `h:K->bool`; `M3:D group#(A->D->D)`;
+      `act3:K->D->D`; `t:K->bool`]
+     GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MATCH_MP_TAC o CONJUNCT2 o
+      REWRITE_RULE[MODULE_MONOMORPHISM_INJECTIVE] o
+      MATCH_MP MODULE_ISOMORPHISM_IMP_MONOMORPHISM) THEN
+    FIRST_ASSUM(MP_TAC o SPEC `f2:K->C` o
+      MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+    ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION] THEN
+    ASM_MESON_TAC[SUBSET]]);;
 
 let GROUP_MODULE_HOMOMORPHISM_COINDUCED_RESTRICT = prove
  (`!r G h (M:B group#(A->B->B)) (act:K->B->B) (N:C group#(A->C->C)) act' f.
@@ -4482,39 +3196,26 @@ let GROUP_MODULE_HOMOMORPHISM_COINDUCED_RESTRICT = prove
         ==> group_module_homomorphism r (subgroup_generated G h) (M,N)
               (act,act') (\x. f x (group_id G))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `N:C group#(A->C->C)`;
-                 `act':K->C->C`; `h:K->bool`]
-    MODULE_HOMOMORPHISM_COINDUCED_EVAL) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  UNDISCH_TAC
-   `group_module_homomorphism r G
-     (M:B group#(A->B->B),group_coinduced G h (N:C group#(A->C->C)) act')
-     (act:K->B->B,group_coinduced_action G) f` THEN
-  REWRITE_TAC[group_module_homomorphism] THEN STRIP_TAC THEN CONJ_TAC THENL
-   [SUBGOAL_THEN
-     `(\x. (f:B->K->C) x (group_id G)) = (\u:K->C. u(group_id G)) o f`
-    SUBST1_TAC THENL [REWRITE_TAC[FUN_EQ_THM; o_THM]; ALL_TAC] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-    EXISTS_TAC `group_coinduced (G:K group) h (N:C group#(A->C->C)) act'` THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  MAP_EVERY X_GEN_TAC [`g:K`; `x:B`] THEN STRIP_TAC THEN
-  SUBGOAL_THEN `(g:K) IN group_carrier G` ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
-    ASM SET_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(f:B->K->C) x IN
-    group_carrier(FST(group_coinduced G h (N:C group#(A->C->C)) act'))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC(MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER (ASSUME
-     `module_homomorphism r
-       (M:B group#(A->B->B),group_coinduced G h (N:C group#(A->C->C)) act')
-       (f:B->K->C)`)) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[]);;
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [group_module_homomorphism]) THEN
+  REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
+   [MP_TAC(ISPECL
+     [`r:A ring`; `M:B group#(A->B->B)`;
+      `group_coinduced (G:K group) h (N:C group#(A->C->C)) act'`;
+      `N:C group#(A->C->C)`; `f:B->K->C`; `\u:K->C. u(group_id G)`]
+     MODULE_HOMOMORPHISM_COMPOSE) THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_COINDUCED_PROJECTION; GROUP_ID; o_DEF];
+    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+    MAP_EVERY X_GEN_TAC [`g:K`; `x:B`] THEN STRIP_TAC THEN
+    FIRST_ASSUM(MP_TAC o SPEC `x:B` o
+      MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+    ASM_SIMP_TAC[IN_GROUP_COINDUCED] THEN
+    DISCH_THEN(MP_TAC o SPECL [`g:K`; `group_id G:K`] o
+      CONJUNCT2 o CONJUNCT2) THEN
+    ASM_SIMP_TAC[group_coinduced_action; RESTRICTION; GROUP_ID;
+                 GROUP_MUL_LID; GROUP_MUL_RID]]);;
 
 let GROUP_MODULE_HOMOMORPHISM_COINDUCED_LIFT = prove
  (`!r G h (M:B group#(A->B->B)) (act:K->B->B) (N:C group#(A->C->C)) act' f.
@@ -4528,39 +3229,24 @@ let GROUP_MODULE_HOMOMORPHISM_COINDUCED_LIFT = prove
             !x. x IN group_carrier(FST M)
                 ==> RESTRICTION (group_carrier G) (\g. f(act g x))
                       (group_id G) = f x`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:K group`; `h:K->bool`; `V:B group`; `e:A->B->B`;
-    `act:K->B->B`; `W:C group`; `e':A->C->C`; `act':K->C->C`; `f:B->C`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `(W:C group,e':A->C->C)`;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`] GROUP_MODULE_ACTION) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `N:C group#(A->C->C)`;
                  `act':K->C->C`; `h:K->bool`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[FST; SND] o
-    MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th = `group_module r G (V:B group,e:A->B->B)
-                                   (act:K->B->B)`)) THEN
-  SUBGOAL_THEN `!y:K. y IN h ==> y IN group_carrier G` ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN SET_TAC[];
-    ALL_TAC] THEN
-  UNDISCH_TAC
-   `group_module_homomorphism r (subgroup_generated G h)
-     ((V:B group,e:A->B->B),(W:C group,e':A->C->C)) (act:K->B->B,act') f` THEN
-  ASM_SIMP_TAC[group_module_homomorphism; CARRIER_SUBGROUP_GENERATED_SUBGROUP;
-               module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-               FORALL_IN_IMAGE; FST] THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(STRIP_ASSUME_TAC o CONJUNCT2 o CONJUNCT2) THEN STRIP_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [group_module_homomorphism]) THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP; module_homomorphism;
+               GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
   STRIP_TAC THEN
-  REWRITE_TAC[RESTRICTION; GROUP_ID] THEN
-  CONJ_TAC THENL [ALL_TAC; ASM_SIMP_TAC[]] THEN
-  REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; group_coinduced_action;
-              RESTRICTION_IN_EXTENSIONAL;
-    MESON[IN] `!s (f:K->C). EXTENSIONAL s f <=> f IN EXTENSIONAL s`] THEN
-  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-  TRY(MATCH_MP_TAC(SMT[RESTRICTION_UNIQUE; IN]
-   `!s f (g:K->C). g IN EXTENSIONAL s /\ (!x. x IN s ==> f x = g x)
-                   ==> RESTRICTION s f = g`)) THEN
-  ASM_REWRITE_TAC[RESTRICTION_EXTENSION; RESTRICTION_IN_EXTENSIONAL] THEN
-  ASM_SIMP_TAC[RESTRICTION; GROUP_MUL]);;
+  ASM_SIMP_TAC[group_module_homomorphism; module_homomorphism;
+               GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
+               IN_GROUP_COINDUCED; group_coinduced_action] THEN
+  REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL; RESTRICTION_EXTENSION] THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION; GROUP_ID; GROUP_MUL]);;
 
 let GROUP_MODULE_HOMOMORPHISM_COINDUCED_UNIQUE = prove
  (`!r G h (M:B group#(A->B->B)) (act:K->B->B) (N:C group#(A->C->C)) act' f f'.
@@ -4574,35 +3260,22 @@ let GROUP_MODULE_HOMOMORPHISM_COINDUCED_UNIQUE = prove
              ==> f x (group_id G) = f' x (group_id G))
         ==> !x. x IN group_carrier(FST M) ==> f x = f' x`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `N:C group#(A->C->C)`;
-                 `act':K->C->C`; `h:K->bool`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   RULE_ASSUM_TAC(REWRITE_RULE[group_module_homomorphism]) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`] GROUP_MODULE_ACTION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1 o CONJUNCT2) THEN
   SUBGOAL_THEN
    `(f:B->K->C) x IN
     group_carrier(FST(group_coinduced G h (N:C group#(A->C->C)) act')) /\
     (f':B->K->C) x IN
     group_carrier(FST(group_coinduced G h (N:C group#(A->C->C)) act'))`
   MP_TAC THENL
-   [ASM_SMT_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  ASM_REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT] THEN STRIP_TAC THEN
-  REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `g:K` THEN
-  RULE_ASSUM_TAC(REWRITE_RULE
-   [MESON[IN] `!s (f:K->C). EXTENSIONAL s f <=> f IN EXTENSIONAL s`;
-    IN_EXTENSIONAL]) THEN
-  ASM_CASES_TAC `(g:K) IN group_carrier G` THEN ASM_SIMP_TAC[] THEN
-  SUBGOAL_THEN `(act:K->B->B) g x IN group_carrier(FST(M:B group#(A->B->B)))`
-  ASSUME_TAC THENL
-   [ASM_SMT_TAC[GROUP_MODULE_ACTION]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(f:B->K->C) ((act:K->B->B) g x) (group_id G) = f' (act g x) (group_id G)`
-  MP_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(f:B->K->C)((act:K->B->B) g x) = group_coinduced_action G g (f x) /\
-    (f':B->K->C)(act g x) = group_coinduced_action G g (f' x)`
-  (CONJUNCTS_THEN SUBST1_TAC) THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
-  REWRITE_TAC[group_coinduced_action; RESTRICTION; GROUP_ID] THEN
-  ASM_SIMP_TAC[GROUP_MUL_LID]);;
+   [ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER];
+    ASM_SIMP_TAC[IN_GROUP_COINDUCED] THEN STRIP_TAC] THEN
+  MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC `group_carrier(G:K group)` THEN
+  ASM_REWRITE_TAC[] THEN X_GEN_TAC `g:K` THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `(act:K->B->B) g x`) THEN
+  ASM_SIMP_TAC[group_coinduced_action; RESTRICTION; GROUP_ID; GROUP_MUL_LID]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The embedding and the trace. For a G-module M, the map m |-> (x |-> x m)  *)
@@ -4634,48 +3307,16 @@ let GROUP_COINDUCED_EMBEDDING = prove
                  ==> group_coinduced_embedding G act m (group_id G) = m)`,
   REPEAT GEN_TAC THEN DISCH_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
-  SUBGOAL_THEN
-   `group_module r (subgroup_generated G {group_id G})
-                   (M:B group#(A->B->B)) (\g:K x:B. x)`
-  ASSUME_TAC THENL [MATCH_MP_TAC GROUP_MODULE_TRIVIAL THEN ASM_REWRITE_TAC[];
-                    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `\g:K x:B. x`; `{group_id G:K}`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[TRIVIAL_SUBGROUP_OF] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!m. m IN group_carrier(FST(M:B group#(A->B->B)))
-        ==> group_coinduced_embedding G (act:K->B->B) m IN
-            group_carrier(FST(group_coinduced G {group_id G} M
-                                              (\g:K x:B. x)))`
-  ASSUME_TAC THENL
-   [ASM_REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; IN_SING] THEN
-    REWRITE_TAC[MESON[IN] `!s f:A->B. EXTENSIONAL s f <=> f IN EXTENSIONAL s`;
-                group_coinduced_embedding; RESTRICTION_IN_EXTENSIONAL] THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL; GROUP_ID; GROUP_MUL_LID];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!m. m IN group_carrier(FST(M:B group#(A->B->B)))
-        ==> group_coinduced_embedding G (act:K->B->B) m (group_id G) = m`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[group_coinduced_embedding; RESTRICTION; GROUP_ID];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism r
-     (M:B group#(A->B->B),group_coinduced G {group_id G} M (\g:K x:B. x))
-     (group_coinduced_embedding G (act:K->B->B))`
-  ASSUME_TAC THENL
-   [ASM_REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-                    FORALL_IN_IMAGE] THEN
-    REWRITE_TAC[group_coinduced_embedding; RESTRICTION_EXTENSION] THEN
-    SIMP_TAC[RESTRICTION] THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[MODULE_MONOMORPHISM_INJECTIVE; group_module_homomorphism] THEN
-  CONJ_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    REWRITE_TAC[group_coinduced_embedding; group_coinduced_action;
-                RESTRICTION_EXTENSION] THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL];
-    ASM_SMT_TAC[]]);;
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`]
+    GROUP_COINDUCED_TRIVIAL_SUBGROUP) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[group_module_homomorphism; MODULE_MONOMORPHISM_INJECTIVE;
+                  module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
+                  FORALL_IN_IMAGE; group_coinduced_embedding;
+                  group_coinduced_action; RESTRICTION_IN_EXTENSIONAL;
+                  RESTRICTION_EXTENSION] THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION; GROUP_MUL; GROUP_ID] THEN
+  ASM_MESON_TAC[GROUP_ID]);;
 
 let GROUP_MODULE_HOMOMORPHISM_GROUP_COINDUCED_EMBEDDING = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h.
@@ -4684,27 +3325,16 @@ let GROUP_MODULE_HOMOMORPHISM_GROUP_COINDUCED_EMBEDDING = prove
              (M,group_coinduced G h M act) (act,group_coinduced_action G)
              (group_coinduced_embedding G act)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `group_coinduced_embedding (G:K group) (act:K->B->B) =
-                \m. RESTRICTION (group_carrier G) (\x. act x m)`
-  SUBST1_TAC THENL
-   [REWRITE_TAC[FUN_EQ_THM; group_coinduced_embedding]; ALL_TAC] THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(ASSUME_TAC o SPEC `h:K->bool` o
     MATCH_MP GROUP_MODULE_SUBGROUP_GENERATED) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o check
-    (fun th -> lhand(rator(concl th)) = `G:K group`)) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `h:K->bool`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
-  ASM_REWRITE_TAC[group_module_homomorphism; module_homomorphism;
-                  GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
-                  IN_CARTESIAN_PRODUCT; group_coinduced_action] THEN
-  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN TRY STRIP_TAC THEN
-  ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION; GROUP_MUL; GROUP_ID] THEN
-  REPEAT STRIP_TAC THEN
-  REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN
-  ASM_SIMP_TAC[RESTRICTION; GROUP_MUL]);;
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  ASM_SIMP_TAC[group_module_homomorphism; module_homomorphism;
+               GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
+               IN_GROUP_COINDUCED; GROUP_COINDUCED; group_coinduced_action;
+               group_coinduced_embedding; RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION; GROUP_MUL]);;
 
 let NATURALITY_GROUP_COINDUCED_TRACE = prove
  (`!r G h (M:B group#(A->B->B)) (act:K->B->B) (N:C group#(A->C->C)) act' u f.
@@ -4719,66 +3349,35 @@ let NATURALITY_GROUP_COINDUCED_TRACE = prove
             u(group_sum (FST M) {left_coset G g h |g| g IN group_carrier G}
                 (\X. act (@g. g IN X) (f(group_inv G (@g. g IN X)))))`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `FINITE {left_coset G g (h:K->bool) |g| g IN group_carrier G}`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[FINITE_LEFT_COSETS_GROUP_COSETS]; ALL_TAC] THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[group_module_homomorphism] o
-    check (fun th -> fst(dest_const(fst(strip_comb(concl th)))) =
-                     "group_module_homomorphism")) THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [group_module_homomorphism]) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`; `h:K->bool`]
+    GROUP_MODULE_SUBGROUP_GENERATED) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  UNDISCH_TAC
+   `(f:K->B) IN group_carrier(FST(group_coinduced G h
+                                   (M:B group#(A->B->B)) act))` THEN
+  ASM_SIMP_TAC[IN_GROUP_COINDUCED] THEN STRIP_TAC THEN
   SUBGOAL_THEN
    `!X. X IN {left_coset G g h |g| g IN group_carrier G}
         ==> (@g:K. g IN X) IN group_carrier G`
   ASSUME_TAC THENL
-   [REWRITE_TAC[FORALL_IN_GSPEC] THEN X_GEN_TAC `a:K` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `a:K`]
-           LEFT_COSET_REPRESENTATIVE) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier G
-        ==> (f:K->B) x IN group_carrier(FST(M:B group#(A->B->B)))`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                   `act:K->B->B`; `h:K->bool`] GROUP_COINDUCED) THEN
-    ANTS_TAC THENL
-     [ASM_REWRITE_TAC[] THEN MATCH_MP_TAC GROUP_MODULE_SUBGROUP_GENERATED THEN
-      ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    DISCH_THEN(fun th -> UNDISCH_TAC
-     `(f:K->B) IN group_carrier(FST(group_coinduced G h
-                                    (M:B group#(A->B->B)) act))` THEN
-     REWRITE_TAC[CONJUNCT1(CONJUNCT2 th)]) THEN
-    SIMP_TAC[cartesian_product; IN_ELIM_THM];
-    ALL_TAC] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> rand(concl th) = `act:K->B->B`)) THEN
-  TRANS_TAC EQ_TRANS
-   `group_sum (FST(N:C group#(A->C->C)))
-    {left_coset G g h |g| g IN group_carrier G}
-     ((u:B->C) o (\X. (act:K->B->B) (@g. g IN X)
-                  (f(group_inv G (@g:K. g IN X)))))` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `X:K->bool` THEN DISCH_TAC THEN
-    REWRITE_TAC[o_THM] THEN
-    SUBGOAL_THEN `(@g:K. g IN X) IN group_carrier G` ASSUME_TAC THENL
-     [ASM_SIMP_TAC[]; ALL_TAC] THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_INV];
-    CONV_TAC SYM_CONV THEN MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE THEN
-    REPEAT CONJ_TAC THENL
-     [MATCH_MP_TAC GROUP_MODULE_IMP_ABELIAN_GROUP THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `G:K group`; `act:K->B->B`] THEN
-      ASM_REWRITE_TAC[];
-      MATCH_MP_TAC GROUP_MODULE_IMP_ABELIAN_GROUP THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `G:K group`; `act':K->C->C`] THEN
-      ASM_REWRITE_TAC[];
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-      EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[];
-      MATCH_MP_TAC FINITE_RESTRICT THEN ASM_REWRITE_TAC[];
-      X_GEN_TAC `X:K->bool` THEN DISCH_TAC THEN
-      SUBGOAL_THEN `(@g:K. g IN X) IN group_carrier G` ASSUME_TAC THENL
-       [ASM_SIMP_TAC[]; ALL_TAC] THEN
-      ASM_SIMP_TAC[GROUP_INV]]]);;
+   [ASM_SIMP_TAC[FORALL_IN_GSPEC; LEFT_COSET_REPRESENTATIVE]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`] GROUP_MODULE_ACTION) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  W(MP_TAC o PART_MATCH (lhand o rand)
+     (ISPECL [`FST(M:B group#(A->B->B))`; `FST(N:C group#(A->C->C))`]
+        GROUP_SUM_HOMOMORPHIC_IMAGE) o rand o snd) THEN
+  ANTS_TAC THENL
+   [MODULE_PLAIN_DEEP_ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_INV;
+      FINITE_LEFT_COSETS_GROUP_COSETS] THEN
+    ASM_MESON_TAC[GROUP_MODULE_IMP_ABELIAN_GROUP;
+                  MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN];
+    DISCH_THEN SUBST1_TAC] THEN
+  MATCH_MP_TAC GROUP_SUM_EQ THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[o_THM; RESTRICTION; GROUP_INV]);;
 
 let GROUP_COINDUCED_TRACE = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h.
@@ -4806,251 +3405,52 @@ let GROUP_COINDUCED_TRACE = prove
     ALL_TAC] THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ] GROUP_MODULE_ACTION_INV)) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
   FIRST_ASSUM(ASSUME_TAC o SPEC `h:K->bool` o
     MATCH_MP GROUP_MODULE_SUBGROUP_GENERATED) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `h:K->bool`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) (CONJUNCTS_THEN2
-    (ASSUME_TAC o REWRITE_RULE[IN_ELIM_THM] o GEN_REWRITE_RULE I [EXTENSION])
-    STRIP_ASSUME_TAC)) THEN
+  SUBGOAL_THEN
+   `!X. X IN {left_coset G g h |g| g IN group_carrier G}
+        ==> (@g:K. g IN X) IN group_carrier G`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[FORALL_IN_GSPEC; LEFT_COSET_REPRESENTATIVE]; ALL_TAC] THEN
   CONJ_TAC THENL
-   [SUBGOAL_THEN
-       `!f a z. f IN group_carrier(FST(group_coinduced G h
-                                       (M:B group#(A->B->B)) act)) /\
-                a IN group_carrier G /\ z IN left_coset G a h
-                ==> (act:K->B->B) z (f(group_inv G z)) = act a
-                  (f(group_inv G a))`
-      ASSUME_TAC THENL
-       [ASM_REWRITE_TAC[cartesian_product; IN_ELIM_THM] THEN
-        REPEAT GEN_TAC THEN
-        DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC MP_TAC) THEN
-        DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-        REWRITE_TAC[left_coset; group_setmul; IN_ELIM_THM; IN_SING] THEN
-        DISCH_THEN(X_CHOOSE_THEN `b:K`
-                   (X_CHOOSE_THEN `y:K` STRIP_ASSUME_TAC)) THEN
-        FIRST_X_ASSUM SUBST_ALL_TAC THEN FIRST_X_ASSUM SUBST_ALL_TAC THEN
-        SUBGOAL_THEN `(y:K) IN group_carrier G` ASSUME_TAC THENL
-         [ASM SET_TAC[]; ALL_TAC] THEN
-        ASM_SIMP_TAC[GROUP_INV_MUL; GROUP_INV] THEN
-        SUBGOAL_THEN `group_inv G (y:K) IN h` ASSUME_TAC THENL
-         [ASM_SMT_TAC[IN_SUBGROUP_INV]; ALL_TAC] THEN
-        ASM_SIMP_TAC[GROUP_INV] THEN
-        TRANS_TAC EQ_TRANS
-         `(act:K->B->B) (group_mul G (group_mul G a y) (group_inv G y))
-            (f(group_inv G a))` THEN
-        CONJ_TAC THENL
-         [CONV_TAC SYM_CONV THEN FIRST_ASSUM MATCH_MP_TAC THEN
-          ASM_SIMP_TAC[GROUP_MUL; GROUP_INV];
-          ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_MUL_RINV; GROUP_INV;
-                       GROUP_MUL_RID]];
-        ALL_TAC] THEN
-      FIRST_X_ASSUM(K ALL_TAC o check (fun th -> is_forall(concl th) &&
-        can (find_term (fun t -> try fst(dest_const t) = "cartesian_product"
-                                 with Failure _ -> false)) (concl th) &&
-        not(can (find_term (fun t -> try fst(dest_const t) = "left_coset"
-                                 with Failure _ -> false)) (concl th)))) THEN
-      REWRITE_TAC[group_module_homomorphism; module_homomorphism;
-                  GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE; GROUP_SUM] THEN
-      ASM_REWRITE_TAC[] THEN
-      SUBGOAL_THEN
-       `!f x. f IN group_carrier(FST(group_coinduced G h
-                                     (M:B group#(A->B->B)) act)) /\
-              x IN group_carrier G
-              ==> (f:K->B) x IN group_carrier(FST M)`
-      ASSUME_TAC THENL
-       [MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                       `act:K->B->B`; `h:K->bool`] GROUP_COINDUCED) THEN
-        ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-        DISCH_THEN(fun th -> REWRITE_TAC[REWRITE_RULE[IN_ELIM_THM]
-          (GEN_REWRITE_RULE I [EXTENSION] (CONJUNCT1(CONJUNCT2 th)))]) THEN
-        SIMP_TAC[cartesian_product; IN_ELIM_THM];
-        ALL_TAC] THEN
-      SUBGOAL_THEN
-       `!X. X IN {left_coset G g h |g| g IN group_carrier G}
-            ==> (@g:K. g IN X) IN group_carrier G /\
-                ?a. a IN group_carrier G /\ X = left_coset G a h /\
-                    (@g:K. g IN X) IN left_coset G a h`
-      ASSUME_TAC THENL
-       [REWRITE_TAC[FORALL_IN_GSPEC] THEN X_GEN_TAC `a:K` THEN DISCH_TAC THEN
-        MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `a:K`]
-                      LEFT_COSET_REPRESENTATIVE) THEN
-        ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-        EXISTS_TAC `a:K` THEN ASM_REWRITE_TAC[];
-        ALL_TAC] THEN
-      SUBGOAL_THEN `FINITE {left_coset G g h |g| g IN group_carrier G} /\
-                    (!s. s SUBSET {left_coset G g h |g| g IN group_carrier G}
-                         ==> FINITE (s:(K->bool)->bool))`
-      STRIP_ASSUME_TAC THENL
-       [ASM_SMT_TAC[FINITE_SUBSET]; ALL_TAC] THEN
-      REPEAT CONJ_TAC THENL
-       [MAP_EVERY X_GEN_TAC [`f:K->B`; `f':K->B`] THEN STRIP_TAC THEN
-          W(MP_TAC o PART_MATCH (rand o rand) GROUP_SUM_MUL o rand o snd) THEN
-          ANTS_TAC THENL
-           [REPEAT CONJ_TAC THENL
-             [FIRST_X_ASSUM MATCH_MP_TAC THEN SET_TAC[];
-              FIRST_X_ASSUM MATCH_MP_TAC THEN SET_TAC[];
-              X_GEN_TAC `X:K->bool` THEN DISCH_TAC THEN
-              FIRST_X_ASSUM(MP_TAC o SPEC `X:K->bool` o check (fun th ->
-                is_forall(concl th) && can (find_term is_select) (concl th) &&
-                can (find_term (fun t ->
-                  try fst(dest_const t) = "left_coset"
-                  with Failure _ -> false)) (concl th) &&
-                not(can (find_term (fun t ->
-                  try fst(dest_const t) = "group_inv"
-                  with Failure _ -> false)) (concl th)))) THEN
-              ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_SIMP_TAC[GROUP_INV];
-              REWRITE_TAC[pairwise] THEN REPEAT STRIP_TAC THEN
-              FIRST_ASSUM(MATCH_MP_TAC o GEN_REWRITE_RULE I
-                          [abelian_group]) THEN
-              CONJ_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
-              ASM_SIMP_TAC[GROUP_INV]];
-            DISCH_THEN(SUBST1_TAC o SYM)] THEN
-          MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `X:K->bool` THEN
-          DISCH_TAC THEN
-            SUBGOAL_THEN `(@g:K. g IN X) IN group_carrier G` ASSUME_TAC THENL
-             [ASM_SIMP_TAC[]; ALL_TAC] THEN
-            ASM_SIMP_TAC[RESTRICTION; GROUP_INV];
-        MAP_EVERY X_GEN_TAC [`a:A`; `f:K->B`] THEN STRIP_TAC THEN
-          MP_TAC(ISPECL
-           [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
-            `SND(M:B group#(A->B->B)) a`;
-            `{left_coset G g h |g| g IN group_carrier (G:K group)}`;
-            `\X. (act:K->B->B) (@g. g IN X)
-             ((f:K->B)(group_inv G (@g. g IN X)))`]
-           GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-          ANTS_TAC THENL
-           [ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
-             [MATCH_MP_TAC GROUP_HOMOMORPHISM_MODULE_SMUL THEN
-              EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[PAIR];
-              FIRST_X_ASSUM MATCH_MP_TAC THEN SET_TAC[];
-              REPEAT STRIP_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
-              ASM_SIMP_TAC[GROUP_INV]];
-            DISCH_THEN SUBST1_TAC] THEN
-          MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `X:K->bool` THEN
-          DISCH_TAC THEN
-          SUBGOAL_THEN `(@g:K. g IN X) IN group_carrier G` ASSUME_TAC THENL
-           [ASM_SIMP_TAC[]; ALL_TAC] THEN
-          ASM_SIMP_TAC[RESTRICTION; GROUP_INV; o_THM];
-        MAP_EVERY X_GEN_TAC [`g:K`; `f:K->B`] THEN STRIP_TAC THEN
-          REWRITE_TAC[group_coinduced_action] THEN
-          SUBGOAL_THEN `group_inv G (g:K) IN group_carrier G` ASSUME_TAC THENL
-           [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-          SUBGOAL_THEN
-           `group_homomorphism (FST(M:B group#(A->B->B)),FST M)
-            ((act:K->B->B) g)`
-          ASSUME_TAC THENL
-           [UNDISCH_TAC `group_module r (G:K group) (M:B group#(A->B->B))
-                                      (act:K->B->B)` THEN
-            REWRITE_TAC[group_module; module_homomorphism] THEN
-            ASM_SIMP_TAC[];
-            ALL_TAC] THEN
-          TRANS_TAC EQ_TRANS
-           `group_sum (FST(M:B group#(A->B->B)))
-              {left_coset G g h |g| g IN group_carrier (G:K group)}
-              ((act:K->B->B) g o
-               (\X. act (group_mul G (group_inv G g) (@x. x IN X))
-                        ((f:K->B)(group_inv G (group_mul G (group_inv G g)
-                                                  (@x. x IN X))))))` THEN
-          CONJ_TAC THENL
-           [MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `X:K->bool` THEN
-            DISCH_TAC THEN
-            SUBGOAL_THEN `(@x:K. x IN X) IN group_carrier G` ASSUME_TAC THENL
-             [ASM_SIMP_TAC[]; ALL_TAC] THEN
-            ASM_SIMP_TAC[RESTRICTION; GROUP_INV; GROUP_MUL; o_THM;
-                         GROUP_INV_MUL;
-                         GROUP_INV_INV] THEN
-            TRANS_TAC EQ_TRANS
-             `(act:K->B->B) (group_mul G g
-                             (group_mul G (group_inv G g) (@x. x IN X)))
-                ((f:K->B)(group_mul G (group_inv G (@x. x IN X)) g))` THEN
-            CONJ_TAC THENL
-             [ASM_SIMP_TAC[GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_RINV;
-                           GROUP_MUL_LID];
-              FIRST_ASSUM MATCH_MP_TAC THEN
-              ASM_SIMP_TAC[GROUP_MUL; GROUP_INV]];
-            ALL_TAC] THEN
-          TRANS_TAC EQ_TRANS
-           `(act:K->B->B) g
-             (group_sum (FST(M:B group#(A->B->B)))
-               {left_coset G g h |g| g IN group_carrier (G:K group)}
-               (\X. act (group_mul G (group_inv G g) (@x. x IN X))
-                        ((f:K->B)(group_inv G (group_mul G (group_inv G g)
-                                                  (@x. x IN X))))))` THEN
-          CONJ_TAC THENL
-           [CONV_TAC SYM_CONV THEN
-            MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE THEN
-            ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-             [FIRST_X_ASSUM MATCH_MP_TAC THEN SET_TAC[];
-              X_GEN_TAC `X:K->bool` THEN DISCH_TAC THEN
-              SUBGOAL_THEN `group_mul G (group_inv G g) (@x:K. x IN X) IN
-                            group_carrier G`
-                ASSUME_TAC THENL
-                [ASM_SIMP_TAC[GROUP_MUL; GROUP_INV]; ALL_TAC] THEN
-                ASM_SMT_TAC[GROUP_INV]];
-            AP_TERM_TAC] THEN
-          MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `group_inv G (g:K)`]
-            LEFT_COSETS_LEFT_MUL) THEN
-          ASM_REWRITE_TAC[] THEN
-          DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "inj")) THEN
-          MP_TAC(ISPECL
-           [`FST(M:B group#(A->B->B))`;
-            `left_coset (G:K group) (group_inv G g)`;
-            `\X. (act:K->B->B) (@g. g IN X)
-             ((f:K->B)(group_inv G (@g. g IN X)))`;
-            `{left_coset G g h |g| g IN group_carrier (G:K group)}`]
-           GROUP_SUM_IMAGE) THEN
-          ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-          REMOVE_THEN "inj" (K ALL_TAC) THEN
-          MATCH_MP_TAC GROUP_SUM_EQ THEN
-          REWRITE_TAC[FORALL_IN_GSPEC; o_THM] THEN
-          X_GEN_TAC `a:K` THEN DISCH_TAC THEN
-          ASM_SIMP_TAC[LEFT_COSET_LEFT_COSET; GROUP_INV;
-                       SUBGROUP_OF_IMP_SUBSET] THEN
-          SUBGOAL_THEN `group_mul G (group_inv G g) (a:K) IN group_carrier G`
-          ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_MUL]; ALL_TAC] THEN
-          MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `a:K`]
-                        LEFT_COSET_REPRESENTATIVE) THEN
-          MP_TAC(ISPECL [`G:K group`; `h:K->bool`;
-                         `group_mul G (group_inv G g) (a:K)`]
-                        LEFT_COSET_REPRESENTATIVE) THEN
-          ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-          TRANS_TAC EQ_TRANS
-           `(act:K->B->B) (group_mul G (group_inv G g) a)
-              ((f:K->B)(group_inv G (group_mul G (group_inv G g) a)))` THEN
-          CONJ_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THENL
-           [UNDISCH_TAC
-             `(@x:K. x IN left_coset G a h) IN left_coset G a h` THEN
-              REWRITE_TAC[left_coset; group_setmul; IN_ELIM_THM; IN_SING] THEN
-              DISCH_THEN(X_CHOOSE_THEN `a':K`
-                         (X_CHOOSE_THEN `y:K` STRIP_ASSUME_TAC)) THEN
-              MAP_EVERY EXISTS_TAC
-                [`group_mul G (group_inv G g) (a:K)`; `y:K`] THEN
-              SUBGOAL_THEN `(y:K) IN group_carrier G` ASSUME_TAC THENL
-               [ASM SET_TAC[]; ALL_TAC] THEN
-              ASM_SIMP_TAC[GROUP_MUL_ASSOC; GROUP_INV];
-            MATCH_MP_TAC IN_LEFT_COSET_SELF THEN ASM_REWRITE_TAC[]]];
+   [ALL_TAC;
     X_GEN_TAC `m:B` THEN DISCH_TAC THEN
-    TRANS_TAC EQ_TRANS
-     `group_sum (FST(M:B group#(A->B->B)))
-        {left_coset G g h |g| g IN group_carrier G} (\X:K->bool. m)` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC GROUP_SUM_EQ THEN REWRITE_TAC[FORALL_IN_GSPEC] THEN
-      X_GEN_TAC `a:K` THEN DISCH_TAC THEN
-      MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `a:K`]
-                    LEFT_COSET_REPRESENTATIVE) THEN
-      ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[group_coinduced_embedding; RESTRICTION; GROUP_INV;
-                   GROUP_MUL_RINV; GSYM GROUP_MUL_ASSOC] THEN
-      TRANS_TAC EQ_TRANS
-         `(act:K->B->B) (group_mul G (@g'. g' IN left_coset G a h)
-                          (group_inv G (@g'. g' IN left_coset G a h))) m` THEN
-        CONJ_TAC THENL
-         [CONV_TAC SYM_CONV THEN FIRST_ASSUM MATCH_MP_TAC THEN
-          ASM_SIMP_TAC[GROUP_INV];
-          ASM_SIMP_TAC[GROUP_MUL_RINV]];
-      MATCH_MP_TAC GROUP_SUM_CONST THEN ASM_REWRITE_TAC[]]]);;
+    ASM_SIMP_TAC[GSYM GROUP_SUM_CONST] THEN MATCH_MP_TAC GROUP_SUM_EQ THEN
+    ASM_SIMP_TAC[group_coinduced_embedding; RESTRICTION; GROUP_INV]] THEN
+  REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_GROUP_SUM_POINTWISE THEN
+    ASM_REWRITE_TAC[] THEN X_GEN_TAC `X:K->bool` THEN DISCH_TAC THEN
+    GEN_REWRITE_TAC RAND_CONV [GSYM o_DEF] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `M:B group#(A->B->B)` THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_COINDUCED_PROJECTION; GROUP_INV] THEN
+    ASM_MESON_TAC[group_module];
+    ALL_TAC] THEN
+  MAP_EVERY X_GEN_TAC [`g:K`; `f:K->B`] THEN
+  ASM_SIMP_TAC[IN_GROUP_COINDUCED] THEN STRIP_TAC THEN
+  REWRITE_TAC[group_coinduced_action] THEN
+  MP_TAC(ISPECL
+   [`G:K group`; `FST(M:B group#(A->B->B))`; `h:K->bool`;
+    `\a:K. (act:K->B->B) a (f(group_inv G a))`; `group_inv G (g:K)`]
+   GROUP_SUM_LEFT_COSETS_LEFT_MUL) THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[GROUP_INV; GROUP_INV_MUL; IN_SUBGROUP_INV;
+                                 GROUP_MUL] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  W(MP_TAC o PART_MATCH (lhand o rand)
+     (ISPECL [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`]
+        GROUP_SUM_HOMOMORPHIC_IMAGE) o rand o snd) THEN
+  ANTS_TAC THENL
+   [MODULE_PLAIN_DEEP_ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_MUL; GROUP_INV] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
+    ASM_MESON_TAC[group_module];
+    DISCH_THEN SUBST1_TAC] THEN
+  MATCH_MP_TAC GROUP_SUM_EQ THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[o_THM; RESTRICTION; GROUP_INV; GROUP_MUL;
+                                 GROUP_INV_MUL; GROUP_INV_INV]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The module of the dimension shift. For a G-module M let Coind M be the    *)
@@ -5177,6 +3577,47 @@ let GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY = prove
     MP_TAC(SPEC `z1:(K->B)->bool` th)) THEN
   ASM_REWRITE_TAC[] THEN MESON_TAC[]);;
 
+(* The same with the copy in any type C that K->B embeds into                *)
+(* (GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY is the case C = B): this is what   *)
+(* keeps the modules of an induction by dimension shifting in one type.      *)
+let GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY_GEN = prove
+ (`!r G (M:B group#(A->B->B)) (act:K->B->B) (i:(K->B)->C).
+        group_module r G M act /\ (!f g. i f = i g ==> f = g)
+        ==> ?(N:C group#(A->C->C)) act' j.
+                group_module r G N act' /\
+                group_module_homomorphism r G
+                 (group_dimension_shift G M act,N)
+                 (group_dimension_shift_action G M act,act') j /\
+                module_isomorphism r (group_dimension_shift G M act,N) j`,
+  REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC ASSUME_TAC) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`] GROUP_DIMENSION_SHIFT_SHORT_EXACT) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(fun th ->
+    ASSUME_TAC(el 1 (CONJUNCTS th)) THEN MP_TAC(el 4 (CONJUNCTS th))) THEN
+  REWRITE_TAC[short_exact_module_sequence; MODULE_EPIMORPHISM;
+              group_image] THEN
+  DISCH_THEN(MP_TAC o CONJUNCT2 o CONJUNCT2 o CONJUNCT2) THEN
+  GEN_REWRITE_TAC LAND_CONV [EXTENSION] THEN
+  REWRITE_TAC[IN_IMAGE] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `G:K group`;
+    `group_dimension_shift G (M:B group#(A->B->B)) (act:K->B->B)`;
+    `group_dimension_shift_action G (M:B group#(A->B->B)) (act:K->B->B)`;
+    `\z. (i:(K->B)->C)
+          (@f. f IN group_carrier(FST(group_coinduced G {group_id G}
+                                      (M:B group#(A->B->B)) (\g:K x:B. x))) /\
+               group_dimension_shift_projection G M (act:K->B->B) f = z)`]
+   GROUP_MODULE_ISOMORPHIC_COPY) THEN
+  ANTS_TAC THENL [ASM_REWRITE_TAC[]; MESON_TAC[]] THEN
+  MAP_EVERY X_GEN_TAC [`z1:(K->B)->bool`; `z2:(K->B)->bool`] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (fun th -> FIRST_ASSUM(fun inj -> MP_TAC(MATCH_MP inj th))))) THEN
+  FIRST_X_ASSUM(fun th ->
+    MP_TAC(SPEC `z2:(K->B)->bool` th) THEN
+    MP_TAC(SPEC `z1:(K->B)->bool` th)) THEN
+  ASM_REWRITE_TAC[] THEN MESON_TAC[]);;
+
 let HOM_MODULE_DIMENSION_SHIFT_SHORT_EXACT = prove
  (`!r G (V:Y group#(A->Y->Y)) (actV:K->Y->Y) (Cm:B group#(A->B->B)).
         group_module r G V actV /\ module r Cm
@@ -5225,21 +3666,15 @@ let GROUP_COINDUCED_RIGHT_COSET_SUM = prove
                  `act:K->B->B`; `h:K->bool`; `f:K->B`]
     IN_GROUP_COINDUCED) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o check
-   (fun th -> concl th = `(h:K->bool) subgroup_of G`)) THEN
-  REWRITE_TAC[RIGHT_COSET_AS_IMAGE; group_module_norm] THEN
-  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `\y:K. group_mul G y x`;
-                 `f:K->B`; `h:K->bool`] GROUP_SUM_IMAGE) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  ASM_SIMP_TAC[RIGHT_COSET_AS_IMAGE; group_module_norm;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) GROUP_SUM_IMAGE o lhand o snd) THEN
   ANTS_TAC THENL
-   [CONJ_TAC THENL
-     [FIRST_ASSUM(MATCH_ACCEPT_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP);
-      REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o check (is_eq o concl)) THEN
-      ASM_SMT_TAC[GROUP_MUL_RCANCEL; SUBSET]];
-    DISCH_THEN SUBST1_TAC] THEN
-  MATCH_MP_TAC GROUP_SUM_EQ THEN REWRITE_TAC[o_THM] THEN
-  REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]);;
+   [ASM_MESON_TAC[GROUP_MUL_RCANCEL]; DISCH_THEN SUBST1_TAC] THEN
+  MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[o_THM]);;
 
 let GROUP_COINDUCED_EXTENSION_BY_ID = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h m.
@@ -5253,61 +3688,33 @@ let GROUP_COINDUCED_EXTENSION_BY_ID = prove
                (\g. if g IN h then act g m else group_id(FST M))) =
             group_module_norm (subgroup_generated G h) M act m`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o check
-   (fun th -> can (find_term (fun t -> try fst(dest_const t) = "group_module"
-                                     with _ -> false)) (concl th))) THEN
-  SUBGOAL_THEN `group_carrier(subgroup_generated G h) = (h:K->bool)`
-  (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th]) THEN ASSUME_TAC th) THENL
-   [ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP]; ALL_TAC] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[CONJUNCT2 SUBGROUP_GENERATED]) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o check
-   (fun th -> concl th = `(h:K->bool) subgroup_of G`)) THEN
-  CONJ_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                   `act:K->B->B`; `h:K->bool`] GROUP_COINDUCED) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1 o CONJUNCT2) THEN
-    REWRITE_TAC[IN_ELIM_THM; RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  FIRST_ASSUM(ASSUME_TAC o GEN_REWRITE_RULE I [SUBSET]) THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                 `M:B group#(A->B->B)`; `act:K->B->B`]
+    GROUP_MODULE_ACTION) THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+               CONJUNCT2 SUBGROUP_GENERATED] THEN
+  STRIP_TAC THEN CONJ_TAC THENL
+   [ASM_SIMP_TAC[IN_GROUP_COINDUCED; RESTRICTION_IN_EXTENSIONAL] THEN
     CONJ_TAC THENL
-     [X_GEN_TAC `g:K` THEN DISCH_TAC THEN COND_CASES_TAC THEN
-      ASM_SIMP_TAC[GROUP_ID];
-      ALL_TAC] THEN
-    MAP_EVERY X_GEN_TAC [`y:K`; `x:K`] THEN STRIP_TAC THEN
-    SUBGOAL_THEN `(y:K) IN group_carrier G` ASSUME_TAC THENL
-     [ASM SET_TAC[]; ALL_TAC] THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL] THEN
-    ASM_CASES_TAC `(x:K) IN h` THEN ASM_REWRITE_TAC[] THENL
-     [SUBGOAL_THEN `group_mul G y x IN (h:K->bool)` (fun th ->
-        REWRITE_TAC[th]) THENL [ASM_MESON_TAC[IN_SUBGROUP_MUL]; ALL_TAC] THEN
-      FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
-        is_forall(concl th) &&
-        can (find_term ((=) `group_mul (G:K group)`)) (concl th) &&
-        can (find_term ((=) `act:K->B->B`)) (concl th) &&
-        not (can (find_term ((=) `group_mul (FST(M:B group#(A->B->B)))`))
-                 (concl th)))) THEN
-      ASM_REWRITE_TAC[];
-      SUBGOAL_THEN `~(group_mul G y x IN (h:K->bool))` (fun th ->
-        REWRITE_TAC[th]) THENL
-       [DISCH_TAC THEN UNDISCH_TAC `~((x:K) IN h)` THEN REWRITE_TAC[] THEN
-        SUBGOAL_THEN `x = group_mul G (group_inv G y) (group_mul G y (x:K))`
-        SUBST1_TAC THENL
-         [ASM_SIMP_TAC[GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV;
-                       GROUP_MUL_LID];
-          ASM_MESON_TAC[IN_SUBGROUP_MUL; IN_SUBGROUP_INV]];
-        CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_REWRITE_TAC[]]];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_module_norm] THEN ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `group_carrier(G:K group)`;
-                 `h:K->bool`;
-                 `RESTRICTION (group_carrier G)
-                   (\g:K. if g IN h then (act:K->B->B) g m
-                          else group_id(FST(M:B group#(A->B->B))))`]
-    GROUP_SUM_SUPERSET) THEN
-  ANTS_TAC THENL
-   [ASM_SIMP_TAC[RESTRICTION]; DISCH_THEN SUBST1_TAC] THEN
-  MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-  SUBGOAL_THEN `(g:K) IN group_carrier G` ASSUME_TAC THENL
-   [ASM SET_TAC[]; ASM_SIMP_TAC[RESTRICTION]]);;
+     [X_GEN_TAC `g:K` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
+      COND_CASES_TAC THEN ASM_SIMP_TAC[GROUP_ID];
+      MAP_EVERY X_GEN_TAC [`y:K`; `x:K`] THEN STRIP_TAC THEN
+      MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `y:K`; `x:K`]
+        IN_SUBGROUP_MUL_CANCEL) THEN
+      ASM_SIMP_TAC[RESTRICTION; GROUP_MUL] THEN DISCH_THEN(K ALL_TAC) THEN
+      COND_CASES_TAC THEN ASM_SIMP_TAC[]];
+    REWRITE_TAC[group_module_norm] THEN
+    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+    MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `group_carrier(G:K group)`;
+                   `h:K->bool`;
+                   `RESTRICTION (group_carrier G)
+                     (\g:K. if g IN h then (act:K->B->B) g m
+                            else group_id(FST(M:B group#(A->B->B))))`]
+      GROUP_SUM_SUPERSET) THEN
+    ASM_SIMP_TAC[RESTRICTION] THEN DISCH_THEN(K ALL_TAC) THEN
+    MATCH_MP_TAC GROUP_SUM_EQ THEN ASM_SIMP_TAC[RESTRICTION]]);;
 
 let GROUP_COINDUCED_NORM_AT_ID = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h f.
@@ -5317,36 +3724,21 @@ let GROUP_COINDUCED_NORM_AT_ID = prove
         ==> group_module_norm G (group_coinduced G h M act)
               (group_coinduced_action G) f (group_id G) =
             group_sum (FST M) (group_carrier G) f`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `h:K->bool`] GROUP_MODULE_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP o check
-   (fun th -> concl th =
-     `group_module (r:A ring) (subgroup_generated G (h:K->bool))
-                   (M:B group#(A->B->B)) (act:K->B->B)`)) THEN
-  FIRST_ASSUM(MP_TAC o CONJUNCT1 o CONJUNCT2 o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th =
-     `group_module (r:A ring) (G:K group)
-       (group_coinduced G h (M:B group#(A->B->B)) (act:K->B->B))
-       (group_coinduced_action G)`)) THEN
-  DISCH_TAC THEN
-  MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `group_id G:K`]
-    GROUP_HOMOMORPHISM_COINDUCED_EVAL) THEN
-  ASM_REWRITE_TAC[GROUP_ID] THEN DISCH_TAC THEN
-  REWRITE_TAC[group_module_norm] THEN
-  MP_TAC(ISPECL [`FST(group_coinduced G h (M:B group#(A->B->B))
-                                      (act:K->B->B))`;
-                 `FST(M:B group#(A->B->B))`; `\u:K->B. u(group_id G)`;
-                 `group_carrier(G:K group)`;
-                 `\g. group_coinduced_action G g (f:K->B)`]
-    GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-  ASM_SIMP_TAC[FINITE_RESTRICT; o_DEF] THEN DISCH_THEN SUBST1_TAC THEN
-  MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-  REWRITE_TAC[group_coinduced_action; RESTRICTION] THEN
-  ASM_SIMP_TAC[GROUP_ID; GROUP_MUL_LID]);;
+  REPEAT STRIP_TAC THEN REWRITE_TAC[group_module_norm] THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) GROUP_COINDUCED_GROUP_SUM_EVAL o
+    lhand o snd) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[GROUP_ID] THEN CONJ_TAC THENL
+     [ASM_MESON_TAC[GROUP_MODULE_IMP_ABELIAN_GROUP]; ALL_TAC] THEN
+    MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                   `act:K->B->B`; `h:K->bool`] GROUP_MODULE_COINDUCED) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o CONJUNCT1 o CONJUNCT2 o
+      MATCH_MP GROUP_MODULE_ACTION) THEN
+    ASM_SIMP_TAC[];
+    DISCH_THEN SUBST1_TAC] THEN
+  MATCH_MP_TAC GROUP_SUM_EQ THEN
+  ASM_SIMP_TAC[group_coinduced_action; RESTRICTION; GROUP_ID; GROUP_MUL_LID]);;
 
 let GROUP_COINDUCED_SUM = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) h f.
@@ -5357,71 +3749,53 @@ let GROUP_COINDUCED_SUM = prove
                 group_sum (FST M) (group_carrier G) f =
                 group_module_norm (subgroup_generated G h) M act m`,
   REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                 `M:B group#(A->B->B)`; `act:K->B->B`] GROUP_MODULE_NORM) THEN
+  ASM_SIMP_TAC[FINITE_SUBGROUP_GENERATED] THEN
+  DISCH_THEN(ASSUME_TAC o MATCH_MP
+    MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o CONJUNCT1) THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
                  `act:K->B->B`; `h:K->bool`; `f:K->B`]
     IN_GROUP_COINDUCED) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP o check
-   (fun th -> can (find_term (fun t -> try fst(dest_const t) = "group_module"
-                                     with _ -> false)) (concl th))) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET o check
-   (fun th -> concl th = `(h:K->bool) subgroup_of G`)) THEN
-  ABBREV_TAC
-   `rep = \X. @x:K. x IN group_carrier G /\ right_coset G h x = X` THEN
-  SUBGOAL_THEN
-   `!x:K. x IN group_carrier G
-          ==> rep(right_coset G h x) IN group_carrier G /\
-              right_coset G h (rep(right_coset G h x)) = right_coset G h x`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `x:K` THEN DISCH_TAC THEN EXPAND_TAC "rep" THEN
-    CONV_TAC SELECT_CONV THEN EXISTS_TAC `x:K` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
   EXISTS_TAC
    `group_sum (FST(M:B group#(A->B->B)))
-     (IMAGE (right_coset (G:K group) (h:K->bool)) (group_carrier G))
-     (\X. (f:K->B)((rep:(K->bool)->K) X))` THEN
+     (IMAGE (right_coset G h) (group_carrier G))
+     (\X. (f:K->B)(@x. x IN X))` THEN
   REWRITE_TAC[GROUP_SUM] THEN
   MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `right_coset G (h:K->bool)`;
                  `f:K->B`; `group_carrier(G:K group)`]
     GROUP_SUM_IMAGE_GEN) THEN
-  ASM_SIMP_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
-                 `M:B group#(A->B->B)`; `act:K->B->B`] GROUP_MODULE_NORM) THEN
-  ASM_SIMP_TAC[FINITE_SUBGROUP_GENERATED] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-    CONJUNCT1) THEN
-  DISCH_TAC THEN
-  MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
-                 `group_module_norm (subgroup_generated G h)
-                    (M:B group#(A->B->B)) (act:K->B->B)`;
-                 `IMAGE (right_coset (G:K group) (h:K->bool))
-                   (group_carrier G)`;
-                 `\X. (f:K->B)((rep:(K->bool)->K) X)`]
-    GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-  ASM_SIMP_TAC[FINITE_IMAGE; FINITE_RESTRICT; FORALL_IN_IMAGE] THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  MP_TAC(ISPECL
+   [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
+    `group_module_norm (subgroup_generated G h) (M:B group#(A->B->B))
+                       (act:K->B->B)`;
+    `IMAGE (right_coset G (h:K->bool)) (group_carrier G)`;
+    `\X. (f:K->B)(@x. x IN X)`] GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[FINITE_IMAGE; FINITE_RESTRICT; FORALL_IN_IMAGE;
+               RIGHT_COSET_REPRESENTATIVE] THEN
   DISCH_THEN SUBST1_TAC THEN
   MATCH_MP_TAC GROUP_SUM_EQ THEN REWRITE_TAC[FORALL_IN_IMAGE; o_THM] THEN
   X_GEN_TAC `x:K` THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `x:K`]
+    RIGHT_COSET_REPRESENTATIVE) THEN
+  ASM_REWRITE_TAC[GSYM group_div] THEN
+  ABBREV_TAC `y = @y:K. y IN right_coset G h x` THEN STRIP_TAC THEN
+  SUBGOAL_THEN `right_coset G h (x:K) = right_coset G h y` SUBST1_TAC THENL
+   [CONV_TAC SYM_CONV THEN ASM_SIMP_TAC[RIGHT_COSET_EQ]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `{g | g IN group_carrier G /\ right_coset G h g = right_coset G h x} =
-    right_coset (G:K group) (h:K->bool) x`
+   `{g | g IN group_carrier G /\ right_coset G h g = right_coset G h y} =
+    right_coset G h (y:K)`
   SUBST1_TAC THENL
-   [GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    X_GEN_TAC `g:K` THEN
-    ASM_CASES_TAC `(g:K) IN group_carrier G` THEN ASM_REWRITE_TAC[] THENL
-     [ASM_SIMP_TAC[RIGHT_COSET_EQ; IN_RIGHT_COSET; group_div];
-      DISCH_TAC THEN UNDISCH_TAC `~((g:K) IN group_carrier G)` THEN
-      REWRITE_TAC[] THEN
-      MP_TAC(ISPECL [`G:K group`; `h:K->bool`; `x:K`] RIGHT_COSET) THEN
-      ASM SET_TAC[]];
-    ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `x:K` o check (fun th ->
-    can (find_term (fun t -> try fst(dest_var t) = "rep" with _ -> false))
-        (concl th) && is_forall(concl th))) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o RATOR_CONV o RAND_CONV)
-   [SYM th]) THEN
-  MATCH_MP_TAC GROUP_COINDUCED_RIGHT_COSET_SUM THEN ASM_SMT_TAC[]);;
+   [MATCH_MP_TAC(SET_RULE
+     `c SUBSET s /\ (!x. x IN s ==> (P x <=> x IN c))
+      ==> {x | x IN s /\ P x} = c`) THEN
+    ASM_SIMP_TAC[RIGHT_COSET; IN_RIGHT_COSET_EQ];
+    MATCH_MP_TAC GROUP_COINDUCED_RIGHT_COSET_SUM THEN
+    EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Isomorphisms of co-induced modules. For an epimorphism prj from G1 onto G *)
@@ -5455,227 +3829,203 @@ let GROUP_COINDUCED_INFLATION_ISOMORPHISM = prove
               M (\x. act(prj x)))
            ((\x. group_coinduced_action G (prj x)),group_coinduced_action G1)
            (\f. RESTRICTION (group_carrier G1) (\x. f(prj x)))`,
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G1:H group`; `G:K group`; `pr:H->K`;
-                       `D:K->bool`; `M:B group#(A->B->B)`; `act:K->B->B`] THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[group_epimorphism] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)
+    STRIP_ASSUME_TAC) THEN
+  DISCH_THEN(MP_TAC o MATCH_MP (SET_RULE
+   `IMAGE f s = t ==> !y. y IN t ==> ?x. x IN s /\ f x = y`)) THEN
+  REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
+  DISCH_THEN(X_CHOOSE_TAC `s:K->H`) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
+    GEN_REWRITE_RULE I [group_homomorphism]) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (D:K->bool)`;
+                 `M:B group#(A->B->B)`; `act:K->B->B`]
+    GROUP_MODULE_ACTION) THEN
+  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+               CONJUNCT2 SUBGROUP_GENERATED] THEN
   STRIP_TAC THEN
-  MP_TAC(ISPECL [`G1:H group`; `G:K group`; `pr:H->K`; `D:K->bool`]
-    SUBGROUP_OF_EPIMORPHIC_PREIMAGE) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_epimorphism]) THEN
-  ABBREV_TAC `h1 = {x | x IN group_carrier G1 /\ (pr:H->K) x IN D}` THEN
+  ABBREV_TAC `h1 = {x | x IN group_carrier G1 /\ (prj:H->K) x IN D}` THEN
   SUBGOAL_THEN
-   `!x. x IN group_carrier G1 ==> (pr:H->K) x IN group_carrier G`
-  ASSUME_TAC THENL
-   [UNDISCH_TAC `group_homomorphism(G1:H group,G:K group) pr` THEN
-    SIMP_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE];
+   `(h1:H->bool) subgroup_of G1 /\
+    (!x. x IN h1 <=> x IN group_carrier G1 /\ (prj:H->K) x IN D)`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "h1" THEN REWRITE_TAC[IN_ELIM_THM] THEN
+    MATCH_MP_TAC SUBGROUP_OF_HOMOMORPHIC_PREIMAGE THEN
+    EXISTS_TAC `G:K group` THEN ASM_REWRITE_TAC[];
     ALL_TAC] THEN
-  SUBGOAL_THEN `!x. x IN h1 ==> x IN group_carrier(G1:H group) /\
-                               (pr:H->K) x IN D`
-  ASSUME_TAC THENL [EXPAND_TAC "h1" THEN SIMP_TAC[IN_ELIM_THM]; ALL_TAC] THEN
   SUBGOAL_THEN
    `group_module r (subgroup_generated G1 h1) (M:B group#(A->B->B))
-      (\x. (act:K->B->B) ((pr:H->K) x))`
+                 (\x. (act:K->B->B) ((prj:H->K) x))`
   ASSUME_TAC THENL
    [MATCH_MP_TAC GROUP_MODULE_PULLBACK THEN
-    EXISTS_TAC `subgroup_generated G (D:K->bool)` THEN ASM_REWRITE_TAC[] THEN
+    EXISTS_TAC `subgroup_generated G (D:K->bool)` THEN
     ASM_SIMP_TAC[GROUP_HOMOMORPHISM_INTO_SUBGROUP_EQ;
-                 CARRIER_SUBGROUP_GENERATED_SUBGROUP; SUBSET_REFL;
-                 GROUP_HOMOMORPHISM_FROM_SUBGROUP_GENERATED];
+                 GROUP_HOMOMORPHISM_FROM_SUBGROUP_GENERATED;
+                 CARRIER_SUBGROUP_GENERATED_SUBGROUP; SUBSET; FORALL_IN_IMAGE];
+    ASM_REWRITE_TAC[]] THEN
+  SUBGOAL_THEN
+   `!u. u IN group_carrier(FST(group_coinduced G1 h1 (M:B group#(A->B->B))
+                                 (\x. (act:K->B->B) ((prj:H->K) x))))
+        ==> (!x. x IN group_carrier G1 ==> u((s:K->H) (prj x)) = u x) /\
+            (!d x. d IN D /\ x IN group_carrier G
+                   ==> u(s(group_mul G d x)) = act d (u(s x)))`
+  ASSUME_TAC THENL
+   [GEN_TAC THEN ASM_SIMP_TAC[IN_GROUP_COINDUCED] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "eq"))) THEN
+    MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+     [X_GEN_TAC `x:H` THEN DISCH_TAC THEN
+      REMOVE_THEN "eq" (MP_TAC o SPECL
+       [`group_mul G1 ((s:K->H) (prj x)) (group_inv G1 x)`; `x:H`]);
+      DISCH_THEN(fun th ->
+        MAP_EVERY X_GEN_TAC [`d:K`; `x:K`] THEN STRIP_TAC THEN
+        MP_TAC(SPEC `group_mul G1 ((s:K->H) d) (s x)` th))] THEN
+    ASM_SIMP_TAC[GROUP_MUL; GROUP_INV; GSYM GROUP_MUL_ASSOC; GROUP_MUL_LINV;
+                 GROUP_MUL_RID; GROUP_MUL_RINV; IN_SUBGROUP_ID];
     ALL_TAC] THEN
-  ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `D:K->bool`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G1:H group`; `M:B group#(A->B->B)`;
-                 `\x. (act:K->B->B) ((pr:H->K) x)`; `h1:H->bool`]
+  MP_TAC(ISPECL
+   [`r:A ring`; `group_coinduced G D (M:B group#(A->B->B)) (act:K->B->B)`;
+    `group_coinduced G1 h1 (M:B group#(A->B->B))
+                     (\x. (act:K->B->B) ((prj:H->K) x))`;
+    `\f:K->B. RESTRICTION (group_carrier G1) (\x. f((prj:H->K) x))`;
+    `\u:H->B. RESTRICTION (group_carrier G) (\x. u((s:K->H) x))`]
+   MODULE_ISOMORPHISM_FROM_INVERSE) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[GROUP_COINDUCED; IN_GROUP_COINDUCED; module_homomorphism;
+                 GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
+                 ISPEC `EXTENSIONAL(s:C->bool):(C->D)->bool` IN;
+                 REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+                 RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION;
+                 GROUP_MUL];
+    DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+    ASM_SIMP_TAC[group_module_homomorphism;
+                 MODULE_ISOMORPHISM_IMP_HOMOMORPHISM; group_coinduced_action;
+                 IN_GROUP_COINDUCED; RESTRICTION_EXTENSION; RESTRICTION;
+                 GROUP_MUL]]);;
+
+(* Transitivity of co-induction: the module co-induced to G from the module  *)
+(* that is co-induced to h from its trivial subgroup is the module co-       *)
+(* induced to G from the trivial subgroup, by ff |-> (x |-> ff(x)(1)) with   *)
+(* the inverse w |-> (x |-> (z |-> w(z x))).                                 *)
+let GROUP_COINDUCED_COINDUCED_ISOMORPHISMS = prove
+ (`!r G h (M:B group#(A->B->B)).
+        h subgroup_of G /\ module r M
+        ==> group_module_homomorphism r G
+             (group_coinduced G h
+               (group_coinduced (subgroup_generated G h)
+                  {group_id(subgroup_generated G h)} M (\g:K x:B. x))
+               (group_coinduced_action (subgroup_generated G h)),
+              group_coinduced G {group_id G} M (\g:K x:B. x))
+             (group_coinduced_action G,group_coinduced_action G)
+             (\ff. RESTRICTION (group_carrier G) (\x. ff x (group_id G))) /\
+            group_module_homomorphism r G
+             (group_coinduced G {group_id G} M (\g:K x:B. x),
+              group_coinduced G h
+               (group_coinduced (subgroup_generated G h)
+                  {group_id(subgroup_generated G h)} M (\g:K x:B. x))
+               (group_coinduced_action (subgroup_generated G h)))
+             (group_coinduced_action G,group_coinduced_action G)
+             (\w. RESTRICTION (group_carrier G)
+                   (\x. RESTRICTION h (\z. w(group_mul G z x)))) /\
+            (!ff. ff IN group_carrier(FST(group_coinduced G h
+                    (group_coinduced (subgroup_generated G h)
+                       {group_id(subgroup_generated G h)} M (\g:K x:B. x))
+                    (group_coinduced_action (subgroup_generated G h))))
+                  ==> RESTRICTION (group_carrier G)
+                       (\x. RESTRICTION h (\z.
+                          RESTRICTION (group_carrier G)
+                           (\x. ff x (group_id G)) (group_mul G z x))) = ff) /\
+            (!w. w IN group_carrier(FST(group_coinduced G {group_id G} M
+                                          (\g:K x:B. x)))
+                 ==> RESTRICTION (group_carrier G)
+                      (\x. RESTRICTION (group_carrier G)
+                            (\x. RESTRICTION h (\z. w(group_mul G z x))) x
+                            (group_id G)) = w)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                 `M:B group#(A->B->B)`] GROUP_COINDUCED_TRIVIAL_SUBGROUP) THEN
+  ASM_REWRITE_TAC[CONJUNCT2 SUBGROUP_GENERATED] THEN
+  DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+  SUBGOAL_THEN
+   `group_carrier(subgroup_generated G h) = (h:K->bool) /\
+    group_mul (subgroup_generated G h) = group_mul G /\
+    group_id (subgroup_generated G h) = group_id G`
+  STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+                 CONJUNCT2 SUBGROUP_GENERATED];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
+                 `M:B group#(A->B->B)`; `\g:K x:B. x`; `{group_id G:K}`]
     GROUP_COINDUCED) THEN
+  ANTS_TAC THENL
+   [CONJ_TAC THENL
+     [MP_TAC(ISPEC `subgroup_generated G (h:K->bool)` TRIVIAL_SUBGROUP_OF) THEN
+      REWRITE_TAC[CONJUNCT2 SUBGROUP_GENERATED];
+      MATCH_MP_TAC GROUP_MODULE_TRIVIAL THEN ASM_REWRITE_TAC[]];
+    ASM_REWRITE_TAC[IN_SING] THEN STRIP_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`;
+                 `group_coinduced (subgroup_generated G h) {group_id G}
+                    (M:B group#(A->B->B)) (\g:K x:B. x)`;
+                 `group_coinduced_action (subgroup_generated G (h:K->bool)):
+                    K->(K->B)->(K->B)`; `h:K->bool`] GROUP_COINDUCED) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  SUBGOAL_THEN `!x. x IN group_carrier(FST(M:B group#(A->B->B)))
-                    ==> (act:K->B->B) (group_id G) x = x`
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `\g:K x:B. x`; `{group_id G:K}`] GROUP_COINDUCED) THEN
+  ASM_SIMP_TAC[TRIVIAL_SUBGROUP_OF; GROUP_MODULE_TRIVIAL; IN_SING] THEN
+  STRIP_TAC THEN
+  ASM_REWRITE_TAC[group_module_homomorphism; module_homomorphism;
+                  GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
+                  IN_CARTESIAN_PRODUCT; group_coinduced_action] THEN
+  SUBGOAL_THEN `(h:K->bool) SUBSET group_carrier G` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[SUBGROUP_OF_IMP_SUBSET]; ALL_TAC] THEN
+  SUBGOAL_THEN `group_id G IN (h:K->bool)` ASSUME_TAC THENL
+   [MATCH_MP_TAC IN_SUBGROUP_ID THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `!z x:K. z IN h /\ x IN group_carrier G
+                        ==> group_mul G z x IN group_carrier G`
   ASSUME_TAC THENL
-   [FIRST_X_ASSUM(MP_TAC o CONJUNCT1 o CONJUNCT2 o
-      GEN_REWRITE_RULE I [group_module] o check (fun th ->
-        concl th = `group_module r (subgroup_generated G (D:K->bool))
-                      (M:B group#(A->B->B)) (act:K->B->B)`)) THEN
-    SIMP_TAC[group_action; CONJUNCT2 SUBGROUP_GENERATED];
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_MUL THEN ASM SET_TAC[];
     ALL_TAC] THEN
-  SUBGOAL_THEN `group_id G IN (D:K->bool)` ASSUME_TAC THENL
-   [UNDISCH_TAC `(D:K->bool) subgroup_of G` THEN SIMP_TAC[subgroup_of];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!Fn x1 x2. Fn IN group_carrier(FST(group_coinduced G1 h1
-                 (M:B group#(A->B->B)) (\x. (act:K->B->B) ((pr:H->K) x)))) /\
-              x1 IN group_carrier G1 /\ x2 IN group_carrier G1 /\
-              pr x1 = pr x2
-              ==> Fn x1 = Fn x2`
-  ASSUME_TAC THENL
-   [REPEAT GEN_TAC THEN ASM_REWRITE_TAC[IN_ELIM_THM; cartesian_product] THEN
-    STRIP_TAC THEN
-    SUBGOAL_THEN `group_mul G1 (group_mul G1 x2 (group_inv G1 x1)) x1 =
-                  (x2:H)` (SUBST1_TAC o SYM) THENL
-     [ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV;
-                   GROUP_MUL_RID];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `group_mul G1 x2 (group_inv G1 x1) IN (h1:H->bool) /\
-                  (pr:H->K) (group_mul G1 x2 (group_inv G1 x1)) = group_id G`
-    STRIP_ASSUME_TAC THENL
-     [MATCH_MP_TAC(TAUT `b /\ (b ==> a) ==> a /\ b`) THEN CONJ_TAC THENL
-       [ASM_SIMP_TAC[GROUP_INV; MATCH_MP GROUP_HOMOMORPHISM_MUL
-          (ASSUME `group_homomorphism(G1:H group,G:K group) pr`);
-          MATCH_MP GROUP_HOMOMORPHISM_INV
-          (ASSUME `group_homomorphism(G1:H group,G:K group) pr`)] THEN
-        ASM_SIMP_TAC[GROUP_MUL_RINV];
-        DISCH_TAC THEN EXPAND_TAC "h1" THEN REWRITE_TAC[IN_ELIM_THM] THEN
-        ASM_SIMP_TAC[GROUP_MUL; GROUP_INV]];
-      ALL_TAC] THEN
-    FIRST_X_ASSUM(fun th -> W(fun (asl,w) ->
-      let k = `group_mul G1 x2 (group_inv G1 x1):H` in
-      MP_TAC(SPECL [k; `x1:H`] th))) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!f. f IN group_carrier(FST(group_coinduced G D (M:B group#(A->B->B))
-               (act:K->B->B)))
-        ==> RESTRICTION (group_carrier G1) (\x. f((pr:H->K) x)) IN
-            group_carrier(FST(group_coinduced G1 h1 M (\x. act(pr x))))`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `f:K->B` THEN
-    ASM_REWRITE_TAC[IN_ELIM_THM; cartesian_product] THEN
-    STRIP_TAC THEN
-    REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL] THEN
-    MAP_EVERY X_GEN_TAC [`y:H`; `x:H`] THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[GROUP_MUL; MATCH_MP GROUP_HOMOMORPHISM_MUL
-      (ASSUME `group_homomorphism(G1:H group,G:K group) pr`)];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier G
-        ==> (@x1. x1 IN group_carrier G1 /\ (pr:H->K) x1 = x) IN
-            group_carrier G1 /\
-            pr (@x1. x1 IN group_carrier G1 /\ pr x1 = x) = x`
-  (LABEL_TAC "sel") THENL
-   [X_GEN_TAC `x:K` THEN DISCH_TAC THEN CONV_TAC SELECT_CONV THEN
-    UNDISCH_TAC `IMAGE (pr:H->K) (group_carrier G1) = group_carrier G` THEN
-    REWRITE_TAC[EXTENSION; IN_IMAGE] THEN ASM_SMT_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_isomorphism
-      (FST(group_coinduced G D (M:B group#(A->B->B)) (act:K->B->B)),
-       FST(group_coinduced G1 h1 M (\x. act((pr:H->K) x))))
-      (\f. RESTRICTION (group_carrier G1) (\x. f(pr x)))`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[GROUP_ISOMORPHISM_ALT] THEN REPEAT CONJ_TAC THENL
-     [MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-       [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-      REWRITE_TAC[SUBSET; IN_IMAGE] THEN X_GEN_TAC `Fn:H->B` THEN
-      DISCH_TAC THEN
-      SUBGOAL_THEN
-       `EXTENSIONAL (group_carrier G1) (Fn:H->B) /\
-        (!i. i IN group_carrier G1
-             ==> Fn i IN group_carrier(FST(M:B group#(A->B->B)))) /\
-        (!y x. y IN h1 /\ x IN group_carrier G1
-               ==> Fn(group_mul G1 y x) = (act:K->B->B) ((pr:H->K) y) (Fn x))`
-      STRIP_ASSUME_TAC THENL
-       [UNDISCH_TAC `(Fn:H->B) IN group_carrier(FST(group_coinduced G1 h1
-           (M:B group#(A->B->B)) (\x. (act:K->B->B) ((pr:H->K) x))))` THEN
-        ASM_REWRITE_TAC[IN_ELIM_THM; cartesian_product] THEN SIMP_TAC[];
-        ALL_TAC] THEN
-      ASM_REWRITE_TAC[IN_ELIM_THM; cartesian_product] THEN
-      EXISTS_TAC
-       `RESTRICTION (group_carrier G)
-          (\x. (Fn:H->B) (@x1. x1 IN group_carrier G1 /\ (pr:H->K) x1 = x))`
-              THEN
-      CONJ_TAC THENL
-       [REWRITE_TAC[FUN_EQ_THM; RESTRICTION] THEN X_GEN_TAC `x:H` THEN
-        COND_CASES_TAC THENL
-         [ASM_SIMP_TAC[] THEN
-          FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
-            is_forall(concl th) &&
-            length(fst(strip_forall(concl th))) = 3)) THEN
-          ASM_SIMP_TAC[];
-          UNDISCH_TAC `EXTENSIONAL (group_carrier G1) (Fn:H->B)` THEN
-          REWRITE_TAC[EXTENSIONAL; IN_ELIM_THM; IN] THEN ASM_SMT_TAC[IN]];
-        ALL_TAC] THEN
-      REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-      CONJ_TAC THENL [ASM_SIMP_TAC[RESTRICTION]; REWRITE_TAC[RESTRICTION]] THEN
-      MAP_EVERY X_GEN_TAC [`y:K`; `x:K`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN `?y1. y1 IN h1 /\ (pr:H->K) y1 = y` STRIP_ASSUME_TAC THENL
-       [UNDISCH_TAC `IMAGE (pr:H->K) h1 = D` THEN
-        REWRITE_TAC[EXTENSION; IN_IMAGE] THEN ASM_SMT_TAC[];
-        ALL_TAC] THEN
-      SUBGOAL_THEN `(y1:H) IN group_carrier G1` ASSUME_TAC THENL
-       [ASM_SIMP_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN `(y:K) IN group_carrier G` ASSUME_TAC THENL
-       [ASM_SMT_TAC[subgroup_of; SUBSET]; ALL_TAC] THEN
-      USE_THEN "sel" (STRIP_ASSUME_TAC o C MP
-        (ASSUME `(x:K) IN group_carrier G`) o SPEC `x:K`) THEN
-      SUBGOAL_THEN `group_mul G (y:K) x IN group_carrier G` ASSUME_TAC THENL
-       [ASM_SIMP_TAC[GROUP_MUL]; ALL_TAC] THEN
-      USE_THEN "sel" (STRIP_ASSUME_TAC o C MP
-        (ASSUME `group_mul G (y:K) x IN group_carrier G`) o
-        SPEC `group_mul G (y:K) x`) THEN
-      ASM_REWRITE_TAC[] THEN
-      SUBGOAL_THEN
-       `(Fn:H->B) (@x2. x2 IN group_carrier G1 /\
-                       (pr:H->K) x2 = group_mul G y x) =
-        Fn (group_mul G1 y1 (@x1. x1 IN group_carrier G1 /\ pr x1 = x))`
-      SUBST1_TAC THENL
-       [FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
-          is_forall(concl th) && length(fst(strip_forall(concl th))) = 3)) THEN
-        ASM_SIMP_TAC[GROUP_MUL; MATCH_MP GROUP_HOMOMORPHISM_MUL
-          (ASSUME `group_homomorphism(G1:H group,G:K group) pr`)];
-        ALL_TAC] THEN
-      FIRST_X_ASSUM(MP_TAC o SPECL
-        [`y1:H`; `@x1. x1 IN group_carrier G1 /\ (pr:H->K) x1 = x`] o
-        check (fun th ->
-          is_forall(concl th) && length(fst(strip_forall(concl th))) = 2 &&
-          can (find_term ((=) `Fn:H->B`)) (concl th))) THEN
-      ASM_REWRITE_TAC[];
-      MAP_EVERY X_GEN_TAC [`f:K->B`; `g:K->B`] THEN STRIP_TAC THEN
-      ASM_REWRITE_TAC[] THEN REWRITE_TAC[FUN_EQ_THM; RESTRICTION] THEN
-      X_GEN_TAC `x:H` THEN COND_CASES_TAC THEN ASM_SIMP_TAC[];
-      X_GEN_TAC `f:K->B` THEN ASM_REWRITE_TAC[IN_ELIM_THM; cartesian_product]
-          THEN
-      STRIP_TAC THEN
-      MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC `group_carrier(G:K group)`
-          THEN
-      REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
-      CONJ_TAC THENL [ASM_REWRITE_TAC[IN]; ALL_TAC] THEN
-      X_GEN_TAC `x:K` THEN DISCH_TAC THEN REWRITE_TAC[RESTRICTION] THEN
-      ASM_REWRITE_TAC[] THEN
-      USE_THEN "sel" (STRIP_ASSUME_TAC o C MP
-        (ASSUME `(x:K) IN group_carrier G`) o SPEC `x:K`) THEN
-      FIRST_X_ASSUM(MP_TAC o C AP_THM
-        `@x1. x1 IN group_carrier G1 /\ (pr:H->K) x1 = x` o check (fun th ->
-          is_eq(concl th) && is_abs(rhs(concl th)) = false &&
-          can (find_term (fun t -> try fst(dest_const t) = "RESTRICTION"
-                                   with Failure _ -> false)) (lhs(concl th))))
-                                       THEN
-      ASM_REWRITE_TAC[RESTRICTION]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_isomorphism r
-      (group_coinduced G D (M:B group#(A->B->B)) (act:K->B->B),
-       group_coinduced G1 h1 M (\x. act((pr:H->K) x)))
-      (\f. RESTRICTION (group_carrier G1) (\x. f(pr x)))`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[MODULE_ISOMORPHISM_GROUP_ISOMORPHISM] THEN
-    ASM_REWRITE_TAC[module_homomorphism] THEN
-    ASM_SIMP_TAC[GROUP_ISOMORPHISM_IMP_HOMOMORPHISM] THEN
-    MAP_EVERY X_GEN_TAC [`a:A`; `f:K->B`] THEN STRIP_TAC THEN
-    REWRITE_TAC[FUN_EQ_THM; RESTRICTION] THEN X_GEN_TAC `x:H` THEN
-    COND_CASES_TAC THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[group_module_homomorphism] THEN
-  CONJ_TAC THENL
-   [FIRST_ASSUM(ACCEPT_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM);
-    ALL_TAC] THEN
-  MAP_EVERY X_GEN_TAC [`x0:H`; `f:K->B`] THEN STRIP_TAC THEN
-  REWRITE_TAC[group_coinduced_action; FUN_EQ_THM; RESTRICTION] THEN
-  X_GEN_TAC `x:H` THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-  ASM_SIMP_TAC[GROUP_MUL; MATCH_MP GROUP_HOMOMORPHISM_MUL
-    (ASSUME `group_homomorphism(G1:H group,G:K group) pr`)]);;
+  REWRITE_TAC[EXTENSIONAL; IN_ELIM_THM] THEN
+  REPEAT CONJ_TAC THENL
+   [GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION] THEN
+    ASM_SIMP_TAC[GROUP_MUL_LID] THEN
+    REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
+    ASM_SIMP_TAC[GROUP_MUL_LID; GROUP_ID];
+    REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION_EXTENSION] THEN
+    ASM_SIMP_TAC[RESTRICTION];
+    REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION_EXTENSION] THEN
+    ASM_SIMP_TAC[RESTRICTION];
+    REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION_EXTENSION] THEN
+    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL];
+    GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION] THEN
+    ASM_SIMP_TAC[GROUP_MUL_LID] THEN REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION; IN_SUBGROUP_MUL;
+                 GROUP_MUL_ASSOC] THENL
+     [SUBGOAL_THEN `(x':K) IN group_carrier G`
+       (fun th -> REWRITE_TAC[MATCH_MP GROUP_MUL_LID th]) THEN
+      ASM SET_TAC[];
+      X_GEN_TAC `z:K` THEN DISCH_TAC THEN AP_TERM_TAC THEN
+      MATCH_MP_TAC GROUP_MUL_ASSOC THEN ASM SET_TAC[]];
+    REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION_EXTENSION] THEN
+    ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION];
+    REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION_EXTENSION] THEN
+    ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION];
+    REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[RESTRICTION_EXTENSION] THEN
+    ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION; GROUP_MUL] THEN
+    REPEAT STRIP_TAC THEN AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN
+    MATCH_MP_TAC GROUP_MUL_ASSOC THEN ASM SET_TAC[];
+    X_GEN_TAC `ff:K->K->B` THEN STRIP_TAC THEN
+    GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC `x:K` THEN
+    REWRITE_TAC[RESTRICTION] THEN COND_CASES_TAC THEN ASM_SIMP_TAC[] THEN
+    GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC `z:K` THEN
+    REWRITE_TAC[RESTRICTION] THEN COND_CASES_TAC THEN ASM_SIMP_TAC[] THEN
+    ASM_SIMP_TAC[GROUP_MUL; RESTRICTION; IN_SUBGROUP_ID; GROUP_MUL_LID];
+    X_GEN_TAC `w:K->B` THEN STRIP_TAC THEN
+    GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC `x:K` THEN
+    REWRITE_TAC[RESTRICTION] THEN COND_CASES_TAC THEN
+    ASM_SIMP_TAC[RESTRICTION; IN_SUBGROUP_ID; GROUP_MUL_LID]]);;
 
 let HOM_MODULE_COINDUCED_ISOMORPHISM = prove
  (`!r G h (V:C group#(A->C->C)) (actV:K->C->C)
@@ -5698,163 +4048,46 @@ let HOM_MODULE_COINDUCED_ISOMORPHISM = prove
              (\f. RESTRICTION (group_carrier G)
                    (\x. RESTRICTION (group_carrier(FST V))
                           (\v. f (actV (group_inv G x) v) x)))`,
-  let ext = prove
-   (`!s (f:A->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`,
-    REWRITE_TAC[IN])
-  and frominv = prove
-   (`!r (M:C group#(A->C->C)) (N:D group#(A->D->D)) f g.
-          module r M /\ module_homomorphism r (M,N) f /\
-          (!y. y IN group_carrier(FST N)
-               ==> g y IN group_carrier(FST M) /\ f(g y) = y) /\
-          (!x. x IN group_carrier(FST M) ==> g(f x) = x)
-          ==> module_isomorphism r (M,N) f`,
-    REPEAT GEN_TAC THEN
-    DISCH_THEN(MP_TAC o MATCH_MP MODULE_ISOMORPHISM_FROM_INVERSE) THEN
-    SIMP_TAC[]) in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module r (Y:B group#(A->B->B)) /\
-    (!z. z IN h ==> (z:K) IN group_carrier G) /\
-    (!g. g IN group_carrier G
-         ==> module_homomorphism r (V:C group#(A->C->C),V)
-                                   ((actV:K->C->C) g))`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[group_module; subgroup_of; SUBSET]; ALL_TAC] THEN
+  EVERY_ASSUM(fun th ->
+    try let mth = MATCH_MP GROUP_MODULE_IMP_MODULE th in
+        ASSUME_TAC mth THEN ASSUME_TAC(MATCH_MP MODULE_SMUL_GEN mth)
+    with Failure _ -> ALL_TAC) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
   MAP_EVERY (MP_TAC o ISPECL
    [`r:A ring`; `G:K group`; `V:C group#(A->C->C)`; `actV:K->C->C`])
    [GROUP_MODULE_ACTION_INV; GROUP_MODULE_ACTION] THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN DISCH_TAC THEN
   SUBGOAL_THEN
    `group_module r (subgroup_generated G h)
-      (hom_module r ((V:C group#(A->C->C)),(Y:B group#(A->B->B))))
+      (hom_module r (V:C group#(A->C->C),Y:B group#(A->B->B)))
       (hom_module_action (subgroup_generated G h) V (actV:K->C->C)
                          (actY:K->B->B))`
   ASSUME_TAC THENL
-   [MATCH_MP_TAC GROUP_MODULE_HOM_MODULE THEN
-    ASM_SIMP_TAC[GROUP_MODULE_SUBGROUP_GENERATED];
+   [ASM_SIMP_TAC[GROUP_MODULE_HOM_MODULE; GROUP_MODULE_SUBGROUP_GENERATED];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `Y:B group#(A->B->B)`;
-                 `actY:K->B->B`; `h:K->bool`] GROUP_COINDUCED) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `G:K group`;
-    `hom_module r ((V:C group#(A->C->C)),(Y:B group#(A->B->B)))`;
-    `hom_module_action (subgroup_generated G h) (V:C group#(A->C->C))
-                       (actV:K->C->C) (actY:K->B->B)`; `h:K->bool`]
-   GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(fun th ->
-    MAP_EVERY (fun i -> ASSUME_TAC(el i (CONJUNCTS th))) [4; 5]) THEN
-  DISCH_THEN(fun th ->
-    MAP_EVERY (fun i -> ASSUME_TAC(el i (CONJUNCTS th))) [0; 4; 5]) THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier G
-        ==> module_homomorphism r
-             (group_coinduced G h (Y:B group#(A->B->B)) (actY:K->B->B),Y)
-             (\u. u x)`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM_COINDUCED_EVAL;
-                 RESTRICTION];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_module_homomorphism; GSYM CONJ_ASSOC] THEN
-  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
-   [REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-                FORALL_IN_IMAGE] THEN
-    REPEAT CONJ_TAC THENL
-     [X_GEN_TAC `f:C->K->B` THEN
-      ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM; IN_GROUP_COINDUCED;
-                   RESTRICTION_IN_EXTENSIONAL; RESTRICTION] THEN
-      STRIP_TAC THEN CONJ_TAC THENL
-       [X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-        ASM_SIMP_TAC[MODULE_HOMOMORPHISM_RESTRICTION] THEN
-        SUBGOAL_THEN
-         `(\v. (f:C->K->B) ((actV:K->C->C) (group_inv G x) v) x) =
-          (\u:K->B. u x) o f o actV (group_inv G x)`
-        SUBST1_TAC THENL [REWRITE_TAC[o_DEF]; ALL_TAC] THEN
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `group_coinduced G h (Y:B group#(A->B->B)) (actY:K->B->B)` THEN
-        ASM_SIMP_TAC[] THEN MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC `V:C group#(A->C->C)` THEN ASM_SIMP_TAC[GROUP_INV];
-        ALL_TAC] THEN
-      MAP_EVERY X_GEN_TAC [`z:K`; `x:K`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN `(z:K) IN group_carrier G` ASSUME_TAC THENL
-       [ASM_SIMP_TAC[]; ALL_TAC] THEN
-      ASM_SIMP_TAC[GROUP_MUL; hom_module_action;
-                   CONJUNCT2 SUBGROUP_GENERATED] THEN
-      REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `v:C` THEN
-      DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION; GROUP_INV; GROUP_INV_MUL] THEN
-      SUBGOAL_THEN
-       `(f:C->K->B) (actV (group_inv G x) (actV (group_inv G z) v)) IN
-        group_carrier(FST(group_coinduced G h (Y:B group#(A->B->B))
-                                          (actY:K->B->B)))`
-      MP_TAC THENL
-       [FIRST_ASSUM(MATCH_MP_TAC o
-          MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-        ASM_SIMP_TAC[GROUP_INV];
-        ASM_SIMP_TAC[IN_GROUP_COINDUCED]];
-      MAP_EVERY X_GEN_TAC [`f1:C->K->B`; `f2:C->K->B`];
-      MAP_EVERY X_GEN_TAC [`a:A`; `f:C->K->B`]] THEN
-    DISCH_TAC THEN ASM_REWRITE_TAC[HOM_MODULE] THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `x:K` THEN
-    DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION] THEN
-    X_GEN_TAC `v:C` THEN
-    DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION; GROUP_INV];
-    DISCH_TAC] THEN
-  CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`g:K`; `f:C->K->B`] THEN STRIP_TAC THEN
-    REWRITE_TAC[hom_module_action; group_coinduced_action;
-                RESTRICTION_EXTENSION] THEN
-    X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL] THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `v:C` THEN
-    DISCH_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_INV; GROUP_MUL; GROUP_INV_MUL];
-    ALL_TAC] THEN
-  MATCH_MP_TAC frominv THEN
-  EXISTS_TAC
-   `\y:K->C->B. RESTRICTION (group_carrier(FST(V:C group#(A->C->C))))
-                 (\v. RESTRICTION (group_carrier G)
-                       (\x. y x ((actV:K->C->C) x v)))` THEN
-  ASM_SIMP_TAC[MODULE_HOM_MODULE] THEN CONJ_TAC THENL
-   [X_GEN_TAC `y:K->C->B` THEN
-    ASM_SIMP_TAC[IN_GROUP_COINDUCED; HOM_MODULE; IN_ELIM_THM;
-                 RESTRICTION_IN_EXTENSIONAL] THEN
-    REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-                FORALL_IN_IMAGE] THEN
-    STRIP_TAC THEN REPEAT CONJ_TAC THENL
-     [X_GEN_TAC `v:C` THEN DISCH_TAC THEN
-      ASM_SIMP_TAC[RESTRICTION; IN_GROUP_COINDUCED;
-                   RESTRICTION_IN_EXTENSIONAL] THEN
-      MAP_EVERY X_GEN_TAC [`z:K`; `x:K`] THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[GROUP_MUL; hom_module_action;
-                   CONJUNCT2 SUBGROUP_GENERATED; RESTRICTION; GROUP_INV];
-      MAP_EVERY X_GEN_TAC [`v1:C`; `v2:C`] THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[RESTRICTION; GROUP_MUL] THEN
-      REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `x:K` THEN
-      DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION];
-      MAP_EVERY X_GEN_TAC [`a:A`; `v:C`] THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[RESTRICTION; MODULE_SMUL_GEN] THEN
-      REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `x:K` THEN
-      DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION];
-      ASM_REWRITE_TAC[RESTRICTION_UNIQUE; ext] THEN
-      X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-      ASM_SIMP_TAC[RESTRICTION_UNIQUE; ext] THEN
-      X_GEN_TAC `v:C` THEN DISCH_TAC THEN
-      ASM_SIMP_TAC[RESTRICTION; GROUP_INV]];
-    X_GEN_TAC `f:C->K->B` THEN ASM_SIMP_TAC[HOM_MODULE; IN_ELIM_THM] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC[RESTRICTION_UNIQUE; ext] THEN
-    X_GEN_TAC `v:C` THEN DISCH_TAC THEN
-    SUBGOAL_THEN
-     `(f:C->K->B) v IN
-      group_carrier(FST(group_coinduced G h (Y:B group#(A->B->B))
-                                        (actY:K->B->B)))`
-    MP_TAC THENL
-     [FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-      ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[IN_GROUP_COINDUCED] THEN STRIP_TAC] THEN
-    X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_INV]]);;
+  REWRITE_TAC[group_module_homomorphism] THEN
+  MATCH_MP_TAC(TAUT `(q ==> p) /\ e /\ q ==> (p /\ e) /\ q`) THEN
+  REPEAT CONJ_TAC THENL
+   [SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC;
+    MATCH_MP_TAC(GEN_ALL(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+     (SPEC_ALL MODULE_ISOMORPHISM_FROM_INVERSE))) THEN
+    EXISTS_TAC
+     `\y:K->C->B. RESTRICTION (group_carrier(FST(V:C group#(A->C->C))))
+                   (\v. RESTRICTION (group_carrier G)
+                         (\x. y x ((actV:K->C->C) x v)))`] THEN
+  ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
+               FORALL_IN_IMAGE; MODULE_HOM_MODULE; HOM_MODULE; IN_ELIM_THM;
+               GROUP_COINDUCED; IN_GROUP_COINDUCED; hom_module_action;
+               group_coinduced_action; CONJUNCT2 SUBGROUP_GENERATED;
+               ISPEC `EXTENSIONAL(s:C->bool):(C->D)->bool` IN;
+               REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION;
+               GROUP_MUL; GROUP_INV; GROUP_INV_MUL] THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION;
+                                 GROUP_MUL; GROUP_INV]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The decomposition of a module by its support. Let G act on a set X and on *)
@@ -5883,32 +4116,15 @@ let GROUP_MODULE_DECOMPOSITION_FACTOR = prove
    [MATCH_MP_TAC SUBGROUP_OF_GROUP_STABILIZER THEN
     EXISTS_TAC `X:Z->bool` THEN ASM_REWRITE_TAC[];
     DISCH_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G
-                    (group_stabilizer G (b:K->Z->Z) x0)`;
-                 `M:B group#(A->B->B)`; `act:K->B->B`;
-                 `IMAGE ((e:Z->B->B) x0)
-                    (group_carrier(FST(M:B group#(A->B->B))))`]
-    GROUP_SUBMODULE_IMP_GROUP_MODULE) THEN
-  REWRITE_TAC[module_on] THEN DISCH_THEN MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[GROUP_MODULE_SUBGROUP_GENERATED] THEN
-  REWRITE_TAC[group_submodule] THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`; `(e:Z->B->B) x0`]
-      SUBMODULE_GROUP_IMAGE) THEN
-    REWRITE_TAC[PAIR; group_image] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_SIMP_TAC[] THEN ASM_SMT_TAC[group_module];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  REWRITE_TAC[group_stabilizer; IN_ELIM_THM; IMP_CONJ; RIGHT_FORALL_IMP_THM;
-              FORALL_IN_IMAGE] THEN
-  X_GEN_TAC `g:K` THEN REPEAT DISCH_TAC THEN
-  X_GEN_TAC `m:B` THEN DISCH_TAC THEN
-  ASM_SIMP_TAC[] THEN MATCH_MP_TAC FUN_IN_IMAGE THEN
-  FIRST_ASSUM(MATCH_MP_TAC o CONJUNCT1 o CONJUNCT2 o
-    MATCH_MP GROUP_MODULE_ACTION o check (fun th ->
-      concl th = `group_module r G (M:B group#(A->B->B)) (act:K->B->B)`)) THEN
-  ASM_REWRITE_TAC[]);;
+  MATCH_MP_TAC(REWRITE_RULE[module_on] GROUP_SUBMODULE_IMP_GROUP_MODULE) THEN
+  ASM_SIMP_TAC[GROUP_MODULE_SUBGROUP_GENERATED; group_submodule;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC(REWRITE_RULE[group_image] SUBMODULE_GROUP_IMAGE_GEN) THEN
+    ASM_SIMP_TAC[GROUP_MODULE_IMP_MODULE];
+    REWRITE_TAC[group_stabilizer; IN_ELIM_THM; IMP_CONJ;
+                RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE] THEN
+    ASM_SIMP_TAC[FUN_IN_IMAGE; GROUP_MODULE_ACTION]]);;
 
 let GROUP_MODULE_DECOMPOSITION_COMPONENT = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) X (b:K->Z->Z) e x0.
@@ -5922,59 +4138,27 @@ let GROUP_MODULE_DECOMPOSITION_COMPONENT = prove
                  (module_on M (IMAGE (e x0) (group_carrier(FST M)))) act)
              (act,group_coinduced_action G)
              (\m. RESTRICTION (group_carrier G) (\y. e x0 (act y m)))`,
-  REWRITE_TAC[module_on] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
                  `act:K->B->B`; `X:Z->bool`; `b:K->Z->Z`; `e:Z->B->B`;
                  `x0:Z`] GROUP_MODULE_DECOMPOSITION_FACTOR) THEN
-  ASM_REWRITE_TAC[module_on] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `G:K group`;
-    `(subgroup_generated (FST M) (IMAGE ((e:Z->B->B) x0)
-       (group_carrier(FST(M:B group#(A->B->B))))),SND M)`;
-    `act:K->B->B`; `group_stabilizer G (b:K->Z->Z) x0`] GROUP_COINDUCED) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o check
-   (fun th -> concl th =
-     `group_module r G (M:B group#(A->B->B)) (act:K->B->B)`)) THEN
   SUBGOAL_THEN
-   `group_carrier(subgroup_generated (FST(M:B group#(A->B->B)))
-     (IMAGE ((e:Z->B->B) x0) (group_carrier(FST M)))) =
-    IMAGE (e x0) (group_carrier(FST M))`
+   `submodule r M (IMAGE ((e:Z->B->B) x0)
+                         (group_carrier(FST(M:B group#(A->B->B)))))`
   ASSUME_TAC THENL
-   [MATCH_MP_TAC CARRIER_SUBGROUP_GENERATED_SUBGROUP THEN
-    MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
-                   `(e:Z->B->B) x0`] SUBGROUP_GROUP_IMAGE) THEN
-    REWRITE_TAC[group_image] THEN DISCH_THEN MATCH_MP_TAC THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-    EXISTS_TAC `r:A ring` THEN ASM_SIMP_TAC[];
+   [ASM_MESON_TAC[SUBMODULE_HOMOMORPHIC_IMAGE; SUBMODULE_CARRIER_GEN];
     ALL_TAC] THEN
-  REWRITE_TAC[group_module_homomorphism; module_homomorphism;
-              GROUP_HOMOMORPHISM] THEN
-  ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[CONJUNCT2 SUBGROUP_GENERATED; SND] THEN
-  REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
-                RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    X_GEN_TAC `m:B` THEN DISCH_TAC THEN CONJ_TAC THENL
-     [X_GEN_TAC `y:K` THEN DISCH_TAC THEN MATCH_MP_TAC FUN_IN_IMAGE THEN
-      ASM_SIMP_TAC[];
-      ALL_TAC] THEN
-    MAP_EVERY X_GEN_TAC [`s:K`; `y:K`] THEN
-    REWRITE_TAC[group_stabilizer; IN_ELIM_THM] THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL];
-    MAP_EVERY X_GEN_TAC [`m:B`; `m':B`] THEN STRIP_TAC THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `y:K` THEN
-    DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION] THEN
-    ASM_SMT_TAC[MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN;
-                  GROUP_HOMOMORPHISM_MUL];
-    MAP_EVERY X_GEN_TAC [`a:A`; `m:B`] THEN STRIP_TAC THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `y:K` THEN
-    DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION] THEN
-    ASM_SMT_TAC[module_homomorphism];
-    MAP_EVERY X_GEN_TAC [`g:K`; `m:B`] THEN STRIP_TAC THEN
-    REWRITE_TAC[group_coinduced_action; RESTRICTION_EXTENSION] THEN
-    X_GEN_TAC `y:K` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_MUL]]);;
+  RULE_ASSUM_TAC(REWRITE_RULE
+   [module_homomorphism; GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE]) THEN
+  ASM_SIMP_TAC[group_module_homomorphism; module_homomorphism;
+               GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
+               IN_GROUP_COINDUCED; GROUP_COINDUCED;
+               CARRIER_MODULE_ON_SUBMODULE; MODULE_ON;
+               CONJUNCT2 SUBGROUP_GENERATED; group_coinduced_action;
+               group_stabilizer; IN_ELIM_THM; RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION; FUN_IN_IMAGE; GROUP_MUL]);;
 
 let GROUP_MODULE_DECOMPOSITION_COINDUCED = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) X (b:K->Z->Z) e R.
@@ -6004,317 +4188,142 @@ let GROUP_MODULE_DECOMPOSITION_COINDUCED = prove
                       act))
              (\m. RESTRICTION R (\x0. RESTRICTION (group_carrier G)
                                         (\y. e x0 (act y m))))`,
-  REWRITE_TAC[module_on] THEN REPEAT GEN_TAC THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "gm") (CONJUNCTS_THEN2 (LABEL_TAC "ga")
-   (CONJUNCTS_THEN2 (LABEL_TAC "eh") (CONJUNCTS_THEN2 (LABEL_TAC "comp")
-   (CONJUNCTS_THEN2 (LABEL_TAC "sep") (CONJUNCTS_THEN2 (LABEL_TAC "ex")
+  REPEAT GEN_TAC THEN REWRITE_TAC[SUBSET] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 (LABEL_TAC "comp")
+   (CONJUNCTS_THEN2 MP_TAC (CONJUNCTS_THEN2 (LABEL_TAC "ex")
    (CONJUNCTS_THEN2 (LABEL_TAC "RX") (LABEL_TAC "rep")))))))) THEN
-  USE_THEN "gm" (STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ] GROUP_MODULE_ACTION_INV)) THEN
+  FIRST_ASSUM(fun th -> MAP_EVERY (fun l ->
+    ASSUME_TAC(MATCH_MP (REWRITE_RULE[IMP_CONJ] l) th))
+   [GROUP_ACTION_LINV; GROUP_ACTION_RINV]) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
   SUBGOAL_THEN
-   `!x0. x0 IN R
-         ==> group_module_homomorphism (r:A ring) (G:K group)
-              ((M:B group#(A->B->B)),
-               group_coinduced G (group_stabilizer G (b:K->Z->Z) x0)
-                  (subgroup_generated (FST M)
-                     (IMAGE ((e:Z->B->B) x0) (group_carrier(FST M))),SND M)
-                  (act:K->B->B))
-              (act,group_coinduced_action G)
-              (\m. RESTRICTION (group_carrier G) (\y. e x0 (act y m)))`
-  (LABEL_TAC "phi") THENL
-   [REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC(REWRITE_RULE[module_on]
-      GROUP_MODULE_DECOMPOSITION_COMPONENT) THEN
-    EXISTS_TAC `X:Z->bool` THEN ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `?rep y. !x. x IN X
-                ==> rep x IN R /\ y x IN group_carrier G /\
-                    (b:K->Z->Z) (y x) x = rep x /\
-                    !x0. x0 IN R /\ group_orbit G X b x x0 ==> x0 = rep x`
+   `?y. !x. x IN X
+            ==> y x IN group_carrier G /\ (b:K->Z->Z) (y x) x IN R /\
+                !x0 g. x0 IN R /\ g IN group_carrier G /\ b g x = x0
+                       ==> b (y x) x = x0`
   STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[GSYM SKOLEM_THM] THEN
-    REWRITE_TAC[RIGHT_EXISTS_IMP_THM] THEN X_GEN_TAC `x:Z` THEN DISCH_TAC THEN
-    USE_THEN "rep" (MP_TAC o C MATCH_MP (ASSUME `(x:Z) IN X`)) THEN
-    REWRITE_TAC[EXISTS_UNIQUE] THEN
-    DISCH_THEN(X_CHOOSE_THEN `x0:Z` STRIP_ASSUME_TAC) THEN
-    UNDISCH_TAC `group_orbit G X (b:K->Z->Z) x x0` THEN
-    REWRITE_TAC[group_orbit] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-     (X_CHOOSE_THEN `g:K` STRIP_ASSUME_TAC))) THEN
-    MAP_EVERY EXISTS_TAC [`x0:Z`; `g:K`] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[group_orbit]) THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x m. x IN X /\ m IN group_carrier(FST(M:B group#(A->B->B)))
-          ==> (e:Z->B->B) x m IN group_carrier(FST M)`
-  (LABEL_TAC "ein") THENL
-   [ASM_SMT_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_module_homomorphism (r:A ring) (G:K group)
-     ((M:B group#(A->B->B)),product_module R
-       (\x0. group_coinduced G (group_stabilizer G (b:K->Z->Z) x0)
-              (subgroup_generated (FST M)
-                 (IMAGE ((e:Z->B->B) x0) (group_carrier(FST M))),SND M)
-              (act:K->B->B)))
-     (act,\g z. RESTRICTION R (\x0. group_coinduced_action G g (z x0)))
-     (\m. RESTRICTION R (\x0. RESTRICTION (group_carrier G)
-                                (\y. e x0 (act y m))))`
-  (LABEL_TAC "hom") THENL
-   [REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `M:B group#(A->B->B)`;
-        `\x0. group_coinduced G (group_stabilizer G (b:K->Z->Z) x0)
-               (subgroup_generated (FST M)
-                  (IMAGE ((e:Z->B->B) x0)
-                     (group_carrier(FST(M:B group#(A->B->B))))),SND M)
-               (act:K->B->B)`;
-        `\x0 m. RESTRICTION (group_carrier G)
-                 (\y. (e:Z->B->B) x0 ((act:K->B->B) y m))`;
-        `R:Z->bool`] MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE) THEN
-      REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
-      X_GEN_TAC `x0:Z` THEN DISCH_TAC THEN
-      USE_THEN "phi" (MP_TAC o C MATCH_MP (ASSUME `(x0:Z) IN R`)) THEN
-      SIMP_TAC[group_module_homomorphism];
-      MAP_EVERY X_GEN_TAC [`g:K`; `m:B`] THEN STRIP_TAC THEN
-      REWRITE_TAC[RESTRICTION_EXTENSION] THEN
-      X_GEN_TAC `x0:Z` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-      USE_THEN "phi" (MP_TAC o C MATCH_MP (ASSUME `(x0:Z) IN R`)) THEN
-      REWRITE_TAC[group_module_homomorphism] THEN
-      DISCH_THEN(MP_TAC o SPECL [`g:K`; `m:B`] o CONJUNCT2) THEN
-      ASM_REWRITE_TAC[]];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[] THEN
-  USE_THEN "gm" (fun th -> REWRITE_TAC
-   [MATCH_MP MODULE_ISOMORPHISM (CONJUNCT1(MATCH_MP GROUP_MODULE_ACTION th));
-    GROUP_ISOMORPHISM]) THEN
-  USE_THEN "hom" (fun th -> REWRITE_TAC
-   [REWRITE_RULE[group_module_homomorphism] th;
-    REWRITE_RULE[group_module_homomorphism; module_homomorphism] th]) THEN
-  MATCH_MP_TAC(TAUT `q /\ p ==> p /\ q`) THEN CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`m:B`; `m':B`] THEN STRIP_TAC THEN
-    USE_THEN "sep" MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+   [REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM] THEN
     X_GEN_TAC `x:Z` THEN DISCH_TAC THEN
-    FIRST_ASSUM(STRIP_ASSUME_TAC o C MATCH_MP (ASSUME `(x:Z) IN X`) o check
-     (fun th -> is_forall(concl th) &&
-                can (find_term (fun t -> try fst(dest_var t) = "rep"
-                                         with _ -> false)) (concl th))) THEN
-    SUBGOAL_THEN
-     `(act:K->B->B) ((y:Z->K) x) ((e:Z->B->B) x m) = act (y x) (e x m')`
-    MP_TAC THENL
-     [USE_THEN "comp" (MP_TAC o SPECL [`(y:Z->K) x`; `x:Z`; `m:B`]) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
-      USE_THEN "comp" (MP_TAC o SPECL [`(y:Z->K) x`; `x:Z`; `m':B`]) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
-      ASM_REWRITE_TAC[] THEN
-      FIRST_X_ASSUM(MP_TAC o C AP_THM `(rep:Z->Z) x` o check
-       (fun th -> is_eq(concl th) &&
-                  can (find_term ((=) `m':B`)) (concl th) &&
-                  can (find_term (fun t -> try fst(dest_const t) =
-                                  "RESTRICTION" with _ -> false))
-                                    (concl th))) THEN
-      ASM_REWRITE_TAC[RESTRICTION] THEN
-      DISCH_THEN(MP_TAC o C AP_THM `(y:Z->K) x`) THEN
-      ASM_REWRITE_TAC[RESTRICTION];
-      ALL_TAC] THEN
-    DISCH_THEN(MP_TAC o
-      AP_TERM `(act:K->B->B) (group_inv G ((y:Z->K) x))`) THEN
-    SUBGOAL_THEN
-     `group_action G (group_carrier(FST(M:B group#(A->B->B))))
-                     (act:K->B->B)`
-    ASSUME_TAC THENL
-     [USE_THEN "gm" (fun th -> REWRITE_TAC[CONJUNCT1(CONJUNCT2
-        (REWRITE_RULE[group_module] th))]);
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`G:K group`; `group_carrier(FST(M:B group#(A->B->B)))`;
-                   `act:K->B->B`; `(y:Z->K) x`; `(e:Z->B->B) x m`]
-      GROUP_ACTION_LINV) THEN
-    MP_TAC(ISPECL [`G:K group`; `group_carrier(FST(M:B group#(A->B->B)))`;
-                   `act:K->B->B`; `(y:Z->K) x`; `(e:Z->B->B) x m'`]
-      GROUP_ACTION_LINV) THEN
-    USE_THEN "ein" (fun th -> SIMP_TAC[th;
-      ASSUME `group_action G (group_carrier(FST(M:B group#(A->B->B))))
-                             (act:K->B->B)`;
-      ASSUME `(y:Z->K) x IN group_carrier G`; ASSUME `(x:Z) IN X`;
-      ASSUME `(m:B) IN group_carrier(FST(M:B group#(A->B->B)))`;
-      ASSUME `(m':B) IN group_carrier(FST(M:B group#(A->B->B)))`]);
-    ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [USE_THEN "hom" (MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
-      CONJUNCT1 o REWRITE_RULE[group_module_homomorphism]) THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE];
-    ALL_TAC] THEN
+    REMOVE_THEN "rep" (MP_TAC o SPEC `x:Z`) THEN
+    ASM_REWRITE_TAC[EXISTS_UNIQUE; group_orbit] THEN
+    USE_THEN "RX" (fun th -> MESON_TAC[th]);
+    REMOVE_THEN "rep" (K ALL_TAC)] THEN
   SUBGOAL_THEN
-   `group_action G (group_carrier(FST(M:B group#(A->B->B))))
-                   (act:K->B->B)`
-  (LABEL_TAC "gaM") THENL
-   [USE_THEN "gm" (fun th -> REWRITE_TAC[CONJUNCT1(CONJUNCT2
-      (REWRITE_RULE[group_module] th))]);
-    ALL_TAC] THEN
-  REWRITE_TAC[SUBSET; IN_IMAGE] THEN X_GEN_TAC `z:Z->K->B` THEN DISCH_TAC THEN
+   `!x m. x IN X /\ m IN group_carrier(FST M)
+          ==> (e:Z->B->B) x m IN group_carrier(FST(M:B group#(A->B->B)))`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `EXTENSIONAL R (z:Z->K->B) /\
-    !x0. x0 IN R
-         ==> EXTENSIONAL (group_carrier G) (z x0) /\
-             (!y. y IN group_carrier G
-                  ==> z x0 y IN IMAGE ((e:Z->B->B) x0)
-                                  (group_carrier(FST(M:B group#(A->B->B))))) /\
-             (!s y. s IN group_stabilizer G (b:K->Z->Z) x0 /\
-                    y IN group_carrier G
-                    ==> z x0 (group_mul G s y) = (act:K->B->B) s (z x0 y))`
-  STRIP_ASSUME_TAC THENL
-   [UNDISCH_TAC
-     `(z:Z->K->B) IN group_carrier (FST (product_module R
-       (\x0. group_coinduced G (group_stabilizer G (b:K->Z->Z) x0)
-              (subgroup_generated (FST M)
-                 (IMAGE ((e:Z->B->B) x0)
-                    (group_carrier(FST(M:B group#(A->B->B))))),SND M)
-              (act:K->B->B))))` THEN
-    REWRITE_TAC[product_module; PRODUCT_GROUP; FST; IN_CARTESIAN_PRODUCT] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-    X_GEN_TAC `x0:Z` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `x0:Z`) THEN ASM_REWRITE_TAC[] THEN
+   `!x0 f. x0 IN R
+           ==> (f IN group_carrier(FST(group_coinduced G
+                  (group_stabilizer G (b:K->Z->Z) x0)
+                  (module_on (M:B group#(A->B->B))
+                     (IMAGE ((e:Z->B->B) x0) (group_carrier(FST M))))
+                  (act:K->B->B))) <=>
+                EXTENSIONAL (group_carrier G) f /\
+                (!g. g IN group_carrier G
+                     ==> f g IN group_carrier(FST M) /\
+                         f g IN IMAGE (e x0) (group_carrier(FST M))) /\
+                (!s g. s IN group_carrier G /\ b s x0 = x0 /\
+                       g IN group_carrier G
+                       ==> f(group_mul G s g) = act s (f g)))`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
     MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
                    `act:K->B->B`; `X:Z->bool`; `b:K->Z->Z`; `e:Z->B->B`;
                    `x0:Z`] GROUP_MODULE_DECOMPOSITION_FACTOR) THEN
-    REWRITE_TAC[module_on] THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM SET_TAC[]; STRIP_TAC] THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `G:K group`;
-      `(subgroup_generated (FST M) (IMAGE ((e:Z->B->B) x0)
-         (group_carrier(FST(M:B group#(A->B->B))))),SND M)`;
-      `act:K->B->B`; `group_stabilizer G (b:K->Z->Z) x0`] GROUP_COINDUCED) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o CONJUNCT1 o CONJUNCT2) THEN
-    REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; FST] THEN
+    ASM_SIMP_TAC[] THEN
+    DISCH_THEN(fun th -> REWRITE_TAC[MATCH_MP GROUP_COINDUCED th]) THEN
     SUBGOAL_THEN
-     `group_carrier(subgroup_generated (FST(M:B group#(A->B->B)))
-       (IMAGE ((e:Z->B->B) x0) (group_carrier(FST M)))) =
-      IMAGE (e x0) (group_carrier(FST M))`
-    (fun th -> REWRITE_TAC[th]) THENL
-     [MATCH_MP_TAC CARRIER_SUBGROUP_GENERATED_SUBGROUP THEN
-      MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
-                     `(e:Z->B->B) x0`] SUBGROUP_GROUP_IMAGE) THEN
-      REWRITE_TAC[group_image] THEN DISCH_THEN MATCH_MP_TAC THEN
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-      EXISTS_TAC `r:A ring` THEN USE_THEN "eh" MATCH_MP_TAC THEN
-      ASM SET_TAC[];
-      SIMP_TAC[]];
+     `submodule r M (IMAGE ((e:Z->B->B) x0)
+                           (group_carrier(FST(M:B group#(A->B->B)))))`
+    ASSUME_TAC THENL
+     [ASM_MESON_TAC[SUBMODULE_HOMOMORPHIC_IMAGE; SUBMODULE_CARRIER_GEN];
+      ALL_TAC] THEN
+    FIRST_ASSUM(fun th ->
+      REWRITE_TAC[MATCH_MP CARRIER_MODULE_ON_SUBMODULE th]) THEN
+    FIRST_X_ASSUM(MP_TAC o MATCH_MP
+     (MODULE_VAR_RULE SUBMODULE_IMP_SUBSET)) THEN
+    REWRITE_TAC[IN_ELIM_THM; IN_CARTESIAN_PRODUCT; group_stabilizer;
+                GSYM CONJ_ASSOC; SUBSET] THEN
+    MESON_TAC[];
     ALL_TAC] THEN
-  FIRST_X_ASSUM(LABEL_TAC "zc" o check (fun th ->
-    is_forall(concl th) &&
-    can (find_term (fun t -> try fst(dest_const t) = "EXTENSIONAL"
-                             with _ -> false)) (concl th))) THEN
-  FIRST_ASSUM(LABEL_TAC "rp" o check (fun th ->
-    is_forall(concl th) &&
-    can (find_term (fun t -> try fst(dest_var t) = "rep" with _ -> false))
-        (concl th))) THEN
-  USE_THEN "ex" (MP_TAC o SPEC
-   `\x:Z. (act:K->B->B) (group_inv G ((y:Z->K) x))
-          ((z:Z->K->B) ((rep:Z->Z) x) (y x))`) THEN
-  ANTS_TAC THENL
-   [X_GEN_TAC `x:Z` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
-    USE_THEN "rp" (STRIP_ASSUME_TAC o C MATCH_MP (ASSUME `(x:Z) IN X`)) THEN
-    USE_THEN "zc" (MP_TAC o SPEC `(y:Z->K) x` o CONJUNCT1 o CONJUNCT2 o
-      C MATCH_MP (ASSUME `(rep:Z->Z) x IN R`)) THEN
-    ASM_REWRITE_TAC[IN_IMAGE] THEN
-    DISCH_THEN(X_CHOOSE_THEN `n:B` STRIP_ASSUME_TAC) THEN
-    ASM_REWRITE_TAC[] THEN
-    USE_THEN "comp" (MP_TAC o SPECL
-     [`group_inv G ((y:Z->K) x)`; `(rep:Z->Z) x`; `n:B`]) THEN
-    ANTS_TAC THENL
-     [SIMP_TAC[GROUP_INV; ASSUME `(y:Z->K) x IN group_carrier G`;
-               ASSUME `(n:B) IN group_carrier(FST(M:B group#(A->B->B)))`] THEN
-      USE_THEN "RX" (MATCH_MP_TAC o REWRITE_RULE[SUBSET]) THEN
-      ASM_REWRITE_TAC[];
-      DISCH_THEN SUBST1_TAC] THEN
-    FIRST_X_ASSUM(SUBST1_TAC o SYM o check (fun th ->
-      is_eq(concl th) && rand(concl th) = `(rep:Z->Z) x`)) THEN
-    MP_TAC(ISPECL [`G:K group`; `X:Z->bool`; `b:K->Z->Z`; `(y:Z->K) x`;
-                   `x:Z`] GROUP_ACTION_LINV) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    EXISTS_TAC `(act:K->B->B) (group_inv G ((y:Z->K) x)) n` THEN
-    REWRITE_TAC[] THEN
-    USE_THEN "gaM" (MATCH_MP_TAC o CONJUNCT1 o
-      GEN_REWRITE_RULE I [group_action]) THEN
-    ASM_SIMP_TAC[GROUP_INV];
-    DISCH_THEN(X_CHOOSE_THEN `m:B` (CONJUNCTS_THEN2 ASSUME_TAC
-      (LABEL_TAC "mu")))] THEN
-  EXISTS_TAC `m:B` THEN ASM_REWRITE_TAC[] THEN
-  CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-  CONJ_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  X_GEN_TAC `x0:Z` THEN DISCH_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> s ==> q) ==> s ==> p /\ q`) THEN
   CONJ_TAC THENL
-   [USE_THEN "zc" (fun th -> REWRITE_TAC[CONJUNCT1
-      (MATCH_MP th (ASSUME `(x0:Z) IN R`))]);
-    ALL_TAC] THEN
-  X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-  SUBGOAL_THEN `(x0:Z) IN X` ASSUME_TAC THENL
-   [USE_THEN "RX" (MATCH_MP_TAC o REWRITE_RULE[SUBSET]) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ABBREV_TAC `x1 = (b:K->Z->Z) (group_inv G g) x0` THEN
-  SUBGOAL_THEN `(x1:Z) IN X /\ (b:K->Z->Z) g x1 = x0` STRIP_ASSUME_TAC THENL
-   [EXPAND_TAC "x1" THEN CONJ_TAC THENL
-     [USE_THEN "ga" (MATCH_MP_TAC o CONJUNCT1 o
-        GEN_REWRITE_RULE I [group_action]) THEN ASM_SIMP_TAC[GROUP_INV];
-      MATCH_MP_TAC GROUP_ACTION_RINV THEN EXISTS_TAC `X:Z->bool` THEN
-      ASM_REWRITE_TAC[]];
-    ALL_TAC] THEN
-  USE_THEN "rp" (STRIP_ASSUME_TAC o C MATCH_MP (ASSUME `(x1:Z) IN X`)) THEN
-  SUBGOAL_THEN `(rep:Z->Z) x1 = x0` (LABEL_TAC "r1") THENL
-   [CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-    ASM_REWRITE_TAC[group_orbit] THEN EXISTS_TAC `g:K` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  USE_THEN "comp" (MP_TAC o SPECL [`g:K`; `x1:Z`; `m:B`]) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  USE_THEN "mu" (MP_TAC o C MATCH_MP (ASSUME `(x1:Z) IN X`)) THEN
-  REWRITE_TAC[] THEN USE_THEN "r1" (fun th -> REWRITE_TAC[th]) THEN
-  DISCH_THEN SUBST1_TAC THEN
-  SUBGOAL_THEN
-   `group_mul G ((y:Z->K) x1) (group_inv G g) IN
-    group_stabilizer G (b:K->Z->Z) x0`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[group_stabilizer; IN_ELIM_THM] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC GROUP_MUL THEN ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-    MP_TAC(ISPECL [`G:K group`; `X:Z->bool`; `b:K->Z->Z`; `(y:Z->K) x1`;
-                   `group_inv G (g:K)`; `x0:Z`] GROUP_ACTION_MUL) THEN
-    ANTS_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `(z:Z->K->B) x0 g IN group_carrier(FST(M:B group#(A->B->B)))`
-  ASSUME_TAC THENL
-   [USE_THEN "zc" (MP_TAC o SPEC `g:K` o CONJUNCT1 o CONJUNCT2 o
-      C MATCH_MP (ASSUME `(x0:Z) IN R`)) THEN
-    ASM_REWRITE_TAC[IN_IMAGE] THEN
-    DISCH_THEN(X_CHOOSE_THEN `n:B` STRIP_ASSUME_TAC) THEN
-    ASM_REWRITE_TAC[] THEN USE_THEN "ein" MATCH_MP_TAC THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(z:Z->K->B) x0 ((y:Z->K) x1) =
-    (act:K->B->B) (group_mul G (y x1) (group_inv G g)) (z x0 g)`
-  SUBST1_TAC THENL
-   [USE_THEN "zc" (MP_TAC o SPECL
-     [`group_mul G ((y:Z->K) x1) (group_inv G g)`; `g:K`] o
-     CONJUNCT2 o CONJUNCT2 o C MATCH_MP (ASSUME `(x0:Z) IN R`)) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    AP_TERM_TAC THEN
-    SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_MUL_LINV; GROUP_MUL_RID; GROUP_INV;
-             ASSUME `(y:Z->K) x1 IN group_carrier G`;
-             ASSUME `(g:K) IN group_carrier G`];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`G:K group`; `group_carrier(FST(M:B group#(A->B->B)))`;
-                 `act:K->B->B`; `(y:Z->K) x1`; `group_inv G (g:K)`;
-                 `(z:Z->K->B) x0 g`] GROUP_ACTION_MUL) THEN
-  ANTS_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
-  MP_TAC(ISPECL [`G:K group`; `group_carrier(FST(M:B group#(A->B->B)))`;
-                 `act:K->B->B`; `(y:Z->K) x1`;
-                 `(act:K->B->B) (group_inv G g) ((z:Z->K->B) x0 g)`]
-    GROUP_ACTION_LINV) THEN
-  ANTS_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; DISCH_THEN SUBST1_TAC] THEN
-  MATCH_MP_TAC GROUP_ACTION_RINV THEN
-  EXISTS_TAC `group_carrier(FST(M:B group#(A->B->B)))` THEN
-  ASM_REWRITE_TAC[]);;
+   [REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE;
+      REWRITE_TAC[RESTRICTION_EXTENSION] THEN
+      MAP_EVERY X_GEN_TAC [`g:K`; `m:B`] THEN STRIP_TAC] THEN
+    X_GEN_TAC `x0:Z` THEN DISCH_TAC THEN
+    MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                   `act:K->B->B`; `X:Z->bool`; `b:K->Z->Z`; `e:Z->B->B`;
+                   `x0:Z`] GROUP_MODULE_DECOMPOSITION_COMPONENT) THEN
+    ASM_SIMP_TAC[group_module_homomorphism; RESTRICTION];
+    DISCH_THEN(ASSUME_TAC o CONJUNCT1 o
+      REWRITE_RULE[group_module_homomorphism])] THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  FIRST_ASSUM(fun th -> ASM_REWRITE_TAC[MATCH_MP MODULE_ISOMORPHISM th]) THEN
+  MATCH_MP_TAC(SET_RULE
+   `(!y. y IN t ==> ?x. x IN s /\ f x = y) /\ (p ==> q)
+    ==> (!x. x IN s ==> f x IN t) ==> p ==> IMAGE f s = t /\ q`) THEN
+  CONJ_TAC THENL
+   [X_GEN_TAC `z:Z->K->B` THEN
+    ASM_SIMP_TAC[PRODUCT_MODULE; IN_CARTESIAN_PRODUCT] THEN STRIP_TAC THEN
+    USE_THEN "ex" (MP_TAC o SPEC
+     `\x:Z. (act:K->B->B) (group_inv G (y x))
+                          ((z:Z->K->B) (b (y x) x) (y x))`) THEN
+    REWRITE_TAC[] THEN ANTS_TAC THENL
+     [X_GEN_TAC `x:Z` THEN DISCH_TAC THEN
+      SUBGOAL_THEN
+       `(z:Z->K->B) (b (y x) x) ((y:Z->K) x) IN
+        IMAGE ((e:Z->B->B) (b (y x) x))
+              (group_carrier(FST(M:B group#(A->B->B))))`
+      MP_TAC THENL [ASM_SIMP_TAC[]; REWRITE_TAC[IN_IMAGE]] THEN
+      DISCH_THEN(X_CHOOSE_THEN `n:B` (CONJUNCTS_THEN2 SUBST1_TAC ASSUME_TAC))
+      THEN EXISTS_TAC `(act:K->B->B) (group_inv G (y(x:Z))) n` THEN
+      ASM_SIMP_TAC[GROUP_INV];
+      ALL_TAC] THEN
+    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `m:B` THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "mu")) THEN
+    ASM_SIMP_TAC[RESTRICTION_UNIQUE] THEN
+    X_GEN_TAC `x0:Z` THEN DISCH_TAC THEN X_GEN_TAC `g:K` THEN DISCH_TAC THEN
+    SUBGOAL_THEN
+     `?x1. x1 IN X /\ (b:K->Z->Z) g x1 = x0 /\ b (group_inv G g) x0 = x1`
+    STRIP_ASSUME_TAC THENL
+     [EXISTS_TAC `(b:K->Z->Z) (group_inv G g) x0` THEN
+      ASM_SIMP_TAC[GROUP_INV];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `(e:Z->B->B) x0 (act g m) = (act:K->B->B) g (e x1 m)`
+    SUBST1_TAC THENL
+     [ASM_SIMP_TAC[]; REMOVE_THEN "comp" (K ALL_TAC)] THEN
+    SUBGOAL_THEN
+     `(z:Z->K->B) x0 ((y:Z->K) x1) =
+      act (y x1) (act (group_inv G g) (z x0 g))`
+    ASSUME_TAC THENL
+     [TRANS_TAC EQ_TRANS
+       `(z:Z->K->B) x0
+          (group_mul G (group_mul G (y(x1:Z)) (group_inv G g)) g)` THEN
+      CONJ_TAC THENL
+       [AP_TERM_TAC THEN
+        ASM_SIMP_TAC[GROUP_MUL; GROUP_INV; GSYM GROUP_MUL_ASSOC;
+                     GROUP_MUL_LINV; GROUP_MUL_RID];
+        ASM_SIMP_TAC[GROUP_MUL; GROUP_INV]];
+      ASM_SIMP_TAC[GROUP_INV]];
+    DISCH_THEN(fun sep -> MAP_EVERY X_GEN_TAC [`m:B`; `m':B`] THEN
+      REWRITE_TAC[RESTRICTION_EXTENSION] THEN STRIP_TAC THEN
+      MATCH_MP_TAC sep THEN ASM_REWRITE_TAC[]) THEN
+    X_GEN_TAC `x:Z` THEN DISCH_TAC THEN
+    SUBGOAL_THEN
+     `(act:K->B->B) (y x) ((e:Z->B->B) x m) = act (y x) (e x m')`
+    MP_TAC THENL
+     [ASM_SIMP_TAC[]; REMOVE_THEN "comp" (K ALL_TAC)] THEN
+    DISCH_THEN(MP_TAC o AP_TERM `(act:K->B->B) (group_inv G (y(x:Z)))`) THEN
+    ASM_SIMP_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Permutation modules. For a set X with an action a of G and a G-module M,  *)
@@ -6335,30 +4344,12 @@ let GROUP_MODULE_PERMUTATION_MODULE = prove
         group_action G X a /\ group_module r G M act
         ==> group_module r G (product_module X (\x. M))
               (\g f. RESTRICTION X (\x. act g (f(a (group_inv G g) x))))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
-  REWRITE_TAC[group_module; group_action; module_homomorphism;
-              GROUP_HOMOMORPHISM] THEN
-  ASM_SIMP_TAC[MODULE_PRODUCT_MODULE] THEN
-  REWRITE_TAC[product_module; PRODUCT_GROUP; FST; SND] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-  SUBGOAL_THEN
-   `!g i. g IN group_carrier G /\ i IN X
-          ==> (a:K->B->B) (group_inv G g) i IN X`
-  ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN REPEAT DISCH_TAC THEN
-  REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN REPEAT DISCH_TAC THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[IN_CARTESIAN_PRODUCT]) THEN
-  REPEAT(FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC o check (is_conj o concl)))
-      THEN
-  TRY(REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `i:B` THEN
-      DISCH_TAC) THEN
-  ASM_SIMP_TAC[RESTRICTION_UNIQUE; RESTRICTION; GROUP_INV; GROUP_INV_ID;
-               GROUP_INV_MUL; GROUP_MUL; GROUP_ID] THEN
-  MATCH_MP_TAC GROUP_MODULE_ACTION_MUL THEN
-  MAP_EVERY EXISTS_TAC [`r:A ring`; `M:C group#(A->C->C)`] THEN
-  ASM_SIMP_TAC[GROUP_INV]);;
+  REPEAT GEN_TAC THEN REWRITE_TAC[GROUP_MODULE; group_action] THEN
+  STRIP_TAC THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[MODULE_PRODUCT_MODULE; PRODUCT_MODULE;
+    IN_CARTESIAN_PRODUCT; REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+    RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION; GROUP_INV;
+    GROUP_INV_ID; GROUP_INV_MUL; GROUP_MUL; GROUP_ID]);;
 
 let GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE = prove
  (`!r G (X:B->bool) (a:K->B->B) (Y:D->bool) (b:K->D->D)
@@ -6373,58 +4364,27 @@ let GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE = prove
             module_isomorphism r
              (product_module Y (\y. M),product_module X (\x. M))
              (\f. RESTRICTION X (f o j))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [BIJ]) THEN
-  REWRITE_TAC[INJ; SURJ] THEN STRIP_TAC THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[BIJ; INJ; SURJ] THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`j:B->D`; `X:B->bool`; `Y:D->bool`]
     BIJECTIVE_ON_LEFT_RIGHT_INVERSE) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN `j':D->B` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN
-   `!g x. g IN group_carrier G /\ x IN X
-          ==> (a:K->B->B) (group_inv G g) x IN X`
-  ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[group_action]) THEN ASM_SIMP_TAC[GROUP_INV];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism r
-     (product_module Y (\y:D. (M:C group#(A->C->C))),
-      product_module X (\x:B. M))
-     (\f. RESTRICTION X ((f:D->C) o (j:B->D))) /\
-    module_homomorphism r
-     (product_module X (\x:B. (M:C group#(A->C->C))),
-      product_module Y (\y:D. M))
-     (\f. RESTRICTION Y ((f:B->C) o (j':D->B)))`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM] THEN
-    REWRITE_TAC[product_module; PRODUCT_GROUP; FST; SND] THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    REWRITE_TAC[IN_CARTESIAN_PRODUCT; o_THM] THEN
-    REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-    TRY(REWRITE_TAC[RESTRICTION_EXTENSION] THEN GEN_TAC THEN DISCH_TAC) THEN
-    ASM_SIMP_TAC[RESTRICTION; o_THM];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_module_homomorphism] THEN ASM_REWRITE_TAC[] THEN
-  CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`g:K`; `f:D->C`] THEN
-    REWRITE_TAC[product_module; PRODUCT_GROUP; FST; SND;
-                IN_CARTESIAN_PRODUCT] THEN STRIP_TAC THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION; o_THM] THEN
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; o_THM; GROUP_INV];
-    MP_TAC(ISPECL
-     [`r:A ring`; `product_module Y (\y:D. (M:C group#(A->C->C)))`;
-      `product_module X (\x:B. (M:C group#(A->C->C)))`;
-      `\f. RESTRICTION X ((f:D->C) o (j:B->D))`;
-      `\f. RESTRICTION Y ((f:B->C) o (j':D->B))`]
-     MODULE_ISOMORPHISMS_IMP_ISOMORPHISM) THEN
-    REWRITE_TAC[module_isomorphisms] THEN
-    ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-    REWRITE_TAC[product_module; PRODUCT_GROUP; FST; SND;
-                IN_CARTESIAN_PRODUCT] THEN
-    CONJ_TAC THEN GEN_TAC THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION_UNIQUE; o_THM] THEN
-    ASM_SIMP_TAC[RESTRICTION; o_THM]]);;
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_MODULE) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
+  REWRITE_TAC[group_module_homomorphism] THEN
+  MATCH_MP_TAC(TAUT `(q ==> p) /\ e /\ q ==> (p /\ e) /\ q`) THEN
+  REPEAT CONJ_TAC THENL
+   [SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC;
+    MATCH_MP_TAC(GEN_ALL(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+     (SPEC_ALL MODULE_ISOMORPHISM_FROM_INVERSE))) THEN
+    EXISTS_TAC `\f:B->C. RESTRICTION Y (f o (j':D->B))`] THEN
+  ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
+               FORALL_IN_IMAGE; MODULE_PRODUCT_MODULE; PRODUCT_MODULE;
+               IN_CARTESIAN_PRODUCT;
+               REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION;
+               o_THM; GROUP_INV]);;
 
 let SHORT_EXACT_PERMUTATION_MODULE = prove
  (`!r G (X:B->bool) (a:K->B->B) (M:C group#(A->C->C)) (act:K->C->C) Y.
@@ -6448,113 +4408,56 @@ let SHORT_EXACT_PERMUTATION_MODULE = prove
              ((\f. RESTRICTION X
                     (\x. if x IN Y then f x else group_id(FST M))),
               (\f. RESTRICTION (X DIFF Y) f))`,
-  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`M:C group`; `e:A->C->C`; `act:K->C->C`; `Y:B->bool`] THEN
-  STRIP_TAC THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[SUBSET] THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[FST; SND]) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action] o
-    check (fun th -> concl th = `group_action G (X:B->bool) (a:K->B->B)`)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
   SUBGOAL_THEN
-   `(!g x. g IN group_carrier G /\ x IN X
-           ==> (a:K->B->B) (group_inv G g) x IN X) /\
-    (!g x. g IN group_carrier G /\ x IN X
-           ==> ((a:K->B->B) (group_inv G g) x IN Y <=> x IN Y))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC THENL
-     [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-    EQ_TAC THENL [ALL_TAC; ASM_SIMP_TAC[GROUP_INV]] THEN
-    DISCH_TAC THEN
-    MP_TAC(ISPECL [`G:K group`; `X:B->bool`; `a:K->B->B`; `g:K`; `x:B`]
-      GROUP_ACTION_RINV) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    ASM_SIMP_TAC[];
+   `!g x. g IN group_carrier G /\ x IN X
+          ==> (a:K->B->B) (group_inv G g) x IN X /\
+              (a (group_inv G g) x IN Y <=> x IN Y)`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[GROUP_INV; GROUP_ACTION_RINV]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `module_homomorphism r
+     (product_module Y (\x:B. M:C group#(A->C->C)),product_module X (\x. M))
+     (\f. RESTRICTION X (\x. if x IN Y then f x else group_id(FST M)))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN ASM_CASES_TAC `(x:B) IN Y` THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_PRODUCT_PROJECTION;
+                 MODULE_HOMOMORPHISM_ZERO];
     ALL_TAC] THEN
-  REWRITE_TAC[group_module_homomorphism; short_exact_module_sequence;
-              product_module; FST; SND] THEN
-  MATCH_MP_TAC(TAUT
-   `(p /\ q) /\ (p' /\ q') /\ (p /\ q ==> s)
-    ==> (p /\ p') /\ (q /\ q') /\ s`) THEN
-  CONJ_TAC THENL
-   [CONJ_TAC THEN
-    REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; PRODUCT_GROUP;
-                SUBSET; FORALL_IN_IMAGE] THEN
-    REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    REWRITE_TAC[IN_CARTESIAN_PRODUCT; IN_DIFF] THEN
-    REPEAT CONJ_TAC THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-    TRY(REWRITE_TAC[RESTRICTION_EXTENSION; IN_DIFF] THEN GEN_TAC THEN
-        STRIP_TAC) THEN
-    ASM_SIMP_TAC[RESTRICTION; IN_DIFF] THEN
-    TRY COND_CASES_TAC THEN ASM_SIMP_TAC[GROUP_MUL_LID; GROUP_ID] THEN
-    ASM_SMT_TAC[MODULE_SMUL_ID; GROUP_MODULE_ACTION];
-    ALL_TAC] THEN
-  CONJ_TAC THENL
-   [CONJ_TAC THEN REWRITE_TAC[PRODUCT_GROUP; IN_CARTESIAN_PRODUCT] THEN
-    MAP_EVERY X_GEN_TAC [`g:K`; `f:B->C`] THEN STRIP_TAC THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION; IN_DIFF] THEN X_GEN_TAC `z:B` THEN
-    STRIP_TAC THEN ASM_SIMP_TAC[RESTRICTION; IN_DIFF] THEN
-    TRY COND_CASES_TAC THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  STRIP_TAC THEN
-  RULE_ASSUM_TAC(fun th ->
-    try CONJ th (MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM th)
-    with Failure _ -> th) THEN
-  ASM_REWRITE_TAC[module_monomorphism; module_exactness; module_epimorphism]
-      THEN
-  ASM_REWRITE_TAC[group_monomorphism; group_epimorphism; group_exactness;
-                  group_image; group_kernel; PRODUCT_GROUP] THEN
+  ASM_REWRITE_TAC[group_module_homomorphism; short_exact_module_sequence;
+                  MODULE_MONOMORPHISM_ALT; MODULE_EXACTNESS_ELEMENTWISE;
+                  MODULE_EPIMORPHISM_SURJECTIVE] THEN
+  ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
+               FORALL_IN_IMAGE; PRODUCT_MODULE; IN_CARTESIAN_PRODUCT;
+               REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION_UNIQUE_ALT; RESTRICTION;
+               IN_DIFF; GROUP_ID] THEN
   REPEAT CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`f1:B->C`; `f2:B->C`] THEN STRIP_TAC THEN
-    MATCH_MP_TAC CARTESIAN_PRODUCT_EQ_MEMBERS THEN
-    EXISTS_TAC `Y:B->bool` THEN
-    EXISTS_TAC `\i:B. group_carrier(M:C group)` THEN
-    ASM_REWRITE_TAC[] THEN X_GEN_TAC `i:B` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o C AP_THM `i:B` o check (is_eq o concl)) THEN
-    SUBGOAL_THEN `(i:B) IN X` ASSUME_TAC THENL
-     [FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o
-        check (fun th -> concl th = `Y SUBSET (X:B->bool)`)) THEN
-      ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[RESTRICTION]];
-    REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN X_GEN_TAC `f:B->C` THEN
-    EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `h:B->C` (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC))
-         THEN
-      REWRITE_TAC[IN_CARTESIAN_PRODUCT; RESTRICTION_EXTENSION; IN_DIFF;
-                  REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-      STRIP_TAC THEN CONJ_TAC THEN X_GEN_TAC `i:B` THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[RESTRICTION] THEN COND_CASES_TAC THEN
-      ASM_SIMP_TAC[GROUP_ID];
-      REWRITE_TAC[IN_CARTESIAN_PRODUCT; RESTRICTION_EXTENSION; IN_DIFF] THEN
-      STRIP_TAC THEN EXISTS_TAC `RESTRICTION Y (f:B->C)` THEN
-      REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-      CONJ_TAC THENL
-       [CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-        ASM_REWRITE_TAC[] THEN X_GEN_TAC `i:B` THEN DISCH_TAC THEN
-        COND_CASES_TAC THEN ASM_SIMP_TAC[RESTRICTION];
-        X_GEN_TAC `i:B` THEN DISCH_TAC THEN
-        SUBGOAL_THEN `(i:B) IN X` ASSUME_TAC THENL
-         [FIRST_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o
-            check (fun th -> concl th = `Y SUBSET (X:B->bool)`)) THEN
-          ASM_REWRITE_TAC[];
-          ASM_SIMP_TAC[RESTRICTION]]]];
-    REWRITE_TAC[EXTENSION; IN_IMAGE] THEN X_GEN_TAC `h:B->C` THEN EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `f:B->C` (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC))
-         THEN
-      REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT; IN_CARTESIAN_PRODUCT;
-                  IN_DIFF] THEN
-      SIMP_TAC[];
-      REWRITE_TAC[IN_CARTESIAN_PRODUCT; IN_DIFF] THEN STRIP_TAC THEN
-      EXISTS_TAC
-       `RESTRICTION X (\i. if i IN Y then group_id M else (h:B->C) i)` THEN
-      REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-      CONJ_TAC THENL
-       [CONV_TAC SYM_CONV THEN REWRITE_TAC[RESTRICTION_UNIQUE; IN_DIFF] THEN
-        ASM_REWRITE_TAC[] THEN X_GEN_TAC `i:B` THEN STRIP_TAC THEN
-        ASM_SIMP_TAC[RESTRICTION];
-        X_GEN_TAC `i:B` THEN DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION] THEN
-        COND_CASES_TAC THEN ASM_SIMP_TAC[GROUP_ID]]]]);;
+   [REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[];
+    ASM_MESON_TAC[];
+    X_GEN_TAC `h:B->C` THEN STRIP_TAC THEN
+    EXISTS_TAC `RESTRICTION Y (h:B->C)` THEN
+    ASM_SIMP_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL; RESTRICTION;
+                 RESTRICTION_UNIQUE] THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[];
+    MATCH_MP_TAC(SET_RULE
+     `(!x. x IN s ==> f x IN t) /\ (!y. y IN t ==> ?x. x IN s /\ f x = y)
+      ==> IMAGE f s = t`) THEN
+    REWRITE_TAC[IN_CARTESIAN_PRODUCT; IN_DIFF] THEN CONJ_TAC THENL
+     [SIMP_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL; RESTRICTION;
+               IN_DIFF];
+      ALL_TAC] THEN
+    X_GEN_TAC `h:B->C` THEN STRIP_TAC THEN
+    EXISTS_TAC
+     `RESTRICTION X
+       (\i. if i IN Y then group_id(FST(M:C group#(A->C->C)))
+            else (h:B->C) i)` THEN
+    ASM_SIMP_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL; RESTRICTION;
+                 RESTRICTION_UNIQUE; IN_DIFF] THEN
+    GEN_TAC THEN DISCH_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[GROUP_ID]]);;
 
 (* Here g takes a left coset c of D to IMAGE (group_mul G g) c.              *)
 let GROUP_MODULE_ISOMORPHISM_PERMUTATION_COINDUCED = prove
@@ -6577,225 +4480,83 @@ let GROUP_MODULE_ISOMORPHISM_PERMUTATION_COINDUCED = prove
              (\f. RESTRICTION (group_carrier G)
                     (\x. act x (f(left_coset G (group_inv G x) D))))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `group_module r (subgroup_generated (G:K group) D)
-                  (M:C group#(A->C->C)) (act:K->C->C)` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[GROUP_MODULE_SUBGROUP_GENERATED]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:C group#(A->C->C)`;
-                 `act:K->C->C`; `D:K->bool`] GROUP_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION o
-    check (fun th -> concl th = `group_module r G (M:C group#(A->C->C))
-        (act:K->C->C)`)) THEN
-  SUBGOAL_THEN `(D:K->bool) SUBSET group_carrier G` ASSUME_TAC THENL
-   [ASM_SMT_TAC[subgroup_of]; ALL_TAC] THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ] GROUP_MODULE_ACTION_INV)) THEN
+  FIRST_ASSUM(ASSUME_TAC o SPEC `D:K->bool` o
+    MATCH_MP GROUP_MODULE_SUBGROUP_GENERATED) THEN
+  FIRST_ASSUM(fun th -> let sth = MATCH_MP SUBGROUP_OF_IMP_SUBSET th in
+    ASSUME_TAC sth THEN ASSUME_TAC(REWRITE_RULE[SUBSET] sth)) THEN
   ABBREV_TAC
    `GD = {left_coset G x (D:K->bool) | x | x IN group_carrier G}` THEN
   SUBGOAL_THEN
    `(!x. x IN group_carrier G ==> left_coset G x (D:K->bool) IN GD) /\
-    (!c. c IN GD ==> ?x. x IN group_carrier G /\
-                         c = left_coset G (group_inv G x) D) /\
-    (!x y. x IN group_carrier G /\ y IN group_carrier G
-           ==> (left_coset G x D = left_coset G y D <=>
-                group_mul G (group_inv G x) y IN D)) /\
-    (!g x. g IN group_carrier G /\ x IN group_carrier G
-           ==> (IMAGE o group_mul G) g (left_coset G x D) =
-               left_coset G (group_mul G g x) D)`
-  STRIP_ASSUME_TAC THENL
-   [EXPAND_TAC "GD" THEN REWRITE_TAC[IN_ELIM_THM; o_THM] THEN
-    REPEAT CONJ_TAC THENL
-     [MESON_TAC[];
-      REPEAT STRIP_TAC THEN EXISTS_TAC `group_inv G (x:K)` THEN
-      ASM_SIMP_TAC[GROUP_INV; GROUP_INV_INV];
-      ASM_SIMP_TAC[LEFT_COSET_EQ];
-      SIMP_TAC[GSYM LEFT_COSET_AS_IMAGE] THEN
-      ASM_SIMP_TAC[LEFT_COSET_LEFT_COSET]];
+    (?rep. !c. c IN GD
+               ==> rep c IN group_carrier G /\
+                   left_coset G (group_inv G (rep c)) D = c)`
+  (CONJUNCTS_THEN2 ASSUME_TAC
+    (X_CHOOSE_THEN `rep:(K->bool)->K` (LABEL_TAC "rep"))) THENL
+   [EXPAND_TAC "GD" THEN
+    REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM; FORALL_IN_GSPEC] THEN
+    CONJ_TAC THENL [SET_TAC[]; ALL_TAC] THEN
+    X_GEN_TAC `x:K` THEN DISCH_TAC THEN EXISTS_TAC `group_inv G (x:K)` THEN
+    ASM_SIMP_TAC[GROUP_INV; GROUP_INV_INV];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `?rep:(K->bool)->K. !c. c IN GD
-          ==> rep c IN group_carrier G /\
-              c = left_coset G (group_inv G (rep c)) D`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM] THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!u. u IN cartesian_product GD (\c. group_carrier(FST(M:C group#(A->C->C))))
-        ==> RESTRICTION (group_carrier G)
-              (\x. (act:K->C->C) x (u(left_coset G (group_inv G x) D))) IN
-            group_carrier(FST(group_coinduced G D M act))`
+   `!d x. d IN D /\ x IN group_carrier G
+          ==> left_coset G (group_mul G (group_inv G x) (group_inv G d))
+                         (D:K->bool) =
+              left_coset G (group_inv G x) D`
   ASSUME_TAC THENL
-   [ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-    REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    X_GEN_TAC `u:(K->bool)->C` THEN REWRITE_TAC[IN_CARTESIAN_PRODUCT] THEN
-    STRIP_TAC THEN CONJ_TAC THENL
-     [X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-      FIRST_ASSUM(MATCH_MP_TAC o check (fun th ->
-        concl th =
-        `!g x. g IN group_carrier G /\
-               x IN group_carrier(FST(M:C group#(A->C->C)))
-               ==> (act:K->C->C) g x IN group_carrier (FST M)`)) THEN
-      ASM_SIMP_TAC[GROUP_INV];
-      MAP_EVERY X_GEN_TAC [`y:K`; `x:K`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN `(y:K) IN group_carrier G` ASSUME_TAC THENL
-       [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-      ASM_SIMP_TAC[RESTRICTION; GROUP_MUL; GROUP_INV_MUL] THEN
-      SUBGOAL_THEN
-       `left_coset G (group_mul G (group_inv G x) (group_inv G y)) D =
-        left_coset G (group_inv G x) (D:K->bool)`
-      SUBST1_TAC THENL
-       [ASM_SIMP_TAC[GROUP_INV; GROUP_MUL; GROUP_INV_MUL; GROUP_INV_INV] THEN
-        ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_RINV;
-                     GROUP_MUL_RID];
-        FIRST_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[GROUP_INV]]];
+   [MODULE_PLAIN_DEEP_ASM_SIMP_TAC[LEFT_COSET_EQ; GROUP_MUL; GROUP_INV;
+      GROUP_INV_MUL; GROUP_INV_INV; GSYM GROUP_MUL_ASSOC; GROUP_MUL_RINV;
+      GROUP_MUL_RID];
     ALL_TAC] THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o CONJUNCT2 o GEN_REWRITE_RULE I
-      [group_module] o
-    check (fun th -> concl th = `group_module r G (M:C group#(A->C->C))
-        (act:K->C->C)`)) THEN
   SUBGOAL_THEN
-   `!f. f IN group_carrier(FST(group_coinduced G D (M:C group#(A->C->C))
-                                 (act:K->C->C)))
-        ==> RESTRICTION GD (\c. act (group_inv G ((rep:(K->bool)->K) c))
-                                   (f(rep c))) IN
-            cartesian_product GD (\c. group_carrier(FST M))`
+   `!u x. u IN group_carrier(FST(group_coinduced G D (M:C group#(A->C->C))
+                                   (act:K->C->C))) /\
+          x IN group_carrier G
+          ==> act (group_inv G (rep(left_coset G (group_inv G x) D)))
+                  (u(rep(left_coset G (group_inv G x) D))) =
+              act (group_inv G x) (u x)`
   ASSUME_TAC THENL
-   [ASM_REWRITE_TAC[IN_ELIM_THM] THEN X_GEN_TAC `f:K->C` THEN
-    REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    REWRITE_TAC[IN_CARTESIAN_PRODUCT] THEN STRIP_TAC THEN
-    X_GEN_TAC `c:K->bool` THEN DISCH_TAC THEN
-    FIRST_ASSUM(MATCH_MP_TAC o check (fun th ->
-      concl th = `!g x. g IN group_carrier G
-          /\ x IN group_carrier(FST(M:C group#(A->C->C)))
-                        ==> (act:K->C->C) g x IN group_carrier (FST M)`)) THEN
-    ASM_SIMP_TAC[GROUP_INV];
+   [REPEAT GEN_TAC THEN ASM_SIMP_TAC[IN_GROUP_COINDUCED] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "eq"))) ASSUME_TAC) THEN
+    REMOVE_THEN "rep" (MP_TAC o
+      SPEC `left_coset G (group_inv G x) (D:K->bool)`) THEN
+    ASM_SIMP_TAC[GROUP_INV] THEN
+    ABBREV_TAC
+     `y = (rep:(K->bool)->K) (left_coset G (group_inv G x) D)` THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
+    ASM_SIMP_TAC[LEFT_COSET_EQ; GROUP_INV; GROUP_INV_INV] THEN DISCH_TAC THEN
+    REMOVE_THEN "eq" (MP_TAC o SPECL
+     [`group_mul G y (group_inv G (x:K))`; `x:K`]) THEN
+    ASM_SIMP_TAC[GROUP_MUL; GROUP_INV; GSYM GROUP_MUL_ASSOC;
+                 GROUP_MUL_LINV; GROUP_MUL_RID];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!u. u IN cartesian_product GD (\c. group_carrier(FST(M:C group#(A->C->C))))
-        ==> RESTRICTION GD
-             (\c. (act:K->C->C) (group_inv G ((rep:(K->bool)->K) c))
-                   (RESTRICTION (group_carrier G)
-                     (\x. act x (u(left_coset G (group_inv G x) D)))
-                     (rep c))) =
-            u`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `u:(K->bool)->C` THEN REWRITE_TAC[IN_CARTESIAN_PRODUCT] THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-    X_GEN_TAC `c:K->bool` THEN DISCH_TAC THEN
-    FIRST_ASSUM(MP_TAC o SPEC `c:K->bool` o check (fun th ->
-      is_forall(concl th) &&
-      can (find_term ((=) `rep:(K->bool)->K`)) (concl th) &&
-      not (can (find_term ((=) `act:K->C->C`)) (concl th)))) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o SYM)) THEN
-    ASM_SIMP_TAC[RESTRICTION; MATCH_MP (REWRITE_RULE[IMP_CONJ]
-        GROUP_ACTION_LINV)
-      (ASSUME `group_action G (group_carrier(FST(M:C group#(A->C->C))))
-          (act:K->C->C)`)];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!f. f IN group_carrier(FST(group_coinduced G D (M:C group#(A->C->C))
-                                 (act:K->C->C)))
-        ==> RESTRICTION (group_carrier G)
-             (\x. act x (RESTRICTION GD
-                          (\c. act (group_inv G ((rep:(K->bool)->K) c))
-                                   (f(rep c)))
-                          (left_coset G (group_inv G x) D))) = f`
-  ASSUME_TAC THENL
-   [ASM_REWRITE_TAC[IN_ELIM_THM] THEN X_GEN_TAC `f:K->C` THEN
-    REWRITE_TAC[IN_CARTESIAN_PRODUCT] THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-    X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `left_coset G (group_inv G x) (D:K->bool) IN GD` ASSUME_TAC
-        THENL
-     [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-    ASM_SIMP_TAC[RESTRICTION] THEN
-    FIRST_ASSUM(MP_TAC o SPEC `left_coset G (group_inv G x) (D:K->bool)` o
-      check (fun th ->
-        is_forall(concl th) &&
-        can (find_term ((=) `rep:(K->bool)->K`)) (concl th) &&
-        not (can (find_term ((=) `act:K->C->C`)) (concl th)))) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-    ABBREV_TAC `y = (rep:(K->bool)->K)(left_coset G (group_inv G x) D)` THEN
-    STRIP_TAC THEN
-    SUBGOAL_THEN `group_mul G x (group_inv G y) IN (D:K->bool)`
-    ASSUME_TAC THENL
-     [MP_TAC(ASSUME `left_coset G (group_inv G x) D =
-                      left_coset G (group_inv G y) (D:K->bool)`) THEN
-      ASM_SIMP_TAC[GROUP_INV; GROUP_INV_INV];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `(f:K->C) x = f(group_mul G (group_mul G x (group_inv G y)) y)`
-    SUBST1_TAC THENL
-     [AP_TERM_TAC THEN
-      ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV;
-                   GROUP_MUL_RID];
-      ASM_SIMP_TAC[GROUP_INV; GROUP_MUL]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `!x. x IN group_carrier G
-                    ==> left_coset G (group_inv G x) (D:K->bool) IN GD`
-  ASSUME_TAC THENL [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism r
-     (product_module GD (\c. M:C group#(A->C->C)),group_coinduced G D M act)
-     (\u. RESTRICTION (group_carrier G)
-            (\x. (act:K->C->C) x (u(left_coset G (group_inv G x) D)))) /\
-    module_homomorphism r
-     (group_coinduced G D M act,product_module GD (\c. M:C group#(A->C->C)))
-     (\f. RESTRICTION GD
-            (\c. (act:K->C->C) (group_inv G ((rep:(K->bool)->K) c))
-                  (f(rep c))))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN
-    REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-                FORALL_IN_IMAGE] THEN
-    (CONJ_TAC THENL
-      [CONJ_TAC THENL
-        [REWRITE_TAC[product_module; PRODUCT_GROUP; FST] THEN
-         FIRST_ASSUM MATCH_ACCEPT_TAC;
-         ALL_TAC];
-       ALL_TAC]) THEN
-    ASM_REWRITE_TAC[product_module; PRODUCT_GROUP; FST; SND; IN_ELIM_THM;
-                    IN_CARTESIAN_PRODUCT] THEN
-    REPEAT GEN_TAC THEN STRIP_TAC THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN GEN_TAC THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_INV];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_module_homomorphism] THEN ASM_REWRITE_TAC[] THEN CONJ_TAC
-      THENL
-   [(MAP_EVERY X_GEN_TAC [`g:K`; `u:(K->bool)->C`] THEN
-  REWRITE_TAC[product_module; PRODUCT_GROUP; FST; IN_CARTESIAN_PRODUCT] THEN
-  STRIP_TAC THEN
-  REWRITE_TAC[group_coinduced_action; RESTRICTION_EXTENSION] THEN
-  X_GEN_TAC `x:K` THEN DISCH_TAC THEN
-  ASM_SIMP_TAC[RESTRICTION; GROUP_MUL; GROUP_INV; GROUP_INV_MUL]) THEN
-    CONV_TAC SYM_CONV THEN MATCH_MP_TAC GROUP_MODULE_ACTION_MUL THEN
-  MAP_EVERY EXISTS_TAC [`r:A ring`; `M:C group#(A->C->C)`] THEN
-  ASM_REWRITE_TAC[] THEN
-  FIRST_ASSUM(MATCH_MP_TAC o check (fun th -> concl th =
-    `!i. i IN GD
-         ==> (u:(K->bool)->C) i IN
-             group_carrier(FST(M:C group#(A->C->C)))`)) THEN
-  FIRST_ASSUM(MATCH_MP_TAC o check (fun th -> concl th =
-    `!x. x IN group_carrier G ==> left_coset G x (D:K->bool) IN GD`)) THEN
-  ASM_SIMP_TAC[GROUP_MUL; GROUP_INV];
-    MP_TAC(ISPECL
-   [`r:A ring`; `product_module GD (\c:K->bool. (M:C group#(A->C->C)))`;
-    `group_coinduced G D (M:C group#(A->C->C)) (act:K->C->C)`;
-    `\u. RESTRICTION (group_carrier G)
-           (\x. (act:K->C->C) x (u(left_coset G (group_inv G x) D)))`;
-    `\f. RESTRICTION GD
-           (\c. (act:K->C->C) (group_inv G ((rep:(K->bool)->K) c))
-                 (f(rep c)))`]
-   MODULE_ISOMORPHISMS_IMP_ISOMORPHISM) THEN
-  REWRITE_TAC[module_isomorphisms] THEN
-  ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
+  REWRITE_TAC[group_module_homomorphism] THEN
+  MATCH_MP_TAC(TAUT `(q ==> p) /\ e /\ q ==> (p /\ e) /\ q`) THEN
   REPEAT CONJ_TAC THENL
-   [FIRST_ASSUM ACCEPT_TAC;
-    FIRST_ASSUM ACCEPT_TAC;
-    REWRITE_TAC[product_module; PRODUCT_GROUP; FST] THEN
-    X_GEN_TAC `u:(K->bool)->C` THEN DISCH_TAC THEN
-    FIRST_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-    X_GEN_TAC `f:K->C` THEN DISCH_TAC THEN
-    FIRST_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]]]);;
+   [SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC;
+    MATCH_MP_TAC(GEN_ALL(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+     (SPEC_ALL MODULE_ISOMORPHISM_FROM_INVERSE))) THEN
+    EXISTS_TAC
+     `\u:K->C. RESTRICTION GD
+        (\c. (act:K->C->C) (group_inv G (rep c)) (u((rep:(K->bool)->K) c)))`]
+  THEN
+  ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
+               FORALL_IN_IMAGE; MODULE_PRODUCT_MODULE; PRODUCT_MODULE;
+               IN_CARTESIAN_PRODUCT; GROUP_COINDUCED; IN_GROUP_COINDUCED;
+               group_coinduced_action; o_THM; GSYM LEFT_COSET_AS_IMAGE;
+               LEFT_COSET_LEFT_COSET;
+               ISPEC `EXTENSIONAL(s:C->bool):(C->D)->bool` IN;
+               REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION;
+               GROUP_MUL; GROUP_INV; GROUP_INV_MUL] THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION;
+                                 GROUP_MUL; GROUP_INV]);;
 
 let GROUP_MODULE_ISOMORPHISM_PERMUTATION_SING = prove
  (`!r G (M:C group#(A->C->C)) (act:K->C->C) (a:K->B->B) z.
@@ -6806,40 +4567,21 @@ let GROUP_MODULE_ISOMORPHISM_PERMUTATION_SING = prove
              (\m. RESTRICTION {z} (\x. m)) /\
             module_isomorphism r (M,product_module {z} (\x. M))
              (\m. RESTRICTION {z} (\x. m))`,
-  GEN_TAC THEN GEN_TAC THEN REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`M:C group`; `e:A->C->C`; `act:K->C->C`; `a:K->B->B`; `z:B`] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module_homomorphism (r:A ring)
-      ((M:C group,(e:A->C->C)),product_module {z:B} (\x. (M,e)))
-      (\m:C. RESTRICTION {z} (\x. m)) /\
-    module_homomorphism r (product_module {z:B} (\x. (M,e)),(M,e))
-      (\f:B->C. f z)`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; product_module;
-                PRODUCT_GROUP; SUBSET; FORALL_IN_IMAGE] THEN
-    REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    REWRITE_TAC[IN_CARTESIAN_PRODUCT; IN_SING; FORALL_UNWIND_THM2] THEN
-    SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION; IN_SING];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`g:K`; `m:C`] THEN STRIP_TAC THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION; IN_SING] THEN
-    X_GEN_TAC `x:B` THEN DISCH_THEN SUBST1_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; IN_SING; GROUP_INV];
-    MP_TAC(ISPECL
-     [`r:A ring`; `(M:C group,(e:A->C->C))`;
-      `product_module {z:B} (\x. (M:C group,(e:A->C->C)))`;
-      `\m:C. RESTRICTION {z:B} (\x. m)`; `\f:B->C. f z`]
-     MODULE_ISOMORPHISMS_IMP_ISOMORPHISM) THEN
-    REWRITE_TAC[module_isomorphisms] THEN
-    ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ALL_TAC; SIMP_TAC[]] THEN
-    REWRITE_TAC[product_module; PRODUCT_GROUP; FST; IN_CARTESIAN_PRODUCT;
-                IN_SING; FORALL_UNWIND_THM2] THEN
-    SIMP_TAC[RESTRICTION; IN_SING] THEN
-    REPEAT STRIP_TAC THEN
-    ASM_REWRITE_TAC[RESTRICTION_UNIQUE; IN_SING; FORALL_UNWIND_THM2]]);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_MODULE) THEN
+  REWRITE_TAC[group_module_homomorphism] THEN
+  MATCH_MP_TAC(TAUT `(q ==> p) /\ e /\ q ==> (p /\ e) /\ q`) THEN
+  REPEAT CONJ_TAC THENL
+   [SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+    ALL_TAC;
+    MATCH_MP_TAC(GEN_ALL(MATCH_MP (TAUT `(p ==> q /\ r) ==> p ==> q`)
+     (SPEC_ALL MODULE_ISOMORPHISM_FROM_INVERSE))) THEN
+    EXISTS_TAC `\f:B->C. f(z:B)`] THEN
+  ASM_SIMP_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
+               FORALL_IN_IMAGE; PRODUCT_MODULE; IN_CARTESIAN_PRODUCT;
+               REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL;
+               RESTRICTION_EXTENSION; RESTRICTION_UNIQUE; RESTRICTION;
+               IN_SING; FORALL_UNWIND_THM2; GROUP_INV]);;
 
 let GROUP_MODULE_EQUIVARIANT_AVERAGE = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) X (b:K->Z->Z) u.
@@ -6855,44 +4597,23 @@ let GROUP_MODULE_EQUIVARIANT_AVERAGE = prove
   STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
-  SUBGOAL_THEN
-   `!g y. g IN group_carrier G /\ y IN X
-          ==> (act:K->B->B) g (u((b:K->Z->Z) (group_inv G g) y)) IN
-              group_carrier(FST(M:B group#(A->B->B)))`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN FIRST_X_ASSUM(fun th ->
-      MATCH_MP_TAC th THEN ASSUME_TAC th) THEN
-    ASM_REWRITE_TAC[] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-    ASM_SMT_TAC[group_action; GROUP_INV];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ] GROUP_ACTION_LINV)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
   MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `FST(M:B group#(A->B->B))`;
                  `(act:K->B->B) f`; `group_carrier(G:K group)`;
                  `\g. (act:K->B->B) g (u((b:K->Z->Z) (group_inv G g) x))`]
          GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-  ANTS_TAC THENL
-   [ASM_SIMP_TAC[FINITE_RESTRICT] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-    EXISTS_TAC `r:A ring` THEN
-    ASM_SMT_TAC[group_module];
-    DISCH_THEN SUBST1_TAC] THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_HOMOMORPHISM; SUBSET;
+                                 FORALL_IN_IMAGE; GROUP_INV] THEN
+  DISCH_THEN SUBST1_TAC THEN
   MP_TAC(ISPECL [`G:K group`; `FST(M:B group#(A->B->B))`; `f:K`;
                  `\g. (act:K->B->B) g (u((b:K->Z->Z) (group_inv G g)
                                          (b f x)))`]
          GROUP_SUM_LEFT_TRANSLATE) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  REWRITE_TAC[o_DEF] THEN MATCH_MP_TAC GROUP_SUM_EQ THEN
-  X_GEN_TAC `g:K` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
-  ASM_SIMP_TAC[GROUP_INV_MUL; GROUP_INV] THEN
-  SUBGOAL_THEN
-   `(b:K->Z->Z) (group_mul G (group_inv G g) (group_inv G f)) (b f x) =
-    b (group_inv G g) x`
-  SUBST1_TAC THENL
-   [ASM_SMT_TAC[GROUP_ACTION_MUL; GROUP_ACTION_LINV; GROUP_INV;
-                  group_action];
-    ALL_TAC] THEN
-  CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-  ASM_REWRITE_TAC[] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-  ASM_SMT_TAC[group_action; GROUP_INV]);;
+  MATCH_MP_TAC GROUP_SUM_EQ THEN
+  MODULE_PLAIN_DEEP_ASM_SIMP_TAC[o_THM; GROUP_INV_MUL; GROUP_INV; GROUP_MUL]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Permutation lattices. The permutation lattice Z^X of a G-set X is the     *)
@@ -6962,58 +4683,31 @@ let GROUP_MODULE_PERMUTATION_PROJECTIONS = prove
                          !x. x IN X
                              ==> RESTRICTION X
                                   (\y. if y = x then m y else &0) = u x)`,
-  REWRITE_TAC[GSYM ZMODULE_PRODUCT_GROUP; zmodule; FST] THEN
+  REWRITE_TAC[GSYM ZMODULE_PRODUCT_GROUP; MODULE_HOMOMORPHISM_ZMODULE;
+              ZMODULE] THEN
   REPEAT GEN_TAC THEN DISCH_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
-  REWRITE_TAC[PRODUCT_GROUP; INTEGER_GROUP; IN_CARTESIAN_PRODUCT; IN_UNIV] THEN
+  REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE; PRODUCT_GROUP;
+              INTEGER_GROUP; RESTRICTION_IN_CARTESIAN_PRODUCT;
+              IN_CARTESIAN_PRODUCT; IN_UNIV] THEN
   REPEAT CONJ_TAC THENL
-   [X_GEN_TAC `x:Z` THEN REWRITE_TAC[module_homomorphism; FST; SND] THEN
-    SUBGOAL_THEN
-     `group_homomorphism (product_group X (\x:Z. integer_group),
-                          product_group X (\x. integer_group))
-                         (\z. RESTRICTION X (\y. if y = x then z y else &0))`
-    ASSUME_TAC THENL
-     [REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
-      REWRITE_TAC[PRODUCT_GROUP; INTEGER_GROUP;
-                  RESTRICTION_IN_CARTESIAN_PRODUCT; IN_UNIV] THEN
-      REPEAT STRIP_TAC THEN REWRITE_TAC[RESTRICTION_EXTENSION] THEN
-      X_GEN_TAC `y:Z` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-      COND_CASES_TAC THEN REWRITE_TAC[INT_ADD_LID];
-      ASM_REWRITE_TAC[] THEN
-      FIRST_ASSUM(fun th ->
-        SIMP_TAC[BETA_RULE(MATCH_MP GROUP_HOMOMORPHISM_ZPOW th)])];
+   [SIMP_TAC[RESTRICTION_EXTENSION; RESTRICTION] THEN REPEAT STRIP_TAC THEN
+    COND_CASES_TAC THEN REWRITE_TAC[INT_ADD_LID];
     MAP_EVERY X_GEN_TAC [`g:K`; `x:Z`; `z:Z->int`] THEN STRIP_TAC THEN
     REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `y:Z` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `(b:K->Z->Z) (group_inv G g) y IN X` ASSUME_TAC THENL
-     [ASM_SIMP_TAC[GROUP_INV]; ALL_TAC] THEN
-    ASM_REWRITE_TAC[RESTRICTION] THEN
     SUBGOAL_THEN `(b:K->Z->Z) (group_inv G g) y = x <=> y = b g x`
-    SUBST1_TAC THENL
-     [EQ_TAC THENL
-       [DISCH_THEN(SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
-        MATCH_MP_TAC GROUP_ACTION_RINV;
-        DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC GROUP_ACTION_LINV] THEN
-      EXISTS_TAC `X:Z->bool` THEN ASM_REWRITE_TAC[];
-      COND_CASES_TAC THEN ASM_REWRITE_TAC[]];
-    MAP_EVERY X_GEN_TAC [`z:Z->int`; `y:Z->int`] THEN STRIP_TAC THEN
-    REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `x:Z` THEN
-    ASM_CASES_TAC `(x:Z) IN X` THENL
-     [FIRST_X_ASSUM(MP_TAC o C AP_THM `x:Z` o
-        C MATCH_MP (ASSUME `(x:Z) IN X`) o
-        check (is_forall o concl)) THEN
-      ASM_REWRITE_TAC[RESTRICTION];
-      RULE_ASSUM_TAC(REWRITE_RULE[EXTENSIONAL; IN_ELIM_THM]) THEN
-      ASM_SIMP_TAC[]];
+    ASSUME_TAC THENL
+     [ASM_SMT_TAC[GROUP_ACTION_LINV; GROUP_ACTION_RINV]; ALL_TAC] THEN
+    ASM_SIMP_TAC[RESTRICTION; GROUP_INV];
+    REWRITE_TAC[RESTRICTION_EXTENSION; EXTENSIONAL; IN_ELIM_THM] THEN
+    REWRITE_TAC[FUN_EQ_THM] THEN MESON_TAC[];
     X_GEN_TAC `u:Z->Z->int` THEN REWRITE_TAC[IN_IMAGE] THEN
     DISCH_THEN(LABEL_TAC "u") THEN
     EXISTS_TAC `RESTRICTION X (\x. (u:Z->Z->int) x x)` THEN
-    CONJ_TAC THENL
-     [GEN_REWRITE_TAC I [GSYM IN] THEN REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL];
-      ALL_TAC] THEN
+    REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
     X_GEN_TAC `x:Z` THEN DISCH_TAC THEN
-    USE_THEN "u" (MP_TAC o C MATCH_MP (ASSUME `(x:Z) IN X`)) THEN
-    DISCH_THEN(X_CHOOSE_THEN `z:Z->int` (CONJUNCTS_THEN2 ASSUME_TAC
-      STRIP_ASSUME_TAC)) THEN
+    REMOVE_THEN "u" (MP_TAC o C MATCH_MP (ASSUME `(x:Z) IN X`)) THEN
+    DISCH_THEN(X_CHOOSE_THEN `z:Z->int` (ASSUME_TAC o CONJUNCT1)) THEN
     ASM_REWRITE_TAC[RESTRICTION_EXTENSION] THEN
     X_GEN_TAC `y:Z` THEN DISCH_TAC THEN
     COND_CASES_TAC THEN ASM_REWRITE_TAC[RESTRICTION]]);;
@@ -7028,72 +4722,44 @@ let GROUP_MODULE_PERMUTATION_INTEGERS_HOMOMORPHISM = prove
              (product_module X (\x. zmodule integer_group),M)
              ((\g z. RESTRICTION X (\x. z(b (group_inv G g) x))),act)
              (\z. group_sum (FST M) X (\x. group_zpow (FST M) (e x) (z x)))`,
-  REWRITE_TAC[GSYM ZMODULE_PRODUCT_GROUP; zmodule] THEN
   REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_MODULE_IMP_ABELIAN_GROUP) THEN
-  SUBGOAL_THEN
-   `!n x. x IN group_carrier(FST(M:B group#(int->B->B)))
-          ==> SND M n x = group_zpow (FST M) x n`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`FST(M:B group#(int->B->B))`;
-                   `SND(M:B group#(int->B->B))`]
-      MODULE_INTEGER_RING_UNIQUE) THEN
-    REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_SMT_TAC[GROUP_MODULE_ACTION];
+  REWRITE_TAC[group_module_homomorphism] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_GROUP_SUM_POINTWISE THEN
+    ASM_REWRITE_TAC[] THEN X_GEN_TAC `x:Z` THEN DISCH_TAC THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_INTEGER_RING THEN
+    ASM_SIMP_TAC[MODULE_PRODUCT_MODULE; MODULE_ZMODULE; ABELIAN_INTEGER_GROUP;
+                 GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE; PRODUCT_MODULE;
+                 ZMODULE; INTEGER_GROUP; RESTRICTION; GROUP_ZPOW;
+                 GROUP_ZPOW_ADD];
     ALL_TAC] THEN
-  ASM_SIMP_TAC[FINITE_RESTRICT; group_module_homomorphism;
-               module_homomorphism; GROUP_HOMOMORPHISM; FST; SND;
-               GROUP_SUM; SUBSET; FORALL_IN_IMAGE] THEN
-  REWRITE_TAC[PRODUCT_GROUP; GROUP_ZPOW_PRODUCT_GROUP; IN_CARTESIAN_PRODUCT;
-              INTEGER_GROUP; GROUP_ZPOW_INTEGER_GROUP; IN_UNIV] THEN
-  REPEAT CONJ_TAC THENL
-   [MAP_EVERY X_GEN_TAC [`z:Z->int`; `w:Z->int`] THEN STRIP_TAC THEN
-    W(MP_TAC o PART_MATCH (rand o rand) ABELIAN_GROUP_SUM_MUL o
-      rand o snd) THEN
-    ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_ZPOW] THEN
-    DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC GROUP_SUM_EQ THEN
-    ASM_SIMP_TAC[RESTRICTION; GROUP_ZPOW_ADD];
-    MAP_EVERY X_GEN_TAC [`n:int`; `z:Z->int`] THEN STRIP_TAC THEN
-    W(MP_TAC o PART_MATCH (rand o rand) ABELIAN_GROUP_SUM_ZPOW o
-      rand o snd) THEN
-    ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_ZPOW] THEN
-    DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC GROUP_SUM_EQ THEN
-    ASM_SIMP_TAC[RESTRICTION] THEN REPEAT STRIP_TAC THEN
-    ONCE_REWRITE_TAC[INT_MUL_SYM] THEN ASM_SIMP_TAC[GROUP_ZPOW_MUL];
-    MAP_EVERY X_GEN_TAC [`g:K`; `z:Z->int`] THEN STRIP_TAC THEN
-    MP_TAC(ISPECL [`FST(M:B group#(int->B->B))`; `FST(M:B group#(int->B->B))`;
-                   `(act:K->B->B) g`; `X:Z->bool`;
-                   `\x. group_zpow (FST(M:B group#(int->B->B)))
-                                   ((e:Z->B) x) ((z:Z->int) x)`]
-           GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
-    SUBGOAL_THEN
-     `group_homomorphism (FST(M:B group#(int->B->B)),FST M)
-                         ((act:K->B->B) g)`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-      EXISTS_TAC `integer_ring` THEN ASM_SMT_TAC[group_module];
-      ALL_TAC] THEN
-    ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_ZPOW] THEN DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC[o_DEF] THEN
-    MP_TAC(ISPECL [`FST(M:B group#(int->B->B))`; `(b:K->Z->Z) g`;
-                   `\y. group_zpow (FST(M:B group#(int->B->B))) ((e:Z->B) y)
-                          (RESTRICTION X (\x. (z:Z->int)
-                             ((b:K->Z->Z) (group_inv (G:K group) g) x)) y)`;
-                   `X:Z->bool`] GROUP_SUM_IMAGE) THEN
-    ANTS_TAC THENL
-     [ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[GROUP_ACTION_INJECTIVE];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `IMAGE ((b:K->Z->Z) g) X = X` SUBST1_TAC THENL
-     [REWRITE_TAC[EXTENSION; IN_IMAGE] THEN
-      ASM_SMT_TAC[GROUP_ACTION_BIJECTIVE; group_action];
-      DISCH_THEN SUBST1_TAC] THEN
-    REWRITE_TAC[o_DEF] THEN MATCH_MP_TAC GROUP_SUM_EQ THEN
-    X_GEN_TAC `x:Z` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `(b:K->Z->Z) g x IN X` ASSUME_TAC THENL
-     [ASM_SMT_TAC[group_action]; ALL_TAC] THEN
-    ASM_REWRITE_TAC[RESTRICTION] THEN
-    MP_TAC(ISPECL [`G:K group`; `X:Z->bool`; `b:K->Z->Z`; `g:K`; `x:Z`]
-      GROUP_ACTION_LINV) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    FIRST_ASSUM(fun th ->
-      ASM_SIMP_TAC[MATCH_MP GROUP_HOMOMORPHISM_ZPOW th])]);;
+  MAP_EVERY X_GEN_TAC [`g:K`; `z:Z->int`] THEN STRIP_TAC THEN
+  REWRITE_TAC[] THEN
+  SUBGOAL_THEN
+   `group_homomorphism (FST(M:B group#(int->B->B)),FST M) ((act:K->B->B) g)`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE]; ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ] GROUP_ACTION_LINV)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [group_action]) THEN
+  MP_TAC(ISPECL [`G:K group`; `X:Z->bool`; `b:K->Z->Z`; `g:K`]
+    GROUP_ACTION_INVARIANT) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(fun th ->
+    GEN_REWRITE_TAC (LAND_CONV o RATOR_CONV o RAND_CONV) [SYM th]) THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) GROUP_SUM_IMAGE o lhand o snd) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o AP_TERM `(b:K->Z->Z) (group_inv G g)`) THEN
+    ASM_SIMP_TAC[];
+    DISCH_THEN SUBST1_TAC] THEN
+  MP_TAC(ISPECL [`FST(M:B group#(int->B->B))`; `FST(M:B group#(int->B->B))`;
+                 `(act:K->B->B) g`; `X:Z->bool`;
+                 `\x. group_zpow (FST(M:B group#(int->B->B)))
+                                 ((e:Z->B) x) ((z:Z->int) x)`]
+    GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[FINITE_RESTRICT; GROUP_ZPOW] THEN DISCH_THEN SUBST1_TAC THEN
+  MATCH_MP_TAC GROUP_SUM_EQ THEN
+  FIRST_ASSUM(fun th ->
+    ASM_SIMP_TAC[o_THM; RESTRICTION; MATCH_MP GROUP_HOMOMORPHISM_ZPOW th]));;

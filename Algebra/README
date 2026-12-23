@@ -31,10 +31,10 @@ files of this directory. No file needs Multivariate/. The files contain no
 priority settings and load under any of prioritize_num(), prioritize_int()
 and prioritize_real() (the library files they need leave
 prioritize_num()). From a fresh hol.ml, loadt "Algebra/make.ml" takes
-about 6 and a half minutes of CPU time: nearly 4 minutes for the library
-files on rings, groups and fields with the three files of ANT/, and two
-and a half minutes for the twenty-six files of this directory, which hold
-about 2,750 theorems and 240 definitions in 117,000 lines.
+about 6 and a quarter minutes of CPU time: nearly 4 minutes for the library
+files on rings, groups and fields with the three files of ANT/, and nearly
+two and a half minutes for the twenty-six files of this directory, which
+hold about 2,890 theorems and 240 definitions in 89,300 lines.
 
 CONVENTIONS
 
@@ -56,10 +56,12 @@ A module stands in a statement either as a variable M, with FST M for
 its group and SND M for its scalar multiplication, or as an explicit pair
 (G,e). The definitions, the constructions and the statements about
 several modules are made for variables, the laws of a single module for a
-pair. A theorem in one form does not match a goal in the other:
-MODULE_PAIR_RULE and MODULE_VAR_RULE turn the one form into the other,
-and a theorem X that is needed in both forms has a twin X_PAIR or X_GEN.
-The head of Algebra/modules.ml has the rule in full.
+pair. A theorem about a pair does not match a goal about a variable, and
+a theorem about a variable that mentions FST M or SND M does not match a
+goal about a pair: MODULE_PAIR_RULE and MODULE_VAR_RULE turn the one form
+into the other, the theorems X_PAIR are the definitions at an explicit
+pair, and where a theorem X about pairs is also needed for variables,
+that form is X_GEN. The head of Algebra/modules.ml has the rule in full.
 
 A matrix with M rows and N columns over r is an element m of the type
 A^N^M with ring_matrix r m, which says that its entries are in the carrier
@@ -310,7 +312,7 @@ Completions
 
   principal_unit_powers.ml: the p-th power map near 1. In a ring that is
   complete for the ideal of a regular element t with p = u t^e, u a unit,
-  the map y |-> (1 + y)^p is a bijection of 1 + (t^n) onto 1 + p (t^n)
+  every element of 1 + p (t^n) is (1 + y)^p for exactly one y in (t^n)
   when (p - 1) n > e, and 1 is the only p-th root of unity in 1 + (t^n);
   for the second it is enough that the ideals (t^m) meet in 0. Both are
   proved for chains of ideals of a ring.
@@ -324,9 +326,10 @@ Cohomology of groups
   module of homomorphisms with the action by conjugation, invariants and
   the action of a quotient group on the invariants of a normal subgroup,
   the norm and the relative norm, the units of a ring on which G acts,
-  reduction modulo n, co-induced modules with Frobenius reciprocity and
-  the module of the dimension shift, permutation modules and permutation
-  lattices.
+  reduction modulo n, co-induced modules with Frobenius reciprocity (in
+  three parts: GROUP_MODULE_HOMOMORPHISM_COINDUCED_RESTRICT, _LIFT and
+  _UNIQUE) and the module of the dimension shift, permutation modules and
+  permutation lattices.
 
   group_cohomology.ml: cohomology of groups by inhomogeneous cochains, as
   modules over the ring of coefficients: the complex of cochains (an

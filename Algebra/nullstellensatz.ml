@@ -49,20 +49,10 @@ let NAGATA_INTEGRAL_ELEMENT = prove
                 IMAGE h (ring_carrier k)),s) I (x 1)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   ASM_CASES_TAC `trivial_ring(s:B ring)` THENL
-   [REWRITE_TAC[integral_element] THEN CONJ_TAC THENL
-     [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[IN_NUMSEG; LE_REFL];
-      ALL_TAC] THEN
-    EXISTS_TAC
-     `ring_1(poly_ring
-        (subring_generated s
-          (IMAGE (\i. ring_sub s ((x:num->B) i)
-                                 (ring_pow s (x 1) (e EXP (i - 1))))
-                 (2..n) UNION
-           IMAGE (h:A->B) (ring_carrier k))) (:1))` THEN
-    REWRITE_TAC[RING_1] THEN REWRITE_TAC[POLY_RING; MONIC_POLY_1] THEN
-    FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [trivial_ring]) THEN
-    MATCH_MP_TAC(SET_RULE `(x:B) IN s ==> s = {a} ==> x = a`) THEN
-    REWRITE_TAC[POLY_EXTEND];
+   [SUBGOAL_THEN `(x:num->B) 1 = ring_0 s` SUBST1_TAC THENL
+     [ASM_MESON_TAC[trivial_ring; IN_SING; IN_NUMSEG; LE_REFL];
+      MATCH_MP_TAC INTEGRAL_ELEMENT_0 THEN
+      REWRITE_TAC[I_DEF; RING_HOMOMORPHISM_INCLUSION]];
     ALL_TAC] THEN
   ABBREV_TAC
    `z = \i. ring_sub s ((x:num->B) i) (ring_pow s (x 1) (e EXP (i - 1)))` THEN
@@ -416,24 +406,25 @@ let NOETHER_NORMALIZATION_SUBRING = prove
   ABBREV_TAC `e = poly_deg k (f:(num->num)->A) + 1` THEN
   ABBREV_TAC
    `z = \i. ring_sub s ((x:num->B) i) (ring_pow s (x 1) (e EXP (i - 1)))` THEN
-  SUBGOAL_THEN `IMAGE (z:num->B) (2..SUC n) = IMAGE (\i. z(i + 1)) (1..n)`
-  SUBST1_TAC THENL
-   [SUBGOAL_THEN `2..SUC n = IMAGE (\i. i + 1) (1..n)` SUBST1_TAC THENL
+  DISCH_TAC THEN
+  SUBGOAL_THEN
+   `IMAGE (\i. (z:num->B)(i + 1)) (1..n) = IMAGE z (2..SUC n) /\
+    1 IN 1..SUC n /\ (!i. i IN 2..SUC n ==> i IN 1..SUC n) /\
+    (!i. i IN 1..SUC n /\ ~(i = 1) ==> i IN 2..SUC n)`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THENL [ALL_TAC; REWRITE_TAC[IN_NUMSEG] THEN ARITH_TAC] THEN
+    SUBGOAL_THEN `2..SUC n = IMAGE (\i. i + 1) (1..n)` SUBST1_TAC THENL
      [REWRITE_TAC[GSYM NUMSEG_OFFSET_IMAGE; ADD1] THEN
       CONV_TAC NUM_REDUCE_CONV;
       REWRITE_TAC[GSYM IMAGE_o; o_DEF]];
     ALL_TAC] THEN
-  DISCH_TAC THEN
   SUBGOAL_THEN `!i. i IN 1..SUC n ==> (z:num->B) i IN ring_carrier s`
   ASSUME_TAC THENL
-   [EXPAND_TAC "z" THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC RING_SUB THEN ASM_SIMP_TAC[] THEN MATCH_MP_TAC RING_POW THEN
+   [EXPAND_TAC "z" THEN ASM_SIMP_TAC[RING_SUB; RING_POW]; ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `\i. (z:num->B)(i + 1)`) THEN
+  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+   [X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_NUMSEG] THEN DISCH_TAC THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN REWRITE_TAC[IN_NUMSEG] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[IN_NUMSEG]) THEN ASM_ARITH_TAC;
-    ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `\i. (z:num->B)(i + 1)`) THEN ANTS_TAC THENL
-   [REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[IN_NUMSEG]) THEN REWRITE_TAC[IN_NUMSEG] THEN
     ASM_ARITH_TAC;
     ALL_TAC] THEN
   REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
@@ -441,81 +432,45 @@ let NOETHER_NORMALIZATION_SUBRING = prove
   MAP_EVERY EXISTS_TAC [`d:num`; `g:((num->num)->A)->B`] THEN
   ASM_SIMP_TAC[ARITH_RULE `d <= n ==> d <= SUC n`] THEN
   ABBREV_TAC
-   `u = IMAGE (\i. (z:num->B)(i + 1)) (1..n) UNION
-        IMAGE (h:A->B) (ring_carrier k)` THEN
-  SUBGOAL_THEN
-   `(!j. j IN 1..n ==> (z:num->B)(j + 1) IN u) /\
-    (!c. c IN ring_carrier k ==> (h:A->B) c IN u)`
-  STRIP_ASSUME_TAC THENL
-   [EXPAND_TAC "u" THEN REWRITE_TAC[IN_UNION; IN_IMAGE] THEN MESON_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `(1:num) IN 1..SUC n` ASSUME_TAC THENL
-   [REWRITE_TAC[IN_NUMSEG] THEN ARITH_TAC; ALL_TAC] THEN
+   `u = IMAGE (z:num->B) (2..SUC n) UNION IMAGE (h:A->B) (ring_carrier k)` THEN
   SUBGOAL_THEN `!c. c IN ring_carrier k ==> (h:A->B) c IN ring_carrier s`
   ASSUME_TAC THENL
-   [ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
+   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
   SUBGOAL_THEN
    `subring_generated s
      (IMAGE (x:num->B) (1..SUC n) UNION IMAGE (h:A->B) (ring_carrier k)) =
     subring_generated s (x 1 INSERT u)`
   ASSUME_TAC THENL
-   [MATCH_MP_TAC SUBRINGS_GENERATED_EQ THEN
+   [MATCH_MP_TAC SUBRINGS_GENERATED_EQ THEN EXPAND_TAC "u" THEN
     REWRITE_TAC[SUBSET; FORALL_IN_INSERT; FORALL_IN_UNION;
                 FORALL_IN_IMAGE] THEN
-    SUBGOAL_THEN
-     `(x:num->B) 1 IN ring_carrier(subring_generated s (x 1 INSERT u))`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN ASM_SIMP_TAC[IN_INSERT];
-      ALL_TAC] THEN
     REPEAT CONJ_TAC THENL
-     [X_GEN_TAC `i:num` THEN DISCH_TAC THEN ASM_CASES_TAC `i = 1` THEN
-      ASM_REWRITE_TAC[] THEN
-      SUBGOAL_THEN `i - 1 IN 1..n /\ i - 1 + 1 IN 1..SUC n`
-      STRIP_ASSUME_TAC THENL
-       [RULE_ASSUM_TAC(REWRITE_RULE[IN_NUMSEG]) THEN
-        REWRITE_TAC[IN_NUMSEG] THEN ASM_ARITH_TAC;
+     [X_GEN_TAC `i:num` THEN DISCH_TAC THEN ASM_CASES_TAC `i = 1` THENL
+       [ASM_REWRITE_TAC[] THEN MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
+        ASM_SIMP_TAC[IN_INSERT];
         ALL_TAC] THEN
       SUBGOAL_THEN
        `(x:num->B) i =
-        ring_add s (z((i - 1) + 1)) (ring_pow s (x 1) (e EXP (i - 1)))`
+        ring_add s (z i) (ring_pow s (x 1) (e EXP (i - 1)))`
       SUBST1_TAC THENL
-       [SUBGOAL_THEN `i - 1 + 1 = i` SUBST1_TAC THENL
-         [RULE_ASSUM_TAC(REWRITE_RULE[IN_NUMSEG]) THEN ASM_ARITH_TAC;
-          ALL_TAC] THEN
-        EXPAND_TAC "z" THEN
+       [EXPAND_TAC "z" THEN
         ASM_SIMP_TAC[RING_POW; RING_RULE
          `ring_add r (ring_sub r a b) b = (a:A)`];
         ALL_TAC] THEN
-      MATCH_MP_TAC RING_ADD_IN_SUBRING_GENERATED THEN
-      ASM_SIMP_TAC[RING_POW_IN_SUBRING_GENERATED] THEN
+      MATCH_MP_TAC RING_ADD_IN_SUBRING_GENERATED THEN CONJ_TAC THENL
+       [ALL_TAC; MATCH_MP_TAC RING_POW_IN_SUBRING_GENERATED] THEN
       MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
-      ASM_SIMP_TAC[IN_INSERT];
+      ASM_SIMP_TAC[IN_INSERT; IN_UNION; FUN_IN_IMAGE];
       X_GEN_TAC `c:A` THEN DISCH_TAC THEN
-      MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN ASM_SIMP_TAC[IN_INSERT];
+      MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
+      ASM_SIMP_TAC[IN_INSERT; IN_UNION; FUN_IN_IMAGE];
       MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
       ASM_SIMP_TAC[IN_UNION; FUN_IN_IMAGE];
-      ALL_TAC] THEN
-    UNDISCH_TAC
-     `IMAGE (\i. (z:num->B)(i + 1)) (1..n) UNION
-      IMAGE (h:A->B) (ring_carrier k) = u` THEN
-    DISCH_THEN(SUBST1_TAC o SYM) THEN
-    REWRITE_TAC[FORALL_IN_UNION; FORALL_IN_IMAGE] THEN CONJ_TAC THENL
-     [X_GEN_TAC `i:num` THEN DISCH_TAC THEN
-      EXPAND_TAC "z" THEN
-      FIRST_ASSUM MATCH_MP_TAC THEN
-      SUBGOAL_THEN `i + 1 IN 1..SUC n` ASSUME_TAC THENL
-       [RULE_ASSUM_TAC(REWRITE_RULE[IN_NUMSEG]) THEN
-        REWRITE_TAC[IN_NUMSEG] THEN ASM_ARITH_TAC;
-        ALL_TAC] THEN
-      SUBGOAL_THEN
-       `!j. j IN 1..SUC n
-            ==> (x:num->B) j IN
-                ring_carrier(subring_generated s
-                  (IMAGE x (1..SUC n) UNION IMAGE (h:A->B) (ring_carrier k)))`
-      ASSUME_TAC THENL
-       [REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
-        ASM_SIMP_TAC[IN_UNION; FUN_IN_IMAGE];
-        ASM_SIMP_TAC[RING_POW_IN_SUBRING_GENERATED]];
+      X_GEN_TAC `i:num` THEN DISCH_TAC THEN EXPAND_TAC "z" THEN
+      FIRST_ASSUM MATCH_MP_TAC THEN CONJ_TAC THENL
+       [ALL_TAC; MATCH_MP_TAC RING_POW_IN_SUBRING_GENERATED] THEN
+      MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
+      ASM_SIMP_TAC[IN_UNION; FUN_IN_IMAGE];
       X_GEN_TAC `c:A` THEN DISCH_TAC THEN
       MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
       ASM_SIMP_TAC[IN_UNION; FUN_IN_IMAGE]];
@@ -951,10 +906,13 @@ let RESTRICTION_IN_RING_VARIETY = prove
 (* ------------------------------------------------------------------------- *)
 (* The weak Nullstellensatz, for k algebraically closed and s finite: every  *)
 (* maximal ideal m of k[s] is the ideal of a point. By Zariski's lemma       *)
-(* k[s]/m is finite, so algebraic, over k, hence equal to k. The point is    *)
-(* given first by its coordinates (WEAK_NULLSTELLENSATZ) and then as a point *)
-(* of k^s (WEAK_NULLSTELLENSATZ_POINT). So the maximal ideals of k[s] are    *)
-(* the ideals generated by the X_v - a v for the points a, the variety of a  *)
+(* k[s]/m is finite, so algebraic, over k, hence equal to k; so each X_v is  *)
+(* congruent modulo m to a constant a v, and m contains, hence is, the       *)
+(* maximal ideal of the point a (MAXIMAL_IDEAL_POLY_POINT of                 *)
+(* Library/ringtheory.ml). The point is given first by its coordinates       *)
+(* (WEAK_NULLSTELLENSATZ) and then as a point of k^s                         *)
+(* (WEAK_NULLSTELLENSATZ_POINT). So the maximal ideals of k[s] are the       *)
+(* ideals generated by the X_v - a v for the points a, the variety of a      *)
 (* proper ideal is not empty, and a set of polynomials without a common zero *)
 (* generates the unit ideal.                                                 *)
 (* ------------------------------------------------------------------------- *)
@@ -1027,53 +985,28 @@ let WEAK_NULLSTELLENSATZ = prove
   X_GEN_TAC `a:V->A` THEN DISCH_TAC THEN EXISTS_TAC `a:V->A` THEN
   CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `ring_homomorphism(poly_ring k s,k) (\p. poly_evaluate k p (a:V->A))`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[poly_evaluate; ETA_AX] THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_POLY_EXTEND THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_I];
-    ALL_TAC] THEN
+   `{p | p IN ring_carrier(poly_ring k s) /\
+         poly_evaluate k p (a:V->A) = ring_0 k} = j`
+   (fun th -> REWRITE_TAC[GSYM th; IN_ELIM_THM] THEN MESON_TAC[]) THEN
+  MP_TAC(ISPECL [`k:A ring`; `s:V->bool`; `a:V->A`]
+    MAXIMAL_IDEAL_POLY_POINT) THEN
+  MP_TAC(ISPECL [`k:A ring`; `s:V->bool`; `a:V->A`]
+    IDEAL_GENERATED_POLY_POINT) THEN
+  ANTS_TAC THENL [ASM_MESON_TAC[]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
+  ANTS_TAC THENL [ASM_MESON_TAC[]; DISCH_TAC] THEN
   SUBGOAL_THEN
-   `!p. p IN ring_carrier(poly_ring k s)
-        ==> ring_coset (poly_ring k s) j p =
-            ring_coset (poly_ring k s) (j:((V->num)->A)->bool)
-             (poly_const k (poly_evaluate k p (a:V->A)))`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `p:(V->num)->A` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL
-     [`k:A ring`; `quotient_ring (poly_ring k s) (j:((V->num)->A)->bool)`;
-      `s:V->bool`;
-      `(ring_coset (poly_ring k s) j o poly_const k):A->((V->num)->A)->bool`;
-      `\v:V. ring_coset (poly_ring k s) (j:((V->num)->A)->bool)
-                        (poly_var k v)`]
-     POLY_EXTEND_UNIQUE) THEN
-    DISCH_THEN(fun th ->
-      MP_TAC(ISPECL [`ring_coset (poly_ring k s) (j:((V->num)->A)->bool)`;
-                     `p:(V->num)->A`] th) THEN
-      MP_TAC(ISPECL
-       [`(ring_coset (poly_ring k (s:V->bool)) (j:((V->num)->A)->bool) o
-          poly_const k) o (\p. poly_evaluate k p (a:V->A))`;
-        `p:(V->num)->A`] th)) THEN
-    ASM_SIMP_TAC[o_THM; RING_ISOMORPHISM_IMP_HOMOMORPHISM;
-                 POLY_EVALUATE_CONST; POLY_EVALUATE_VAR] THEN
-    ANTS_TAC THENL
-     [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `k:A ring` THEN
-      ASM_SIMP_TAC[RING_ISOMORPHISM_IMP_HOMOMORPHISM];
-      ALL_TAC] THEN
-    REPEAT(DISCH_THEN(SUBST1_TAC o SYM)) THEN REWRITE_TAC[];
-    ALL_TAC] THEN
-  X_GEN_TAC `p:(V->num)->A` THEN DISCH_TAC THEN
-  SUBGOAL_THEN `poly_evaluate k p (a:V->A) IN ring_carrier k` ASSUME_TAC THENL
-   [REWRITE_TAC[POLY_EVALUATE]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`poly_ring (k:A ring) (s:V->bool)`; `j:((V->num)->A)->bool`;
-                 `p:(V->num)->A`] RING_COSET_EQ_IDEAL) THEN
-  ASM_SIMP_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPECL [`k:A ring`;
-                 `quotient_ring (poly_ring k (s:V->bool))
-                                (j:((V->num)->A)->bool)`;
-                 `(ring_coset (poly_ring k s) j o poly_const k):
-                  A->((V->num)->A)->bool`] RING_MONOMORPHISM_ALT_EQ) THEN
-  ASM_SIMP_TAC[RING_ISOMORPHISM_IMP_MONOMORPHISM; o_THM; QUOTIENT_RING_0]);;
+   `ideal_generated (poly_ring k s)
+     {poly_sub k (poly_var k v) (poly_const k ((a:V->A) v)) | v IN s}
+    SUBSET (j:((V->num)->A)->bool)`
+  MP_TAC THENL
+   [MATCH_MP_TAC IDEAL_GENERATED_MINIMAL THEN ASM_REWRITE_TAC[] THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN X_GEN_TAC `v:V` THEN
+    DISCH_TAC THEN
+    MP_TAC(ISPECL [`poly_ring (k:A ring) (s:V->bool)`;
+                   `j:((V->num)->A)->bool`; `poly_var k (v:V):(V->num)->A`;
+                   `poly_const k ((a:V->A) v):(V->num)->A`] RING_COSET_EQ) THEN
+    ASM_SIMP_TAC[POLY_VAR; POLY_CONST; POLY_RING_CLAUSES];
+    ASM_MESON_TAC[maximal_ideal; PSUBSET; MAXIMAL_IMP_PROPER_IDEAL]]);;
 
 let WEAK_NULLSTELLENSATZ_POINT = prove
  (`!(k:A ring) (s:V->bool) j.

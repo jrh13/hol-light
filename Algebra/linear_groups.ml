@@ -64,30 +64,17 @@ let HAS_SIZE_RING_VECTOR_SUPPORT = prove
                  (!j. ~(j IN 1..k) ==> g j = ring_0 r)}`;
     `\g:num->A. (lambda j. g j):A^N`;
     `\(v:A^N) j. if j IN 1..k then v$j else ring_0 r`] THEN
+  SUBGOAL_THEN `!j. j <= k ==> j <= dimindex(:N)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[LE_TRANS]; ALL_TAC] THEN
   REWRITE_TAC[IN_ELIM_THM; ring_vector; IN_NUMSEG] THEN REPEAT CONJ_TAC THENL
-   [X_GEN_TAC `g:num->A` THEN STRIP_TAC THEN SIMP_TAC[LAMBDA_BETA] THEN
-    REPEAT CONJ_TAC THENL
-     [X_GEN_TAC `i:num` THEN STRIP_TAC THEN ASM_CASES_TAC `i:num <= k` THEN
-      ASM_SIMP_TAC[RING_0];
-      X_GEN_TAC `j:num` THEN STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      UNDISCH_TAC `k:num < j` THEN ARITH_TAC;
-      REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `j:num` THEN COND_CASES_TAC THENL
-       [SUBGOAL_THEN `j <= dimindex(:N)`
-         (fun th -> ASM_SIMP_TAC[th; LAMBDA_BETA]) THEN
-        UNDISCH_TAC `k <= dimindex(:N)` THEN
-        UNDISCH_TAC `1 <= j /\ j <= k` THEN ARITH_TAC;
-        CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_REWRITE_TAC[]]];
-    X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN REPEAT CONJ_TAC THENL
-     [X_GEN_TAC `j:num` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN
-      MAP_EVERY UNDISCH_TAC [`1 <= j`; `j:num <= k`; `k <= dimindex(:N)`] THEN
-      ARITH_TAC;
-      SIMP_TAC[];
-      SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-      ASM_CASES_TAC `i:num <= k` THEN ASM_REWRITE_TAC[] THEN
-      CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[] THEN UNDISCH_TAC `~(i:num <= k)` THEN ARITH_TAC];
+   [X_GEN_TAC `g:num->A` THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[LAMBDA_BETA; FUN_EQ_THM;
+      MESON[] `((if c then a else b) = a:A) <=> ~c ==> b = a`] THEN
+    ASM_MESON_TAC[RING_0; NOT_LT];
+    X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[CART_EQ; LAMBDA_BETA;
+      MESON[] `((if c then a else b) = a:A) <=> ~c ==> b = a`] THEN
+    ASM_MESON_TAC[NOT_LE];
     MP_TAC(ISPECL [`ring_0 r:A`; `CARD(ring_carrier(r:A ring))`;
                    `ring_carrier(r:A ring)`; `k:num`; `1..k`]
                   HAS_SIZE_FUNSPACE) THEN
@@ -117,62 +104,46 @@ let IN_GENERAL_LINEAR_GROUP_FINITE = prove
                  ring_matrix_vector_mul r m v = ring_vector_0 r
                  ==> v = ring_vector_0 r)`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC[] THEN X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `ring_matrix_inv r (m:A^N^N)`; `m:A^N^N`;
-                   `v:A^N`] RING_MATRIX_VECTOR_MUL_ASSOC) THEN
-    ASM_SIMP_TAC[RING_MATRIX_INV; RING_MATRIX_MUL_LINV;
-                 RING_MATRIX_VECTOR_MUL_LID; RING_MATRIX_VECTOR_MUL_RZERO];
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-    DISCH_THEN(fun ker ->
-      SUBGOAL_THEN
-       `!y:A^N. ring_vector r y
-                ==> ?x. ring_vector r x /\
-                        ring_matrix_vector_mul r (m:A^N^N) x = y`
-      MP_TAC THENL
-       [MP_TAC(ISPECL [`{v:A^N | ring_vector r v}`;
-                       `ring_matrix_vector_mul r (m:A^N^N)`]
-                      SURJECTIVE_IFF_INJECTIVE) THEN
-        REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
-                    RING_MATRIX_VECTOR_MUL] THEN
-        ANTS_TAC THENL
-         [MP_TAC(ISPEC `r:A ring` HAS_SIZE_RING_VECTOR) THEN
-          ASM_REWRITE_TAC[] THEN SIMP_TAC[HAS_SIZE];
-          DISCH_THEN SUBST1_TAC] THEN
-        MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`; `{v:A^N | ring_vector r v}`]
-                      RING_MATRIX_VECTOR_MUL_KERNEL_INJECTIVE) THEN
-        REWRITE_TAC[IN_ELIM_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-        ASM_REWRITE_TAC[ker] THEN SIMP_TAC[RING_VECTOR_SUB];
-        ALL_TAC]) THEN
-    DISCH_THEN(MP_TAC o GEN `j:num` o SPEC `ring_vector_basis r j:A^N`) THEN
-    REWRITE_TAC[RING_VECTOR_BASIS; SKOLEM_THM] THEN
-    DISCH_THEN(X_CHOOSE_TAC `b:num->A^N`) THEN
-    REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`;
-                   `(lambda i j. ((b:num->A^N) j)$i):A^N^N`]
-                  RING_MATRIX_DET_MUL) THEN
-    SUBGOAL_THEN `ring_matrix r ((lambda i j. ((b:num->A^N) j)$i):A^N^N)`
-    ASSUME_TAC THENL
-     [REWRITE_TAC[ring_matrix] THEN SIMP_TAC[LAMBDA_BETA] THEN
-      ASM_MESON_TAC[ring_vector];
-      ALL_TAC] THEN
+   [REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN
+    MESON_TAC[RING_MATRIX_VECTOR_MUL_NONZERO];
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)] THEN
+  DISCH_THEN(fun ker ->
     SUBGOAL_THEN
-     `ring_matrix_mul r (m:A^N^N) ((lambda i j. ((b:num->A^N) j)$i):A^N^N) =
-      ring_matrix_1 r`
-    ASSUME_TAC THENL
-     [SIMP_TAC[CART_EQ; RING_MATRIX_MUL_COMPONENT;
-               RING_MATRIX_1_COMPONENT] THEN
-      X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-      X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o AP_TERM `\v:A^N. v$i` o CONJUNCT2 o
-                    SPEC `j:num`) THEN
-      ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_COMPONENT; ring_vector_basis;
-                   LAMBDA_BETA] THEN
-      DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_SUM_EQ THEN
-      ASM_SIMP_TAC[IN_NUMSEG; LAMBDA_BETA];
-      ALL_TAC] THEN
-    ASM_REWRITE_TAC[RING_MATRIX_DET_1] THEN
-    REWRITE_TAC[ring_unit; RING_MATRIX_DET] THEN MESON_TAC[RING_MATRIX_DET]]);;
+     `!y:A^N. ring_vector r y
+              ==> ?x. ring_vector r x /\
+                      ring_matrix_vector_mul r (m:A^N^N) x = y`
+    MP_TAC THENL
+     [MP_TAC(ISPECL [`{v:A^N | ring_vector r v}`;
+                     `ring_matrix_vector_mul r (m:A^N^N)`]
+                    SURJECTIVE_IFF_INJECTIVE) THEN
+      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
+                  RING_MATRIX_VECTOR_MUL] THEN
+      ANTS_TAC THENL
+       [MP_TAC(ISPEC `r:A ring` HAS_SIZE_RING_VECTOR) THEN
+        ASM_REWRITE_TAC[] THEN SIMP_TAC[HAS_SIZE];
+        DISCH_THEN SUBST1_TAC] THEN
+      MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`; `{v:A^N | ring_vector r v}`]
+                    RING_MATRIX_VECTOR_MUL_KERNEL_INJECTIVE) THEN
+      REWRITE_TAC[IN_ELIM_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
+      ASM_REWRITE_TAC[ker] THEN SIMP_TAC[RING_VECTOR_SUB];
+      ALL_TAC]) THEN
+  DISCH_THEN(MP_TAC o GEN `j:num` o SPEC `ring_vector_basis r j:A^N`) THEN
+  REWRITE_TAC[RING_VECTOR_BASIS; SKOLEM_THM; FORALL_AND_THM] THEN
+  DISCH_THEN(X_CHOOSE_THEN `b:num->A^N` STRIP_ASSUME_TAC) THEN
+  ASM_REWRITE_TAC[IN_GENERAL_LINEAR_GROUP_INVERTIBLE] THEN
+  EXISTS_TAC `(lambda i j. ((b:num->A^N) j)$i):A^N^N` THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [REWRITE_TAC[ring_matrix] THEN SIMP_TAC[LAMBDA_BETA] THEN
+    ASM_MESON_TAC[ring_vector];
+    DISCH_TAC THEN MATCH_MP_TAC RING_MATRIX_EQ_VECTOR_MUL_BASIS THEN
+    EXISTS_TAC `r:A ring` THEN
+    ASM_SIMP_TAC[RING_MATRIX_MUL; RING_MATRIX_1; RING_VECTOR_BASIS;
+                 GSYM RING_MATRIX_VECTOR_MUL_ASSOC;
+                 RING_MATRIX_VECTOR_MUL_LID;
+                 RING_MATRIX_VECTOR_MUL_BASIS_COLUMN] THEN
+    REPEAT STRIP_TAC THEN FIRST_X_ASSUM(SUBST1_TAC o SYM o SPEC `j:num`) THEN
+    AP_TERM_TAC THEN SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN
+    ASM_SIMP_TAC[LAMBDA_BETA]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Counting column by column: there are prod_{i<k} (q^N - q^i) matrices      *)
@@ -180,8 +151,8 @@ let IN_GENERAL_LINEAR_GROUP_FINITE = prove
 (* where the first k columns are independent if the matrix sends no nonzero  *)
 (* vector that vanishes beyond the k-th coordinate to zero. For k = N these  *)
 (* are the matrices of GL_N(F_q). The induction step: over a field, putting  *)
-(* w in column k + 1 of a matrix whose first k columns are independent gives *)
-(* k + 1 independent columns iff w is not in the span of the first k.        *)
+(* w in column k + 1 of a matrix gives k + 1 independent columns iff the     *)
+(* first k columns of the matrix are independent and w is not in their span. *)
 (* ------------------------------------------------------------------------- *)
 
 let HAS_SIZE_INDEPENDENT_COLUMNS = prove
@@ -202,53 +173,9 @@ let HAS_SIZE_INDEPENDENT_COLUMNS = prove
                     nproduct {i | i < k}
                       (\i. CARD(ring_carrier f) EXP dimindex(:N) -
                            CARD(ring_carrier f) EXP i)`,
-  let lemma1 = prove
-   (`!r (m:A^N^N) (w:A^N) (v:A^N) c.
-        ring_matrix r m /\ ring_vector r w /\ ring_vector r v /\
-        1 <= c /\ c <= dimindex(:N)
-        ==> ring_matrix_vector_mul r
-              ((lambda i j. if j = c then w$i else m$i$j):A^N^N) v =
-            lambda i. ring_add r
-              ((ring_matrix_vector_mul r m
-                 ((lambda j. if j = c then ring_0 r else v$j):A^N))$i)
-              (ring_mul r (w$i) (v$c))`,
-    REWRITE_TAC[ring_matrix; ring_vector] THEN REPEAT STRIP_TAC THEN
-    SIMP_TAC[CART_EQ; LAMBDA_BETA; RING_MATRIX_VECTOR_MUL_COMPONENT] THEN
-    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-    TRANS_TAC EQ_TRANS
-     `ring_sum r (1..dimindex(:N))
-        (\j. ring_add r
-               (ring_mul r ((m:A^N^N)$i$j)
-                  (((lambda j. if j = c then ring_0 r else (v:A^N)$j):A^N)$j))
-               (if j = c then ring_mul r ((w:A^N)$i) (v$c)
-                else ring_0 r))` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_SUM_EQ THEN REWRITE_TAC[IN_NUMSEG] THEN
-      X_GEN_TAC `j:num` THEN STRIP_TAC THEN ASM_SIMP_TAC[LAMBDA_BETA] THEN
-      COND_CASES_TAC THEN
-      ASM_SIMP_TAC[RING_MUL_RZERO; RING_ADD_LZERO; RING_ADD_RZERO; RING_MUL];
-      W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_ADD o lhand o snd) THEN
-      ANTS_TAC THENL
-       [REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN REPEAT STRIP_TAC THEN
-        ASM_SIMP_TAC[LAMBDA_BETA] THEN REPEAT COND_CASES_TAC THEN
-        ASM_SIMP_TAC[RING_MUL; RING_0];
-        DISCH_THEN SUBST1_TAC THEN
-        ASM_SIMP_TAC[RING_SUM_DELTA; IN_NUMSEG; RING_MUL]]]) in
-  let lemma2 = prove
-   (`!f x y a:A.
-        field f /\ x IN ring_carrier f /\ y IN ring_carrier f /\
-        a IN ring_carrier f /\ ~(a = ring_0 f) /\
-        ring_add f x (ring_mul f y a) = ring_0 f
-        ==> ring_mul f (ring_neg f (ring_inv f a)) x = y`,
-    FIELD_TAC) in
-  let lemma3 = prove
+  let lemma = prove
    (`!f k (m:A^N^N) (w:A^N).
-        field f /\ SUC k <= dimindex(:N) /\ ring_matrix f m /\
-        (!v. ring_vector f v /\
-             (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j ==> v$j = ring_0 f) /\
-             ring_matrix_vector_mul f m v = ring_vector_0 f
-             ==> v = ring_vector_0 f) /\
-        ring_vector f w
+        field f /\ SUC k <= dimindex(:N) /\ ring_matrix f m /\ ring_vector f w
         ==> ((!v. ring_vector f v /\
                   (!j. 1 <= j /\ j <= dimindex(:N) /\ SUC k < j
                        ==> v$j = ring_0 f) /\
@@ -256,299 +183,192 @@ let HAS_SIZE_INDEPENDENT_COLUMNS = prove
                    ((lambda i j. if j = SUC k then w$i else m$i$j):A^N^N) v =
                   ring_vector_0 f
                   ==> v = ring_vector_0 f) <=>
-             ~(?y. ring_vector f y /\
+             (!v. ring_vector f v /\
+                  (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j
+                       ==> v$j = ring_0 f) /\
+                  ring_matrix_vector_mul f m v = ring_vector_0 f
+                  ==> v = ring_vector_0 f) /\
+             ~(?x. w = ring_matrix_vector_mul f m x /\ ring_vector f x /\
                    (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j
-                        ==> y$j = ring_0 f) /\
-                   ring_matrix_vector_mul f m y = w))`,
-    REPEAT GEN_TAC THEN REWRITE_TAC[ring_vector_0] THEN STRIP_TAC THEN
-    SUBGOAL_THEN `1 <= SUC k` ASSUME_TAC THENL [ARITH_TAC; ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o check (is_forall o concl)) THEN
-    DISCH_THEN(fun ker -> EQ_TAC THENL
-     [DISCH_TAC THEN DISCH_THEN(X_CHOOSE_THEN `y:A^N` STRIP_ASSUME_TAC) THEN
-      ABBREV_TAC
-       `z:A^N = lambda j. if j = SUC k then ring_neg f (ring_1 f)
-                      else (y:A^N)$j` THEN
-      SUBGOAL_THEN `ring_vector f (z:A^N)` ASSUME_TAC THENL
-       [EXPAND_TAC "z" THEN UNDISCH_TAC `ring_vector f (y:A^N)` THEN
-        REWRITE_TAC[ring_vector] THEN SIMP_TAC[LAMBDA_BETA] THEN
-        REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
-        ASM_SIMP_TAC[RING_NEG; RING_1];
+                        ==> x$j = ring_0 f)))`,
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    ABBREV_TAC
+     `n:A^N^N =
+      lambda i j. if j = SUC k then (w:A^N)$i else (m:A^N^N)$i$j` THEN
+    SUBGOAL_THEN
+     `!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N)
+            ==> (n:A^N^N)$i$j =
+                if j = SUC k then (w:A^N)$i else (m:A^N^N)$i$j`
+    ASSUME_TAC THENL [EXPAND_TAC "n" THEN SIMP_TAC[LAMBDA_BETA]; ALL_TAC] THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix; ring_vector]) THEN
+    SUBGOAL_THEN `ring_matrix f (n:A^N^N)` ASSUME_TAC THENL
+     [REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+      COND_CASES_TAC THEN ASM_SIMP_TAC[];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `ring_matrix_vector_mul f (n:A^N^N) (ring_vector_basis f (SUC k)) = w /\
+      (!u. ring_vector f u /\
+           (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j ==> u$j = ring_0 f)
+           ==> ring_matrix_vector_mul f (m:A^N^N) u =
+               ring_matrix_vector_mul f n u)`
+    STRIP_ASSUME_TAC THENL
+     [CONJ_TAC THENL
+       [ASM_SIMP_TAC[CART_EQ; RING_MATRIX_VECTOR_MUL_BASIS;
+                     ARITH_RULE `1 <= SUC k`];
         ALL_TAC] THEN
-      SUBGOAL_THEN `(z:A^N)$(SUC k) = ring_neg f (ring_1 f)` ASSUME_TAC THENL
-       [EXPAND_TAC "z" THEN ASM_SIMP_TAC[LAMBDA_BETA]; ALL_TAC] THEN
-      SUBGOAL_THEN
-       `(lambda j. if j = SUC k then ring_0 f else (z:A^N)$j):A^N = y`
-      ASSUME_TAC THENL
-       [EXPAND_TAC "z" THEN SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN
-        X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-        COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-        CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_REWRITE_TAC[] THEN ARITH_TAC;
-        ALL_TAC] THEN
-      SUBGOAL_THEN `(z:A^N) = lambda i. ring_0 f` MP_TAC THENL
-       [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-         [EXPAND_TAC "z" THEN SIMP_TAC[LAMBDA_BETA] THEN REPEAT STRIP_TAC THEN
-          ASM_SIMP_TAC[ARITH_RULE `SUC k < j ==> ~(j = SUC k)`] THEN
-          FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-          UNDISCH_TAC `SUC k < j` THEN ARITH_TAC;
-          ASM_SIMP_TAC[lemma1] THEN
-          UNDISCH_TAC `ring_vector f (w:A^N)` THEN
-          REWRITE_TAC[ring_vector] THEN DISCH_TAC THEN
-          SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN REPEAT STRIP_TAC THEN
-          ASM_SIMP_TAC[RING_MUL_RNEG; RING_MUL_RID; RING_ADD_RNEG; RING_1]];
-        DISCH_THEN(MP_TAC o AP_TERM `\v:A^N. v$(SUC k)`) THEN
-        ASM_SIMP_TAC[LAMBDA_BETA; RING_NEG_EQ_0; RING_1] THEN
-        ASM_SMT_TAC[FIELD_NONTRIVIAL]];
-      DISCH_TAC THEN X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN
-      ABBREV_TAC `u:A^N = lambda j. if j = SUC k then ring_0 f
-                               else (v:A^N)$j` THEN
-      ABBREV_TAC `a = (v:A^N)$(SUC k)` THEN
-      MP_TAC(ISPECL [`f:A ring`; `m:A^N^N`; `w:A^N`; `v:A^N`; `SUC k`]
-                    lemma1) THEN
-      ASM_REWRITE_TAC[] THEN
-      DISCH_THEN(MP_TAC o GEN_REWRITE_RULE I [CART_EQ] o SYM) THEN
-      SIMP_TAC[LAMBDA_BETA] THEN DISCH_THEN(LABEL_TAC "H") THEN
-      SUBGOAL_THEN
-       `ring_vector f (u:A^N) /\
-        (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j ==> u$j = ring_0 f) /\
-        (!j. 1 <= j /\ j <= dimindex(:N)
-             ==> (v:A^N)$j = if j = SUC k then a else u$j) /\
-        a IN ring_carrier f`
-      STRIP_ASSUME_TAC THENL
-       [MAP_EVERY EXPAND_TAC ["u"; "a"] THEN
-        UNDISCH_TAC `ring_vector f (v:A^N)` THEN REWRITE_TAC[ring_vector] THEN
-        DISCH_TAC THEN ASM_SIMP_TAC[LAMBDA_BETA] THEN REPEAT CONJ_TAC THEN
-        REPEAT STRIP_TAC THEN TRY COND_CASES_TAC THEN ASM_SIMP_TAC[RING_0] THEN
-        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-        MAP_EVERY UNDISCH_TAC [`k:num < j`; `~(j = SUC k)`] THEN ARITH_TAC;
-        ALL_TAC] THEN
-      ASM_CASES_TAC `(a:A) = ring_0 f` THENL
-       [SUBGOAL_THEN `u:A^N = lambda i. ring_0 f` ASSUME_TAC THENL
-         [MATCH_MP_TAC ker THEN ASM_REWRITE_TAC[] THEN
-          SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN X_GEN_TAC `i:num` THEN
-          STRIP_TAC THEN
-          SUBGOAL_THEN
-           `(ring_matrix_vector_mul f (m:A^N^N) u)$i IN ring_carrier f /\
-            (w:A^N)$i IN ring_carrier f`
-          STRIP_ASSUME_TAC THENL
-           [ASM_SMT_TAC[RING_MATRIX_VECTOR_MUL; ring_vector];
-            ALL_TAC] THEN
-          REMOVE_THEN "H" (MP_TAC o SPEC `i:num`) THEN
-          ASM_SIMP_TAC[RING_MUL_RZERO; RING_ADD_RZERO];
-          SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN X_GEN_TAC `j:num` THEN
-          STRIP_TAC THEN ASM_SIMP_TAC[LAMBDA_BETA; COND_ID]];
+      X_GEN_TAC `u:A^N` THEN STRIP_TAC THEN
+      SIMP_TAC[CART_EQ; RING_MATRIX_VECTOR_MUL_COMPONENT] THEN
+      X_GEN_TAC `i:num` THEN STRIP_TAC THEN MATCH_MP_TAC RING_SUM_EQ THEN
+      REWRITE_TAC[IN_NUMSEG] THEN X_GEN_TAC `j:num` THEN STRIP_TAC THEN
+      ASM_SIMP_TAC[] THEN COND_CASES_TAC THEN
+      ASM_SIMP_TAC[RING_MUL_RZERO; ARITH_RULE `1 <= SUC k /\ k < SUC k`];
+      ALL_TAC] THEN
+    EQ_TAC THENL
+     [DISCH_THEN(fun th -> CONJ_TAC THENL
+       [X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN MATCH_MP_TAC th THEN
         UNDISCH_TAC
-         `~(?y. ring_vector f y /\
-                (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j
-                     ==> y$j = ring_0 f) /\
-                ring_matrix_vector_mul f (m:A^N^N) y = w)` THEN
+         `ring_matrix_vector_mul f (m:A^N^N) v = ring_vector_0 f` THEN
+        ASM_SIMP_TAC[ARITH_RULE `SUC k < j ==> k < j`];
+        DISCH_THEN(X_CHOOSE_THEN `y:A^N` STRIP_ASSUME_TAC) THEN
+        UNDISCH_TAC `(w:A^N) = ring_matrix_vector_mul f (m:A^N^N) y` THEN
+        ASM_SIMP_TAC[] THEN DISCH_THEN SUBST_ALL_TAC THEN
+        MP_TAC(SPEC `ring_vector_sub f y (ring_vector_basis f (SUC k)):A^N`
+          th) THEN
+        ASM_SIMP_TAC[RING_VECTOR_SUB; RING_VECTOR_BASIS;
+                     RING_MATRIX_VECTOR_MUL_SUB_LDISTRIB;
+                     RING_VECTOR_SUB_COMPONENT; RING_VECTOR_BASIS_COMPONENT;
+                     ARITH_RULE `SUC k < j ==> k < j /\ ~(j = SUC k)`;
+                     RING_SUB_REFL; RING_0] THEN
+        REWRITE_TAC[NOT_IMP] THEN CONJ_TAC THENL
+         [ASM_SIMP_TAC[CART_EQ; RING_VECTOR_SUB_COMPONENT;
+                       RING_VECTOR_0_COMPONENT; RING_SUB_REFL];
+          DISCH_THEN(MP_TAC o AP_TERM `\v:A^N. v$(SUC k)`) THEN
+          ASM_SIMP_TAC[RING_VECTOR_SUB_COMPONENT; RING_VECTOR_BASIS_COMPONENT;
+                       RING_VECTOR_0_COMPONENT;
+                       ARITH_RULE `1 <= SUC k /\ k < SUC k`; RING_SUB_LZERO;
+                       RING_NEG_EQ_0; RING_1; FIELD_NONTRIVIAL]]]);
+      DISCH_THEN(fun th ->
+        X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN MP_TAC th) THEN
+      SUBGOAL_THEN `(v:A^N)$(SUC k) IN ring_carrier f` ASSUME_TAC THENL
+       [ASM_MESON_TAC[ring_vector; ARITH_RULE `1 <= SUC k`]; ALL_TAC] THEN
+      ASM_CASES_TAC `(v:A^N)$(SUC k) = ring_0 f` THENL
+       [DISCH_THEN(MATCH_MP_TAC o CONJUNCT1) THEN
+        SUBGOAL_THEN
+         `!j. 1 <= j /\ j <= dimindex(:N) /\ k < j ==> (v:A^N)$j = ring_0 f`
+        ASSUME_TAC THENL
+         [X_GEN_TAC `j:num` THEN STRIP_TAC THEN ASM_CASES_TAC `j = SUC k` THEN
+          ASM_SIMP_TAC[ARITH_RULE `k < j /\ ~(j = SUC k) ==> SUC k < j`];
+          ASM_SIMP_TAC[]];
+        DISCH_THEN(MP_TAC o CONJUNCT2) THEN
         MATCH_MP_TAC(TAUT `p ==> ~p ==> q`) THEN
         EXISTS_TAC
-         `ring_vector_cmul f (ring_neg f (ring_inv f a)) (u:A^N)` THEN
-        REPEAT CONJ_TAC THENL
-         [UNDISCH_TAC `ring_vector f (u:A^N)` THEN
-          REWRITE_TAC[ring_vector] THEN
-          SIMP_TAC[RING_VECTOR_CMUL_COMPONENT] THEN DISCH_TAC THEN
-          X_GEN_TAC `i:num` THEN
-          STRIP_TAC THEN MATCH_MP_TAC RING_MUL THEN
-          ASM_SIMP_TAC[RING_NEG; RING_INV];
-          SIMP_TAC[RING_VECTOR_CMUL_COMPONENT] THEN REPEAT STRIP_TAC THEN
-          ASM_SIMP_TAC[RING_MUL_RZERO; RING_NEG; RING_INV];
-          ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_RMUL; RING_NEG; RING_INV] THEN
-          SIMP_TAC[CART_EQ; RING_VECTOR_CMUL_COMPONENT] THEN
-          X_GEN_TAC `i:num` THEN
-          STRIP_TAC THEN MATCH_MP_TAC lemma2 THEN
-          ASM_SIMP_TAC[] THEN
-          ASM_SMT_TAC[RING_MATRIX_VECTOR_MUL; ring_vector]]]])) in
-  let lemma4 = prove
-   (`!r (m1:A^N^M) m2 v.
-          ring_matrix r m1 /\ ring_matrix r m2 /\
-          (!i j. 1 <= i /\ i <= dimindex(:M) /\ 1 <= j /\ j <= dimindex(:N) /\
-                 ~(m1$i$j = m2$i$j) ==> v$j = ring_0 r)
-          ==> ring_matrix_vector_mul r m1 v = ring_matrix_vector_mul r m2 v`,
-    REWRITE_TAC[ring_matrix; ring_vector] THEN REPEAT STRIP_TAC THEN
-    SIMP_TAC[CART_EQ; RING_MATRIX_VECTOR_MUL_COMPONENT] THEN
-    X_GEN_TAC `i:num` THEN STRIP_TAC THEN MATCH_MP_TAC RING_SUM_EQ THEN
-    REWRITE_TAC[IN_NUMSEG] THEN X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-    ASM_CASES_TAC `(m1:A^N^M)$i$j = (m2:A^N^M)$i$j` THEN ASM_REWRITE_TAC[] THEN
-    SUBGOAL_THEN `(v:A^N)$j = ring_0 r` SUBST1_TAC THENL
-     [ASM_MESON_TAC[]; ASM_SIMP_TAC[RING_MUL_RZERO]]) in
-  let lemma5 = prove
-   (`!r (m:A^N^N) (w:A^N) c.
-          ring_matrix r m /\ ring_vector r w
-          ==> ring_matrix r
-               ((lambda i j. if j = c then w$i else m$i$j):A^N^N)`,
-    REWRITE_TAC[ring_matrix; ring_vector] THEN SIMP_TAC[LAMBDA_BETA] THEN
-    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[]) in
-  let lemma6 = prove
-   (`!r (m:A^N^N) c.
-          ring_matrix r m
-          ==> ring_matrix r
-               ((lambda i j. if j = c then ring_0 r else m$i$j):A^N^N)`,
-    REWRITE_TAC[ring_matrix] THEN SIMP_TAC[LAMBDA_BETA] THEN
-    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[RING_0]) in
-  GEN_TAC THEN REWRITE_TAC[ring_vector_0] THEN STRIP_TAC THEN
-  INDUCT_TAC THEN DISCH_TAC THENL
-   [REWRITE_TAC[LT; EMPTY_GSPEC; NPRODUCT_CLAUSES] THEN
+         `ring_vector_sub f (ring_vector_basis f (SUC k))
+            (ring_vector_cmul f (ring_inv f ((v:A^N)$(SUC k))) v):A^N` THEN
+        MATCH_MP_TAC(TAUT `(q /\ r) /\ (q /\ r ==> p) ==> p /\ q /\ r`) THEN
+        CONJ_TAC THENL
+         [ASM_SIMP_TAC[RING_VECTOR_SUB; RING_VECTOR_BASIS; RING_VECTOR_CMUL;
+                       RING_INV; RING_VECTOR_SUB_COMPONENT;
+                       RING_VECTOR_CMUL_COMPONENT;
+                       RING_VECTOR_BASIS_COMPONENT] THEN
+          X_GEN_TAC `j:num` THEN STRIP_TAC THEN COND_CASES_TAC THEN
+          ASM_SIMP_TAC[RING_MUL_LINV; FIELD_UNIT; RING_SUB_REFL; RING_1;
+                       RING_MUL_RZERO; RING_INV; RING_0;
+                       ARITH_RULE `k < j /\ ~(j = SUC k) ==> SUC k < j`];
+          STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+          ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_SUB_LDISTRIB;
+                       RING_MATRIX_VECTOR_MUL_RMUL; RING_VECTOR_BASIS;
+                       RING_VECTOR_CMUL; RING_INV; CART_EQ;
+                       RING_VECTOR_SUB_COMPONENT; RING_VECTOR_CMUL_COMPONENT;
+                       RING_VECTOR_0_COMPONENT; RING_MUL_RZERO;
+                       RING_SUB_RZERO]]]]) in
+  GEN_TAC THEN STRIP_TAC THEN MATCH_MP_TAC num_INDUCTION THEN CONJ_TAC THENL
+   [DISCH_TAC THEN REWRITE_TAC[NUMSEG_CLAUSES_LT; NPRODUCT_CLAUSES] THEN
     MATCH_MP_TAC(MESON[HAS_SIZE; FINITE_SING; CARD_SING]
      `!s (a:A^N^N). s = {a} ==> s HAS_SIZE 1`) THEN
-    EXISTS_TAC `(lambda i j. ring_0 f):A^N^N` THEN
+    EXISTS_TAC `ring_matrix_0 f:A^N^N` THEN
     REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_SING] THEN
     X_GEN_TAC `m:A^N^N` THEN EQ_TAC THENL
-     [STRIP_TAC THEN SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN REPEAT STRIP_TAC THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_SIMP_TAC[ARITH_RULE `1 <= j ==> 0 < j`];
+     [DISCH_THEN(MP_TAC o CONJUNCT1 o CONJUNCT2) THEN
+      SIMP_TAC[CART_EQ; RING_MATRIX_0_COMPONENT;
+               ARITH_RULE `1 <= j ==> 0 < j`];
       DISCH_THEN SUBST1_TAC THEN
-      SIMP_TAC[ring_matrix; LAMBDA_BETA; RING_0] THEN
-      X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN
-      SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN REPEAT STRIP_TAC THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_SIMP_TAC[ARITH_RULE `1 <= j ==> 0 < j`]];
+      SIMP_TAC[RING_MATRIX_0; RING_MATRIX_0_COMPONENT; CART_EQ;
+               RING_VECTOR_0_COMPONENT; ARITH_RULE `1 <= j ==> 0 < j`]];
     ALL_TAC] THEN
-  SUBGOAL_THEN `{i | i < SUC k} = k INSERT {i | i < k}` SUBST1_TAC THENL
-   [REWRITE_TAC[EXTENSION; IN_INSERT; IN_ELIM_THM] THEN ARITH_TAC;
-    SIMP_TAC[NPRODUCT_CLAUSES; FINITE_NUMSEG_LT; IN_ELIM_THM; LT_REFL]] THEN
+  X_GEN_TAC `k:num` THEN DISCH_THEN(fun ih -> DISCH_TAC THEN MP_TAC ih) THEN
+  ASM_SIMP_TAC[ARITH_RULE `SUC k <= n ==> k <= n`; NUMSEG_CLAUSES_LT;
+               NPRODUCT_CLAUSES; FINITE_NUMSEG_LT; IN_ELIM_THM; LT_REFL] THEN
   ONCE_REWRITE_TAC[MULT_SYM] THEN
-  FIRST_X_ASSUM(MP_TAC o check (is_imp o concl)) THEN
-  ANTS_TAC THENL
-   [UNDISCH_TAC `SUC k <= dimindex(:N)` THEN ARITH_TAC; DISCH_TAC] THEN
-  SUBGOAL_THEN `1 <= SUC k` ASSUME_TAC THENL [ARITH_TAC; ALL_TAC] THEN
-  MATCH_MP_TAC
-   (INST_TYPE [`:A^N^N#A^N`,`:A`; `:A^N^N`,`:B`] BIJECTIONS_HAS_SIZE) THEN
-  EXISTS_TAC
-   `{(m,w) | m IN {m:A^N^N | ring_matrix f m /\
-                             (!i j. 1 <= i /\ i <= dimindex(:N) /\
-                                    1 <= j /\ j <= dimindex(:N) /\ k < j
-                                    ==> m$i$j = ring_0 f) /\
-                             (!v. ring_vector f v /\
-                                  (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j
-                                       ==> v$j = ring_0 f) /\
-                                  ring_matrix_vector_mul f m v =
-                                  (lambda i. ring_0 f)
-                                  ==> v = lambda i. ring_0 f)} /\
-             w IN {w:A^N | ring_vector f w} DIFF
-                  IMAGE (ring_matrix_vector_mul f m)
-                        {v | ring_vector f v /\
-                             (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j
-                                  ==> v$j = ring_0 f)}}` THEN
-  EXISTS_TAC
-   `\p:A^N^N#A^N.
-      (lambda i j. if j = SUC k then (SND p)$i else (FST p)$i$j):A^N^N` THEN
-  EXISTS_TAC
-   `\n:A^N^N. ((lambda i j. if j = SUC k then ring_0 f else n$i$j):A^N^N),
-              ((lambda i. n$i$(SUC k)):A^N)` THEN
-  REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[FORALL_PAIR_THM; IN_ELIM_PAIR_THM; IN_ELIM_THM; IN_DIFF;
-                IN_IMAGE; FST; SND; PAIR_EQ] THEN
-    MAP_EVERY X_GEN_TAC [`m:A^N^N`; `w:A^N`] THEN STRIP_TAC THEN
-    MATCH_MP_TAC(TAUT `(b /\ c) /\ a ==> a /\ b /\ c`) THEN CONJ_TAC THENL
-     [CONJ_TAC THEN
-      SIMP_TAC[CART_EQ; LAMBDA_BETA; ASSUME `1 <= SUC k`;
-               ASSUME `SUC k <= dimindex(:N)`] THEN
-      REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-      CONV_TAC SYM_CONV THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[] THEN ARITH_TAC;
-      REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC lemma5 THEN ASM_REWRITE_TAC[];
-        REPEAT STRIP_TAC THEN
-        SUBGOAL_THEN `~(j = SUC k)` ASSUME_TAC THENL
-         [UNDISCH_TAC `SUC k < j` THEN ARITH_TAC; ALL_TAC] THEN
-        SIMP_TAC[LAMBDA_BETA; ASSUME `1 <= i`; ASSUME `i <= dimindex(:N)`;
-                 ASSUME `1 <= j`; ASSUME `j <= dimindex(:N)`;
-                 ASSUME `~(j = SUC k)`] THEN
-        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-        UNDISCH_TAC `SUC k < j` THEN ARITH_TAC;
-        MP_TAC(ISPECL [`f:A ring`; `k:num`; `m:A^N^N`; `w:A^N`]
-                      lemma3) THEN
-        ASM_REWRITE_TAC[ring_vector_0] THEN DISCH_THEN SUBST1_TAC THEN
-        UNDISCH_TAC
-         `~(?x. (w:A^N) = ring_matrix_vector_mul f (m:A^N^N) x /\
-                ring_vector f x /\
-                (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j
-                     ==> x$j = ring_0 f))` THEN
-        MESON_TAC[]]];
-    X_GEN_TAC `n:A^N^N` THEN
-    DISCH_THEN(STRIP_ASSUME_TAC o REWRITE_RULE[IN_ELIM_THM]) THEN
-    REWRITE_TAC[IN_ELIM_PAIR_THM] THEN
-    REWRITE_TAC[IN_ELIM_THM; IN_DIFF; IN_IMAGE; FST; SND] THEN
+  DISCH_THEN(MP_TAC o ISPECL
+   [`\m:A^N^N. {w:A^N | ring_vector f w} DIFF
+               IMAGE (ring_matrix_vector_mul f m)
+                     {v | ring_vector f v /\
+                          !j. 1 <= j /\ j <= dimindex(:N) /\ k < j
+                              ==> v$j = ring_0 f}`;
+    `CARD(ring_carrier(f:A ring)) EXP dimindex(:N) -
+     CARD(ring_carrier f) EXP k`] o
+   MATCH_MP (REWRITE_RULE[IMP_CONJ] HAS_SIZE_PRODUCT_DEPENDENT)) THEN
+  REWRITE_TAC[] THEN ANTS_TAC THENL
+   [X_GEN_TAC `m:A^N^N` THEN REWRITE_TAC[IN_ELIM_THM] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o CONJUNCT2)) THEN
+    DISCH_THEN(fun ker ->
+      MATCH_MP_TAC HAS_SIZE_DIFF THEN
+      ASM_SIMP_TAC[HAS_SIZE_RING_VECTOR; SUBSET; FORALL_IN_IMAGE;
+                   IN_ELIM_THM; RING_MATRIX_VECTOR_MUL] THEN
+      MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
+      ASM_SIMP_TAC[HAS_SIZE_RING_VECTOR_SUPPORT;
+                   ARITH_RULE `SUC k <= n ==> k <= n`] THEN
+      MATCH_MP_TAC RING_MATRIX_VECTOR_MUL_KERNEL_INJECTIVE THEN
+      ASM_SIMP_TAC[IN_ELIM_THM; RING_VECTOR_SUB; RING_VECTOR_SUB_COMPONENT;
+                   RING_SUB_REFL; RING_0] THEN
+      REWRITE_TAC[GSYM CONJ_ASSOC; ker]);
+    ALL_TAC] THEN
+  MATCH_MP_TAC(ONCE_REWRITE_RULE
+   [TAUT `a /\ b /\ c ==> d <=> a /\ b ==> c ==> d`] BIJECTIONS_HAS_SIZE) THEN
+  MAP_EVERY EXISTS_TAC
+   [`\p:A^N^N#A^N.
+      (lambda i j. if j = SUC k then (SND p)$i else (FST p)$i$j):A^N^N`;
+    `\n:A^N^N. ((lambda i j. if j = SUC k then ring_0 f else n$i$j):A^N^N),
+              ((lambda i. n$i$(SUC k)):A^N)`] THEN
+  REWRITE_TAC[FORALL_PAIR_THM; IN_ELIM_PAIR_THM] THEN
+  REWRITE_TAC[IN_ELIM_THM; IN_DIFF; IN_IMAGE; PAIR_EQ; FST; SND] THEN
+  CONJ_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`m:A^N^N`; `w:A^N`] THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`f:A ring`; `k:num`; `m:A^N^N`; `w:A^N`] lemma) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix; ring_vector]) THEN
+    SIMP_TAC[ring_matrix; CART_EQ; LAMBDA_BETA; ARITH_RULE `1 <= SUC k`;
+             ARITH_RULE `SUC k < j ==> ~(j = SUC k)`;
+             ASSUME `SUC k <= dimindex(:N)`] THEN
+    REPEAT STRIP_TAC THEN TRY COND_CASES_TAC THEN
+    ASM_SIMP_TAC[ARITH_RULE `1 <= SUC k /\ k < SUC k`;
+                 ARITH_RULE `SUC k < j ==> k < j`];
+    X_GEN_TAC `n:A^N^N` THEN STRIP_TAC THEN
     ABBREV_TAC
      `m:A^N^N = lambda i j. if j = SUC k then ring_0 f else (n:A^N^N)$i$j` THEN
     ABBREV_TAC `w:A^N = lambda i. (n:A^N^N)$i$(SUC k)` THEN
-    SUBGOAL_THEN `ring_matrix f (m:A^N^N) /\ ring_vector f (w:A^N)`
-    STRIP_ASSUME_TAC THENL
-     [MAP_EVERY EXPAND_TAC ["m"; "w"] THEN CONJ_TAC THENL
-       [MATCH_MP_TAC lemma6;
-        MATCH_MP_TAC RING_VECTOR_MATRIX_COLUMN] THEN
-      ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
     SUBGOAL_THEN
      `(lambda i j. if j = SUC k then (w:A^N)$i else (m:A^N^N)$i$j):A^N^N = n`
     ASSUME_TAC THENL
      [MAP_EVERY EXPAND_TAC ["m"; "w"] THEN
-      SIMP_TAC[CART_EQ; LAMBDA_BETA; ASSUME `1 <= SUC k`;
+      SIMP_TAC[CART_EQ; LAMBDA_BETA; ARITH_RULE `1 <= SUC k`;
                ASSUME `SUC k <= dimindex(:N)`] THEN
       REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[];
       ALL_TAC] THEN
     SUBGOAL_THEN
-     `!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N) /\
-            k < j ==> (m:A^N^N)$i$j = ring_0 f`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "m" THEN SIMP_TAC[LAMBDA_BETA] THEN REPEAT STRIP_TAC THEN
-      COND_CASES_TAC THEN REWRITE_TAC[] THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-      MAP_EVERY UNDISCH_TAC [`k:num < j`; `~(j = SUC k)`] THEN ARITH_TAC;
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!v. ring_vector f v /\
-          (!j. 1 <= j /\ j <= dimindex(:N) /\ k < j ==> v$j = ring_0 f) /\
-          ring_matrix_vector_mul f (m:A^N^N) v = (lambda i. ring_0 f)
-          ==> v = lambda i. ring_0 f`
-    ASSUME_TAC THENL
-     [X_GEN_TAC `x:A^N` THEN STRIP_TAC THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-       [REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-        ASM_REWRITE_TAC[] THEN UNDISCH_TAC `SUC k < j` THEN ARITH_TAC;
-        TRANS_TAC EQ_TRANS `ring_matrix_vector_mul f (m:A^N^N) x` THEN
-        CONJ_TAC THENL [ALL_TAC; ASM_REWRITE_TAC[]] THEN
-        MATCH_MP_TAC lemma4 THEN
-        ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-        SUBGOAL_THEN `j = SUC k` SUBST_ALL_TAC THENL
-         [UNDISCH_TAC `~((n:A^N^N)$i$j = (m:A^N^N)$i$j)` THEN
-          EXPAND_TAC "m" THEN
-          SIMP_TAC[LAMBDA_BETA; ASSUME `1 <= i`; ASSUME `i <= dimindex(:N)`;
-                   ASSUME `1 <= j`; ASSUME `j <= dimindex(:N)`] THEN
-          COND_CASES_TAC THEN REWRITE_TAC[];
-          FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`f:A ring`; `k:num`; `m:A^N^N`; `w:A^N`]
-                  lemma3) THEN
-    ASM_REWRITE_TAC[ring_vector_0] THEN MESON_TAC[];
-    MATCH_MP_TAC HAS_SIZE_PRODUCT_DEPENDENT THEN ASM_REWRITE_TAC[] THEN
-    X_GEN_TAC `m:A^N^N` THEN REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
-    MATCH_MP_TAC HAS_SIZE_DIFF THEN
-    SIMP_TAC[HAS_SIZE_RING_VECTOR;
-             ASSUME `FINITE(ring_carrier(f:A ring))`] THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN
-      SIMP_TAC[HAS_SIZE_RING_VECTOR_SUPPORT;
-               ASSUME `FINITE(ring_carrier(f:A ring))`;
-               ARITH_RULE `SUC k <= n ==> k <= n`;
-               ASSUME `SUC k <= dimindex(:N)`] THEN
-      MATCH_MP_TAC RING_MATRIX_VECTOR_MUL_KERNEL_INJECTIVE THEN
-      ASM_REWRITE_TAC[IN_ELIM_THM; GSYM CONJ_ASSOC; ring_vector_0;
-                      ring_vector_sub] THEN
-      SIMP_TAC[] THEN
-      REWRITE_TAC[ring_vector] THEN SIMP_TAC[LAMBDA_BETA] THEN
-      REPEAT STRIP_TAC THENL
-       [MATCH_MP_TAC RING_SUB THEN CONJ_TAC THEN
-        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-        SUBGOAL_THEN `(x:A^N)$j = ring_0 f /\ (y:A^N)$j = ring_0 f`
-         (CONJUNCTS_THEN SUBST1_TAC)
-        THENL
-         [CONJ_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-          SIMP_TAC[RING_SUB_REFL; RING_0]]];
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
-                  RING_MATRIX_VECTOR_MUL]]]);;
+     `ring_matrix f (m:A^N^N) /\ ring_vector f (w:A^N) /\
+      (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N) /\
+             k < j
+             ==> m$i$j = ring_0 f)`
+    STRIP_ASSUME_TAC THENL
+     [MAP_EVERY EXPAND_TAC ["m"; "w"] THEN
+      RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN
+      SIMP_TAC[ring_matrix; ring_vector; LAMBDA_BETA] THEN
+      REPEAT STRIP_TAC THEN TRY COND_CASES_TAC THEN
+      ASM_SIMP_TAC[RING_0; ARITH_RULE `1 <= SUC k`;
+                   ARITH_RULE `k < j /\ ~(j = SUC k) ==> SUC k < j`];
+      MP_TAC(ISPECL [`f:A ring`; `k:num`; `m:A^N^N`; `w:A^N`] lemma) THEN
+      ASM_REWRITE_TAC[]]]);;
 
 let HAS_SIZE_GENERAL_LINEAR_GROUP = prove
  (`!f:A ring.
@@ -607,29 +427,18 @@ let HAS_SIZE_SPECIAL_LINEAR_GROUP = prove
                    CARD(ring_carrier f) EXP i) DIV
             (CARD(ring_carrier f) - 1)`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `CARD(group_carrier(unit_group f:A group)) = CARD(ring_carrier f) - 1`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[FIELD_UNIT_GROUP; CARD_DELETE; RING_0;
-                 SET_RULE `(s:A->bool) DIFF {a} = s DELETE a`];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `~(CARD(ring_carrier(f:A ring)) - 1 = 0)` ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`ring_0 f:A`; `ring_carrier(f:A ring)`] CARD_DELETE) THEN
-    ASM_REWRITE_TAC[RING_0] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    ASM_SIMP_TAC[CARD_EQ_0; FINITE_DELETE] THEN
-    REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; IN_DELETE] THEN
-    EXISTS_TAC `ring_1 f:A` THEN ASM_SIMP_TAC[RING_1; FIELD_NONTRIVIAL];
-    ALL_TAC] THEN
+  MP_TAC(ISPEC `f:A ring` FINITE_FIELD_CARD_GE_2) THEN
   MP_TAC(ISPEC `f:A ring` HAS_SIZE_GENERAL_LINEAR_GROUP) THEN
   MP_TAC(ISPEC `f:A ring` CARD_GENERAL_SPECIAL_LINEAR_GROUP) THEN
-  ASM_REWRITE_TAC[HAS_SIZE] THEN DISCH_THEN SUBST1_TAC THEN
-  STRIP_TAC THEN CONJ_TAC THENL
+  ASM_SIMP_TAC[HAS_SIZE; CARD_UNIT_GROUP_FIELD] THEN REPEAT STRIP_TAC THENL
    [MATCH_MP_TAC FINITE_SUBSET THEN
     EXISTS_TAC `group_carrier(general_linear_group f:(A^N^N)group)` THEN
-    ASM_REWRITE_TAC[] THEN
-    SIMP_TAC[SUBSET; SPECIAL_LINEAR_GROUP; GENERAL_LINEAR_GROUP; IN_ELIM_THM;
-             RING_UNIT_1];
-    FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN ASM_SIMP_TAC[DIV_MULT]]);;
+    ASM_REWRITE_TAC[SUBSET; IN_SPECIAL_LINEAR_GROUP;
+                    IN_GENERAL_LINEAR_GROUP] THEN
+    MESON_TAC[RING_UNIT_1];
+    MATCH_MP_TAC(MESON[DIV_MULT]
+     `!q n c. ~(q = 0) /\ n = q * c ==> c = n DIV q`) THEN
+    CONJ_TAC THENL [ASM_ARITH_TAC; ASM_MESON_TAC[]]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The case N = 2: GL_2 and SL_2 over a field with q elements have           *)
@@ -664,11 +473,8 @@ let HAS_SIZE_SPECIAL_LINEAR_GROUP_2 = prove
             CARD(ring_carrier f) * (CARD(ring_carrier f) EXP 2 - 1)`,
   GEN_TAC THEN STRIP_TAC THEN
   SUBGOAL_THEN `~(CARD(ring_carrier(f:A ring)) - 1 = 0)` ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`ring_0 f:A`; `ring_carrier(f:A ring)`] CARD_DELETE) THEN
-    ASM_REWRITE_TAC[RING_0] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    ASM_SIMP_TAC[CARD_EQ_0; FINITE_DELETE] THEN
-    REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; IN_DELETE] THEN
-    EXISTS_TAC `ring_1 f:A` THEN ASM_SIMP_TAC[RING_1; FIELD_NONTRIVIAL];
+   [MP_TAC(ISPEC `f:A ring` FINITE_FIELD_CARD_GE_2) THEN ASM_REWRITE_TAC[] THEN
+    ARITH_TAC;
     ALL_TAC] THEN
   MP_TAC(INST_TYPE [`:2`,`:N`]
     (ISPEC `f:A ring` HAS_SIZE_SPECIAL_LINEAR_GROUP)) THEN
@@ -703,23 +509,9 @@ let HAS_SIZE_SPECIAL_UPPER_TRIANGULAR_2 = prove
   EXISTS_TAC `\(a:A) (b:A) (c:A) (d:A). c = ring_0 r /\ d = ring_inv r a` THEN
   REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
    [MAP_EVERY X_GEN_TAC [`a:A`; `b:A`; `c:A`; `d:A`] THEN
-    REWRITE_TAC[IN_ELIM_THM; IN_SPECIAL_LINEAR_GROUP_MAT2;
-                RING_MATRIX_UPPERTRIANGULAR_MAT2] THEN
-    ASM_CASES_TAC `c:A = ring_0 r` THEN ASM_REWRITE_TAC[RING_0] THEN
-    FIRST_X_ASSUM SUBST_ALL_TAC THEN EQ_TAC THEN STRIP_TAC THENL
-     [SUBGOAL_THEN `ring_mul r a d = ring_1 r:A` ASSUME_TAC THENL
-       [UNDISCH_TAC
-         `ring_sub r (ring_mul r a d) (ring_mul r b (ring_0 r)) =
-          ring_1 r:A` THEN
-        ASM_SIMP_TAC[RING_MUL_RZERO; RING_SUB_RZERO; RING_MUL];
-        ASM_REWRITE_TAC[ring_unit] THEN
-        CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
-        CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN
-        ASM_REWRITE_TAC[]];
-      SUBGOAL_THEN `ring_mul r a (ring_inv r a) = ring_1 r:A` ASSUME_TAC THENL
-       [ASM_MESON_TAC[RING_MUL_RINV_EQ; RING_UNIT_IN_CARRIER]; ALL_TAC] THEN
-      ASM_SIMP_TAC[RING_UNIT_IN_CARRIER; RING_INV; RING_MUL_RZERO;
-                   RING_SUB_RZERO; RING_1]];
+    REWRITE_TAC[IN_ELIM_THM; RING_MATRIX_UPPERTRIANGULAR_MAT2] THEN
+    ASM_CASES_TAC `c:A = ring_0 r` THEN
+    ASM_REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP_MAT2_UPPER; CONJ_ASSOC];
     SUBGOAL_THEN
      `{(a,b) | ring_unit r a /\ b IN ring_carrier r} =
       {(a,b) | a IN {x | ring_unit r x} /\ b IN ring_carrier(r:A ring)}`
@@ -796,16 +588,11 @@ let SUBGROUP_OF_SPECIAL_LINEAR_LCANCEL = prove
         ring_matrix_mul r t m IN E
         ==> m IN E`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o
-    GEN_REWRITE_RULE I [SUBGROUP_OF_SPECIAL_LINEAR_GROUP]) THEN
-  UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
-  REWRITE_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM] THEN REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `m = ring_matrix_mul r (ring_matrix_inv r t) (ring_matrix_mul r t m):A^N^N`
-  SUBST1_TAC THENL
-   [ASM_SIMP_TAC[RING_MATRIX_MUL_ASSOC; RING_MATRIX_INV; RING_MATRIX_MUL_LINV;
-                 RING_MATRIX_MUL_LID; RING_UNIT_1];
-    ASM_SIMP_TAC[]]);;
+  SUBGOAL_THEN `(t:A^N^N) IN group_carrier(special_linear_group r)`
+  ASSUME_TAC THENL [ASM_MESON_TAC[subgroup_of; SUBSET]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`special_linear_group r:(A^N^N)group`; `E:(A^N^N)->bool`;
+                 `t:A^N^N`; `m:A^N^N`] IN_SUBGROUP_MUL_CANCEL) THEN
+  ASM_REWRITE_TAC[SPECIAL_LINEAR_GROUP]);;
 
 (* A row operation on an element m of SL_N(r) whose first k columns are      *)
 (* those of the identity: for q > k the product T_pq(x) m, which is m with x *)
@@ -835,11 +622,8 @@ let SPECIAL_LINEAR_TRANSVECTION_ROW_OP = prove
                        if i = p then ring_add r (m$i$j) (ring_mul r x (m$q$j))
                        else m$i$j)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `ring_matrix r (m:A^N^N) /\ 1 <= q` STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THENL [ALL_TAC; ASM_ARITH_TAC] THEN
-    UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MATRIX_SPECIAL_LINEAR_GROUP) THEN
+  SUBGOAL_THEN `1 <= q` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
   SUBGOAL_THEN `ring_matrix_transvection r p q x:A^N^N IN E` ASSUME_TAC THENL
    [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
   SUBGOAL_THEN
@@ -854,10 +638,8 @@ let SPECIAL_LINEAR_TRANSVECTION_ROW_OP = prove
     ASM_REWRITE_TAC[];
     ASM_REWRITE_TAC[]] THEN
   CONJ_TAC THENL
-   [REWRITE_TAC[GSYM(CONJUNCT2(CONJUNCT2(CONJUNCT2
-      SPECIAL_LINEAR_GROUP)))] THEN
-    MATCH_MP_TAC GROUP_MUL THEN
-    ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION];
+   [ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_MUL;
+                 IN_SPECIAL_LINEAR_GROUP_TRANSVECTION];
     ALL_TAC] THEN
   MAP_EVERY X_GEN_TAC [`i:num`; `j:num`] THEN STRIP_TAC THEN
   SUBGOAL_THEN `j <= dimindex(:N) /\ ~(q:num = j)` STRIP_ASSUME_TAC THENL
@@ -879,19 +661,13 @@ let RING_MATRIX_DET_LAST_COLUMN = prove
     SUBGOAL_THEN `j < dimindex(:N) /\ ~(i:num = j)` STRIP_ASSUME_TAC THENL
      [ASM_ARITH_TAC; ASM_SIMP_TAC[]];
     DISCH_THEN SUBST1_TAC] THEN
-  TRANS_TAC EQ_TRANS
-   `ring_product r (1..dimindex(:N))
-     (\i. if i = dimindex(:N) then (m:A^N^N)$(dimindex(:N))$(dimindex(:N))
-          else ring_1 r)` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC RING_PRODUCT_EQ THEN X_GEN_TAC `i:num` THEN
-    REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-    SUBGOAL_THEN `i < dimindex(:N)` ASSUME_TAC THENL
-     [ASM_ARITH_TAC; ASM_SIMP_TAC[]];
-    REWRITE_TAC[RING_PRODUCT_DELTA; IN_NUMSEG; LE_REFL; DIMINDEX_GE_1] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN
-    ASM_SIMP_TAC[LE_REFL; DIMINDEX_GE_1]]);;
+  MP_TAC(ISPECL [`r:A ring`; `\i. (m:A^N^N)$i$i`; `{dimindex(:N)}`;
+                 `1..dimindex(:N)`] RING_PRODUCT_SUPERSET) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN
+  ASM_SIMP_TAC[RING_PRODUCT_SING; SING_SUBSET; IN_NUMSEG; IN_SING; LE_REFL;
+               DIMINDEX_GE_1] THEN
+  DISCH_THEN MATCH_MP_TAC THEN
+  ASM_SIMP_TAC[ARITH_RULE `i:num <= n /\ ~(i = n) ==> i < n`]);;
 
 (* The reduction. Let E be a subgroup of SL_N(r) that contains the           *)
 (* transvections. Suppose that, for every k with k + 1 < N, all elements of  *)
@@ -915,26 +691,52 @@ let SPECIAL_LINEAR_TRANSVECTION_SUBGROUP_REDUCTION = prove
                             ==> m$i$j = if i = j then ring_1 r else ring_0 r)
                      ==> m IN E)
         ==> group_carrier(special_linear_group r) SUBSET E`,
-  let lemma1 = prove
-   (`!r (E:(A^N^N)->bool) k.
-        E subgroup_of special_linear_group r /\
-        (!i j c. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N) /\
-                 ~(i = j) /\ c IN ring_carrier r
-                 ==> ring_matrix_transvection r i j c IN E) /\
-        k < dimindex(:N) /\
-        (!m. m IN group_carrier(special_linear_group r) /\
-             (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k + 1
-                    ==> m$i$j = if i = j then ring_1 r else ring_0 r)
-             ==> m IN E)
-        ==> !m. m IN group_carrier(special_linear_group r) /\
-                (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
-                       ==> m$i$j = if i = j then ring_1 r else ring_0 r) /\
-                m$(k+1)$(k+1) = ring_1 r
-                ==> m IN E`,
-    REPEAT GEN_TAC THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-     (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "next")))) THEN
-    SUBGOAL_THEN
+  let lemma = prove
+   (`!r a u:A.
+        a IN ring_carrier r /\ ring_unit r u
+        ==> ring_add r a (ring_mul r (ring_mul r (ring_sub r (ring_1 r) a)
+                                                 (ring_inv r u)) u) =
+            ring_1 r`,
+    REPEAT STRIP_TAC THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_UNIT_IN_CARRIER) THEN
+    ASM_SIMP_TAC[GSYM RING_MUL_ASSOC; RING_SUB; RING_1; RING_INV;
+                 RING_MUL_LINV; RING_MUL_RID] THEN
+    RING_TAC) in
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+    (LABEL_TAC "unit"))) THEN
+  SUBGOAL_THEN
+   `!d k. k + d = dimindex(:N)
+          ==> !m. m IN group_carrier(special_linear_group r) /\
+                  (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
+                         ==> (m:A^N^N)$i$j =
+                             if i = j then ring_1 r else ring_0 r)
+                  ==> m IN E`
+  (fun th -> REWRITE_TAC[SUBSET] THEN X_GEN_TAC `m:A^N^N` THEN DISCH_TAC THEN
+             MATCH_MP_TAC(REWRITE_RULE[ADD_CLAUSES]
+               (SPECL [`dimindex(:N)`; `0`] th)) THEN
+             ASM_SIMP_TAC[ARITH_RULE `1 <= j /\ j <= 0 <=> F`]) THEN
+  INDUCT_TAC THENL
+   [X_GEN_TAC `k:num` THEN REWRITE_TAC[ADD_CLAUSES] THEN
+    DISCH_THEN SUBST1_TAC THEN X_GEN_TAC `m:A^N^N` THEN STRIP_TAC THEN
+    SUBGOAL_THEN `m = ring_matrix_1 r:A^N^N` SUBST1_TAC THENL
+     [ASM_SIMP_TAC[CART_EQ; RING_MATRIX_1_COMPONENT];
+      ASM_SMT_TAC[SUBGROUP_OF_SPECIAL_LINEAR_GROUP]];
+    ALL_TAC] THEN
+  X_GEN_TAC `k:num` THEN DISCH_TAC THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `k + 1`) THEN
+  ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN(LABEL_TAC "next")] THEN
+  SUBGOAL_THEN `1 <= k + 1 /\ k < k + 1 /\ k + 1 <= dimindex(:N) /\
+                k < dimindex(:N)`
+  STRIP_ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!m. m IN group_carrier(special_linear_group r) /\
+        (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
+               ==> (m:A^N^N)$i$j = if i = j then ring_1 r else ring_0 r) /\
+        m$(k+1)$(k+1) = ring_1 r
+        ==> m IN E`
+  (LABEL_TAC "pivot") THENL
+   [SUBGOAL_THEN
      `!s m. m IN group_carrier(special_linear_group r) /\
             (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
                    ==> (m:A^N^N)$i$j = if i = j then ring_1 r else ring_0 r) /\
@@ -963,9 +765,8 @@ let SPECIAL_LINEAR_TRANSVECTION_SUBGROUP_REDUCTION = prove
       FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
       ASM_ARITH_TAC] THEN
     FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC) THEN
-    SUBGOAL_THEN `1 <= SUC s /\ k < k + 1 /\ k + 1 <= dimindex(:N) /\
-                  ~(k + 1 = SUC s) /\ 1 <= k + 1`
-    STRIP_ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    SUBGOAL_THEN `1 <= SUC s /\ ~(k + 1 = SUC s)` STRIP_ASSUME_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
     ABBREV_TAC `a = (m:A^N^N)$(SUC s)$(k+1)` THEN
     SUBGOAL_THEN `(a:A) IN ring_carrier r` ASSUME_TAC THENL
      [EXPAND_TAC "a" THEN
@@ -988,163 +789,91 @@ let SPECIAL_LINEAR_TRANSVECTION_SUBGROUP_REDUCTION = prove
     ASM_CASES_TAC `i = SUC s` THENL
      [ASM_SIMP_TAC[RING_MUL_RID; RING_ADD_RNEG; RING_NEG];
       SUBGOAL_THEN `SUC s < i` ASSUME_TAC THENL
-       [ASM_ARITH_TAC; ASM_SIMP_TAC[]]]) in
-  let lemma2 = prove
-   (`!r (E:(A^N^N)->bool) k.
-        E subgroup_of special_linear_group r /\
-        (!i j c. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N) /\
-                 ~(i = j) /\ c IN ring_carrier r
-                 ==> ring_matrix_transvection r i j c IN E) /\
-        k + 1 < dimindex(:N) /\
-        (!m. m IN group_carrier(special_linear_group r) /\
-             (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
-                    ==> m$i$j = if i = j then ring_1 r else ring_0 r) /\
-             m$(k+1)$(k+1) = ring_1 r
-             ==> m IN E)
-        ==> !m l. m IN group_carrier(special_linear_group r) /\
-                  (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
-                         ==> m$i$j = if i = j then ring_1 r else ring_0 r) /\
-                  k < l /\ l <= dimindex(:N) /\ ring_unit r (m$l$(k+1))
-                  ==> m IN E`,
-    let lemma = prove
-     (`!r a u:A.
-          a IN ring_carrier r /\ ring_unit r u
-          ==> ring_add r a (ring_mul r (ring_mul r (ring_sub r (ring_1 r) a)
-                                                   (ring_inv r u)) u) =
-              ring_1 r`,
-      REPEAT STRIP_TAC THEN
-      FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_UNIT_IN_CARRIER) THEN
-      ASM_SIMP_TAC[GSYM RING_MUL_ASSOC; RING_SUB; RING_1; RING_INV;
-                   RING_MUL_LINV; RING_MUL_RID] THEN
-      RING_TAC) in
-    REPEAT GEN_TAC THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-     (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "pivot")))) THEN
-    SUBGOAL_THEN `1 <= k + 1 /\ k < k + 1 /\ k + 1 <= dimindex(:N) /\
-                  k < dimindex(:N) /\ ~(dimindex(:N) = k + 1) /\
-                  1 <= dimindex(:N)`
-    STRIP_ASSUME_TAC THENL
-     [REWRITE_TAC[DIMINDEX_GE_1] THEN ASM_ARITH_TAC; ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!m l. m IN group_carrier(special_linear_group r) /\
+       [ASM_ARITH_TAC; ASM_SIMP_TAC[]]];
+    ALL_TAC] THEN
+  ASM_CASES_TAC `k + 1 = dimindex(:N)` THENL
+   [X_GEN_TAC `m:A^N^N` THEN STRIP_TAC THEN
+    USE_THEN "pivot" MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+    UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
+    REWRITE_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM] THEN STRIP_TAC THEN
+    FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
+    MATCH_MP_TAC RING_MATRIX_DET_LAST_COLUMN THEN ASM_REWRITE_TAC[] THEN
+    REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  REMOVE_THEN "unit" (MATCH_MP_TAC o SPEC `k:num`) THEN
+  ASM_REWRITE_TAC[ARITH_RULE `k + 1 < n <=> k + 1 <= n /\ ~(k + 1 = n)`] THEN
+  SUBGOAL_THEN
+   `!m p q. (!n. n IN group_carrier(special_linear_group r) /\
+                 (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
+                        ==> (n:A^N^N)$i$j =
+                            if i = j then ring_1 r else ring_0 r) /\
+                 n$p$(k+1) = ring_1 r
+                 ==> n IN E) /\
+            m IN group_carrier(special_linear_group r) /\
             (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
-                   ==> m$i$j = if i = j then ring_1 r else ring_0 r) /\
-            k < l /\ l <= dimindex(:N) /\ ~(l = k + 1) /\
-            ring_unit r ((m:A^N^N)$l$(k+1))
+                   ==> (m:A^N^N)$i$j = if i = j then ring_1 r else ring_0 r) /\
+            1 <= p /\ p <= dimindex(:N) /\ k < q /\ q <= dimindex(:N) /\
+            ~(p = q) /\ ring_unit r (m$q$(k+1))
             ==> m IN E`
-    ASSUME_TAC THENL
-     [REPEAT STRIP_TAC THEN
-      SUBGOAL_THEN `ring_matrix r (m:A^N^N)` MP_TAC THENL
-       [UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
-        SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-        REWRITE_TAC[ring_matrix] THEN DISCH_TAC] THEN
-      MP_TAC(ISPECL [`r:A ring`; `E:(A^N^N)->bool`; `k:num`; `m:A^N^N`;
-                     `k + 1`; `l:num`;
-                     `ring_mul r
-                       (ring_sub r (ring_1 r) ((m:A^N^N)$(k+1)$(k+1)))
-                       (ring_inv r (m$l$(k+1)))`]
-             SPECIAL_LINEAR_TRANSVECTION_ROW_OP) THEN
-      ANTS_TAC THENL
-       [ASM_SIMP_TAC[RING_MUL; RING_SUB; RING_1; RING_INV;
-                     RING_UNIT_IN_CARRIER];
-        STRIP_TAC] THEN
-      MATCH_MP_TAC SUBGROUP_OF_SPECIAL_LINEAR_LCANCEL THEN
-      MAP_EVERY EXISTS_TAC
-       [`r:A ring`;
-        `ring_matrix_transvection r (k + 1) l
-          (ring_mul r (ring_sub r (ring_1 r) ((m:A^N^N)$(k+1)$(k+1)))
-                      (ring_inv r (m$l$(k+1)))):A^N^N`] THEN
-      ASM_REWRITE_TAC[] THEN
-      REMOVE_THEN "pivot" MATCH_MP_TAC THEN ASM_SIMP_TAC[lemma];
-      ALL_TAC] THEN
-    REPEAT STRIP_TAC THEN ASM_CASES_TAC `l = k + 1` THENL
-     [FIRST_X_ASSUM SUBST_ALL_TAC;
-      FIRST_X_ASSUM MATCH_MP_TAC THEN EXISTS_TAC `l:num` THEN
-      ASM_REWRITE_TAC[]] THEN
-    SUBGOAL_THEN `ring_matrix r (m:A^N^N)` MP_TAC THENL
-     [UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
-      SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-      REWRITE_TAC[ring_matrix] THEN DISCH_TAC] THEN
-    MP_TAC(ISPECL [`r:A ring`; `E:(A^N^N)->bool`; `k:num`; `m:A^N^N`;
-                   `dimindex(:N)`; `k + 1`;
-                   `ring_mul r (ring_sub r (ring_1 r)
-                                  ((m:A^N^N)$(dimindex(:N))$(k+1)))
-                               (ring_inv r (m$(k+1)$(k+1)))`]
-           SPECIAL_LINEAR_TRANSVECTION_ROW_OP) THEN
-    ANTS_TAC THENL
-     [ASM_SIMP_TAC[RING_MUL; RING_SUB; RING_1; RING_INV; LE_REFL;
+  (LABEL_TAC "step") THENL
+   [REPEAT GEN_TAC THEN
+    DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "cont") STRIP_ASSUME_TAC) THEN
+    SUBGOAL_THEN
+     `?x. x IN ring_carrier r /\
+          ring_add r ((m:A^N^N)$p$(k+1)) (ring_mul r x (m$q$(k+1))) =
+          ring_1 r`
+    (X_CHOOSE_THEN `x:A` STRIP_ASSUME_TAC) THENL
+     [FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[ring_matrix] o
+        MATCH_MP RING_MATRIX_SPECIAL_LINEAR_GROUP) THEN
+      EXISTS_TAC
+       `ring_mul r (ring_sub r (ring_1 r) ((m:A^N^N)$p$(k+1)))
+                   (ring_inv r (m$q$(k+1)))` THEN
+      ASM_SIMP_TAC[lemma; RING_MUL; RING_SUB; RING_1; RING_INV;
                    RING_UNIT_IN_CARRIER];
-      STRIP_TAC] THEN
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`r:A ring`; `E:(A^N^N)->bool`; `k:num`; `m:A^N^N`;
+                   `p:num`; `q:num`; `x:A`]
+           SPECIAL_LINEAR_TRANSVECTION_ROW_OP) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
     MATCH_MP_TAC SUBGROUP_OF_SPECIAL_LINEAR_LCANCEL THEN
     MAP_EVERY EXISTS_TAC
-     [`r:A ring`;
-      `ring_matrix_transvection r (dimindex(:N)) (k + 1)
-        (ring_mul r (ring_sub r (ring_1 r) ((m:A^N^N)$(dimindex(:N))$(k+1)))
-                    (ring_inv r (m$(k+1)$(k+1)))):A^N^N`] THEN
-    ASM_REWRITE_TAC[] THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN EXISTS_TAC `dimindex(:N)` THEN
-    ASM_SIMP_TAC[LE_REFL; lemma; RING_UNIT_1]) in
-  REPEAT GEN_TAC THEN
+     [`r:A ring`; `ring_matrix_transvection r p q (x:A):A^N^N`] THEN
+    ASM_REWRITE_TAC[] THEN REMOVE_THEN "cont" MATCH_MP_TAC THEN
+    ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  X_GEN_TAC `m:A^N^N` THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-    (LABEL_TAC "unit"))) THEN
-  SUBGOAL_THEN
-   `!d k. k + d = dimindex(:N)
-          ==> !m. m IN group_carrier(special_linear_group r) /\
-                  (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
-                         ==> (m:A^N^N)$i$j =
-                             if i = j then ring_1 r else ring_0 r)
-                  ==> m IN E`
-  (fun th -> REWRITE_TAC[SUBSET] THEN X_GEN_TAC `m:A^N^N` THEN DISCH_TAC THEN
-             MATCH_MP_TAC(REWRITE_RULE[ADD_CLAUSES]
-               (SPECL [`dimindex(:N)`; `0`] th)) THEN
-             ASM_SIMP_TAC[ARITH_RULE `1 <= j /\ j <= 0 <=> F`]) THEN
-  INDUCT_TAC THENL
-   [X_GEN_TAC `k:num` THEN REWRITE_TAC[ADD_CLAUSES] THEN
-    DISCH_THEN SUBST1_TAC THEN X_GEN_TAC `m:A^N^N` THEN STRIP_TAC THEN
-    SUBGOAL_THEN `m = ring_matrix_1 r:A^N^N` SUBST1_TAC THENL
-     [ASM_SIMP_TAC[CART_EQ; RING_MATRIX_1_COMPONENT];
-      ASM_SMT_TAC[SUBGROUP_OF_SPECIAL_LINEAR_GROUP]];
-    ALL_TAC] THEN
-  X_GEN_TAC `k:num` THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `k + 1`) THEN
-  ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `E:(A^N^N)->bool`; `k:num`]
-         lemma1) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC; DISCH_TAC] THEN
-  X_GEN_TAC `m:A^N^N` THEN STRIP_TAC THEN
-  ASM_CASES_TAC `k + 1 < dimindex(:N)` THENL
-   [MP_TAC(ISPECL [`r:A ring`; `E:(A^N^N)->bool`; `k:num`]
-           lemma2) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-    REMOVE_THEN "unit" (MP_TAC o SPEC `k:num`) THEN ASM_REWRITE_TAC[] THEN
-    ANTS_TAC THENL
-     [REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      EXISTS_TAC `l:num` THEN ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN `k + 1 = dimindex(:N)` SUBST1_TAC THENL
-   [ASM_ARITH_TAC; ALL_TAC] THEN
-  UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
-  REWRITE_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM] THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
-  MATCH_MP_TAC RING_MATRIX_DET_LAST_COLUMN THEN ASM_REWRITE_TAC[] THEN
-  REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC);;
+   (X_CHOOSE_THEN `l:num` STRIP_ASSUME_TAC))) THEN
+  USE_THEN "step" MATCH_MP_TAC THEN ASM_CASES_TAC `l = k + 1` THENL
+   [MAP_EVERY EXISTS_TAC [`dimindex(:N)`; `k + 1`] THEN
+    FIRST_X_ASSUM SUBST_ALL_TAC THEN
+    ASM_REWRITE_TAC[LE_REFL; DIMINDEX_GE_1] THEN
+    X_GEN_TAC `n:A^N^N` THEN STRIP_TAC THEN
+    USE_THEN "step" MATCH_MP_TAC THEN
+    MAP_EVERY EXISTS_TAC [`k + 1`; `dimindex(:N)`] THEN
+    ASM_REWRITE_TAC[LE_REFL; RING_UNIT_1];
+    MAP_EVERY EXISTS_TAC [`k + 1`; `l:num`] THEN ASM_REWRITE_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Over a field, SL_N is generated by the transvections.                     *)
 (* ------------------------------------------------------------------------- *)
 
-let RING_MATRIX_PIVOT_EXISTS = prove
+(* If the first k columns of an invertible matrix are those of the identity, *)
+(* the entries of column k + 1 in the rows l > k generate the unit ideal     *)
+(* (used here for the pivot, and for the integers below).                    *)
+let RING_MATRIX_COLUMN_BEZOUT = prove
  (`!r (m:A^N^N) k.
-        ~trivial_ring r /\
         ring_matrix r m /\ ring_unit r (ring_matrix_det r m) /\
         k < dimindex(:N) /\
         (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
                ==> m$i$j = if i = j then ring_1 r else ring_0 r)
-        ==> ?l. k < l /\ l <= dimindex(:N) /\ ~(m$l$(k+1) = ring_0 r)`,
-  REWRITE_TAC[TRIVIAL_RING_10] THEN REPEAT STRIP_TAC THEN
+        ==> ?x. (!l. k + 1 <= l /\ l <= dimindex(:N)
+                     ==> x l IN ring_carrier r) /\
+                ring_sum r (k+1..dimindex(:N))
+                  (\l. ring_mul r (x l) (m$l$(k+1))) = ring_1 r`,
+  let SUM_SIMP_TAC = CONV_TAC o SIMPLIFY_CONV
+   (ss_of_congs [SPEC_ALL RING_SUM_NUMSEG_CONG] (basic_ss [])) in
+  REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`] RING_MATRIX_MUL_LINV) THEN
   ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`] RING_MATRIX_INV) THEN
@@ -1159,28 +888,44 @@ let RING_MATRIX_PIVOT_EXISTS = prove
     SUBGOAL_THEN `j <= dimindex(:N) /\ ~(k + 1 = j)` STRIP_ASSUME_TAC THENL
      [ASM_ARITH_TAC; ALL_TAC] THEN
     REMOVE_THEN "inv" (MP_TAC o AP_TERM `\x:A^N^N. x$(k+1)$j`) THEN
-    ASM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT; RING_MATRIX_1_COMPONENT] THEN
-    MATCH_MP_TAC(MESON[] `(a:A) = b ==> a = c ==> b = c`) THEN
-    TRANS_TAC EQ_TRANS
-     `ring_sum r (1..dimindex(:N))
-        (\p. if p = j then (n:A^N^N)$(k+1)$j else ring_0 r)` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `p:num` THEN
-      REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-      ASM_CASES_TAC `p:num = j` THEN
-      ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO];
-      ASM_SIMP_TAC[RING_SUM_DELTA; IN_NUMSEG]];
+    ASM SUM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT; RING_MATRIX_1_COMPONENT;
+                     ISPECL [`b:bool`; `ring_mul (r:A ring) z`] COND_RAND;
+                     RING_MUL_RID; RING_MUL_RZERO; RING_SUM_DELTA_GEN;
+                     IN_NUMSEG];
     ALL_TAC] THEN
-  ONCE_REWRITE_TAC[TAUT `a /\ b /\ ~c <=> ~(a /\ b ==> c)`] THEN
-  REWRITE_TAC[GSYM NOT_FORALL_THM] THEN DISCH_TAC THEN
-  UNDISCH_TAC `~(ring_1 r:A = ring_0 r)` THEN REWRITE_TAC[] THEN
+  EXISTS_TAC `\l. (n:A^N^N)$(k+1)$l` THEN BETA_TAC THEN CONJ_TAC THENL
+   [X_GEN_TAC `l:num` THEN STRIP_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
   REMOVE_THEN "inv" (MP_TAC o AP_TERM `\x:A^N^N. x$(k+1)$(k+1)`) THEN
   ASM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT; RING_MATRIX_1_COMPONENT] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC RING_SUM_EQ_0 THEN X_GEN_TAC `p:num` THEN
-  REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-  ASM_CASES_TAC `p:num <= k` THEN
-  ASM_SIMP_TAC[RING_MUL_LZERO; RING_MUL_RZERO; GSYM NOT_LE]);;
+  DISCH_THEN(SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
+  MATCH_MP_TAC RING_SUM_SUPERSET THEN
+  REWRITE_TAC[SUBSET; IN_NUMSEG] THEN CONJ_TAC THENL [ARITH_TAC; ALL_TAC] THEN
+  X_GEN_TAC `l:num` THEN STRIP_TAC THEN
+  SUBGOAL_THEN `l:num <= k` ASSUME_TAC THENL
+   [ASM_ARITH_TAC; ASM_SIMP_TAC[RING_MUL_LZERO]]);;
+
+(* Hence one of these entries is not zero, unless the ring is trivial.       *)
+let RING_MATRIX_PIVOT_EXISTS = prove
+ (`!r (m:A^N^N) k.
+        ~trivial_ring r /\
+        ring_matrix r m /\ ring_unit r (ring_matrix_det r m) /\
+        k < dimindex(:N) /\
+        (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
+               ==> m$i$j = if i = j then ring_1 r else ring_0 r)
+        ==> ?l. k < l /\ l <= dimindex(:N) /\ ~(m$l$(k+1) = ring_0 r)`,
+  REWRITE_TAC[TRIVIAL_RING_10] THEN REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC_ALL RING_MATRIX_COLUMN_BEZOUT) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `x:num->A` (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+  ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
+  REWRITE_TAC[NOT_EXISTS_THM; TAUT `~(a /\ b /\ ~c) <=> a /\ b ==> c`] THEN
+  DISCH_TAC THEN
+  W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_EQ_0 o lhand o rand o snd) THEN
+  ANTS_TAC THENL
+   [REWRITE_TAC[IN_NUMSEG] THEN REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[ARITH_RULE `k + 1 <= l ==> k < l`; RING_MUL_RZERO];
+    DISCH_THEN SUBST1_TAC THEN ASM_MESON_TAC[]]);;
 
 let FIELD_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS = prove
  (`!f:A ring.
@@ -1219,58 +964,6 @@ let FIELD_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS = prove
 (* Over the integers, SL_N(Z) is generated by the transvections.             *)
 (* ------------------------------------------------------------------------- *)
 
-(* If the first k columns of an invertible matrix are those of the identity, *)
-(* the entries of column k + 1 in the rows l > k generate the unit ideal.    *)
-let RING_MATRIX_COLUMN_BEZOUT = prove
- (`!r (m:A^N^N) k.
-        ring_matrix r m /\ ring_unit r (ring_matrix_det r m) /\
-        k < dimindex(:N) /\
-        (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
-               ==> m$i$j = if i = j then ring_1 r else ring_0 r)
-        ==> ?x. (!l. k + 1 <= l /\ l <= dimindex(:N)
-                     ==> x l IN ring_carrier r) /\
-                ring_sum r (k+1..dimindex(:N))
-                  (\l. ring_mul r (x l) (m$l$(k+1))) = ring_1 r`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`] RING_MATRIX_MUL_LINV) THEN
-  ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`] RING_MATRIX_INV) THEN
-  SPEC_TAC(`ring_matrix_inv r (m:A^N^N)`,`n:A^N^N`) THEN
-  X_GEN_TAC `n:A^N^N` THEN DISCH_TAC THEN DISCH_THEN(LABEL_TAC "inv") THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN
-  SUBGOAL_THEN `1 <= k + 1 /\ k + 1 <= dimindex(:N)` STRIP_ASSUME_TAC THENL
-   [ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN `!j. 1 <= j /\ j <= k ==> (n:A^N^N)$(k+1)$j = ring_0 r`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-    SUBGOAL_THEN `j <= dimindex(:N) /\ ~(k + 1 = j)` STRIP_ASSUME_TAC THENL
-     [ASM_ARITH_TAC; ALL_TAC] THEN
-    REMOVE_THEN "inv" (MP_TAC o AP_TERM `\x:A^N^N. x$(k+1)$j`) THEN
-    ASM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT; RING_MATRIX_1_COMPONENT] THEN
-    MATCH_MP_TAC(MESON[] `(a:A) = b ==> a = c ==> b = c`) THEN
-    TRANS_TAC EQ_TRANS
-     `ring_sum r (1..dimindex(:N))
-        (\p. if p = j then (n:A^N^N)$(k+1)$j else ring_0 r)` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `p:num` THEN
-      REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-      ASM_CASES_TAC `p:num = j` THEN
-      ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO];
-      ASM_SIMP_TAC[RING_SUM_DELTA; IN_NUMSEG]];
-    ALL_TAC] THEN
-  EXISTS_TAC `\l. (n:A^N^N)$(k+1)$l` THEN BETA_TAC THEN CONJ_TAC THENL
-   [X_GEN_TAC `l:num` THEN STRIP_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
-    ASM_ARITH_TAC;
-    ALL_TAC] THEN
-  REMOVE_THEN "inv" (MP_TAC o AP_TERM `\x:A^N^N. x$(k+1)$(k+1)`) THEN
-  ASM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT; RING_MATRIX_1_COMPONENT] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN CONV_TAC SYM_CONV THEN
-  MATCH_MP_TAC RING_SUM_SUPERSET THEN
-  REWRITE_TAC[SUBSET; IN_NUMSEG] THEN CONJ_TAC THENL [ARITH_TAC; ALL_TAC] THEN
-  X_GEN_TAC `l:num` THEN STRIP_TAC THEN
-  SUBGOAL_THEN `l:num <= k` ASSUME_TAC THENL
-   [ASM_ARITH_TAC; ASM_SIMP_TAC[RING_MUL_LZERO]]);;
-
 (* Over the integers the hypothesis of the reduction holds for every k, by   *)
 (* induction on the sum of the absolute values of the entries of column      *)
 (* k + 1 in the rows l > k: while none of them is a unit, adding or          *)
@@ -1298,30 +991,28 @@ let INTEGER_SPECIAL_LINEAR_TRANSVECTION_EUCLID = prove
   let lemma = prove
    (`!a b:int.
         ~(b = &0) /\ abs b <= abs a
-        ==> abs(a + (if (&0 <= a <=> &0 <= b) then --(&1) else &1) * b) <
-            abs a`,
-    REPEAT GEN_TAC THEN COND_CASES_TAC THEN POP_ASSUM MP_TAC THEN
-    INT_ARITH_TAC) in
+        ==> num_of_int
+             (abs(a + (if (&0 <= a <=> &0 <= b) then --(&1) else &1) * b)) <
+            num_of_int(abs a)`,
+    REPEAT GEN_TAC THEN REWRITE_TAC[GSYM INT_OF_NUM_LT] THEN
+    SIMP_TAC[INT_OF_NUM_OF_INT; INT_ABS_POS] THEN
+    COND_CASES_TAC THEN POP_ASSUM MP_TAC THEN INT_ARITH_TAC) in
   REPEAT GEN_TAC THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
    (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "unit")))) THEN
   SUBGOAL_THEN `1 <= k + 1 /\ k + 1 <= dimindex(:N) /\ k < dimindex(:N)`
   STRIP_ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!d m. m IN group_carrier(special_linear_group integer_ring) /\
-          (!i j. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= k
-                 ==> (m:int^N^N)$i$j = if i = j then ring_1 integer_ring
-                                       else ring_0 integer_ring) /\
-          nsum(k+1..dimindex(:N)) (\l. num_of_int(abs(m$l$(k+1)))) = d
-          ==> m IN E`
-  (fun th -> REPEAT STRIP_TAC THEN MATCH_MP_TAC th THEN
-             ASM_REWRITE_TAC[] THEN MESON_TAC[]) THEN
-  MATCH_MP_TAC num_WF THEN X_GEN_TAC `d:num` THEN
-  DISCH_THEN(LABEL_TAC "IH") THEN X_GEN_TAC `m:int^N^N` THEN STRIP_TAC THEN
+  MATCH_MP_TAC(REWRITE_RULE[WF_IND; MEASURE] (ISPEC
+   `\m:int^N^N. nsum(k+1..dimindex(:N)) (\l. num_of_int(abs(m$l$(k+1))))`
+   WF_MEASURE)) THEN
+  X_GEN_TAC `m:int^N^N` THEN
+  DISCH_THEN(LABEL_TAC "IH" o REWRITE_RULE[IMP_IMP]) THEN STRIP_TAC THEN
   ASM_CASES_TAC
    `?l. k < l /\ l <= dimindex(:N) /\
         ring_unit integer_ring ((m:int^N^N)$l$(k+1))`
-  THENL [REMOVE_THEN "unit" MATCH_MP_TAC THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
+  THENL
+   [REMOVE_THEN "unit" MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+    POP_ASSUM(LABEL_TAC "nounit" o REWRITE_RULE[NOT_EXISTS_THM])] THEN
   ASM_CASES_TAC
    `?p q. k < p /\ p <= dimindex(:N) /\ k < q /\ q <= dimindex(:N) /\
           ~(p = q) /\ ~((m:int^N^N)$q$(k+1) = &0) /\
@@ -1329,107 +1020,62 @@ let INTEGER_SPECIAL_LINEAR_TRANSVECTION_EUCLID = prove
   THENL
    [FIRST_X_ASSUM(X_CHOOSE_THEN `p:num` (X_CHOOSE_THEN `q:num`
       STRIP_ASSUME_TAC)) THEN
+    ABBREV_TAC
+     `c:int = if (&0 <= (m:int^N^N)$p$(k+1) <=> &0 <= m$q$(k+1))
+              then --(&1) else &1` THEN
     MP_TAC(ISPECL
      [`integer_ring`; `E:(int^N^N)->bool`; `k:num`; `m:int^N^N`;
-      `p:num`; `q:num`;
-      `if (&0 <= (m:int^N^N)$p$(k+1) <=> &0 <= m$q$(k+1))
-       then --(&1) else &1:int`]
+      `p:num`; `q:num`; `c:int`]
      SPECIAL_LINEAR_TRANSVECTION_ROW_OP) THEN
     ANTS_TAC THENL
-     [ASM_REWRITE_TAC[] THEN REWRITE_TAC[INTEGER_RING; IN_UNIV] THEN
-      ASM_ARITH_TAC;
+     [ASM_REWRITE_TAC[INTEGER_RING; IN_UNIV] THEN ASM_ARITH_TAC;
       STRIP_TAC] THEN
     MATCH_MP_TAC SUBGROUP_OF_SPECIAL_LINEAR_LCANCEL THEN
     MAP_EVERY EXISTS_TAC
      [`integer_ring`;
-      `ring_matrix_transvection integer_ring p q
-        (if (&0 <= (m:int^N^N)$p$(k+1) <=> &0 <= m$q$(k+1))
-         then --(&1) else &1:int):int^N^N`] THEN
-    ASM_REWRITE_TAC[] THEN
-    REMOVE_THEN "IH" (MP_TAC o SPEC
-     `nsum(k+1..dimindex(:N))
-       (\l. num_of_int(abs((ring_matrix_mul integer_ring
-              (ring_matrix_transvection integer_ring p q
-                (if (&0 <= (m:int^N^N)$p$(k+1) <=> &0 <= m$q$(k+1))
-                 then --(&1) else &1:int)) m:int^N^N)$l$(k+1))))`) THEN
-    ANTS_TAC THENL
-     [FIRST_X_ASSUM(SUBST1_TAC o SYM o check (is_eq o concl) o
-        check (fun th -> rand(concl th) = `d:num`)) THEN
-      MATCH_MP_TAC NSUM_LT THEN REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN
-      CONJ_TAC THENL
-       [X_GEN_TAC `l:num` THEN STRIP_TAC THEN
-        SUBGOAL_THEN `1 <= l` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-        ASM_SIMP_TAC[INTEGER_RING] THEN COND_CASES_TAC THEN
-        REWRITE_TAC[LE_REFL] THEN
-        FIRST_X_ASSUM SUBST_ALL_TAC THEN MATCH_MP_TAC LT_IMP_LE THEN
-        REWRITE_TAC[GSYM INT_OF_NUM_LT] THEN
-        SIMP_TAC[INT_OF_NUM_OF_INT; INT_ABS_POS] THEN
-        MATCH_MP_TAC lemma THEN ASM_REWRITE_TAC[];
-        EXISTS_TAC `p:num` THEN
-        SUBGOAL_THEN `1 <= p /\ k + 1 <= p` STRIP_ASSUME_TAC THENL
-         [ASM_ARITH_TAC; ASM_SIMP_TAC[INTEGER_RING]] THEN
-        REWRITE_TAC[GSYM INT_OF_NUM_LT] THEN
-        SIMP_TAC[INT_OF_NUM_OF_INT; INT_ABS_POS] THEN
-        MATCH_MP_TAC lemma THEN ASM_REWRITE_TAC[]];
-      DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[]];
-    ALL_TAC] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[NOT_EXISTS_THM]) THEN
+      `ring_matrix_transvection integer_ring p q c:int^N^N`] THEN
+    ASM_REWRITE_TAC[] THEN REMOVE_THEN "IH" MATCH_MP_TAC THEN
+    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC NSUM_LT THEN
+    REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN CONJ_TAC THENL
+     [X_GEN_TAC `l:num` THEN STRIP_TAC THEN
+      ASM_SIMP_TAC[INTEGER_RING; ARITH_RULE `k + 1 <= l ==> 1 <= l`] THEN
+      COND_CASES_TAC THEN REWRITE_TAC[LE_REFL] THEN
+      FIRST_X_ASSUM SUBST_ALL_TAC THEN MATCH_MP_TAC LT_IMP_LE;
+      EXISTS_TAC `p:num` THEN
+      ASM_SIMP_TAC[INTEGER_RING;
+                   ARITH_RULE `k < p ==> k + 1 <= p /\ 1 <= p`]] THEN
+    EXPAND_TAC "c" THEN MATCH_MP_TAC lemma THEN ASM_REWRITE_TAC[];
+    POP_ASSUM(LABEL_TAC "nopair" o REWRITE_RULE[NOT_EXISTS_THM])] THEN
+  UNDISCH_TAC
+   `(m:int^N^N) IN group_carrier(special_linear_group integer_ring)` THEN
+  REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP] THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`integer_ring`; `m:int^N^N`; `k:num`]
          RING_MATRIX_COLUMN_BEZOUT) THEN
-  ANTS_TAC THENL
-   [UNDISCH_TAC
-     `(m:int^N^N) IN group_carrier(special_linear_group integer_ring)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM; RING_UNIT_1] THEN
-    DISCH_TAC THEN ASM_REWRITE_TAC[];
-    REWRITE_TAC[INTEGER_RING; IN_UNIV]] THEN
-  DISCH_THEN(X_CHOOSE_THEN `y:num->int` (LABEL_TAC "bez")) THEN
-  ASM_CASES_TAC
-   `?l. k < l /\ l <= dimindex(:N) /\ ~((m:int^N^N)$l$(k+1) = &0)`
-  THENL
-   [FIRST_X_ASSUM(X_CHOOSE_THEN `l0:num` STRIP_ASSUME_TAC) THEN
-    SUBGOAL_THEN
-     `!l. k + 1 <= l /\ l <= dimindex(:N) /\ ~(l = l0)
-          ==> (m:int^N^N)$l$(k+1) = &0`
-    ASSUME_TAC THENL
-     [X_GEN_TAC `l:num` THEN STRIP_TAC THEN
-      SUBGOAL_THEN `k < l /\ ~(l0:num = l)` STRIP_ASSUME_TAC THENL
-       [ASM_ARITH_TAC; ALL_TAC] THEN
-      FIRST_ASSUM(MP_TAC o SPECL [`l0:num`; `l:num`]) THEN
-      FIRST_X_ASSUM(MP_TAC o SPECL [`l:num`; `l0:num`]) THEN
-      ASM_REWRITE_TAC[] THEN INT_ARITH_TAC;
-      ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `l0:num` o check (is_forall o concl) o
-      check (fun th -> can (find_term ((=) `ring_unit integer_ring`))
-                           (concl th))) THEN
-    ASM_REWRITE_TAC[INTEGER_RING_UNIT] THEN REMOVE_THEN "bez" MP_TAC THEN
-    SUBGOAL_THEN
-     `ring_sum integer_ring (k+1..dimindex(:N))
-        (\l. y l * (m:int^N^N)$l$(k+1)) =
-      ring_sum integer_ring (k+1..dimindex(:N))
-        (\l. if l = l0 then y l0 * m$l0$(k+1) else &0)`
-    SUBST1_TAC THENL
-     [MATCH_MP_TAC RING_SUM_EQ THEN REWRITE_TAC[IN_NUMSEG] THEN
-      X_GEN_TAC `l:num` THEN STRIP_TAC THEN
-      COND_CASES_TAC THEN ASM_SIMP_TAC[INTEGER_RING; INT_MUL_RZERO];
-      ALL_TAC] THEN
-    REWRITE_TAC[GSYM(CONJUNCT1(CONJUNCT2 INTEGER_RING))] THEN
-    REWRITE_TAC[RING_SUM_DELTA; IN_NUMSEG; INTEGER_RING; IN_UNIV] THEN
-    SUBGOAL_THEN `k + 1 <= l0` (fun th -> REWRITE_TAC[th]) THENL
-     [ASM_ARITH_TAC; ASM_REWRITE_TAC[INT_MUL_EQ_1]] THEN
-    MESON_TAC[];
-    FIRST_X_ASSUM(MP_TAC o check (is_neg o concl)) THEN
-    REWRITE_TAC[NOT_EXISTS_THM; TAUT `~(a /\ b /\ ~c) <=> a /\ b ==> c`] THEN
-    DISCH_TAC THEN REMOVE_THEN "bez" MP_TAC THEN
-    MATCH_MP_TAC(MESON[]
-     `(a:int) = ring_0 integer_ring /\ ~(ring_0 integer_ring = c)
-      ==> a = c ==> p`) THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_SUM_EQ_0 THEN REWRITE_TAC[IN_NUMSEG] THEN
-      X_GEN_TAC `l:num` THEN STRIP_TAC THEN
-      SUBGOAL_THEN `(m:int^N^N)$l$(k+1) = &0` SUBST1_TAC THENL
-       [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
-        REWRITE_TAC[INTEGER_RING; INT_MUL_RZERO]];
-      REWRITE_TAC[INTEGER_RING] THEN INT_ARITH_TAC]]);;
+  MP_TAC(ISPECL [`integer_ring`; `m:int^N^N`; `k:num`]
+         RING_MATRIX_PIVOT_EXISTS) THEN
+  ASM_REWRITE_TAC[INTEGER_RING_UNIT; NOT_TRIVIAL_INTEGER_RING; INTEGER_RING;
+                  IN_UNIV] THEN
+  DISCH_THEN(X_CHOOSE_THEN `l0:num` STRIP_ASSUME_TAC) THEN
+  DISCH_THEN(X_CHOOSE_THEN `y:num->int` MP_TAC) THEN
+  MATCH_MP_TAC(TAUT `~p ==> p ==> q`) THEN
+  SUBGOAL_THEN
+   `ring_sum integer_ring (k+1..dimindex(:N))
+      (\l. y l * (m:int^N^N)$l$(k+1)) = y l0 * m$l0$(k+1)`
+  SUBST1_TAC THENL
+   [MP_TAC(ISPECL
+     [`integer_ring`; `\l. y l * (m:int^N^N)$l$(k+1)`; `{l0:num}`;
+      `k+1..dimindex(:N)`] RING_SUM_SUPERSET) THEN
+    REWRITE_TAC[RING_SUM_SING; INTEGER_RING; IN_UNIV; SING_SUBSET; IN_NUMSEG;
+                IN_SING] THEN
+    DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+    X_GEN_TAC `l:num` THEN STRIP_TAC THEN
+    REMOVE_THEN "nopair" (fun th ->
+      MP_TAC(SPECL [`l0:num`; `l:num`] th) THEN
+      MP_TAC(SPECL [`l:num`; `l0:num`] th)) THEN
+    ASM_SIMP_TAC[ARITH_RULE `k + 1 <= l ==> k < l`; INT_ENTIRE] THEN
+    INT_ARITH_TAC;
+    REMOVE_THEN "nounit" (MP_TAC o SPEC `l0:num`) THEN
+    ASM_REWRITE_TAC[INTEGER_RING_UNIT; INT_MUL_EQ_1] THEN MESON_TAC[]]);;
 
 let INTEGER_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS = prove
  (`subgroup_generated (special_linear_group integer_ring)
@@ -1440,18 +1086,9 @@ let INTEGER_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS = prove
   REWRITE_TAC[GROUPS_EQ; CONJUNCT2 SUBGROUP_GENERATED] THEN
   MATCH_MP_TAC SUBSET_ANTISYM THEN
   REWRITE_TAC[GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET] THEN
-  SUBGOAL_THEN
-   `!i j c. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N) /\
-            ~(i = j) /\ c IN ring_carrier integer_ring
-            ==> ring_matrix_transvection integer_ring i j c:int^N^N IN
-                group_carrier
-                 (subgroup_generated (special_linear_group integer_ring)
-                   {ring_matrix_transvection integer_ring i j c:int^N^N |
-                    i,j,c |
-                    1 <= i /\ i <= dimindex(:N) /\
-                    1 <= j /\ j <= dimindex(:N) /\
-                    ~(i = j) /\ c IN ring_carrier integer_ring})`
-  ASSUME_TAC THENL
+  MATCH_MP_TAC SPECIAL_LINEAR_TRANSVECTION_SUBGROUP_REDUCTION THEN
+  REWRITE_TAC[SUBGROUP_SUBGROUP_GENERATED] THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
    [REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBGROUP_GENERATED_INC THEN
     CONJ_TAC THENL
      [REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN
@@ -1459,12 +1096,9 @@ let INTEGER_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS = prove
       REWRITE_TAC[IN_ELIM_THM] THEN
       MAP_EVERY EXISTS_TAC [`i:num`; `j:num`; `c:int`] THEN
       ASM_REWRITE_TAC[]];
-    ALL_TAC] THEN
-  MATCH_MP_TAC SPECIAL_LINEAR_TRANSVECTION_SUBGROUP_REDUCTION THEN
-  ASM_REWRITE_TAC[SUBGROUP_SUBGROUP_GENERATED] THEN
-  X_GEN_TAC `k:num` THEN STRIP_TAC THEN
-  MATCH_MP_TAC INTEGER_SPECIAL_LINEAR_TRANSVECTION_EUCLID THEN
-  ASM_REWRITE_TAC[SUBGROUP_SUBGROUP_GENERATED]);;
+    DISCH_TAC THEN X_GEN_TAC `k:num` THEN STRIP_TAC THEN
+    MATCH_MP_TAC INTEGER_SPECIAL_LINEAR_TRANSVECTION_EUCLID THEN
+    ASM_REWRITE_TAC[SUBGROUP_SUBGROUP_GENERATED]]);;
 
 (* ========================================================================= *)
 (* Simplicity of PSL_N(F) by Iwasawa's criterion.                            *)
@@ -1582,19 +1216,15 @@ let GENERAL_LINEAR_GROUP_LINES_KERNEL = prove
             {ring_matrix_scalar f c:A^N^N | c | ring_unit f c}`,
   REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
    [ALL_TAC;
-    REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN X_GEN_TAC `c:A` THEN
-    STRIP_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN CONJ_TAC THENL
-     [ASM_REWRITE_TAC[IN_GENERAL_LINEAR_GROUP_SCALAR];
-      REWRITE_TAC[ring_vector_lines; FORALL_IN_GSPEC] THEN
-      X_GEN_TAC `v:A^N` THEN STRIP_TAC THEN
-      FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_UNIT_IN_CARRIER) THEN
-      ASM_SIMP_TAC[RING_VECTOR_LINE_IMAGE; RING_MATRIX_SCALAR;
-                   RING_MATRIX_VECTOR_MUL_SCALAR] THEN
-      MATCH_MP_TAC RING_VECTOR_LINE_UNIT_MUL THEN ASM_REWRITE_TAC[]]] THEN
+    REWRITE_TAC[ring_vector_lines] THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; IN_ELIM_THM;
+                IN_GENERAL_LINEAR_GROUP_SCALAR] THEN
+    SIMP_TAC[RING_VECTOR_LINE_IMAGE; RING_MATRIX_SCALAR; RING_UNIT_IN_CARRIER;
+             RING_MATRIX_VECTOR_MUL_SCALAR; RING_VECTOR_LINE_UNIT_MUL]] THEN
   REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN X_GEN_TAC `g:A^N^N` THEN
   REWRITE_TAC[GENERAL_LINEAR_GROUP; IN_ELIM_THM] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC (LABEL_TAC "fix")) THEN
-  FIRST_ASSUM(ASSUME_TAC o GEN_REWRITE_RULE I [ring_matrix]) THEN
+  DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC
+   (LABEL_TAC "fix" o REWRITE_RULE[ring_vector_lines; FORALL_IN_GSPEC])) THEN
   SUBGOAL_THEN `~(ring_1 f:A = ring_0 f)` ASSUME_TAC THENL
    [ASM_SIMP_TAC[FIELD_NONTRIVIAL]; ALL_TAC] THEN
   SUBGOAL_THEN
@@ -1604,69 +1234,56 @@ let GENERAL_LINEAR_GROUP_LINES_KERNEL = prove
                     ring_vector_cmul f c v`
   (LABEL_TAC "eig") THENL
    [REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM IN_RING_VECTOR_LINE] THEN
-    USE_THEN "fix" (MP_TAC o SPEC `ring_vector_line f (v:A^N)`) THEN
-    ANTS_TAC THENL
-     [REWRITE_TAC[ring_vector_lines; IN_ELIM_THM] THEN EXISTS_TAC `v:A^N` THEN
-      ASM_REWRITE_TAC[];
-      DISCH_THEN(SUBST1_TAC o SYM) THEN REWRITE_TAC[IN_IMAGE] THEN
-      EXISTS_TAC `v:A^N` THEN ASM_SIMP_TAC[RING_VECTOR_LINE_SELF]];
+    REMOVE_THEN "fix" (MP_TAC o SPEC `v:A^N`) THEN
+    ASM_SIMP_TAC[RING_VECTOR_LINE_IMAGE] THEN
+    DISCH_THEN(SUBST1_TAC o SYM) THEN
+    SIMP_TAC[RING_VECTOR_LINE_SELF; RING_MATRIX_VECTOR_MUL];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `!i k. 1 <= i /\ i <= dimindex(:N) /\ 1 <= k /\ k <= dimindex(:N) /\
-          ~(k = i)
-          ==> (g:A^N^N)$k$i = ring_0 f`
-  (LABEL_TAC "off") THENL
-   [REPEAT STRIP_TAC THEN
-    USE_THEN "eig" (MP_TAC o SPEC `ring_vector_basis f i:A^N`) THEN
-    ANTS_TAC THENL
-     [REWRITE_TAC[RING_VECTOR_BASIS] THEN
-      DISCH_THEN(MP_TAC o AP_TERM `\x:A^N. x$i`) THEN
-      ASM_SIMP_TAC[ring_vector_basis; RING_VECTOR_0_COMPONENT; LAMBDA_BETA];
-      ALL_TAC] THEN
-    DISCH_THEN(X_CHOOSE_THEN `c:A` (CONJUNCTS_THEN2 ASSUME_TAC
-      (MP_TAC o AP_TERM `\x:A^N. x$k`))) THEN
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS; RING_VECTOR_CMUL_COMPONENT] THEN
-    ASM_SIMP_TAC[RING_VECTOR_BASIS_COMPONENT; RING_MUL_RZERO];
+   `!j. 1 <= j /\ j <= dimindex(:N)
+        ==> ~(ring_vector_basis f j:A^N = ring_vector_0 f)`
+  ASSUME_TAC THENL
+   [X_GEN_TAC `j:num` THEN DISCH_TAC THEN
+    DISCH_THEN(MP_TAC o AP_TERM `\x:A^N. x$j`) THEN
+    ASM_SIMP_TAC[RING_VECTOR_BASIS_COMPONENT; RING_VECTOR_0_COMPONENT];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!j. 1 <= j /\ j <= dimindex(:N) ==> (g:A^N^N)$j$j = g$1$1`
-  (LABEL_TAC "diag") THENL
-   [X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-    ASM_CASES_TAC `j = 1` THEN ASM_REWRITE_TAC[] THEN
-    USE_THEN "eig" (MP_TAC o SPEC
-     `ring_vector_add f (ring_vector_basis f 1)
-                        (ring_vector_basis f j):A^N`) THEN
-    ANTS_TAC THENL
-     [SIMP_TAC[RING_VECTOR_ADD; RING_VECTOR_BASIS] THEN
-      DISCH_THEN(MP_TAC o AP_TERM `\x:A^N. x$1`) THEN
-      ASM_SIMP_TAC[RING_VECTOR_ADD_COMPONENT; RING_VECTOR_0_COMPONENT;
-                   RING_VECTOR_BASIS_COMPONENT; LE_REFL; DIMINDEX_GE_1;
-                   RING_ADD_RZERO; RING_1];
-      ALL_TAC] THEN
-    DISCH_THEN(X_CHOOSE_THEN `c:A` (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-    DISCH_THEN(fun th -> MP_TAC(AP_TERM `\x:A^N. x$1` th) THEN
-                         MP_TAC(AP_TERM `\x:A^N. x$j` th)) THEN
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ADD_LDISTRIB; RING_VECTOR_BASIS;
-                 RING_VECTOR_ADD_COMPONENT; RING_MATRIX_VECTOR_MUL_BASIS;
-                 RING_VECTOR_CMUL_COMPONENT; LE_REFL; DIMINDEX_GE_1] THEN
-    ASM_SIMP_TAC[RING_VECTOR_BASIS_COMPONENT; LE_REFL; DIMINDEX_GE_1;
-                 RING_ADD_LZERO; RING_ADD_RZERO; RING_MUL_RID; RING_1];
+  USE_THEN "eig" (MP_TAC o SPEC `ring_vector_basis f 1:A^N`) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[RING_VECTOR_BASIS; LE_REFL; DIMINDEX_GE_1]; ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `c:A` STRIP_ASSUME_TAC) THEN EXISTS_TAC `c:A` THEN
+  MATCH_MP_TAC(TAUT `q /\ (q ==> p) ==> p /\ q`) THEN CONJ_TAC THENL
+   [ALL_TAC;
+    DISCH_THEN SUBST_ALL_TAC THEN
+    UNDISCH_TAC
+     `ring_unit f (ring_matrix_det f (ring_matrix_scalar f c:A^N^N))` THEN
+    ASM_SIMP_TAC[RING_MATRIX_DET_SCALAR; RING_UNIT_POW_EQ;
+                 DIMINDEX_NONZERO]] THEN
+  MATCH_MP_TAC RING_MATRIX_EQ_VECTOR_MUL_BASIS THEN EXISTS_TAC `f:A ring` THEN
+  ASM_SIMP_TAC[RING_MATRIX_SCALAR; RING_MATRIX_VECTOR_MUL_SCALAR;
+               RING_VECTOR_BASIS] THEN
+  X_GEN_TAC `j:num` THEN STRIP_TAC THEN
+  ASM_CASES_TAC `j = 1` THEN ASM_REWRITE_TAC[] THEN
+  USE_THEN "eig" (MP_TAC o SPEC `ring_vector_basis f j:A^N`) THEN
+  ANTS_TAC THENL [ASM_SIMP_TAC[RING_VECTOR_BASIS]; ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:A` STRIP_ASSUME_TAC) THEN
+  USE_THEN "eig" (MP_TAC o SPEC
+   `ring_vector_add f (ring_vector_basis f 1)
+                      (ring_vector_basis f j):A^N`) THEN
+  ANTS_TAC THENL
+   [SIMP_TAC[RING_VECTOR_ADD; RING_VECTOR_BASIS] THEN
+    DISCH_THEN(MP_TAC o AP_TERM `\x:A^N. x$1`) THEN
+    ASM_SIMP_TAC[RING_VECTOR_ADD_COMPONENT; RING_VECTOR_0_COMPONENT;
+                 RING_VECTOR_BASIS_COMPONENT; LE_REFL; DIMINDEX_GE_1;
+                 RING_ADD_RZERO; RING_1];
     ALL_TAC] THEN
-  ABBREV_TAC `c = (g:A^N^N)$1$1` THEN
-  SUBGOAL_THEN `(c:A) IN ring_carrier f` ASSUME_TAC THENL
-   [EXPAND_TAC "c" THEN FIRST_ASSUM MATCH_MP_TAC THEN
-    REWRITE_TAC[LE_REFL; DIMINDEX_GE_1];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `g = ring_matrix_scalar f c:A^N^N` ASSUME_TAC THENL
-   [SIMP_TAC[CART_EQ; RING_MATRIX_SCALAR_COMPONENT] THEN
-    X_GEN_TAC `k:num` THEN STRIP_TAC THEN X_GEN_TAC `l:num` THEN STRIP_TAC THEN
-    COND_CASES_TAC THENL
-     [FIRST_X_ASSUM(SUBST_ALL_TAC o SYM) THEN ASM_SIMP_TAC[];
-      USE_THEN "off" MATCH_MP_TAC THEN ASM_REWRITE_TAC[]];
-    ALL_TAC] THEN
-  EXISTS_TAC `c:A` THEN ASM_REWRITE_TAC[] THEN
-  UNDISCH_TAC `ring_unit f (ring_matrix_det f (g:A^N^N))` THEN
-  ASM_SIMP_TAC[RING_MATRIX_DET_SCALAR; RING_UNIT_POW_EQ; DIMINDEX_NONZERO]);;
+  ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ADD_LDISTRIB; RING_VECTOR_BASIS] THEN
+  DISCH_THEN(X_CHOOSE_THEN `e:A` (CONJUNCTS_THEN2 ASSUME_TAC (fun th ->
+    MP_TAC(AP_TERM `\x:A^N. x$1` th) THEN
+    MP_TAC(AP_TERM `\x:A^N. x$j` th)))) THEN
+  ASM_SIMP_TAC[RING_VECTOR_ADD_COMPONENT; RING_VECTOR_CMUL_COMPONENT;
+               RING_VECTOR_BASIS_COMPONENT; LE_REFL; DIMINDEX_GE_1;
+               RING_ADD_LZERO; RING_ADD_RZERO; RING_MUL_RID; RING_MUL_RZERO;
+               RING_1]);;
 
 let SPECIAL_LINEAR_GROUP_LINES_KERNEL = prove
  (`!f:A ring.
@@ -1693,11 +1310,11 @@ let SPECIAL_LINEAR_GROUP_LINES_KERNEL = prove
     ASM_MESON_TAC[IN_SPECIAL_LINEAR_GROUP_SCALAR]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* SL_N(F) acts 2-transitively on the lines of F^N when N >= 2: a nonzero    *)
-(* vector is the first column of an element of SL_N(F), a vector outside the *)
-(* line of e_1 is the second column of an element whose first column is a    *)
-(* multiple of e_1, so any two distinct lines are the images of the lines of *)
-(* e_1 and e_2.                                                              *)
+(* SL_N(F) acts 2-transitively on the lines of F^N when N >= 2: a vector     *)
+(* outside the line of e_1 is the second column of an element of SL_N(F)     *)
+(* whose first column is a multiple of e_1, hence a nonzero vector is the    *)
+(* first column of an element of SL_N(F), so any two distinct lines are the  *)
+(* images of the lines of e_1 and e_2.                                       *)
 (* ------------------------------------------------------------------------- *)
 
 let RING_PRODUCT_NUMSEG_TWO = prove
@@ -1724,92 +1341,6 @@ let RING_PRODUCT_NUMSEG_TWO = prove
       DISCH_THEN SUBST1_TAC] THEN
     ASM_REWRITE_TAC[RING_PRODUCT_DELTA; IN_NUMSEG; LE_REFL] THEN
     ASM_SIMP_TAC[ARITH_RULE `2 <= n ==> 1 <= n`; ARITH]]);;
-
-let SPECIAL_LINEAR_GROUP_FIRST_COLUMN = prove
- (`!f (v:A^N).
-        field f /\ 2 <= dimindex(:N) /\ ring_vector f v /\
-        ~(v = ring_vector_0 f)
-        ==> ?g:A^N^N. g IN group_carrier(special_linear_group f) /\
-                !k. 1 <= k /\ k <= dimindex(:N) ==> g$k$1 = v$k`,
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!w:A^N. ring_vector f w /\ ~(w$1 = ring_0 f)
-            ==> ?g:A^N^N. g IN group_carrier(special_linear_group f) /\
-                    !k. 1 <= k /\ k <= dimindex(:N) ==> g$k$1 = w$k`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN
-     `(w:A^N)$1 IN ring_carrier f /\ ring_unit f (w$1) /\
-      ring_inv f (w$1) IN ring_carrier f`
-    STRIP_ASSUME_TAC THENL
-     [RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      ASM_SIMP_TAC[FIELD_UNIT; RING_INV; LE_REFL; DIMINDEX_GE_1];
-      ALL_TAC] THEN
-    EXISTS_TAC
-     `(lambda i j. if j = 1 then (w:A^N)$i
-                   else if i = j then
-                     (if j = 2 then ring_inv f (w$1) else ring_1 f)
-                   else ring_0 f):A^N^N` THEN
-    SIMP_TAC[LAMBDA_BETA; LE_REFL; DIMINDEX_GE_1] THEN
-    REWRITE_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM] THEN CONJ_TAC THENL
-     [RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      REWRITE_TAC[ring_matrix] THEN SIMP_TAC[LAMBDA_BETA] THEN
-      REPEAT STRIP_TAC THEN REPEAT COND_CASES_TAC THEN
-      ASM_SIMP_TAC[RING_0; RING_1];
-      ALL_TAC] THEN
-    W(MP_TAC o PART_MATCH (lhand o rand) RING_MATRIX_DET_LOWERTRIANGULAR o
-      lhand o snd) THEN
-    ANTS_TAC THENL
-     [REWRITE_TAC[ring_matrix_lowertriangular] THEN SIMP_TAC[LAMBDA_BETA] THEN
-      REPEAT STRIP_TAC THEN
-      SUBGOAL_THEN `~(j = 1) /\ ~(i:num = j)` STRIP_ASSUME_TAC THENL
-       [ASM_ARITH_TAC; ASM_REWRITE_TAC[]];
-      DISCH_THEN SUBST1_TAC] THEN
-    TRANS_TAC EQ_TRANS
-     `ring_product f (1..dimindex(:N))
-       (\i. if i = 1 then (w:A^N)$1
-            else if i = 2 then ring_inv f (w$1) else ring_1 f)` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_PRODUCT_EQ THEN X_GEN_TAC `i:num` THEN
-      REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN ASM_SIMP_TAC[LAMBDA_BETA];
-      ASM_SIMP_TAC[RING_PRODUCT_NUMSEG_TWO; RING_MUL_RINV]];
-    ALL_TAC] THEN
-  ASM_CASES_TAC `(v:A^N)$1 = ring_0 f` THENL
-   [ALL_TAC; FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]] THEN
-  SUBGOAL_THEN `?p. 1 <= p /\ p <= dimindex(:N) /\ ~((v:A^N)$p = ring_0 f)`
-  STRIP_ASSUME_TAC THENL
-   [UNDISCH_TAC `~(v:A^N = ring_vector_0 f)` THEN
-    SIMP_TAC[CART_EQ; RING_VECTOR_0_COMPONENT] THEN MESON_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `~(p = 1) /\ ~(1 = p)` STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[]; ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC
-   `(lambda k. if k = 1 then (v:A^N)$p else v$k):A^N`) THEN
-  ANTS_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-    ASM_SIMP_TAC[ring_vector; LAMBDA_BETA; LE_REFL; DIMINDEX_GE_1] THEN
-    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[];
-    DISCH_THEN(X_CHOOSE_THEN `g:A^N^N` STRIP_ASSUME_TAC)] THEN
-  SUBGOAL_THEN `ring_matrix f (g:A^N^N)` ASSUME_TAC THENL
-   [UNDISCH_TAC `(g:A^N^N) IN group_carrier(special_linear_group f)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-    ALL_TAC] THEN
-  EXISTS_TAC
-   `ring_matrix_mul f (ring_matrix_transvection f 1 p (ring_neg f (ring_1 f)))
-                      (g:A^N^N)` THEN
-  CONJ_TAC THENL
-   [REWRITE_TAC
-     [GSYM(CONJUNCT2(CONJUNCT2(CONJUNCT2 SPECIAL_LINEAR_GROUP)))] THEN
-    MATCH_MP_TAC GROUP_MUL THEN
-    ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION; RING_NEG; RING_1];
-    ALL_TAC] THEN
-  X_GEN_TAC `k:num` THEN STRIP_TAC THEN
-  ASM_SIMP_TAC[RING_MATRIX_MUL_TRANSVECTION; RING_NEG; RING_1; LE_REFL;
-               DIMINDEX_GE_1] THEN
-  ASM_SIMP_TAC[LAMBDA_BETA; LE_REFL; DIMINDEX_GE_1] THEN
-  COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-  ASM_SIMP_TAC[RING_MUL_LNEG; RING_MUL_LID; RING_1; RING_ADD_RNEG]);;
 
 let SPECIAL_LINEAR_GROUP_SECOND_COLUMN = prove
  (`!f (u:A^N).
@@ -1868,36 +1399,25 @@ let SPECIAL_LINEAR_GROUP_SECOND_COLUMN = prove
         STRIP_ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
         ASM_REWRITE_TAC[] THEN COND_CASES_TAC THEN ASM_SIMP_TAC[];
         DISCH_THEN SUBST1_TAC] THEN
-      TRANS_TAC EQ_TRANS
-       `ring_product f (1..dimindex(:N))
-         (\i. if i = 1 then ring_inv f ((w:A^N)$2)
-              else if i = 2 then w$2 else ring_1 f)` THEN
-      CONJ_TAC THENL
-       [MATCH_MP_TAC RING_PRODUCT_EQ THEN X_GEN_TAC `i:num` THEN
-        REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN ASM_SIMP_TAC[];
-        ASM_SIMP_TAC[RING_PRODUCT_NUMSEG_TWO; RING_MUL_LINV]];
+      MP_TAC(ISPECL [`f:A ring`; `ring_inv f ((w:A^N)$2)`; `(w:A^N)$2`;
+                     `dimindex(:N)`] RING_PRODUCT_NUMSEG_TWO) THEN
+      ASM_SIMP_TAC[RING_MUL_LINV] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+      MATCH_MP_TAC RING_PRODUCT_EQ THEN ASM_SIMP_TAC[IN_NUMSEG];
       ALL_TAC] THEN
     EXISTS_TAC
      `ring_matrix_mul f
        (ring_matrix_transvection f 1 2
           (ring_mul f ((w:A^N)$1) (ring_inv f (w$2))))
        (K:A^N^N)` THEN
-    REPEAT CONJ_TAC THENL
-     [REWRITE_TAC[GSYM(CONJUNCT2(CONJUNCT2(CONJUNCT2
-        SPECIAL_LINEAR_GROUP)))] THEN
-      MATCH_MP_TAC GROUP_MUL THEN
-      ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION; RING_MUL; ARITH];
-      X_GEN_TAC `k:num` THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[RING_MATRIX_MUL_TRANSVECTION; RING_MUL; ARITH;
-                   LE_REFL; DIMINDEX_GE_1;
-                   ARITH_RULE `2 <= k ==> 1 <= k /\ ~(k = 1)`];
-      X_GEN_TAC `k:num` THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[RING_MATRIX_MUL_TRANSVECTION; RING_MUL; ARITH;
-                   LE_REFL; DIMINDEX_GE_1] THEN
-      COND_CASES_TAC THEN ASM_SIMP_TAC[ARITH] THEN
-      FIRST_X_ASSUM SUBST_ALL_TAC THEN
-      ASM_SIMP_TAC[GSYM RING_MUL_ASSOC; RING_INV; RING_MUL_LINV;
-                   RING_MUL_RID; RING_ADD_LZERO; RING_MUL]];
+    ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_MUL; RING_MUL; ARITH; LE_REFL;
+                 IN_SPECIAL_LINEAR_GROUP_TRANSVECTION; DIMINDEX_GE_1;
+                 RING_MATRIX_MUL_TRANSVECTION;
+                 ARITH_RULE `2 <= k ==> 1 <= k /\ ~(k = 1)`] THEN
+    X_GEN_TAC `k:num` THEN STRIP_TAC THEN
+    COND_CASES_TAC THEN ASM_SIMP_TAC[ARITH] THEN
+    FIRST_X_ASSUM SUBST_ALL_TAC THEN
+    ASM_SIMP_TAC[GSYM RING_MUL_ASSOC; RING_INV; RING_MUL_LINV;
+                 RING_MUL_RID; RING_ADD_LZERO; RING_MUL];
     ALL_TAC] THEN
   ASM_CASES_TAC `(u:A^N)$2 = ring_0 f` THENL
    [ALL_TAC; FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[]] THEN
@@ -1910,31 +1430,74 @@ let SPECIAL_LINEAR_GROUP_SECOND_COLUMN = prove
     ASM_SIMP_TAC[ring_vector; LAMBDA_BETA; ARITH] THEN
     REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[];
     DISCH_THEN(X_CHOOSE_THEN `h:A^N^N` STRIP_ASSUME_TAC)] THEN
-  SUBGOAL_THEN `ring_matrix f (h:A^N^N)` ASSUME_TAC THENL
-   [UNDISCH_TAC `(h:A^N^N) IN group_carrier(special_linear_group f)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MATRIX_SPECIAL_LINEAR_GROUP) THEN
   EXISTS_TAC
    `ring_matrix_mul f (ring_matrix_transvection f 2 q (ring_neg f (ring_1 f)))
                       (h:A^N^N)` THEN
-  REPEAT CONJ_TAC THENL
-   [REWRITE_TAC
-     [GSYM(CONJUNCT2(CONJUNCT2(CONJUNCT2 SPECIAL_LINEAR_GROUP)))] THEN
-    MATCH_MP_TAC GROUP_MUL THEN
-    ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION; RING_NEG; RING_1];
-    X_GEN_TAC `k:num` THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[RING_MATRIX_MUL_TRANSVECTION; RING_NEG; RING_1; LE_REFL;
-                 DIMINDEX_GE_1; ARITH_RULE `2 <= k ==> 1 <= k`] THEN
-    COND_CASES_TAC THEN ASM_SIMP_TAC[] THEN
+  ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_MUL; RING_NEG; RING_1; LE_REFL;
+               IN_SPECIAL_LINEAR_GROUP_TRANSVECTION; DIMINDEX_GE_1; ARITH;
+               RING_MATRIX_MUL_TRANSVECTION; LAMBDA_BETA;
+               ARITH_RULE `2 <= k ==> 1 <= k`] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
+  CONJ_TAC THEN X_GEN_TAC `k:num` THEN STRIP_TAC THEN COND_CASES_TAC THEN
+  ASM_SIMP_TAC[RING_MUL_RZERO; RING_ADD_LZERO; RING_NEG; RING_1; RING_0;
+               RING_MUL_LNEG; RING_MUL_LID; RING_ADD_RNEG; RING_NEG_0]);;
+
+let SPECIAL_LINEAR_GROUP_FIRST_COLUMN = prove
+ (`!f (v:A^N).
+        field f /\ 2 <= dimindex(:N) /\ ring_vector f v /\
+        ~(v = ring_vector_0 f)
+        ==> ?g:A^N^N. g IN group_carrier(special_linear_group f) /\
+                !k. 1 <= k /\ k <= dimindex(:N) ==> g$k$1 = v$k`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o GEN_REWRITE_RULE I [ring_vector]) THEN
+  ASM_CASES_TAC
+   `?q. 2 <= q /\ q <= dimindex(:N) /\ ~((v:A^N)$q = ring_0 f)`
+  THENL
+   [MP_TAC(ISPECL [`f:A ring`; `v:A^N`]
+      SPECIAL_LINEAR_GROUP_SECOND_COLUMN) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `h:A^N^N` STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC
+     `ring_matrix_mul f
+       (ring_matrix_mul f (h:A^N^N)
+         (ring_matrix_transvection f 1 2 (ring_neg f (ring_1 f))))
+       (ring_matrix_transvection f 2 1 (ring_1 f))` THEN
+    CONJ_TAC THENL
+     [REPEAT(MATCH_MP_TAC IN_SPECIAL_LINEAR_GROUP_MUL THEN CONJ_TAC) THEN
+      ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION; RING_NEG; RING_1];
+      ALL_TAC] THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MATRIX_SPECIAL_LINEAR_GROUP) THEN
+    ASM_SIMP_TAC[RING_MATRIX_MUL_TRANSVECTION; RING_MATRIX_MUL; RING_NEG;
+                 RING_1; RING_MATRIX_TRANSVECTION; ARITH; LE_REFL;
+                 DIMINDEX_GE_1] THEN
     RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN
-    ASM_SIMP_TAC[RING_MUL_RZERO; RING_ADD_LZERO; RING_NEG; RING_1; RING_0];
-    X_GEN_TAC `k:num` THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[RING_MATRIX_MUL_TRANSVECTION; RING_NEG; RING_1; LE_REFL;
-                 DIMINDEX_GE_1; ARITH] THEN
-    ASM_SIMP_TAC[LAMBDA_BETA; ARITH] THEN
-    COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-    ASM_SIMP_TAC[RING_MUL_LNEG; RING_MUL_LID; RING_1; RING_ADD_RNEG]]);;
+    REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC(RING_RULE
+     `ring_add r a (ring_mul r (ring_add r b
+        (ring_mul r a (ring_neg r (ring_1 r)))) (ring_1 r)) = b:A`) THEN
+    ASM_SIMP_TAC[LE_REFL; DIMINDEX_GE_1];
+    RULE_ASSUM_TAC(REWRITE_RULE[NOT_EXISTS_THM;
+      TAUT `~(a /\ b /\ ~c) <=> a /\ b ==> c`]) THEN
+    SUBGOAL_THEN `ring_unit f ((v:A^N)$1)` ASSUME_TAC THENL
+     [ASM_SIMP_TAC[FIELD_UNIT; LE_REFL; DIMINDEX_GE_1] THEN
+      UNDISCH_TAC `~(v:A^N = ring_vector_0 f)` THEN
+      SIMP_TAC[CART_EQ; RING_VECTOR_0_COMPONENT] THEN
+      ASM_MESON_TAC[ARITH_RULE `1 <= i ==> i = 1 \/ 2 <= i`];
+      ALL_TAC] THEN
+    EXISTS_TAC
+     `ring_matrix_diagonal f
+       (\i. if i = 1 then (v:A^N)$1
+            else if i = 2 then ring_inv f (v$1) else ring_1 f):A^N^N` THEN
+    REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP; RING_MATRIX_DET_DIAGONAL] THEN
+    ASM_SIMP_TAC[RING_PRODUCT_NUMSEG_TWO; RING_MUL_RINV; RING_INV; LE_REFL;
+                 DIMINDEX_GE_1; RING_MATRIX_DIAGONAL_COMPONENT] THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC RING_MATRIX_DIAGONAL THEN REPEAT STRIP_TAC THEN
+      BETA_TAC THEN REPEAT COND_CASES_TAC THEN
+      ASM_SIMP_TAC[RING_1; RING_INV; LE_REFL; DIMINDEX_GE_1];
+      X_GEN_TAC `k:num` THEN STRIP_TAC THEN COND_CASES_TAC THEN
+      ASM_SIMP_TAC[ARITH_RULE `1 <= k /\ ~(k = 1) ==> 2 <= k`]]]);;
 
 let SPECIAL_LINEAR_GROUP_LINES_STANDARD_PAIR = prove
  (`!f x y:A^N->bool.
@@ -1945,145 +1508,80 @@ let SPECIAL_LINEAR_GROUP_LINES_STANDARD_PAIR = prove
                       (ring_vector_line f (ring_vector_basis f 1)) = x /\
                 IMAGE (ring_matrix_vector_mul f g)
                       (ring_vector_line f (ring_vector_basis f 2)) = y`,
-  REPEAT STRIP_TAC THEN
-  UNDISCH_TAC `~(x:A^N->bool = y)` THEN
-  UNDISCH_TAC `(y:A^N->bool) IN ring_vector_lines f` THEN
-  UNDISCH_TAC `(x:A^N->bool) IN ring_vector_lines f` THEN
-  REWRITE_TAC[ring_vector_lines; IN_ELIM_THM] THEN
-  DISCH_THEN(X_CHOOSE_THEN `v:A^N`
-    (CONJUNCTS_THEN2 STRIP_ASSUME_TAC SUBST1_TAC)) THEN
-  DISCH_THEN(X_CHOOSE_THEN `w:A^N`
-    (CONJUNCTS_THEN2 STRIP_ASSUME_TAC SUBST1_TAC)) THEN
-  DISCH_TAC THEN
-  SUBGOAL_THEN `~(ring_1 f:A = ring_0 f)` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[FIELD_NONTRIVIAL]; ALL_TAC] THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[ring_vector_lines; IN_ELIM_THM] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 (X_CHOOSE_THEN `v:A^N` STRIP_ASSUME_TAC)
+     (CONJUNCTS_THEN2 (X_CHOOSE_THEN `w:A^N` STRIP_ASSUME_TAC) MP_TAC)))) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   MP_TAC(ISPECL [`f:A ring`; `v:A^N`] SPECIAL_LINEAR_GROUP_FIRST_COLUMN) THEN
-  ASM_REWRITE_TAC[] THEN
+  ASM_REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP] THEN
   DISCH_THEN(X_CHOOSE_THEN `g1:A^N^N` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN `ring_matrix f (g1:A^N^N) /\ ring_matrix_det f g1 = ring_1 f`
-  STRIP_ASSUME_TAC THENL
-   [UNDISCH_TAC `(g1:A^N^N) IN group_carrier(special_linear_group f)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-    ALL_TAC] THEN
   SUBGOAL_THEN
    `ring_matrix_vector_mul f (g1:A^N^N) (ring_vector_basis f 1) = (v:A^N)`
   ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS_COLUMN; LE_REFL;
-                 DIMINDEX_GE_1] THEN
-    SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN ASM_SIMP_TAC[];
+   [ASM_SIMP_TAC[CART_EQ; RING_MATRIX_VECTOR_MUL_BASIS; LE_REFL;
+                 DIMINDEX_GE_1];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!z:A^N. ring_vector f z /\ ~(z = ring_vector_0 f) /\
+            (!k. 2 <= k /\ k <= dimindex(:N) ==> z$k = ring_0 f)
+            ==> ring_vector_line f (v:A^N) =
+                ring_vector_line f (ring_matrix_vector_mul f (g1:A^N^N) z)`
+  (LABEL_TAC "line") THENL
+   [X_GEN_TAC `z:A^N` THEN REWRITE_TAC[ring_vector] THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `z:A^N = ring_vector_cmul f (z$1) (ring_vector_basis f 1)`
+    SUBST1_TAC THENL
+     [SIMP_TAC[CART_EQ; RING_VECTOR_CMUL_COMPONENT;
+               RING_VECTOR_BASIS_COMPONENT] THEN
+      X_GEN_TAC `i:num` THEN STRIP_TAC THEN ASM_CASES_TAC `i = 1` THEN
+      ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO; LE_REFL; DIMINDEX_GE_1;
+                   ARITH_RULE `1 <= i /\ ~(i = 1) ==> 2 <= i`];
+      ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_RMUL; RING_VECTOR_BASIS; LE_REFL;
+                   DIMINDEX_GE_1] THEN
+      CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_VECTOR_LINE_UNIT_MUL THEN
+      ASM_SIMP_TAC[FIELD_UNIT; LE_REFL; DIMINDEX_GE_1] THEN
+      UNDISCH_TAC `~(z:A^N = ring_vector_0 f)` THEN
+      SIMP_TAC[CART_EQ; RING_VECTOR_0_COMPONENT] THEN
+      ASM_MESON_TAC[ARITH_RULE `1 <= i ==> i = 1 \/ 2 <= i`]];
     ALL_TAC] THEN
   ABBREV_TAC
    `u = ring_matrix_vector_mul f (ring_matrix_inv f (g1:A^N^N)) (w:A^N)` THEN
   SUBGOAL_THEN
-   `ring_vector f (u:A^N) /\ ring_matrix_vector_mul f (g1:A^N^N) u = w`
+   `ring_vector f (u:A^N) /\ ~(u = ring_vector_0 f) /\
+    ring_matrix_vector_mul f (g1:A^N^N) u = w`
   STRIP_ASSUME_TAC THENL
    [EXPAND_TAC "u" THEN REWRITE_TAC[RING_MATRIX_VECTOR_MUL] THEN
     ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ASSOC; RING_MATRIX_INV;
                  RING_MATRIX_MUL_RINV; RING_UNIT_1;
-                 RING_MATRIX_VECTOR_MUL_LID];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `?q. 2 <= q /\ q <= dimindex(:N) /\ ~((u:A^N)$q = ring_0 f)`
-  ASSUME_TAC THENL
-   [ONCE_REWRITE_TAC[TAUT `a /\ b /\ ~c <=> ~(a /\ b ==> c)`] THEN
-    REWRITE_TAC[GSYM NOT_FORALL_THM] THEN DISCH_TAC THEN
-    SUBGOAL_THEN
-     `(u:A^N) = ring_vector_cmul f (u$1) (ring_vector_basis f 1)`
-    ASSUME_TAC THENL
-     [SIMP_TAC[CART_EQ; RING_VECTOR_CMUL_COMPONENT; LAMBDA_BETA;
-               ring_vector_basis] THEN
-      X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      COND_CASES_TAC THENL
-       [ASM_SIMP_TAC[RING_MUL_RID; LE_REFL; DIMINDEX_GE_1];
-        ASM_SIMP_TAC[RING_MUL_RZERO; LE_REFL; DIMINDEX_GE_1] THEN
-        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `(w:A^N) = ring_vector_cmul f ((u:A^N)$1) v`
-    ASSUME_TAC THENL
-     [UNDISCH_TAC `ring_matrix_vector_mul f (g1:A^N^N) (u:A^N) = w` THEN
-      DISCH_THEN(SUBST1_TAC o SYM) THEN
-      FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]) THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_RMUL; RING_VECTOR_BASIS;
-                   LE_REFL; DIMINDEX_GE_1];
-      ALL_TAC] THEN
-    ASM_CASES_TAC `(u:A^N)$1 = ring_0 f` THENL
-     [UNDISCH_TAC `~(w:A^N = ring_vector_0 f)` THEN ASM_REWRITE_TAC[] THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      SIMP_TAC[CART_EQ; RING_VECTOR_CMUL_COMPONENT;
-               RING_VECTOR_0_COMPONENT] THEN
-      ASM_SIMP_TAC[RING_MUL_LZERO];
-      UNDISCH_TAC
-       `~(ring_vector_line f (v:A^N) = ring_vector_line f w)` THEN
-      ASM_REWRITE_TAC[] THEN CONV_TAC SYM_CONV THEN
-      MATCH_MP_TAC RING_VECTOR_LINE_UNIT_MUL THEN ASM_REWRITE_TAC[] THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      ASM_SIMP_TAC[FIELD_UNIT; LE_REFL; DIMINDEX_GE_1]];
+                 RING_MATRIX_VECTOR_MUL_LID] THEN
+    EXPAND_TAC "u" THEN MATCH_MP_TAC RING_MATRIX_VECTOR_MUL_NONZERO THEN
+    ASM_SIMP_TAC[RING_MATRIX_INV; RING_MATRIX_DET_INV; RING_UNIT_1;
+                 RING_INV_1];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`f:A ring`; `u:A^N`] SPECIAL_LINEAR_GROUP_SECOND_COLUMN) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `h:A^N^N` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN `ring_matrix f (h:A^N^N) /\ ring_matrix_det f h = ring_1 f`
-  STRIP_ASSUME_TAC THENL
-   [UNDISCH_TAC `(h:A^N^N) IN group_carrier(special_linear_group f)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-    ALL_TAC] THEN
+  ASM_REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP] THEN ANTS_TAC THENL
+   [ONCE_REWRITE_TAC[TAUT `a /\ b /\ ~c <=> ~(a /\ b ==> c)`] THEN
+    REWRITE_TAC[GSYM NOT_FORALL_THM] THEN DISCH_TAC THEN
+    USE_THEN "line" (MP_TAC o SPEC `u:A^N`) THEN
+    MATCH_MP_TAC(TAUT `p /\ ~q ==> (p ==> q) ==> F`) THEN ASM_REWRITE_TAC[];
+    DISCH_THEN(X_CHOOSE_THEN `h:A^N^N` STRIP_ASSUME_TAC)] THEN
   EXISTS_TAC `ring_matrix_mul f (g1:A^N^N) (h:A^N^N)` THEN
   SUBGOAL_THEN
-   `!z:A^N. ring_vector f z
-            ==> IMAGE (ring_matrix_vector_mul f
-                        (ring_matrix_mul f (g1:A^N^N) h))
-                      (ring_vector_line f z) =
-                ring_vector_line f
-                 (ring_matrix_vector_mul f g1 (ring_matrix_vector_mul f h z))`
+   `ring_matrix_vector_mul f (h:A^N^N) (ring_vector_basis f 2) = (u:A^N)`
   ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_VECTOR_LINE_IMAGE; RING_MATRIX_MUL;
-                 GSYM RING_MATRIX_VECTOR_MUL_ASSOC];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[RING_VECTOR_BASIS] THEN REPEAT CONJ_TAC THENL
-   [REWRITE_TAC
-     [GSYM(CONJUNCT2(CONJUNCT2(CONJUNCT2 SPECIAL_LINEAR_GROUP)))] THEN
-    MATCH_MP_TAC GROUP_MUL THEN ASM_REWRITE_TAC[];
-    ALL_TAC;
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS_COLUMN; ARITH] THEN
-    AP_TERM_TAC THEN
-    UNDISCH_TAC `ring_matrix_vector_mul f (g1:A^N^N) (u:A^N) = w` THEN
-    DISCH_THEN(SUBST1_TAC o SYM) THEN AP_TERM_TAC THEN
-    SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN ASM_SIMP_TAC[]] THEN
-  SUBGOAL_THEN
-   `ring_matrix_vector_mul f h (ring_vector_basis f 1) =
-    ring_vector_cmul f ((h:A^N^N)$1$1) (ring_vector_basis f 1)`
-  SUBST1_TAC THENL
-   [ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS_COLUMN; LE_REFL;
-                 DIMINDEX_GE_1] THEN
-    SIMP_TAC[CART_EQ; RING_VECTOR_CMUL_COMPONENT; LAMBDA_BETA;
-               ring_vector_basis] THEN
-    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN COND_CASES_TAC THENL
-     [ASM_SIMP_TAC[RING_MUL_RID; LE_REFL; DIMINDEX_GE_1];
-      ASM_SIMP_TAC[RING_MUL_RZERO; LE_REFL; DIMINDEX_GE_1] THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `(h:A^N^N)$1$1 IN ring_carrier f` ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN
-    ASM_SIMP_TAC[LE_REFL; DIMINDEX_GE_1];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_RMUL; RING_VECTOR_BASIS] THEN
-  MATCH_MP_TAC RING_VECTOR_LINE_UNIT_MUL THEN ASM_SIMP_TAC[FIELD_UNIT] THEN
-  DISCH_TAC THEN
-  MP_TAC(ISPECL [`f:A ring`; `h:A^N^N`; `ring_vector_basis f 1:A^N`]
-         RING_MATRIX_VECTOR_MUL_NONZERO) THEN
-  ASM_SIMP_TAC[RING_UNIT_1; RING_VECTOR_BASIS] THEN
-  REWRITE_TAC[NOT_IMP] THEN CONJ_TAC THENL
-   [DISCH_THEN(MP_TAC o AP_TERM `\x:A^N. x$1`) THEN
-    ASM_SIMP_TAC[ring_vector_basis; RING_VECTOR_0_COMPONENT; LAMBDA_BETA;
-                 LE_REFL; DIMINDEX_GE_1];
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS_COLUMN; LE_REFL;
-                 DIMINDEX_GE_1] THEN
-    SIMP_TAC[CART_EQ; LAMBDA_BETA; RING_VECTOR_0_COMPONENT] THEN
-    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-    ASM_CASES_TAC `i = 1` THEN ASM_REWRITE_TAC[] THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC]);;
+   [ASM_SIMP_TAC[CART_EQ; RING_MATRIX_VECTOR_MUL_BASIS; ARITH]; ALL_TAC] THEN
+  ASM_SIMP_TAC[RING_MATRIX_MUL; RING_MATRIX_DET_MUL; RING_MUL_LID; RING_1;
+               RING_VECTOR_LINE_IMAGE; RING_VECTOR_BASIS;
+               GSYM RING_MATRIX_VECTOR_MUL_ASSOC] THEN
+  CONV_TAC SYM_CONV THEN USE_THEN "line" MATCH_MP_TAC THEN
+  ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL; RING_MATRIX_VECTOR_MUL_BASIS; LE_REFL;
+               DIMINDEX_GE_1; ARITH_RULE `2 <= k ==> 1 <= k`] THEN
+  MATCH_MP_TAC RING_MATRIX_VECTOR_MUL_NONZERO THEN
+  ASM_REWRITE_TAC[RING_UNIT_1; RING_VECTOR_BASIS] THEN
+  DISCH_THEN(MP_TAC o AP_TERM `\x:A^N. x$1`) THEN
+  ASM_SIMP_TAC[RING_VECTOR_BASIS_COMPONENT; RING_VECTOR_0_COMPONENT; LE_REFL;
+               DIMINDEX_GE_1; FIELD_NONTRIVIAL]);;
 
 let SPECIAL_LINEAR_GROUP_LINES_2_TRANSITIVE = prove
  (`!f x y x' y':A^N->bool.
@@ -2099,62 +1597,34 @@ let SPECIAL_LINEAR_GROUP_LINES_2_TRANSITIVE = prove
          SPECIAL_LINEAR_GROUP_LINES_STANDARD_PAIR) THEN
   MP_TAC(ISPECL [`f:A ring`; `x':A^N->bool`; `y':A^N->bool`]
          SPECIAL_LINEAR_GROUP_LINES_STANDARD_PAIR) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `g':A^N^N` STRIP_ASSUME_TAC) THEN
-  DISCH_THEN(X_CHOOSE_THEN `g:A^N^N` STRIP_ASSUME_TAC) THEN
-  REPEAT(FIRST_X_ASSUM(SUBST_ALL_TAC o SYM o
-    check (is_var o rand o concl))) THEN
-  MP_TAC(ISPEC `f:A ring` GROUP_ACTION_SPECIAL_LINEAR_GROUP_LINES) THEN
-  DISCH_TAC THEN
+  ASM_REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g':A^N^N` (CONJUNCTS_THEN2 STRIP_ASSUME_TAC
+   (CONJUNCTS_THEN (SUBST1_TAC o SYM)))) THEN
+  DISCH_THEN(X_CHOOSE_THEN `g:A^N^N` (CONJUNCTS_THEN2 STRIP_ASSUME_TAC
+   (CONJUNCTS_THEN (SUBST1_TAC o SYM)))) THEN
+  EXISTS_TAC `ring_matrix_mul f g' (ring_matrix_inv f g):A^N^N` THEN
   SUBGOAL_THEN
-   `ring_vector_line f (ring_vector_basis f 1:A^N) IN ring_vector_lines f /\
-    ring_vector_line f (ring_vector_basis f 2:A^N) IN ring_vector_lines f`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_VECTOR_LINE_BASIS_IN_LINES; FIELD_IMP_NONTRIVIAL_RING;
-                 LE_REFL; ARITH; DIMINDEX_GE_1];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!h z. h IN group_carrier(special_linear_group f) /\
-          z IN ring_vector_lines f
-          ==> IMAGE (ring_matrix_vector_mul f
-                      (group_inv (special_linear_group f) h))
-                    (IMAGE (ring_matrix_vector_mul f h) z) = (z:A^N->bool)`
+   `!v:A^N. ring_vector f v
+            ==> ring_matrix_vector_mul f
+                 (ring_matrix_mul f (g':A^N^N) (ring_matrix_inv f g))
+                 (ring_matrix_vector_mul f (g:A^N^N) v) =
+                ring_matrix_vector_mul f g' v`
   ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`special_linear_group f:(A^N^N)group`;
-                   `ring_vector_lines f:(A^N->bool)->bool`;
-                   `\m. IMAGE (ring_matrix_vector_mul f (m:A^N^N))`;
-                   `h:A^N^N`; `z:A^N->bool`] GROUP_ACTION_LINV) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!h k z. h IN group_carrier(special_linear_group f) /\
-            k IN group_carrier(special_linear_group f) /\
-            z IN ring_vector_lines f
-            ==> IMAGE (ring_matrix_vector_mul f
-                        (group_mul (special_linear_group f) h k)) z =
-                IMAGE (ring_matrix_vector_mul f h)
-                      (IMAGE (ring_matrix_vector_mul f k) (z:A^N->bool))`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`special_linear_group f:(A^N^N)group`;
-                   `ring_vector_lines f:(A^N->bool)->bool`;
-                   `\m. IMAGE (ring_matrix_vector_mul f (m:A^N^N))`;
-                   `h:A^N^N`; `k:A^N^N`; `z:A^N->bool`] GROUP_ACTION_MUL) THEN
-    ASM_REWRITE_TAC[] THEN MESON_TAC[];
-    ALL_TAC] THEN
-  EXISTS_TAC
-   `group_mul (special_linear_group f) g'
-              (group_inv (special_linear_group f) g):A^N^N` THEN
-  ASM_SIMP_TAC[GROUP_MUL; GROUP_INV]);;
+   [ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ASSOC; RING_MATRIX_MUL;
+                 RING_MATRIX_INV; GSYM RING_MATRIX_MUL_ASSOC;
+                 RING_MATRIX_MUL_LINV; RING_UNIT_1; RING_MATRIX_MUL_RID];
+    ASM_SIMP_TAC[RING_VECTOR_LINE_IMAGE; RING_VECTOR_BASIS; RING_MATRIX_MUL;
+                 RING_MATRIX_INV; RING_MATRIX_VECTOR_MUL; RING_MATRIX_DET_MUL;
+                 RING_MATRIX_DET_INV; RING_UNIT_1; RING_INV_1; RING_MUL_LID;
+                 RING_1]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* SL_N(F) is perfect, that is, equal to its derived subgroup, when N >= 3,  *)
 (* or N = 2 and F has an element a with a^2 other than 0 and 1: the          *)
 (* transvections, which generate it, are commutators x^-1 y^-1 x y. For      *)
 (* distinct i, j, k the commutator of T_ik(-c) and T_kj(-1) is T_ij(c), and  *)
-(* for N = 2 the commutator of diag(a,1/a) and T_12(b) is                    *)
-(* T_12((1 - 1/a^2) b).                                                      *)
+(* the commutator of a diagonal matrix diag(d) of SL_N(F) and T_ij(b) is     *)
+(* T_ij((1 - d_j/d_i) b); for N = 2 take d = (a,1/a).                        *)
 (* ------------------------------------------------------------------------- *)
 
 let SPECIAL_LINEAR_GROUP_PERFECT = prove
@@ -2166,156 +1636,73 @@ let SPECIAL_LINEAR_GROUP_PERFECT = prove
              ~(ring_mul f a a = ring_1 f))
         ==> derived_subgroup(special_linear_group f:(A^N^N)group) =
             group_carrier(special_linear_group f)`,
-  let lemma1 = prove
-   (`(!r (x:A) y (m:A^N^N) p q.
-        ring_matrix r m /\ x IN ring_carrier r /\ y IN ring_carrier r /\
-        1 <= p /\ p <= dimindex(:N) /\ 1 <= q /\ q <= dimindex(:N)
-        ==> (ring_matrix_mul r
-              (ring_matrix_diagonal r
-                (\i. if i = 1 then x else if i = 2 then y else ring_1 r))
-              m)$p$q =
-            ring_mul r (if p = 1 then x else if p = 2 then y else ring_1 r)
-                       (m$p$q)) /\
-     (!r (x:A) y (m:A^N^N) p q.
-        ring_matrix r m /\ x IN ring_carrier r /\ y IN ring_carrier r /\
-        1 <= p /\ p <= dimindex(:N) /\ 1 <= q /\ q <= dimindex(:N)
-        ==> (ring_matrix_mul r m
-              (ring_matrix_diagonal r
-                (\i. if i = 1 then x else if i = 2 then y else ring_1 r)))
-            $p$q =
-            ring_mul r (m$p$q)
-                       (if q = 1 then x else if q = 2 then y else ring_1 r))`,
-    CONJ_TAC THEN REPEAT STRIP_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`;
-        `\i. if i = 1 then x else if i = 2 then y else ring_1 r:A`;
-        `m:A^N^N`; `p:num`; `q:num`] (CONJUNCT1 RING_MATRIX_MUL_DIAGONAL));
+  let lemma = prove
+   (`!f (d:num->A) e i j c.
+        field f /\
+        (!k. 1 <= k /\ k <= dimindex(:N)
+             ==> d k IN ring_carrier f /\ e k IN ring_carrier f /\
+                 ring_mul f (d k) (e k) = ring_1 f /\
+                 ring_mul f (e k) (d k) = ring_1 f) /\
+        ring_product f (1..dimindex(:N)) d = ring_1 f /\
+        1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N) /\
+        ~(i = j) /\ c IN ring_carrier f /\
+        ~(ring_mul f (e i) (d j) = ring_1 f)
+        ==> ?x y:A^N^N.
+              (x IN group_carrier(special_linear_group f) /\
+               y IN group_carrier(special_linear_group f)) /\
+              ring_matrix_transvection f i j c =
+              group_mul (special_linear_group f)
+               (group_inv (special_linear_group f) x)
+               (group_mul (special_linear_group f)
+                 (group_inv (special_linear_group f) y)
+                 (group_mul (special_linear_group f) x y))`,
+    REPEAT STRIP_TAC THEN
+    SUBGOAL_THEN
+     `(e:num->A) i IN ring_carrier f /\ (d:num->A) j IN ring_carrier f`
+    STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
+    SUBGOAL_THEN
+     `?b:A. b IN ring_carrier f /\
+            ring_mul f (ring_sub f (ring_1 f)
+                         (ring_mul f ((e:num->A) i) ((d:num->A) j))) b = c`
+    (X_CHOOSE_THEN `b:A` (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "b"))) THENL
+     [EXISTS_TAC
+       `ring_mul f (ring_inv f (ring_sub f (ring_1 f)
+                     (ring_mul f ((e:num->A) i) ((d:num->A) j)))) (c:A)` THEN
+      SUBGOAL_THEN
+       `ring_unit f (ring_sub f (ring_1 f)
+                      (ring_mul f ((e:num->A) i) ((d:num->A) j)))`
+      ASSUME_TAC THENL
+       [ASM_SIMP_TAC[FIELD_UNIT; RING_SUB; RING_1; RING_MUL; RING_SUB_EQ_0];
+        ASM_SIMP_TAC[RING_MUL; RING_INV; RING_UNIT_IN_CARRIER;
+                     RING_MUL_ASSOC; RING_MUL_RINV; RING_MUL_LID]];
+      ALL_TAC] THEN
+    SUBGOAL_THEN `ring_neg f (b:A) IN ring_carrier f` ASSUME_TAC THENL
+     [ASM_SIMP_TAC[RING_NEG]; ALL_TAC] THEN
+    MAP_EVERY EXISTS_TAC
+     [`ring_matrix_diagonal f (d:num->A):A^N^N`;
+      `ring_matrix_transvection f i j (b:A):A^N^N`] THEN
+    SUBGOAL_THEN
+     `group_inv (special_linear_group f)
+       (ring_matrix_diagonal f (d:num->A):A^N^N) = ring_matrix_diagonal f e`
+    ASSUME_TAC THENL
+     [REWRITE_TAC[SPECIAL_LINEAR_GROUP] THEN CONV_TAC SYM_CONV THEN
       MP_TAC(ISPECL
-       [`r:A ring`;
-        `\i. if i = 1 then x else if i = 2 then y else ring_1 r:A`;
-        `m:A^N^N`; `p:num`; `q:num`] (CONJUNCT2 RING_MATRIX_MUL_DIAGONAL))]
-    THEN
-    REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-    REPEAT STRIP_TAC THEN REPEAT COND_CASES_TAC THEN
-    ASM_REWRITE_TAC[RING_1]) in
-  let lemma2 = prove
-   (`!f a:A.
-        field f /\ 2 <= dimindex(:N) /\ a IN ring_carrier f /\ ~(a = ring_0 f)
-        ==> ring_matrix_diagonal f
-             (\i. if i = 1 then a else if i = 2 then ring_inv f a
-                  else ring_1 f):A^N^N
-            IN group_carrier(special_linear_group f)`,
-    REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN `ring_unit f (a:A) /\ ring_inv f a IN ring_carrier f`
-    STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC[FIELD_UNIT; RING_INV]; ALL_TAC] THEN
-    REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP; RING_MATRIX_DET_DIAGONAL] THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_MATRIX_DIAGONAL THEN REPEAT STRIP_TAC THEN
-      BETA_TAC THEN REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC[RING_1];
-      ASM_SIMP_TAC[RING_PRODUCT_NUMSEG_TWO; RING_MUL_RINV]]) in
-  let lemma3 = prove
-   (`!f a:A.
-        field f /\ 2 <= dimindex(:N) /\ a IN ring_carrier f /\ ~(a = ring_0 f)
-        ==> group_inv (special_linear_group f)
-             (ring_matrix_diagonal f
-               (\i. if i = 1 then a else if i = 2 then ring_inv f a
-                    else ring_1 f):A^N^N) =
-            ring_matrix_diagonal f
-             (\i. if i = 1 then ring_inv f a else if i = 2 then a
-                  else ring_1 f)`,
-    REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN
-     `ring_unit f (a:A) /\ ring_inv f a IN ring_carrier f /\
-      ring_mul f a (ring_inv f a) = ring_1 f /\
-      ring_mul f (ring_inv f a) a = ring_1 f`
-    STRIP_ASSUME_TAC THENL
-     [ASM_SIMP_TAC[FIELD_UNIT; RING_INV; RING_MUL_RINV; RING_MUL_LINV];
+       [`f:A ring`; `ring_matrix_diagonal f (d:num->A):A^N^N`;
+        `ring_matrix_diagonal f (e:num->A):A^N^N`] RING_MATRIX_MUL_EQ_1) THEN
+      ASM_SIMP_TAC[RING_MATRIX_DIAGONAL; RING_MATRIX_DIAGONAL_MUL; CART_EQ;
+                   RING_MATRIX_DIAGONAL_COMPONENT; RING_MATRIX_1_COMPONENT];
       ALL_TAC] THEN
-    ABBREV_TAC
-     `d1:A^N^N =
-      ring_matrix_diagonal f
-       (\i. if i = 1 then a else if i = 2 then ring_inv f a
-            else ring_1 f)` THEN
-    ABBREV_TAC
-     `d2:A^N^N =
-      ring_matrix_diagonal f
-       (\i. if i = 1 then ring_inv f a else if i = 2 then a
-            else ring_1 f)` THEN
-    SUBGOAL_THEN
-     `(d1:A^N^N) IN group_carrier(special_linear_group f) /\
-      (d2:A^N^N) IN group_carrier(special_linear_group f)`
-    STRIP_ASSUME_TAC THENL
-     [MAP_EVERY EXPAND_TAC ["d1"; "d2"] THEN
-      ASM_SIMP_TAC[lemma2] THEN
-      MP_TAC(ISPECL [`f:A ring`; `ring_inv f a:A`]
-        lemma2) THEN
-      ASM_SIMP_TAC[RING_INV_INV] THEN DISCH_THEN MATCH_MP_TAC THEN
-      ASM_MESON_TAC[RING_MUL_RZERO; FIELD_NONTRIVIAL];
-      ALL_TAC] THEN
-    ASM_SIMP_TAC[GROUP_LINV_EQ] THEN
-    REWRITE_TAC[SPECIAL_LINEAR_GROUP; CART_EQ] THEN
-    X_GEN_TAC `p:num` THEN DISCH_TAC THEN X_GEN_TAC `q:num` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `ring_matrix f (d2:A^N^N)` ASSUME_TAC THENL
-     [ASM_MESON_TAC[IN_SPECIAL_LINEAR_GROUP]; ALL_TAC] THEN
-    EXPAND_TAC "d1" THEN
-    MP_TAC(ISPECL [`f:A ring`; `a:A`; `ring_inv f a:A`; `d2:A^N^N`;
-                   `p:num`; `q:num`] (CONJUNCT1 lemma1)) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
-    EXPAND_TAC "d2" THEN
-    ASM_SIMP_TAC[RING_MATRIX_DIAGONAL_COMPONENT; RING_MATRIX_1_COMPONENT] THEN
-    REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-    ASM_SIMP_TAC[RING_MUL_RZERO; RING_MUL_LID; RING_1] THEN
-    ASM_SMT_TAC[]) in
-  let lemma4 = prove
-   (`!f a b:A.
-        field f /\ dimindex(:N) = 2 /\ a IN ring_carrier f /\
-        ~(a = ring_0 f) /\ b IN ring_carrier f
-        ==> ring_matrix_mul f
-             (ring_matrix_diagonal f
-               (\i. if i = 1 then ring_inv f a else if i = 2 then a
-                    else ring_1 f):A^N^N)
-             (ring_matrix_mul f
-               (ring_matrix_transvection f 1 2 (ring_neg f b))
-               (ring_matrix_mul f
-                 (ring_matrix_diagonal f
-                   (\i. if i = 1 then a else if i = 2 then ring_inv f a
-                        else ring_1 f))
-                 (ring_matrix_transvection f 1 2 b))) =
-            ring_matrix_transvection f 1 2
-             (ring_mul f
-               (ring_sub f (ring_1 f)
-                           (ring_mul f (ring_inv f a) (ring_inv f a)))
-               b) /\
-            ring_matrix_mul f
-             (ring_matrix_diagonal f
-               (\i. if i = 1 then ring_inv f a else if i = 2 then a
-                    else ring_1 f):A^N^N)
-             (ring_matrix_mul f
-               (ring_matrix_transvection f 2 1 (ring_neg f b))
-               (ring_matrix_mul f
-                 (ring_matrix_diagonal f
-                   (\i. if i = 1 then a else if i = 2 then ring_inv f a
-                        else ring_1 f))
-                 (ring_matrix_transvection f 2 1 b))) =
-            ring_matrix_transvection f 2 1
-             (ring_mul f (ring_sub f (ring_1 f) (ring_mul f a a)) b)`,
-    REPEAT GEN_TAC THEN STRIP_TAC THEN
-    SUBGOAL_THEN
-     `ring_inv f (a:A) IN ring_carrier f /\
-      ring_mul f a (ring_inv f a) = ring_1 f /\
-      ring_mul f (ring_inv f a) a = ring_1 f`
-    STRIP_ASSUME_TAC THENL
-     [ASM_SIMP_TAC[FIELD_UNIT; RING_INV; RING_MUL_RINV; RING_MUL_LINV];
-      ALL_TAC] THEN
-    REWRITE_TAC[CART_EQ] THEN ASM_REWRITE_TAC[FORALL_2] THEN
-    ASM_SIMP_TAC[lemma1; RING_MATRIX_MUL;
-                 RING_MATRIX_MUL_TRANSVECTION; RING_MATRIX_TRANSVECTION;
-                 RING_NEG; RING_MUL; RING_SUB; RING_1; ARITH] THEN
-    ASM_SIMP_TAC[RING_MATRIX_TRANSVECTION_COMPONENT; ARITH] THEN
-    ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO; RING_ADD_RZERO; RING_ADD_LZERO;
-                 RING_MUL_LZERO; RING_MUL_LID; RING_0; RING_1; RING_NEG;
-                 RING_INV; RING_MUL; RING_SUB] THEN
-    REPEAT CONJ_TAC THEN RING_TAC) in
+    ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP; RING_MATRIX_DIAGONAL;
+                 RING_MATRIX_DET_DIAGONAL; RING_MATRIX_TRANSVECTION;
+                 RING_MATRIX_DET_TRANSVECTION;
+                 SPECIAL_LINEAR_GROUP_INV_TRANSVECTION] THEN
+    REWRITE_TAC[SPECIAL_LINEAR_GROUP] THEN
+    ASM_SIMP_TAC[RING_MATRIX_MUL_ASSOC; RING_MATRIX_MUL; RING_MATRIX_DIAGONAL;
+                 RING_MATRIX_TRANSVECTION;
+                 RING_MATRIX_TRANSVECTION_DIAGONAL_CONJUGATE;
+                 RING_MATRIX_TRANSVECTION_MUL; RING_MUL] THEN
+    AP_TERM_TAC THEN REMOVE_THEN "b" (SUBST1_TAC o SYM) THEN RING_TAC THEN
+    REWRITE_TAC[RING_PRODUCT]) in
   GEN_TAC THEN REWRITE_TAC[derived_subgroup] THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "dim")) THEN
   MATCH_MP_TAC SUBSET_ANTISYM THEN
@@ -2362,61 +1749,17 @@ let SPECIAL_LINEAR_GROUP_PERFECT = prove
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[FIELD_UNIT; RING_INV; RING_MUL_RINV; RING_MUL_LINV];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_unit f (ring_sub f (ring_1 f)
-                  (ring_mul f (ring_inv f (a:A)) (ring_inv f a))) /\
-    ring_unit f (ring_sub f (ring_1 f) (ring_mul f a a))`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SIMP_TAC[FIELD_UNIT; RING_SUB; RING_1; RING_MUL; RING_INV] THEN
-    CONJ_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC lemma THEN MAP_EVERY EXISTS_TAC
+   [`\i. if i = 1 then a else if i = 2 then ring_inv f a else ring_1 f:A`;
+    `\i. if i = 1 then ring_inv f a else if i = 2 then a else ring_1 f:A`] THEN
+  ASM_SIMP_TAC[RING_PRODUCT_NUMSEG_TWO; LE_REFL] THEN CONJ_TAC THENL
+   [GEN_TAC THEN ASM_CASES_TAC `k = 1` THEN ASM_REWRITE_TAC[] THEN
+    ASM_CASES_TAC `k = 2` THEN ASM_SIMP_TAC[RING_1; RING_MUL_LID];
+    SUBGOAL_THEN `i = 1 /\ j = 2 \/ i = 2 /\ j = 1` MP_TAC THENL
+     [ASM_ARITH_TAC; ALL_TAC] THEN
+    STRIP_TAC THEN ASM_REWRITE_TAC[ARITH_EQ] THEN
     UNDISCH_TAC `~(ring_mul f a a:A = ring_1 f)` THEN
-    REWRITE_TAC[] THEN RING_TAC;
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`f:A ring`; `a:A`] lemma2) THEN
-  MP_TAC(ISPECL [`f:A ring`; `a:A`] lemma3) THEN
-  MP_TAC(ISPECL [`f:A ring`; `a:A`] lemma4) THEN
-  ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC
-   `d1:A^N^N =
-    ring_matrix_diagonal f
-     (\i. if i = 1 then a else if i = 2 then ring_inv f a else ring_1 f)` THEN
-  ABBREV_TAC
-   `d2:A^N^N =
-    ring_matrix_diagonal f
-     (\i. if i = 1 then ring_inv f a else if i = 2 then a else ring_1 f)` THEN
-  REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN `i = 1 /\ j = 2 \/ i = 2 /\ j = 1` MP_TAC THENL
-   [ASM_ARITH_TAC; ALL_TAC] THEN
-  STRIP_TAC THEN FIRST_X_ASSUM SUBST_ALL_TAC THEN
-  FIRST_X_ASSUM SUBST_ALL_TAC THENL
-   [SUBGOAL_THEN
-     `?b:A. b IN ring_carrier f /\
-            ring_mul f (ring_sub f (ring_1 f)
-                         (ring_mul f (ring_inv f a) (ring_inv f a))) b = c`
-    (X_CHOOSE_THEN `b:A` STRIP_ASSUME_TAC) THENL
-     [EXISTS_TAC
-       `ring_mul f (ring_inv f (ring_sub f (ring_1 f)
-                     (ring_mul f (ring_inv f a) (ring_inv f a)))) (c:A)` THEN
-      ASM_SIMP_TAC[RING_MUL; RING_INV; RING_UNIT_IN_CARRIER;
-                   RING_MUL_ASSOC; RING_MUL_RINV; RING_MUL_LID];
-      ALL_TAC] THEN
-    MAP_EVERY EXISTS_TAC
-     [`d1:A^N^N`; `ring_matrix_transvection f 1 2 (b:A):A^N^N`];
-    SUBGOAL_THEN
-     `?b:A. b IN ring_carrier f /\
-            ring_mul f (ring_sub f (ring_1 f) (ring_mul f a a)) b = c`
-    (X_CHOOSE_THEN `b:A` STRIP_ASSUME_TAC) THENL
-     [EXISTS_TAC
-       `ring_mul f (ring_inv f (ring_sub f (ring_1 f) (ring_mul f a a)))
-                   (c:A)` THEN
-      ASM_SIMP_TAC[RING_MUL; RING_INV; RING_UNIT_IN_CARRIER;
-                   RING_MUL_ASSOC; RING_MUL_RINV; RING_MUL_LID];
-      ALL_TAC] THEN
-    MAP_EVERY EXISTS_TAC
-     [`d1:A^N^N`; `ring_matrix_transvection f 2 1 (b:A):A^N^N`]] THEN
-  ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION;
-               SPECIAL_LINEAR_GROUP_INV_TRANSVECTION; ARITH] THEN
-  REWRITE_TAC[SPECIAL_LINEAR_GROUP] THEN ASM_SIMP_TAC[]);;
+    REWRITE_TAC[CONTRAPOS_THM] THEN RING_TAC]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The transvections with direction e_1: the matrices I + e_1 w^T with       *)
@@ -2439,13 +1782,12 @@ let E1_TRANSVECTION_SUBGROUP_ENTRIES = prove
         (!v. ring_vector r v
              ==> !i. 2 <= i /\ i <= dimindex(:N)
                      ==> (ring_matrix_vector_mul r m v)$i = v$i)`,
+  let SUM_SIMP_TAC = CONV_TAC o SIMPLIFY_CONV
+   (ss_of_congs [SPEC_ALL RING_SUM_NUMSEG_CONG] (basic_ss [])) in
   REPEAT GEN_TAC THEN
   ASM_CASES_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
   ASM_REWRITE_TAC[] THEN GEN_REWRITE_TAC I [EQ_SYM_EQ] THEN
-  SUBGOAL_THEN `ring_matrix r (m:A^N^N)` ASSUME_TAC THENL
-   [UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MATRIX_SPECIAL_LINEAR_GROUP) THEN
   ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS_COLUMN; LE_REFL;
                DIMINDEX_GE_1] THEN
   SIMP_TAC[CART_EQ; LAMBDA_BETA; ring_vector_basis] THEN EQ_TAC THENL
@@ -2465,21 +1807,13 @@ let E1_TRANSVECTION_SUBGROUP_ENTRIES = prove
        [ASM_REWRITE_TAC[];
         FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC];
       ALL_TAC] THEN
-    X_GEN_TAC `v:A^N` THEN DISCH_TAC THEN X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_COMPONENT;
-                 ARITH_RULE `2 <= i ==> 1 <= i`] THEN
-    TRANS_TAC EQ_TRANS
-     `ring_sum r (1..dimindex(:N))
-        (\l. if l = i then (v:A^N)$i else ring_0 r)` THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `l:num` THEN
-      REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[] THEN RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      ASM_CASES_TAC `i:num = l` THEN ASM_REWRITE_TAC[] THEN
-      ASM_SIMP_TAC[RING_MUL_LID; RING_MUL_LZERO];
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
-      ASM_SIMP_TAC[RING_SUM_DELTA; IN_NUMSEG;
-                   ARITH_RULE `2 <= i ==> 1 <= i`]]]);;
+    X_GEN_TAC `v:A^N` THEN REWRITE_TAC[ring_vector] THEN DISCH_TAC THEN
+    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
+    ASM SUM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_COMPONENT;
+                     ARITH_RULE `2 <= i ==> 1 <= i`;
+                     ISPECL [`b:bool`; `ring_mul (r:A ring)`] COND_RAND;
+                     COND_RATOR; RING_MUL_LID; RING_MUL_LZERO;
+                     RING_SUM_DELTA_GEN; IN_NUMSEG]]);;
 
 let E1_TRANSVECTION_SUBGROUP_OF_SPECIAL_LINEAR_GROUP = prove
  (`!r:A ring.
@@ -2529,10 +1863,8 @@ let E1_TRANSVECTION_SUBGROUP_STABILIZER = prove
   REWRITE_TAC[SUBSET; group_stabilizer; IN_ELIM_THM;
               E1_TRANSVECTION_SUBGROUP_ENTRIES] THEN
   X_GEN_TAC `m:A^N^N` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN `ring_matrix r (m:A^N^N)` ASSUME_TAC THENL
-   [UNDISCH_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
-    SIMP_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM];
-    ASM_SIMP_TAC[RING_VECTOR_LINE_IMAGE; RING_VECTOR_BASIS]]);;
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MATRIX_SPECIAL_LINEAR_GROUP) THEN
+  ASM_SIMP_TAC[RING_VECTOR_LINE_IMAGE; RING_VECTOR_BASIS]);;
 
 let E1_TRANSVECTION_SUBGROUP_ABELIAN = prove
  (`!r u w:A^N^N.
@@ -2564,71 +1896,27 @@ let E1_TRANSVECTION_SUBGROUP_ABELIAN = prove
             if p = 1 then
               (if q = 1 then ring_1 r else ring_add r (y$1$q) (x$1$q))
             else if p = q then ring_1 r else ring_0 r`,
-    REWRITE_TAC[SPECIAL_LINEAR_GROUP; IN_ELIM_THM] THEN
+    let SUM_SIMP_TAC = CONV_TAC o SIMPLIFY_CONV
+     (ss_of_congs [SPEC_ALL RING_SUM_NUMSEG_CONG] (basic_ss [])) in
+    REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP; IN_ELIM_THM; ring_matrix] THEN
     REPEAT GEN_TAC THEN STRIP_TAC THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[ring_matrix]) THEN
     ASM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT] THEN
     ASM_CASES_TAC `p = 1` THEN ASM_REWRITE_TAC[] THENL
-     [FIRST_X_ASSUM SUBST_ALL_TAC THEN
-      ASM_CASES_TAC `q = 1` THEN ASM_REWRITE_TAC[] THENL
-       [FIRST_X_ASSUM SUBST_ALL_TAC THEN
-        TRANS_TAC EQ_TRANS
-         `ring_sum r (1..dimindex(:N))
-            (\l. if l = 1 then ring_1 r else ring_0 r):A`
-        THEN CONJ_TAC THENL
-         [MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `l:num` THEN
-          REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-          ASM_CASES_TAC `l = 1` THENL
-           [FIRST_X_ASSUM SUBST_ALL_TAC THEN
-            ASM_SIMP_TAC[RING_MUL_LID; RING_1];
-            SUBGOAL_THEN `2 <= l /\ ~(l = 1)` STRIP_ASSUME_TAC THENL
-             [MAP_EVERY UNDISCH_TAC [`1 <= l`; `~(l = 1)`] THEN ARITH_TAC;
-              ASM_SIMP_TAC[RING_MUL_RZERO; LE_REFL; DIMINDEX_GE_1]]];
-          ASM_SIMP_TAC[RING_SUM_DELTA; IN_NUMSEG; LE_REFL; DIMINDEX_GE_1;
-                       RING_1]];
-        ALL_TAC] THEN
-      TRANS_TAC EQ_TRANS
-       `ring_sum r (1..dimindex(:N))
-          (\l. ring_add r (if l = 1 then (y:A^N^N)$1$q else ring_0 r)
-                          (if l = q then (x:A^N^N)$1$q else ring_0 r))` THEN
-      CONJ_TAC THENL
-       [MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `l:num` THEN
-        REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-        ASM_CASES_TAC `l = 1` THENL
-         [FIRST_X_ASSUM SUBST_ALL_TAC THEN
-          ASM_SIMP_TAC[RING_MUL_LID; RING_ADD_RZERO; LE_REFL; DIMINDEX_GE_1];
-          ALL_TAC] THEN
-        SUBGOAL_THEN `2 <= l` ASSUME_TAC THENL
-         [MAP_EVERY UNDISCH_TAC [`1 <= l`; `~(l = 1)`] THEN ARITH_TAC;
-          ALL_TAC] THEN
-        ASM_SIMP_TAC[] THEN ASM_CASES_TAC `l:num = q` THENL
-         [FIRST_X_ASSUM SUBST_ALL_TAC THEN
-          ASM_SIMP_TAC[RING_MUL_RID; RING_ADD_LZERO; LE_REFL; DIMINDEX_GE_1];
-          ASM_SIMP_TAC[RING_MUL_RZERO; RING_ADD_LZERO; RING_0; LE_REFL;
-                       DIMINDEX_GE_1]];
-        ALL_TAC] THEN
-      W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_ADD o lhand o snd) THEN
-      ANTS_TAC THENL
-       [REWRITE_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN REPEAT STRIP_TAC THEN
-        REPEAT COND_CASES_TAC THEN
-        ASM_SIMP_TAC[RING_0; LE_REFL; DIMINDEX_GE_1];
-        DISCH_THEN SUBST1_TAC] THEN
-      ASM_SIMP_TAC[RING_SUM_DELTA; IN_NUMSEG; LE_REFL; DIMINDEX_GE_1];
-      SUBGOAL_THEN `2 <= p` ASSUME_TAC THENL
-       [MAP_EVERY UNDISCH_TAC [`1 <= p`; `~(p = 1)`] THEN ARITH_TAC;
-        ALL_TAC] THEN
-      TRANS_TAC EQ_TRANS
-       `ring_sum r (1..dimindex(:N))
-          (\l. if l = p then (y:A^N^N)$p$q else ring_0 r)` THEN
-      CONJ_TAC THENL
-       [MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `l:num` THEN
-        REWRITE_TAC[IN_NUMSEG] THEN STRIP_TAC THEN
-        ASM_CASES_TAC `l:num = p` THENL
-         [FIRST_X_ASSUM SUBST_ALL_TAC THEN ASM_SIMP_TAC[RING_MUL_LID] THEN
-          COND_CASES_TAC THEN ASM_SIMP_TAC[RING_MUL_LID; RING_1; RING_0];
-          SUBGOAL_THEN `~(p:num = l)` ASSUME_TAC THENL
-           [ASM_MESON_TAC[]; ASM_SIMP_TAC[RING_MUL_LZERO]]];
-        ASM_SIMP_TAC[RING_SUM_DELTA; IN_NUMSEG]]]) in
+     [W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_CLAUSES_LEFT o
+        lhand o snd) THEN
+      ASM_SIMP_TAC[DIMINDEX_GE_1; LE_REFL; RING_MUL; RING_MUL_LID; ARITH] THEN
+      DISCH_THEN SUBST1_TAC THEN
+      ASM SUM_SIMP_TAC[ARITH_RULE `2 <= l ==> 1 <= l`; LE_REFL;
+                       DIMINDEX_GE_1; RING_MUL_RID; RING_MUL_RZERO;
+                       ISPECL [`b:bool`; `ring_mul (r:A ring) z`] COND_RAND;
+                       RING_SUM_DELTA_GEN; IN_NUMSEG] THEN
+      ASM_CASES_TAC `q = 1` THEN
+      ASM_SIMP_TAC[ARITH; RING_ADD_RZERO; RING_1; LE_REFL; DIMINDEX_GE_1;
+                   ARITH_RULE `1 <= q /\ ~(q = 1) ==> 2 <= q`];
+      SUBGOAL_THEN `2 <= p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
+      ASM SUM_SIMP_TAC[ISPECL [`b:bool`; `ring_mul (r:A ring)`] COND_RAND;
+                       COND_RATOR; RING_MUL_LID; RING_MUL_LZERO;
+                       RING_SUM_DELTA_GEN; IN_NUMSEG]]) in
   REPEAT STRIP_TAC THEN SIMP_TAC[CART_EQ] THEN
   X_GEN_TAC `p:num` THEN STRIP_TAC THEN X_GEN_TAC `q:num` THEN STRIP_TAC THEN
   ASM_SIMP_TAC[lemma] THEN
@@ -2698,24 +1986,18 @@ let E1_TRANSVECTION_SUBGROUP_NORMAL = prove
   ASM_REWRITE_TAC[RING_UNIT_1; RING_VECTOR_BASIS] THEN
   DISCH_THEN(LABEL_TAC "line") THEN
   SUBGOAL_THEN
-   `ring_matrix r (ring_matrix_inv r g:A^N^N) /\
-    ring_matrix_mul r g (ring_matrix_inv r g) = ring_matrix_1 r`
-  MP_TAC THENL
-   [ASM_SIMP_TAC[RING_MATRIX_INV; RING_MATRIX_MUL_RINV; RING_UNIT_1];
-    ALL_TAC] THEN
-  ABBREV_TAC `h = ring_matrix_inv r (g:A^N^N)` THEN STRIP_TAC THEN
-  SUBGOAL_THEN
    `!v:A^N. ring_vector r v
             ==> ring_matrix_vector_mul r (g:A^N^N)
-                 (ring_matrix_vector_mul r (h:A^N^N) v) = v`
+                 (ring_matrix_vector_mul r (ring_matrix_inv r g) v) = v`
   ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ASSOC;
+   [ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_ASSOC; RING_MATRIX_INV;
+                 RING_MATRIX_MUL_RINV; RING_UNIT_1;
                  RING_MATRIX_VECTOR_MUL_LID];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `ring_matrix_vector_mul r (u:A^N^N)
-     (ring_matrix_vector_mul r (h:A^N^N) (ring_vector_basis r 1)) =
-    ring_matrix_vector_mul r h (ring_vector_basis r 1:A^N)`
+     (ring_matrix_vector_mul r (ring_matrix_inv r g) (ring_vector_basis r 1)) =
+    ring_matrix_vector_mul r (ring_matrix_inv r g) (ring_vector_basis r 1:A^N)`
   ASSUME_TAC THENL
    [USE_THEN "line" (X_CHOOSE_THEN `b:A` STRIP_ASSUME_TAC o CONJUNCT2) THEN
     ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_RMUL; RING_VECTOR_BASIS];
@@ -2727,62 +2009,27 @@ let E1_TRANSVECTION_SUBGROUP_NORMAL = prove
                           (ring_matrix_vector_mul r (u:A^N^N) x))$i =
                         (ring_matrix_vector_mul r g x)$i`
   ASSUME_TAC THENL
-   [X_GEN_TAC `x:A^N` THEN DISCH_TAC THEN
-    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-    USE_THEN "line" (X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC o CONJUNCT1) THEN
-    SUBGOAL_THEN
-     `ring_sub r ((ring_matrix_vector_mul r (u:A^N^N) x)$1) ((x:A^N)$1) IN
-      ring_carrier r`
-    MP_TAC THENL
-     [MATCH_MP_TAC RING_SUB THEN
-      MP_TAC(ISPECL [`r:A ring`; `u:A^N^N`; `x:A^N`]
-        RING_MATRIX_VECTOR_MUL) THEN
-      UNDISCH_TAC `ring_vector r (x:A^N)` THEN
-      REWRITE_TAC[ring_vector] THEN
-      MESON_TAC[LE_REFL; DIMINDEX_GE_1];
-      ALL_TAC] THEN
-    ABBREV_TAC
-     `d = ring_sub r ((ring_matrix_vector_mul r (u:A^N^N) x)$1)
-                    ((x:A^N)$1)` THEN
-    DISCH_TAC THEN
-    SUBGOAL_THEN
-     `ring_matrix_vector_mul r (g:A^N^N)
-       (ring_vector_sub r (ring_matrix_vector_mul r (u:A^N^N) x) (x:A^N)) =
-      ring_matrix_vector_mul r g
-       (ring_vector_cmul r d (ring_vector_basis r 1))`
-    MP_TAC THENL
-     [AP_TERM_TAC THEN
-      SIMP_TAC[CART_EQ; RING_VECTOR_SUB_COMPONENT; RING_VECTOR_CMUL_COMPONENT;
-               RING_VECTOR_BASIS_COMPONENT] THEN
-      X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-      ASM_CASES_TAC `j = 1` THENL
-       [FIRST_X_ASSUM SUBST_ALL_TAC THEN ASM_SIMP_TAC[RING_MUL_RID];
-        ALL_TAC] THEN
-      SUBGOAL_THEN `2 <= j` ASSUME_TAC THENL
-       [MAP_EVERY UNDISCH_TAC [`1 <= j`; `~(j = 1)`] THEN ARITH_TAC;
-        ALL_TAC] THEN
-      SUBGOAL_THEN `(x:A^N)$j IN ring_carrier r` ASSUME_TAC THENL
-       [ASM_SMT_TAC[ring_vector]; ALL_TAC] THEN
-      ASM_SIMP_TAC[RING_SUB_REFL; RING_MUL_RZERO];
-      ALL_TAC] THEN
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_SUB_LDISTRIB;
-                 RING_MATRIX_VECTOR_MUL_RMUL; RING_MATRIX_VECTOR_MUL;
-                 RING_VECTOR_BASIS] THEN
-    REWRITE_TAC[CART_EQ] THEN DISCH_THEN(MP_TAC o SPEC `i:num`) THEN
-    ASM_SIMP_TAC[RING_VECTOR_SUB_COMPONENT; RING_VECTOR_CMUL_COMPONENT;
-                 LAMBDA_BETA; ARITH_RULE `2 <= i ==> 1 <= i`;
-                 ARITH_RULE `2 <= i ==> ~(i = 1)`; ring_vector_basis;
-                 RING_MUL_RZERO; RING_0] THEN
-    MATCH_MP_TAC(TAUT `(p <=> q) ==> p ==> q`) THEN
-    MATCH_MP_TAC RING_SUB_EQ_0 THEN
-    MP_TAC(ISPECL [`r:A ring`; `g:A^N^N`]
-      RING_MATRIX_VECTOR_MUL) THEN
-    REWRITE_TAC[ring_vector] THEN
-    ASM_SMT_TAC[ARITH_RULE `2 <= i ==> 1 <= i`];
+   [X_GEN_TAC `x:A^N` THEN DISCH_TAC THEN X_GEN_TAC `i:num` THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_COMPONENT;
+                 ARITH_RULE `2 <= i ==> 1 <= i`] THEN
+    MATCH_MP_TAC RING_SUM_EQ THEN REWRITE_TAC[IN_NUMSEG] THEN
+    X_GEN_TAC `j:num` THEN STRIP_TAC THEN ASM_CASES_TAC `j = 1` THENL
+     [FIRST_X_ASSUM SUBST_ALL_TAC THEN
+      SUBGOAL_THEN `(g:A^N^N)$i$1 = ring_0 r` SUBST1_TAC THENL
+       [USE_THEN "line" (X_CHOOSE_THEN `a:A` (CONJUNCTS_THEN2 ASSUME_TAC
+         (MP_TAC o AP_TERM `\v:A^N. v$i`)) o CONJUNCT1) THEN
+        ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS; RING_VECTOR_CMUL_COMPONENT;
+                     RING_VECTOR_BASIS_COMPONENT; RING_MUL_RZERO; LE_REFL;
+                     DIMINDEX_GE_1;
+                     ARITH_RULE `2 <= i ==> 1 <= i /\ ~(i = 1)`];
+        MP_TAC(ISPECL [`r:A ring`; `u:A^N^N`; `x:A^N`]
+               RING_MATRIX_VECTOR_MUL) THEN
+        UNDISCH_TAC `ring_vector r (x:A^N)` THEN
+        SIMP_TAC[ring_vector; RING_MUL_LZERO; LE_REFL; DIMINDEX_GE_1]];
+      ASM_SIMP_TAC[ARITH_RULE `1 <= j /\ ~(j = 1) ==> 2 <= j`]];
     ALL_TAC] THEN
   ASM_SIMP_TAC[GSYM RING_MATRIX_VECTOR_MUL_ASSOC; RING_MATRIX_MUL;
-               RING_MATRIX_VECTOR_MUL;
-               RING_VECTOR_BASIS]);;
+               RING_MATRIX_INV; RING_MATRIX_VECTOR_MUL; RING_VECTOR_BASIS]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The conjugates of the transvections with direction e_1 generate SL_N(F):  *)
@@ -2806,125 +2053,89 @@ let SPECIAL_LINEAR_GROUP_GENERATED_E1_CONJUGATES = prove
                                        if i = j then ring_1 f else ring_0 f} |
                   g | g IN group_carrier(special_linear_group f)})) =
             group_carrier(special_linear_group f:(A^N^N)group)`,
-  REPEAT STRIP_TAC THEN
-  ABBREV_TAC
-   `h = group_carrier
-         (subgroup_generated (special_linear_group f)
-           (UNIONS
-             {IMAGE (group_conjugation (special_linear_group f) g)
-                    {m:A^N^N | m IN group_carrier(special_linear_group f) /\
-                               m$1$1 = ring_1 f /\
-                               !i j. 2 <= i /\ i <= dimindex(:N) /\
-                                     1 <= j /\ j <= dimindex(:N)
-                                     ==> m$i$j =
-                                         if i = j then ring_1 f
-                                         else ring_0 f} |
-              g | g IN group_carrier(special_linear_group f)}))` THEN
-  SUBGOAL_THEN `h subgroup_of (special_linear_group f:(A^N^N)group)`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "h" THEN REWRITE_TAC[SUBGROUP_SUBGROUP_GENERATED]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!g u. g IN group_carrier(special_linear_group f) /\
-          u IN {m | m IN group_carrier(special_linear_group f) /\
-                   m$1$1 = ring_1 f /\
-                   !i j. 2 <= i /\ i <= dimindex(:N) /\
-                         1 <= j /\ j <= dimindex(:N)
-                         ==> m$i$j = if i = j then ring_1 f else ring_0 f}
-          ==> group_conjugation (special_linear_group f) g u IN
-              (h:A^N^N->bool)`
-  (LABEL_TAC "conj") THENL
-   [REPEAT STRIP_TAC THEN EXPAND_TAC "h" THEN
-    MATCH_MP_TAC SUBGROUP_GENERATED_INC THEN CONJ_TAC THENL
-     [REWRITE_TAC[UNIONS_SUBSET; FORALL_IN_GSPEC; SUBSET; FORALL_IN_IMAGE] THEN
-      REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_CONJUGATION THEN
-      ASM_MESON_TAC[E1_TRANSVECTION_SUBGROUP_OF_SPECIAL_LINEAR_GROUP;
-                    subgroup_of; SUBSET];
-      REWRITE_TAC[IN_UNIONS; EXISTS_IN_GSPEC] THEN
-      EXISTS_TAC `g:A^N^N` THEN ASM_SIMP_TAC[FUN_IN_IMAGE]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!j c. 2 <= j /\ j <= dimindex(:N) /\ c IN ring_carrier f
-          ==> ring_matrix_transvection f 1 j c:A^N^N IN
-              {m | m IN group_carrier(special_linear_group f) /\
-                   m$1$1 = ring_1 f /\
-                   !i j. 2 <= i /\ i <= dimindex(:N) /\
-                         1 <= j /\ j <= dimindex(:N)
-                         ==> m$i$j = if i = j then ring_1 f else ring_0 f}`
-  (LABEL_TAC "t1k") THENL
-   [REPEAT STRIP_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION;
-                 RING_MATRIX_TRANSVECTION_COMPONENT; LE_REFL;
-                 DIMINDEX_GE_1] THEN
-    MAP_EVERY X_GEN_TAC [`p:num`; `q:num`] THEN STRIP_TAC THEN
-    SUBGOAL_THEN `1 <= p /\ ~(p = 1)` STRIP_ASSUME_TAC THENL
-     [UNDISCH_TAC `2 <= p` THEN ARITH_TAC; ALL_TAC] THEN
-    ASM_SIMP_TAC[RING_MATRIX_TRANSVECTION_COMPONENT];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!j c. 2 <= j /\ j <= dimindex(:N) /\ c IN ring_carrier f
-          ==> ring_matrix_transvection f 1 j c:A^N^N IN h`
-  (LABEL_TAC "t1j") THENL
-   [REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`special_linear_group f:(A^N^N)group`;
-                   `ring_matrix_transvection f 1 j c:A^N^N`]
-           GROUP_CONJUGATION_BY_ID) THEN
-    ANTS_TAC THENL
-     [MATCH_MP_TAC IN_SPECIAL_LINEAR_GROUP_TRANSVECTION THEN
-      ASM_REWRITE_TAC[];
-      DISCH_THEN(SUBST1_TAC o SYM)] THEN
-    USE_THEN "conj" MATCH_MP_TAC THEN ASM_SIMP_TAC[GROUP_ID];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!i c. 2 <= i /\ i <= dimindex(:N) /\ c IN ring_carrier f
-          ==> ring_matrix_transvection f i 1 c:A^N^N IN h`
-  (LABEL_TAC "ti1") THENL
-   [REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`f:A ring`; `1`; `i:num`; `ring_neg f c:A`]
-      SPECIAL_LINEAR_GROUP_TRANSVECTION_CONJUGATE) THEN
-    ASM_SIMP_TAC[RING_NEG; RING_NEG_NEG; LE_REFL; DIMINDEX_GE_1] THEN
-    DISCH_THEN(X_CHOOSE_THEN `w:A^N^N` STRIP_ASSUME_TAC) THEN
-    FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
-    USE_THEN "conj" MATCH_MP_TAC THEN ASM_SIMP_TAC[RING_NEG];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x y:A^N^N. x IN h /\ y IN h ==> ring_matrix_mul f x y IN h`
-  (LABEL_TAC "mul") THENL
-   [UNDISCH_TAC `h subgroup_of (special_linear_group f:(A^N^N)group)` THEN
-    REWRITE_TAC[subgroup_of; SPECIAL_LINEAR_GROUP] THEN MESON_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!i j c. 1 <= i /\ i <= dimindex(:N) /\ 1 <= j /\ j <= dimindex(:N) /\
-            ~(i = j) /\ c IN ring_carrier f
-            ==> ring_matrix_transvection f i j c:A^N^N IN h`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN ASM_CASES_TAC `i = 1` THENL
+  let lemma = prove
+   (`!f (s:A^N^N->bool) h.
+        field f /\ h subgroup_of special_linear_group f /\
+        (!g u. g IN group_carrier(special_linear_group f) /\ u IN s
+               ==> group_conjugation (special_linear_group f) g u IN h) /\
+        (!j c. 2 <= j /\ j <= dimindex(:N) /\ c IN ring_carrier f
+               ==> ring_matrix_transvection f 1 j c IN s)
+        ==> group_carrier(special_linear_group f) SUBSET h`,
+    REPEAT GEN_TAC THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 (LABEL_TAC "conj") ASSUME_TAC))) THEN
+    SUBGOAL_THEN
+     `!j c. 2 <= j /\ j <= dimindex(:N) /\ c IN ring_carrier f
+            ==> ring_matrix_transvection f 1 j c:A^N^N IN h`
+    (LABEL_TAC "t1j") THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC(ISPECL [`special_linear_group f:(A^N^N)group`;
+                     `ring_matrix_transvection f 1 j c:A^N^N`]
+             GROUP_CONJUGATION_BY_ID) THEN
+      ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION] THEN
+      DISCH_THEN(SUBST1_TAC o SYM) THEN
+      USE_THEN "conj" MATCH_MP_TAC THEN ASM_SIMP_TAC[GROUP_ID];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `!i c. 2 <= i /\ i <= dimindex(:N) /\ c IN ring_carrier f
+            ==> ring_matrix_transvection f i 1 c:A^N^N IN h`
+    (LABEL_TAC "ti1") THENL
+     [REPEAT STRIP_TAC THEN
+      MP_TAC(ISPECL [`f:A ring`; `1`; `i:num`; `ring_neg f c:A`]
+        SPECIAL_LINEAR_GROUP_TRANSVECTION_CONJUGATE) THEN
+      ASM_SIMP_TAC[RING_NEG; RING_NEG_NEG] THEN
+      DISCH_THEN(X_CHOOSE_THEN `w:A^N^N` STRIP_ASSUME_TAC) THEN
+      FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+      USE_THEN "conj" MATCH_MP_TAC THEN ASM_SIMP_TAC[RING_NEG];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `!x y:A^N^N. x IN h /\ y IN h ==> ring_matrix_mul f x y IN h`
+    (LABEL_TAC "mul") THENL
+     [UNDISCH_TAC `h subgroup_of (special_linear_group f:(A^N^N)group)` THEN
+      REWRITE_TAC[subgroup_of; SPECIAL_LINEAR_GROUP] THEN MESON_TAC[];
+      ALL_TAC] THEN
+    FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV)
+     [SYM(MATCH_MP FIELD_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS
+           th)]) THEN
+    MATCH_MP_TAC SUBGROUP_GENERATED_MINIMAL THEN ASM_REWRITE_TAC[] THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN
+    MAP_EVERY X_GEN_TAC [`i:num`; `j:num`; `c:A`] THEN STRIP_TAC THEN
+    ASM_CASES_TAC `i = 1` THENL
      [FIRST_X_ASSUM SUBST_ALL_TAC THEN USE_THEN "t1j" MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[] THEN
-      MAP_EVERY UNDISCH_TAC [`1 <= j`; `~(1 = j)`] THEN ARITH_TAC;
+      ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
       ALL_TAC] THEN
     ASM_CASES_TAC `j = 1` THENL
      [FIRST_X_ASSUM SUBST_ALL_TAC THEN USE_THEN "ti1" MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[] THEN
-      MAP_EVERY UNDISCH_TAC [`1 <= i`; `~(i = 1)`] THEN ARITH_TAC;
+      ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
       ALL_TAC] THEN
     SUBGOAL_THEN `2 <= i /\ 2 <= j` STRIP_ASSUME_TAC THENL
-     [MAP_EVERY UNDISCH_TAC [`1 <= i`; `1 <= j`; `~(i = 1)`; `~(j = 1)`] THEN
-      ARITH_TAC;
-      ALL_TAC] THEN
+     [ASM_ARITH_TAC; ALL_TAC] THEN
     MP_TAC(ISPECL [`f:A ring`; `i:num`; `j:num`; `1`; `c:A`]
       RING_MATRIX_TRANSVECTION_COMMUTATOR) THEN
     ASM_REWRITE_TAC[LE_REFL; DIMINDEX_GE_1] THEN
     DISCH_THEN(SUBST1_TAC o SYM) THEN
     REPEAT(USE_THEN "mul" MATCH_MP_TAC THEN CONJ_TAC) THEN
-    ASM_SIMP_TAC[RING_NEG; RING_1];
-    ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [ASM_SMT_TAC[subgroup_of]; ALL_TAC] THEN
-  FIRST_ASSUM(fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV)
-   [SYM(MATCH_MP FIELD_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS
-         th)]) THEN
-  MATCH_MP_TAC SUBGROUP_GENERATED_MINIMAL THEN ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN ASM_SIMP_TAC[]);;
+    ASM_SIMP_TAC[RING_NEG; RING_1]) in
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN
+  REWRITE_TAC[GROUP_CARRIER_SUBGROUP_GENERATED_SUBSET] THEN
+  MATCH_MP_TAC lemma THEN
+  EXISTS_TAC
+   `{m:A^N^N | m IN group_carrier(special_linear_group f) /\
+               m$1$1 = ring_1 f /\
+               !i j. 2 <= i /\ i <= dimindex(:N) /\
+                     1 <= j /\ j <= dimindex(:N)
+                     ==> m$i$j = if i = j then ring_1 f else ring_0 f}` THEN
+  ASM_REWRITE_TAC[SUBGROUP_SUBGROUP_GENERATED] THEN CONJ_TAC THENL
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBGROUP_GENERATED_INC THEN
+    CONJ_TAC THENL
+     [REWRITE_TAC[UNIONS_SUBSET; FORALL_IN_GSPEC; SUBSET; FORALL_IN_IMAGE] THEN
+      SIMP_TAC[IN_ELIM_THM; GROUP_CONJUGATION];
+      REWRITE_TAC[IN_UNIONS; EXISTS_IN_GSPEC] THEN
+      EXISTS_TAC `g:A^N^N` THEN ASM_SIMP_TAC[FUN_IN_IMAGE]];
+    REWRITE_TAC[IN_ELIM_THM] THEN
+    SIMP_TAC[IN_SPECIAL_LINEAR_GROUP_TRANSVECTION;
+             RING_MATRIX_TRANSVECTION_COMPONENT; LE_REFL; DIMINDEX_GE_1;
+             ARITH_RULE `2 <= p ==> 1 <= p /\ ~(p = 1)`]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Simplicity of PSL_N(F) for N >= 3, or for N = 2 when F has more than 3    *)
@@ -3058,7 +2269,8 @@ let HAS_SIZE_PROJECTIVE_SPECIAL_LINEAR_GROUP = prove
 (* ------------------------------------------------------------------------- *)
 (* PSL_N(F) is nontrivial for N >= 2 (T_12(1) is not scalar), so under the   *)
 (* hypotheses of PROJECTIVE_SPECIAL_LINEAR_GROUP_SIMPLE it is simple in the  *)
-(* usual sense.                                                              *)
+(* usual sense. (That PSL_2 of a field with 2 or 3 elements is not simple is *)
+(* shown at the end of the file, from the orders of these groups.)           *)
 (* ------------------------------------------------------------------------- *)
 
 let PROJECTIVE_SPECIAL_LINEAR_GROUP_NONTRIVIAL = prove
@@ -3101,64 +2313,6 @@ let PROJECTIVE_SPECIAL_LINEAR_GROUP_SIMPLE_NONTRIVIAL = prove
   FIRST_X_ASSUM(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(DISJ_CASES_THEN MP_TAC) THENL
    [ARITH_TAC; SIMP_TAC[LE_REFL]]);;
-
-(* ------------------------------------------------------------------------- *)
-(* The bound on |F| is needed: over a field F with 2 or 3 elements PSL_2(F), *)
-(* of order 6 or 12, is not simple, since by Sylow's theorems every group of *)
-(* order 6 or 12 has a normal subgroup of order 3 or 4                       *)
-(* (GROUP_ORDER_6_NORMAL_SUBGROUP and GROUP_ORDER_12_NORMAL_SUBGROUP of      *)
-(* Library/grouptheory.ml).                                                  *)
-(* ------------------------------------------------------------------------- *)
-
-let PROJECTIVE_SPECIAL_LINEAR_GROUP_2_CARD_2_NOT_SIMPLE = prove
- (`!f:A ring.
-        field f /\ ring_carrier f HAS_SIZE 2
-        ==> ?h. h normal_subgroup_of
-                  (projective_special_linear_group f:((A^2^2)->bool)group) /\
-                ~(h = {group_id(projective_special_linear_group f)}) /\
-                ~(h = group_carrier(projective_special_linear_group f))`,
-  GEN_TAC THEN REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN
-  MP_TAC(ISPEC `f:A ring`
-   (INST_TYPE [`:2`,`:N`] HAS_SIZE_PROJECTIVE_SPECIAL_LINEAR_GROUP)) THEN
-  ASM_REWRITE_TAC[DIMINDEX_2] THEN
-  REWRITE_TAC[NUMSEG_LT] THEN CONV_TAC NUM_REDUCE_CONV THEN
-  CONV_TAC(ONCE_DEPTH_CONV NUMSEG_CONV) THEN
-  SIMP_TAC[NPRODUCT_CLAUSES; FINITE_INSERT; FINITE_EMPTY; IN_INSERT;
-           NOT_IN_EMPTY; ARITH_EQ; GCD_1] THEN
-  CONV_TAC NUM_REDUCE_CONV THEN
-  REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN
-  MP_TAC(ISPEC `projective_special_linear_group f:((A^2^2)->bool)group`
-               GROUP_ORDER_6_NORMAL_SUBGROUP) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
-  X_GEN_TAC `h:(A^2^2->bool)->bool` THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN
-  DISCH_THEN(MP_TAC o AP_TERM `CARD:((A^2^2->bool)->bool)->num`) THEN
-  ASM_REWRITE_TAC[CARD_SING; ARITH_EQ]);;
-
-let PROJECTIVE_SPECIAL_LINEAR_GROUP_2_CARD_3_NOT_SIMPLE = prove
- (`!f:A ring.
-        field f /\ ring_carrier f HAS_SIZE 3
-        ==> ?h. h normal_subgroup_of
-                  (projective_special_linear_group f:((A^2^2)->bool)group) /\
-                ~(h = {group_id(projective_special_linear_group f)}) /\
-                ~(h = group_carrier(projective_special_linear_group f))`,
-  GEN_TAC THEN REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN
-  MP_TAC(ISPEC `f:A ring`
-   (INST_TYPE [`:2`,`:N`] HAS_SIZE_PROJECTIVE_SPECIAL_LINEAR_GROUP)) THEN
-  ASM_REWRITE_TAC[DIMINDEX_2] THEN
-  REWRITE_TAC[NUMSEG_LT] THEN CONV_TAC NUM_REDUCE_CONV THEN
-  CONV_TAC(ONCE_DEPTH_CONV NUMSEG_CONV) THEN
-  SIMP_TAC[NPRODUCT_CLAUSES; FINITE_INSERT; FINITE_EMPTY; IN_INSERT;
-           NOT_IN_EMPTY; ARITH_EQ; GCD_REFL] THEN
-  CONV_TAC NUM_REDUCE_CONV THEN
-  REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN
-  MP_TAC(ISPEC `projective_special_linear_group f:((A^2^2)->bool)group`
-               GROUP_ORDER_12_NORMAL_SUBGROUP) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
-  X_GEN_TAC `h:(A^2^2->bool)->bool` THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN
-  DISCH_THEN(MP_TAC o AP_TERM `CARD:((A^2^2->bool)->bool)->num`) THEN
-  ASM_REWRITE_TAC[CARD_SING; ARITH_EQ]);;
 
 (* ========================================================================= *)
 (* The projective general linear group and the symmetric group of the        *)
@@ -3243,12 +2397,6 @@ let CARD_PROJECTIVE_GENERAL_LINEAR_GROUP = prove
                                 ((A^N^N)->bool)group)) =
             CARD(group_carrier(special_linear_group f:(A^N^N)group))`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `CARD(group_carrier(unit_group f:A group)) = CARD(ring_carrier f) - 1`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[FIELD_UNIT_GROUP; CARD_DELETE; RING_0;
-                 SET_RULE `(s:A->bool) DIFF {a} = s DELETE a`];
-    ALL_TAC] THEN
   SUBGOAL_THEN `~(CARD(ring_carrier(f:A ring)) - 1 = 0)` ASSUME_TAC THENL
    [MP_TAC(ISPEC `f:A ring` FINITE_FIELD_CARD_GE_2) THEN ASM_REWRITE_TAC[] THEN
     ARITH_TAC;
@@ -3268,7 +2416,7 @@ let CARD_PROJECTIVE_GENERAL_LINEAR_GROUP = prove
     MP_TAC(ISPEC `f:A ring` HAS_SIZE_GENERAL_LINEAR_GROUP) THEN
     ASM_SIMP_TAC[HAS_SIZE];
     ASM_SIMP_TAC[CARD_SCALAR_NORMAL_SUBGROUP_OF_GENERAL_LINEAR_GROUP;
-                 CARD_GENERAL_SPECIAL_LINEAR_GROUP] THEN
+                 CARD_GENERAL_SPECIAL_LINEAR_GROUP; CARD_UNIT_GROUP_FIELD] THEN
     GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [MULT_SYM] THEN
     ASM_REWRITE_TAC[EQ_MULT_RCANCEL]]);;
 
@@ -3623,3 +2771,48 @@ let PROJECTIVE_GENERAL_LINEAR_GROUP_2_CARD_2_ISOMORPHIC_S3 = prove
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC ISOMORPHIC_SYMMETRIC_GROUPS THEN
   RULE_ASSUM_TAC(REWRITE_RULE[HAS_SIZE]) THEN
   ASM_SIMP_TAC[CARD_EQ_CARD; FINITE_NUMSEG; CARD_NUMSEG_1]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The bound on |F| in PROJECTIVE_SPECIAL_LINEAR_GROUP_SIMPLE is needed:     *)
+(* over a field F with 2 or 3 elements PSL_2(F), of order 6 or 12 by the     *)
+(* theorems above, is not simple, since by Sylow's theorems every group of   *)
+(* order 6 or 12 has a normal subgroup of order 3 or 4                       *)
+(* (GROUP_ORDER_6_NORMAL_SUBGROUP and GROUP_ORDER_12_NORMAL_SUBGROUP of      *)
+(* Library/grouptheory.ml).                                                  *)
+(* ------------------------------------------------------------------------- *)
+
+let PROJECTIVE_SPECIAL_LINEAR_GROUP_2_CARD_2_NOT_SIMPLE = prove
+ (`!f:A ring.
+        field f /\ ring_carrier f HAS_SIZE 2
+        ==> ?h. h normal_subgroup_of
+                  (projective_special_linear_group f:((A^2^2)->bool)group) /\
+                ~(h = {group_id(projective_special_linear_group f)}) /\
+                ~(h = group_carrier(projective_special_linear_group f))`,
+  GEN_TAC THEN
+  DISCH_THEN(MP_TAC o MATCH_MP HAS_SIZE_LINEAR_GROUPS_2_CARD_2) THEN
+  REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN
+  MP_TAC(ISPEC `projective_special_linear_group f:((A^2^2)->bool)group`
+               GROUP_ORDER_6_NORMAL_SUBGROUP) THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  X_GEN_TAC `h:(A^2^2->bool)->bool` THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN
+  DISCH_THEN(MP_TAC o AP_TERM `CARD:((A^2^2->bool)->bool)->num`) THEN
+  ASM_REWRITE_TAC[CARD_SING; ARITH_EQ]);;
+
+let PROJECTIVE_SPECIAL_LINEAR_GROUP_2_CARD_3_NOT_SIMPLE = prove
+ (`!f:A ring.
+        field f /\ ring_carrier f HAS_SIZE 3
+        ==> ?h. h normal_subgroup_of
+                  (projective_special_linear_group f:((A^2^2)->bool)group) /\
+                ~(h = {group_id(projective_special_linear_group f)}) /\
+                ~(h = group_carrier(projective_special_linear_group f))`,
+  GEN_TAC THEN
+  DISCH_THEN(MP_TAC o MATCH_MP HAS_SIZE_LINEAR_GROUPS_2_CARD_3) THEN
+  REWRITE_TAC[HAS_SIZE] THEN STRIP_TAC THEN
+  MP_TAC(ISPEC `projective_special_linear_group f:((A^2^2)->bool)group`
+               GROUP_ORDER_12_NORMAL_SUBGROUP) THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  X_GEN_TAC `h:(A^2^2->bool)->bool` THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THEN
+  DISCH_THEN(MP_TAC o AP_TERM `CARD:((A^2^2->bool)->bool)->num`) THEN
+  ASM_REWRITE_TAC[CARD_SING; ARITH_EQ]);;

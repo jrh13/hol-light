@@ -100,6 +100,19 @@ let MODULE_LOCALEQUIV_EQUIV = prove
     DISCH_THEN(MP_TAC o SPECL [`y:B`; `b:A`]) THEN
     ASM_MESON_TAC[MODULE_LOCALEQUIV_REFL]]);;
 
+(* In particular the fractions x/a and y/b are equal when b x = a y.         *)
+let MODULE_LOCALEQUIV_EQ_CROSS = prove
+ (`!r s (M:B group#(A->B->B)) x a y b.
+        ring_multsys r s /\ module r M /\
+        x IN group_carrier(FST M) /\ a IN s /\
+        y IN group_carrier(FST M) /\ b IN s /\
+        SND M b x = SND M a y
+        ==> module_localequiv r s M (x,a) = module_localequiv r s M (y,b)`,
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV] THEN
+  REWRITE_TAC[module_localequiv] THEN ASM_REWRITE_TAC[] THEN
+  EXISTS_TAC `ring_1 r:A` THEN
+  ASM_SIMP_TAC[RING_MULTSYS; RING_MUL_LID]);;
+
 let MODULE_LOCALEQUIV_NEG = prove
  (`!r s (M:B group#(A->B->B)) x a y b.
         ring_multsys r s /\ module r M /\
@@ -299,128 +312,58 @@ let MODULE_LOCALIZATION = prove
                              (module_localequiv r s M (x,a)) =
                            module_localequiv r s M
                             (SND M c x,ring_mul r t a))`,
-  let localization_neg_exists = prove
+  let localequiv_imp_eq = prove
+   (`!r s (M:B group#(A->B->B)) p q.
+          ring_multsys r s /\ module r M /\ module_localequiv r s M p q
+          ==> module_localequiv r s M p = module_localequiv r s M q`,
+    REWRITE_TAC[FORALL_PAIR_THM] THEN REPEAT STRIP_TAC THEN
+    FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [module_localequiv]) THEN
+    ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV]) in
+  let localization_operations_exist = prove
    (`!r s (M:B group#(A->B->B)).
           ring_multsys r s /\ module r M
-          ==> ?f. !x a. x IN group_carrier(FST M) /\ a IN s
-                        ==> f (module_localequiv r s M (x,a)) =
-                            module_localequiv r s M (group_inv (FST M) x,a)`,
-    REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`\p:B#A. FST p IN group_carrier(FST(M:B group#(A->B->B))) /\
-               SND p IN s`;
-      `\p:B#A. module_localequiv r s (M:B group#(A->B->B))
-                 (group_inv (FST M) (FST p),SND p)`;
-      `module_localequiv r s (M:B group#(A->B->B))`]
-     FUNCTION_FACTORS_LEFT_GEN) THEN
-    REWRITE_TAC[FORALL_PAIR_THM] THEN
-    MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p <=> q) ==> r`) THEN CONJ_TAC THENL
-     [MAP_EVERY X_GEN_TAC [`x:B`; `a:A`; `y:B`; `b:A`] THEN STRIP_TAC THEN
-      ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV; GROUP_INV] THEN
-      MATCH_MP_TAC MODULE_LOCALEQUIV_NEG THEN
-      ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQUIV];
-      MESON_TAC[]])
-  and localization_add_exists = prove
-   (`!r s (M:B group#(A->B->B)).
-          ring_multsys r s /\ module r M
-          ==> ?f. !x a y b. x IN group_carrier(FST M) /\ a IN s /\
-                            y IN group_carrier(FST M) /\ b IN s
-                            ==> f (module_localequiv r s M (x,a))
-                                  (module_localequiv r s M (y,b)) =
-                                module_localequiv r s M
-                                 (group_mul (FST M) (SND M b x) (SND M a y),
-                                  ring_mul r a b)`,
-    REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`\p q:B#A. FST p IN group_carrier(FST(M:B group#(A->B->B))) /\
-                 SND p IN s /\
-                 FST q IN group_carrier(FST M) /\ SND q IN s`;
-      `\p q:B#A. module_localequiv r s (M:B group#(A->B->B))
-                  (group_mul (FST M)
-                    (SND M (SND q) (FST p)) (SND M (SND p) (FST q)),
-                   ring_mul r (SND p) (SND q))`;
-      `module_localequiv r s (M:B group#(A->B->B))`;
-      `module_localequiv r s (M:B group#(A->B->B))`]
-     FUNCTION_FACTORS_LEFT_GEN_2) THEN
-    REWRITE_TAC[FORALL_PAIR_THM] THEN
-    MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p <=> q) ==> r`) THEN CONJ_TAC THENL
-     [MAP_EVERY X_GEN_TAC
-       [`x:B`; `a:A`; `x':B`; `a':A`; `y:B`; `b:A`; `y':B`; `b':A`] THEN
-      STRIP_TAC THEN
-      SUBGOAL_THEN
-       `group_mul (FST M) (SND M b x) (SND M a y) IN
-          group_carrier(FST(M:B group#(A->B->B))) /\
-        group_mul (FST M) (SND M b' x') (SND M a' y') IN
-          group_carrier(FST M) /\
-        ring_mul r a b IN s /\ ring_mul r a' b' IN s`
-      STRIP_ASSUME_TAC THENL
-       [ASM_SMT_TAC[GROUP_MUL; MODULE_SMUL_GEN; RING_MULTSYS];
-        ALL_TAC] THEN
-      ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV] THEN
-      MATCH_MP_TAC MODULE_LOCALEQUIV_ADD THEN
-      ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQUIV];
-      MESON_TAC[]])
-  and localization_smul_exists = prove
-   (`!r s (M:B group#(A->B->B)).
-          ring_multsys r s /\ module r M
-          ==> ?f. !c t x a. c IN ring_carrier r /\ t IN s /\
-                            x IN group_carrier(FST M) /\ a IN s
-                            ==> f (ring_localequiv r s (c,t))
-                                  (module_localequiv r s M (x,a)) =
-                                module_localequiv r s M
-                                 (SND M c x,ring_mul r t a)`,
-    REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`\(p:A#A) (q:B#A). FST p IN ring_carrier r /\ SND p IN s /\
-                         FST q IN group_carrier(FST(M:B group#(A->B->B))) /\
-                         SND q IN s`;
-      `\(p:A#A) (q:B#A). module_localequiv r s (M:B group#(A->B->B))
-                          (SND M (FST p) (FST q),ring_mul r (SND p) (SND q))`;
-      `ring_localequiv r (s:A->bool)`;
-      `module_localequiv r s (M:B group#(A->B->B))`]
-     FUNCTION_FACTORS_LEFT_GEN_2) THEN
-    REWRITE_TAC[FORALL_PAIR_THM] THEN
-    MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p <=> q) ==> r`) THEN CONJ_TAC THENL
-     [MAP_EVERY X_GEN_TAC
-       [`c:A`; `t:A`; `c':A`; `t':A`; `x:B`; `a:A`; `x':B`; `a':A`] THEN
-      STRIP_TAC THEN
-      SUBGOAL_THEN
-       `SND M c x IN group_carrier(FST(M:B group#(A->B->B))) /\
-        SND M c' x' IN group_carrier(FST M) /\
-        ring_mul (r:A ring) t a IN s /\ ring_mul r t' a' IN s`
-      STRIP_ASSUME_TAC THENL
-       [ASM_SMT_TAC[MODULE_SMUL_GEN; RING_MULTSYS]; ALL_TAC] THEN
-      ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV] THEN
-      MATCH_MP_TAC MODULE_LOCALEQUIV_SMUL THEN
-      ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQUIV; RING_LOCALEQUIV_EQUIV];
-      MESON_TAC[]]) in
+          ==> (?f. !x a. x IN group_carrier(FST M) /\ a IN s
+                         ==> f (module_localequiv r s M (x,a)) =
+                             module_localequiv r s M
+                              (group_inv (FST M) x,a)) /\
+              (?f. !x a y b. x IN group_carrier(FST M) /\ a IN s /\
+                             y IN group_carrier(FST M) /\ b IN s
+                             ==> f (module_localequiv r s M (x,a))
+                                   (module_localequiv r s M (y,b)) =
+                                 module_localequiv r s M
+                                  (group_mul (FST M) (SND M b x) (SND M a y),
+                                   ring_mul r a b)) /\
+              (?f. !c t x a. c IN ring_carrier r /\ t IN s /\
+                             x IN group_carrier(FST M) /\ a IN s
+                             ==> f (ring_localequiv r s (c,t))
+                                   (module_localequiv r s M (x,a)) =
+                                 module_localequiv r s M
+                                  (SND M c x,ring_mul r t a))`,
+    REPEAT GEN_TAC THEN STRIP_TAC THEN REPEAT CONJ_TAC THEN
+    GEN_REWRITE_TAC BINDER_CONV [FORALL_UNPAIR_THM] THEN
+    TRY(GEN_REWRITE_TAC (BINDER_CONV o BINDER_CONV) [FORALL_UNPAIR_THM]) THEN
+    GEN_REWRITE_TAC ONCE_DEPTH_CONV [EQ_SYM_EQ] THEN
+    REWRITE_TAC[GSYM FUNCTION_FACTORS_LEFT_GEN;
+                GSYM FUNCTION_FACTORS_LEFT_GEN_2; FORALL_PAIR_THM] THEN
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC localequiv_imp_eq THEN
+    ASM_REWRITE_TAC[] THENL
+     [MATCH_MP_TAC MODULE_LOCALEQUIV_NEG;
+      MATCH_MP_TAC MODULE_LOCALEQUIV_ADD;
+      MATCH_MP_TAC MODULE_LOCALEQUIV_SMUL] THEN
+    ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQUIV; RING_LOCALEQUIV_EQUIV]) in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
+                localization_operations_exist) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN (ASSUME_TAC o SELECT_RULE)) THEN
   MP_TAC(fst(EQ_IMP_RULE
    (ISPEC(rand(lhand(rand(snd(strip_forall(concl module_localization))))))
    (CONJUNCT2 group_tybij)))) THEN
   REWRITE_TAC[GSYM(REWRITE_CONV[module_localization]
    `FST(module_localization r s (M:B group#(A->B->B)))`)] THEN
-  MAP_EVERY ABBREV_TAC
-   [`lneg = @f. !x a. x IN group_carrier(FST(M:B group#(A->B->B))) /\ a IN s
-                      ==> f (module_localequiv r s M (x,a)) =
-                          module_localequiv r s M (group_inv (FST M) x,a)`;
-    `ladd = @f. !x a y b. x IN group_carrier(FST(M:B group#(A->B->B))) /\
-                          a IN s /\ y IN group_carrier(FST M) /\ b IN s
-                          ==> f (module_localequiv r s M (x,a))
-                                (module_localequiv r s M (y,b)) =
-                              module_localequiv r s M
-                               (group_mul (FST M) (SND M b x) (SND M a y),
-                                ring_mul r a b)`] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-                localization_neg_exists) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SELECT_RULE) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-                localization_add_exists) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SELECT_RULE) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   ANTS_TAC THENL
-   [REWRITE_TAC[RIGHT_FORALL_IMP_THM; IMP_CONJ; FORALL_IN_GSPEC] THEN
+   [RULE_ASSUM_TAC(REWRITE_RULE[RIGHT_FORALL_IMP_THM; IMP_CONJ]) THEN
+    REWRITE_TAC[RIGHT_FORALL_IMP_THM; IMP_CONJ; FORALL_IN_GSPEC] THEN
     FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
       MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
     REPEAT(CONJ_TAC ORELSE GEN_TAC ORELSE DISCH_TAC) THEN
@@ -431,11 +374,7 @@ let MODULE_LOCALIZATION = prove
        (ISPEC `FST(module_localization r s (M:B group#(A->B->B)))`
               (GEN_REWRITE_RULE I [FUN_EQ_THM] th)))
       [group_carrier; group_id; group_inv; group_mul]) THEN
-    DISCH_THEN SUBST1_TAC THEN ASM_SIMP_TAC[] THEN
-    REWRITE_TAC[module_localization] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-                  localization_smul_exists) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(ACCEPT_TAC o SELECT_RULE)]);;
+    DISCH_THEN SUBST1_TAC THEN ASM_SIMP_TAC[module_localization]]);;
 
 let MODULE_MODULE_LOCALIZATION = prove
  (`!r s (M:B group#(A->B->B)).
@@ -459,9 +398,13 @@ let MODULE_MODULE_LOCALIZATION = prove
 (* ------------------------------------------------------------------------- *)
 (* The map x |-> x/1, which is r-linear into S^-1 M with its scalars         *)
 (* restricted along ring_fractionate r s; the elements x/a = (1/a) (x/1),    *)
-(* and when x/a is zero. If some element of s kills M then S^-1 M is zero,   *)
-(* and conversely when M is finitely generated; S^-1 M is finitely generated *)
-(* when M is.                                                                *)
+(* and when x/a is zero or, more generally, lies in the extension of a       *)
+(* submodule n of M, the set of the fractions y/b with y in n: when t x is   *)
+(* in n for some t in s (MODULE_LOCALEQUIV_IN_EXTENSION). If some element of *)
+(* s kills M then S^-1 M is zero, and conversely when M is finitely          *)
+(* generated. If x is in the span of b then x/a is in the span of the        *)
+(* fractions y/1 with y in b (MODULE_LOCALEQUIV_IN_SPAN); so S^-1 M is       *)
+(* finitely generated when M is.                                             *)
 (* ------------------------------------------------------------------------- *)
 
 let module_fractionate = new_definition
@@ -529,6 +472,37 @@ let MODULE_FRACTIONATE_EQ_0 = prove
              ?t. t IN s /\ SND M t x = group_id(FST M))`,
   SIMP_TAC[module_fractionate; MODULE_LOCALEQUIV_EQ_0; RING_MULTSYS]);;
 
+let MODULE_FRACTIONATE_ID = prove
+ (`!r s (M:B group#(A->B->B)).
+        ring_multsys r s /\ module r M
+        ==> module_fractionate r s M (group_id(FST M)) =
+            group_id(FST(module_localization r s M))`,
+  SIMP_TAC[module_fractionate; MODULE_LOCALIZATION]);;
+
+let MODULE_LOCALEQUIV_IN_EXTENSION = prove
+ (`!r s (M:B group#(A->B->B)) n y b.
+        ring_multsys r s /\ module r M /\ submodule r M n /\
+        y IN group_carrier(FST M) /\ b IN s
+        ==> (module_localequiv r s M (y,b) IN
+             {module_localequiv r s M (x,a) | x,a | x IN n /\ a IN s} <=>
+             ?t. t IN s /\ SND M t y IN n)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[IN_ELIM_THM] THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [submodule]) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBGROUP_OF_IMP_SUBSET) THEN
+  EQ_TAC THENL
+   [DISCH_THEN(X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `a:A`
+     (CONJUNCTS_THEN2 STRIP_ASSUME_TAC MP_TAC))) THEN
+    SUBGOAL_THEN `x IN group_carrier(FST(M:B group#(A->B->B)))`
+    ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+    ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV] THEN
+    ASM_REWRITE_TAC[module_localequiv] THEN
+    DISCH_THEN(X_CHOOSE_THEN `u:A` STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC `ring_mul r u a:A` THEN ASM_MESON_TAC[RING_MULTSYS];
+    DISCH_THEN(X_CHOOSE_THEN `t:A` STRIP_ASSUME_TAC) THEN
+    MAP_EVERY EXISTS_TAC
+     [`SND (M:B group#(A->B->B)) t y`; `ring_mul r t b:A`] THEN
+    ASM_SIMP_TAC[RING_MULTSYS] THEN MODULE_LOCALEQUIV_EQ_TAC]);;
+
 let MODULE_HOMOMORPHISM_FRACTIONATE = prove
  (`!r s (M:B group#(A->B->B)).
         ring_multsys r s /\ module r M
@@ -557,6 +531,15 @@ let TRIVIAL_MODULE_LOCALIZATION = prove
   ASM_REWRITE_TAC[] THEN
   UNDISCH_TAC `(a:A) IN module_annihilator r (M:B group#(A->B->B))` THEN
   REWRITE_TAC[module_annihilator; IN_ELIM_THM] THEN ASM_SIMP_TAC[]);;
+
+let TRIVIAL_GROUP_MODULE_LOCALIZATION = prove
+ (`!r s (M:B group#(A->B->B)).
+        ring_multsys r s /\ module r M /\ trivial_group(FST M)
+        ==> trivial_group(FST(module_localization r s M))`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC TRIVIAL_MODULE_LOCALIZATION THEN
+  EXISTS_TAC `ring_1 r:A` THEN
+  ASM_SIMP_TAC[RING_MULTSYS; module_annihilator; IN_ELIM_THM; RING_1] THEN
+  ASM_MESON_TAC[trivial_group; IN_SING; MODULE_1_SMUL_GEN]);;
 
 let TRIVIAL_MODULE_LOCALIZATION_EQ = prove
  (`!r s (M:B group#(A->B->B)).
@@ -605,86 +588,63 @@ let TRIVIAL_MODULE_LOCALIZATION_EQ = prove
       ALL_TAC] THEN
     REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; IN_SING] THEN
     X_GEN_TAC `x:B` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-    SUBGOAL_THEN `g = (x:B) INSERT (g DELETE x)` SUBST1_TAC THENL
-     [ASM SET_TAC[]; ALL_TAC] THEN
-    SUBGOAL_THEN `!y:B. y IN g ==> (t:B->A) y IN ring_carrier r`
-    ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-    ASM_SIMP_TAC[RING_PRODUCT_CLAUSES; FINITE_DELETE; IN_DELETE] THEN
-    FIRST_ASSUM(fun th -> ONCE_REWRITE_TAC[MATCH_MP RING_MUL_SYM
-     (CONJ (MP (SPEC `x:B` th) (ASSUME `(x:B) IN g`))
-           (ISPECL [`r:A ring`; `g DELETE (x:B)`; `t:B->A`]
-                   RING_PRODUCT))]) THEN
-    FIRST_ASSUM(fun th ->
-      ASM_SIMP_TAC[MATCH_MP MODULE_MUL_SMUL th; MATCH_MP MODULE_SMUL_ID th;
-                   RING_PRODUCT]);
+    MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `g:B->bool`;
+                   `t:B->A`; `x:B`; `x:B`] MODULE_RING_PRODUCT_SMUL_EQ_ID) THEN
+    ASM_REWRITE_TAC[FST; SND] THEN DISCH_THEN MATCH_MP_TAC THEN
+    ASM SET_TAC[];
     ASM_REWRITE_TAC[] THEN SET_TAC[]]);;
+
+let MODULE_LOCALEQUIV_IN_SPAN = prove
+ (`!r s (M:B group#(A->B->B)) b x a.
+        ring_multsys r s /\ module r M /\ b SUBSET group_carrier(FST M) /\
+        x IN module_span r M b /\ a IN s
+        ==> module_localequiv r s M (x,a) IN
+            module_span (ring_localization r s) (module_localization r s M)
+                        (IMAGE (module_fractionate r s M) b)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `x IN group_carrier(FST(M:B group#(A->B->B)))` ASSUME_TAC THENL
+   [ASM_MESON_TAC[MODULE_SPAN_SUBSET_GEN; SUBSET]; ALL_TAC] THEN
+  ASM_SIMP_TAC[MODULE_LOCALEQUIV_SPLIT] THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_IMP; RIGHT_IMP_FORALL_THM]
+    IN_SUBMODULE_SMUL) THEN
+  EXISTS_TAC `ring_localization r (s:A->bool)` THEN
+  ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN; MODULE_MODULE_LOCALIZATION;
+               RING_LOCALEQUIV_IN_CARRIER; RING_1] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `ring_localization r (s:A->bool)`;
+    `ring_fractionate r (s:A->bool)`;
+    `module_localization r s (M:B group#(A->B->B))`;
+    `IMAGE (module_fractionate r s (M:B group#(A->B->B))) b`]
+   MODULE_SPAN_RESTRICT_SCALARS_SUBSET) THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_FRACTIONATE] THEN
+  MATCH_MP_TAC(SET_RULE `(x:C) IN t ==> t SUBSET u ==> x IN u`) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `M:B group#(A->B->B)`;
+    `restrict_scalars (ring_fractionate r s)
+      (module_localization r s (M:B group#(A->B->B)))`;
+    `module_fractionate r s (M:B group#(A->B->B))`; `b:B->bool`]
+   MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN) THEN
+  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FRACTIONATE] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MATCH_MP_TAC FUN_IN_IMAGE THEN ASM_REWRITE_TAC[]);;
 
 let FINITELY_GENERATED_MODULE_LOCALIZATION = prove
  (`!r s (M:B group#(A->B->B)).
         ring_multsys r s /\ module r M /\ finitely_generated_module r M
         ==> finitely_generated_module (ring_localization r s)
               (module_localization r s M)`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `s:A->bool`; `G:B group`; `e:A->B->B`] THEN
-  STRIP_TAC THEN
-  FIRST_X_ASSUM(X_CHOOSE_THEN `g:B->bool` STRIP_ASSUME_TAC o
-    REWRITE_RULE[finitely_generated_module]) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
-    MODULE_MODULE_LOCALIZATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
-    MODULE_HOMOMORPHISM_FRACTIONATE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
-    MODULE_FRACTIONATE_IN_CARRIER) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
-    MODULE_LOCALIZATION_ELEMENT) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
-    MODULE_LOCALEQUIV_SPLIT) THEN
-  ASM_REWRITE_TAC[FST; restrict_scalars] THEN
-  SPEC_TAC(`module_fractionate r s (G:B group,e:A->B->B)`,
-           `h:B->B#A->bool`) THEN
-  SPEC_TAC(`module_localization r s (G:B group,e:A->B->B)`,
-           `L:(B#A->bool)group#((A#A->bool)->(B#A->bool)->(B#A->bool))`) THEN
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`G':(B#A->bool)group`; `e':(A#A->bool)->(B#A->bool)->(B#A->bool)`;
-    `h:B->B#A->bool`] THEN
-  DISCH_THEN(LABEL_TAC "split") THEN DISCH_THEN(LABEL_TAC "elt") THEN
-  REPEAT DISCH_TAC THEN REWRITE_TAC[finitely_generated_module] THEN
-  EXISTS_TAC `IMAGE (h:B->B#A->bool) g` THEN ASM_SIMP_TAC[FINITE_IMAGE] THEN
-  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
-   [ASM SET_TAC[]; DISCH_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN ASM_SIMP_TAC[MODULE_SPAN_SUBSET] THEN
-  MP_TAC(ISPECL [`ring_localization r s:(A#A->bool)ring`;
-                 `(G':(B#A->bool)group,
-                   e':(A#A->bool)->(B#A->bool)->(B#A->bool))`;
-                 `IMAGE (h:B->B#A->bool) g`] SUBMODULE_MODULE_SPAN) THEN
-  ASM_REWRITE_TAC[submodule] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module_span r (G:B group,e:A->B->B) g SUBSET
-    {x | x IN group_carrier G /\
-         (h:B->B#A->bool) x IN
-         module_span (ring_localization r s) (G',e') (IMAGE h g)}`
-  MP_TAC THENL
-   [MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_PREIMAGE THEN
-      MAP_EVERY EXISTS_TAC
-       [`G':(B#A->bool)group`;
-        `\c. (e':(A#A->bool)->(B#A->bool)->(B#A->bool))
-             (ring_fractionate r s c)`] THEN
-      ASM_REWRITE_TAC[submodule] THEN
-      ASM_SMT_TAC[RING_FRACTIONATE_IN_CARRIER];
-      MP_TAC(ISPECL [`ring_localization r s:(A#A->bool)ring`;
-                     `G':(B#A->bool)group`;
-                     `e':(A#A->bool)->(B#A->bool)->(B#A->bool)`;
-                     `IMAGE (h:B->B#A->bool) g`] MODULE_SPAN_SUPERSET) THEN
-      ASM_REWRITE_TAC[] THEN SET_TAC[]];
-    ASM_REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN DISCH_TAC] THEN
-  X_GEN_TAC `w:B#A->bool` THEN
-  REMOVE_THEN "elt" (fun th -> REWRITE_TAC[th]) THEN
-  DISCH_THEN(X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC)) THEN
-  REMOVE_THEN "split" (fun th -> ASM_SIMP_TAC[th]) THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[RING_LOCALEQUIV_IN_CARRIER; RING_1]);;
+  REPEAT GEN_TAC THEN REWRITE_TAC[finitely_generated_module] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (X_CHOOSE_THEN `g:B->bool` STRIP_ASSUME_TAC))) THEN
+  EXISTS_TAC `IMAGE (module_fractionate r s (M:B group#(A->B->B))) g` THEN
+  ASM_SIMP_TAC[FINITE_IMAGE] THEN CONJ_TAC THENL
+   [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
+    ASM_MESON_TAC[MODULE_FRACTIONATE_IN_CARRIER; SUBSET];
+    ALL_TAC] THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN REWRITE_TAC[MODULE_SPAN_SUBSET_GEN] THEN
+  ASM_SIMP_TAC[MODULE_LOCALIZATION; SUBSET; FORALL_IN_GSPEC] THEN
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC MODULE_LOCALEQUIV_IN_SPAN THEN
+  ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The annihilator of the fraction x/1 in S^-1 M consists of the fractions   *)
@@ -698,41 +658,28 @@ let MODULE_ELEMENT_ANNIHILATOR_FRACTIONATE = prove
               (module_localization r s M) (module_fractionate r s M x) =
             {ring_localequiv r s (a,b) | a,b |
              a IN module_element_annihilator r M x /\ b IN s}`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `s:A->bool`; `G:B group`; `e:A->B->B`; `x:B`] THEN
-  STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
-  SUBGOAL_THEN `ring_1 r IN (s:A->bool)` ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_1_IN_MULTSYS]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
+    MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
     MODULE_LOCALIZATION) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN DISCH_THEN(ASSUME_TAC o last o CONJUNCTS) THEN
-  GEN_REWRITE_TAC I [EXTENSION] THEN X_GEN_TAC `z:A#A->bool` THEN
-  GEN_REWRITE_TAC LAND_CONV [IN_MODULE_ELEMENT_ANNIHILATOR] THEN
-  ASM_CASES_TAC `z IN ring_carrier(ring_localization r (s:A->bool))` THEN
-  ASM_REWRITE_TAC[] THENL
-   [SUBGOAL_THEN
-     `?a t:A. a IN ring_carrier r /\ t IN s /\ z = ring_localequiv r s (a,t)`
-    STRIP_ASSUME_TAC THENL
-     [UNDISCH_TAC `z IN ring_carrier(ring_localization r (s:A->bool))` THEN
-      ASM_SIMP_TAC[RING_LOCALIZATION_CARRIER] THEN
-      REWRITE_TAC[IN_ELIM_THM] THEN
-      MESON_TAC[];
-      ALL_TAC] THEN
-    FIRST_X_ASSUM SUBST_ALL_TAC THEN
-    ASM_SIMP_TAC[module_fractionate; RING_LOCALEQUIV_IN_LOCALIZATION_IDEAL;
-                 RING_IDEAL_MODULE_ELEMENT_ANNIHILATOR; FST] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`;
-                   `(e:A->B->B) a x`; `ring_mul r (t:A) (ring_1 r)`]
-      MODULE_LOCALEQUIV_EQ_0) THEN
-    ASM_SIMP_TAC[FST; SND; RING_MUL_IN_MULTSYS] THEN
-    MODULE_ASM_SIMP_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC[IN_MODULE_ELEMENT_ANNIHILATOR; FST; SND] THEN
-    ASM_SMT_TAC[MODULE_MUL_SMUL; RING_MUL; SUBSET];
-    REWRITE_TAC[IN_ELIM_THM] THEN
-    ASM_SMT_TAC[RING_LOCALEQUIV_IN_CARRIER; MODULE_ELEMENT_ANNIHILATOR_SUBSET;
-                  SUBSET]]);;
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o last o CONJUNCTS) THEN
+  MATCH_MP_TAC(SET_RULE
+   `!u. s SUBSET u /\ t SUBSET u /\ (!z:Z. z IN u ==> (z IN s <=> z IN t))
+        ==> s = t`) THEN
+  EXISTS_TAC `ring_carrier(ring_localization r (s:A->bool))` THEN
+  REWRITE_TAC[MODULE_ELEMENT_ANNIHILATOR_SUBSET] THEN CONJ_TAC THENL
+   [REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; IN_MODULE_ELEMENT_ANNIHILATOR] THEN
+    ASM_SIMP_TAC[RING_LOCALEQUIV_IN_CARRIER];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[RING_LOCALIZATION_CARRIER; FORALL_IN_GSPEC] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `t:A`] THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[IN_MODULE_ELEMENT_ANNIHILATOR; RING_LOCALEQUIV_IN_CARRIER;
+               RING_LOCALEQUIV_IN_LOCALIZATION_IDEAL;
+               RING_IDEAL_MODULE_ELEMENT_ANNIHILATOR; module_fractionate;
+               RING_1_IN_MULTSYS; MODULE_LOCALEQUIV_EQ_0;
+               ISPEC `r:A ring` MODULE_SMUL_GEN; RING_MUL_IN_MULTSYS] THEN
+  ASM_MESON_TAC[MODULE_MUL_SMUL_GEN; RING_MUL]);;
 
 (* ------------------------------------------------------------------------- *)
 (* For M = ring_module r the construction is the ring of fractions of        *)
@@ -894,9 +841,8 @@ let MODULE_LOCALIZATION_UNIVERSAL = prove
   MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
                 MODULE_LOCALIZATION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-    check (fun th ->
-      concl th = `module (r:A ring) (M:B group#(A->B->B))`)) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_SMUL_GEN) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
   REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
               FORALL_IN_IMAGE] THEN
   ASM_SIMP_TAC[RING_LOCALIZATION_CARRIER] THEN
@@ -934,7 +880,8 @@ let MODULE_LOCALIZATION_UNIVERSAL = prove
     ASM_SIMP_TAC[GSYM RING_LOCALIZATION_1]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* S^-1 M is the base change of M along r -> S^-1 r, by c (x) x |-> c (x/1). *)
+(* S^-1 M is the base change of M along r -> S^-1 r, by c (x) x |-> c (x/1), *)
+(* so that 1 (x) x |-> x/1.                                                  *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION = prove
@@ -951,101 +898,65 @@ let MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION = prove
                                              (ring_fractionate r s),M) c x) =
                           SND(module_localization r s M) c
                              (module_fractionate r s M x)`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `s:A->bool`; `G:B group`; `e:A->B->B`] THEN STRIP_TAC THEN
+  REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
-                MODULE_MODULE_LOCALIZATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`]
-                MODULE_HOMOMORPHISM_FRACTIONATE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_localization r (s:A->bool)`;
-                 `ring_fractionate r (s:A->bool)`; `(G:B group,e:A->B->B)`]
-                MODULE_BASE_CHANGE_MODULE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_localization r (s:A->bool)`;
-                 `ring_fractionate r (s:A->bool)`; `(G:B group,e:A->B->B)`]
-                MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT) THEN
-  ASM_REWRITE_TAC[restrict_scalars] THEN REPEAT DISCH_TAC THEN
   MP_TAC(ISPECL
    [`r:A ring`; `ring_localization r (s:A->bool)`;
-    `ring_fractionate r (s:A->bool)`; `G:B group`; `e:A->B->B`;
-    `FST(module_localization r s (G:B group,e:A->B->B))`;
-    `SND(module_localization r s (G:B group,e:A->B->B))`;
-    `module_fractionate r s (G:B group,e:A->B->B)`] BASE_CHANGE_LIFT) THEN
-  ASM_REWRITE_TAC[PAIR] THEN
-  ABBREV_TAC
-   `fwd = tensor_lift r
-           (algebra_module (r,ring_localization r s) (ring_fractionate r s),
-            (G:B group,e:A->B->B))
-           (FST(module_localization r s (G,e)),
-            (\a. SND(module_localization r s (G,e)) (ring_fractionate r s a)))
-           (\c x. SND(module_localization r s (G,e)) c
-                    (module_fractionate r s (G,e) x))` THEN
-  STRIP_TAC THEN
+    `ring_fractionate r (s:A->bool)`; `M:B group#(A->B->B)`;
+    `module_localization r s (M:B group#(A->B->B))`;
+    `module_fractionate r s (M:B group#(A->B->B))`]
+   (MODULE_VAR_RULE BASE_CHANGE_LIFT)) THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`;
+   [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
     `base_change_module (r,ring_localization r s) (ring_fractionate r s)
-                        (G:B group,e:A->B->B)`;
+                        (M:B group#(A->B->B))`;
     `pure_tensor r
       (algebra_module (r,ring_localization r s) (ring_fractionate r s),
-       (G:B group,e:A->B->B)) (ring_1(ring_localization r s))`]
+       M:B group#(A->B->B)) (ring_1(ring_localization r s))`]
    MODULE_LOCALIZATION_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[restrict_scalars] THEN
+  ASM_SIMP_TAC[GSYM restrict_scalars; ETA_AX; MODULE_MODULE_LOCALIZATION;
+               MODULE_BASE_CHANGE_MODULE; MODULE_HOMOMORPHISM_FRACTIONATE;
+               MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT] THEN
   DISCH_THEN(X_CHOOSE_THEN `bwd:(B#A->bool)->(((A#A->bool)#B->A)->bool)`
     STRIP_ASSUME_TAC) THEN
-  EXISTS_TAC `fwd:(((A#A->bool)#B->A)->bool)->(B#A->bool)` THEN
-  ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-                 `module_localization r s (G:B group,e:A->B->B)`]
-                MODULE_1_SMUL_GEN) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_TAC] THEN
-  MP_TAC(ISPECL
-   [`ring_localization r (s:A->bool)`;
-    `base_change_module (r,ring_localization r s) (ring_fractionate r s)
-                        (G:B group,e:A->B->B)`;
-    `module_localization r s (G:B group,e:A->B->B)`;
-    `fwd:(((A#A->bool)#B->A)->bool)->(B#A->bool)`;
-    `bwd:(B#A->bool)->(((A#A->bool)#B->A)->bool)`]
-   MODULE_ISOMORPHISMS_IMP_ISOMORPHISM) THEN
-  ASM_REWRITE_TAC[module_isomorphisms] THEN ANTS_TAC THENL
-   [CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `ring_localization r (s:A->bool)`;
-        `ring_fractionate r (s:A->bool)`; `G:B group`; `e:A->B->B`;
-        `FST(base_change_module (r,ring_localization r s)
-                (ring_fractionate r s) (G:B group,e:A->B->B))`;
-        `SND(base_change_module (r,ring_localization r s)
-                (ring_fractionate r s) (G:B group,e:A->B->B))`;
-        `(bwd:(B#A->bool)->(((A#A->bool)#B->A)->bool)) o
-         (fwd:(((A#A->bool)#B->A)->bool)->(B#A->bool))`;
-        `\z:((A#A->bool)#B->A)->bool. z`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE) THEN
-      ASM_REWRITE_TAC[PAIR; o_THM; MODULE_HOMOMORPHISM_ID] THEN
-      ANTS_TAC THENL
-       [CONJ_TAC THENL
-         [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-          EXISTS_TAC `module_localization r s (G:B group,e:A->B->B)` THEN
-          ASM_REWRITE_TAC[];
-          ASM_SIMP_TAC[RING_1; MODULE_FRACTIONATE_IN_CARRIER]];
-        SIMP_TAC[]];
-      MP_TAC(ISPECL
-       [`r:A ring`; `s:A->bool`; `(G:B group,e:A->B->B)`;
-        `module_localization r s (G:B group,e:A->B->B)`;
-        `(fwd:(((A#A->bool)#B->A)->bool)->(B#A->bool)) o
-         (bwd:(B#A->bool)->(((A#A->bool)#B->A)->bool))`;
-        `\w:B#A->bool. w`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION) THEN
-      ASM_REWRITE_TAC[o_THM; MODULE_HOMOMORPHISM_ID] THEN
-      ANTS_TAC THENL
-       [CONJ_TAC THENL
-         [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-          EXISTS_TAC
-           `base_change_module (r,ring_localization r s) (ring_fractionate r s)
-                               (G:B group,e:A->B->B)` THEN
-          ASM_REWRITE_TAC[];
-          ASM_SIMP_TAC[RING_1; MODULE_FRACTIONATE_IN_CARRIER]];
-        SIMP_TAC[]]];
-    SIMP_TAC[]]);;
+  DISCH_THEN(fun th ->
+    EXISTS_TAC(rand(concl(CONJUNCT1 th))) THEN STRIP_ASSUME_TAC th) THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM THEN
+  EXISTS_TAC `bwd:(B#A->bool)->(((A#A->bool)#B->A)->bool)` THEN
+  ASM_REWRITE_TAC[module_isomorphisms] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC(MODULE_VAR_RULE
+      MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE) THEN
+    EXISTS_TAC
+     `base_change_module (r,ring_localization r s) (ring_fractionate r s)
+                         (M:B group#(A->B->B))`;
+    MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION THEN
+    EXISTS_TAC `module_localization r s (M:B group#(A->B->B))`] THEN
+  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_ID; RING_1; MODULE_1_SMUL_GEN;
+               MODULE_FRACTIONATE_IN_CARRIER; MODULE_MODULE_LOCALIZATION] THEN
+  FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP
+   (REWRITE_RULE[IMP_CONJ] MODULE_HOMOMORPHISM_COMPOSE_ALT)) THEN
+  ASM_REWRITE_TAC[ETA_AX]);;
+
+let MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION_UNIT = prove
+ (`!r s (M:B group#(A->B->B)).
+        ring_multsys r s /\ module r M
+        ==> ?k. module_isomorphism (ring_localization r s)
+                 (base_change_module (r,ring_localization r s)
+                    (ring_fractionate r s) M,
+                  module_localization r s M) k /\
+                !x. x IN group_carrier(FST M)
+                    ==> k(pure_tensor r
+                           (algebra_module (r,ring_localization r s)
+                                           (ring_fractionate r s),M)
+                           (ring_1(ring_localization r s)) x) =
+                        module_fractionate r s M x`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
+    MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION) THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  GEN_TAC THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[RING_1; MODULE_1_SMUL_GEN; MODULE_MODULE_LOCALIZATION;
+               MODULE_FRACTIONATE_IN_CARRIER]);;
 
 let ISOMORPHIC_LOCALIZATION_BASE_CHANGE = prove
  (`!r s (M:B group#(A->B->B)).
@@ -1073,38 +984,22 @@ let MODULE_BASIS_MODULE_LOCALIZATION = prove
              (IMAGE (module_fractionate r s M) b)`,
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-    MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION) THEN
+    MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION_UNIT) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN `k:(((A#A->bool)#B->A)->bool)->(B#A->bool)`
-    STRIP_ASSUME_TAC) THEN
+   (CONJUNCTS_THEN2 (LABEL_TAC "iso") ASSUME_TAC)) THEN
   MP_TAC(ISPECL [`r:A ring`; `ring_localization r (s:A->bool)`;
                  `ring_fractionate r (s:A->bool)`; `M:B group#(A->B->B)`;
                  `b:B->bool`] MODULE_BASIS_BASE_CHANGE_MODULE) THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_FRACTIONATE] THEN
-  DISCH_THEN(MP_TAC o CONJUNCT1) THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `IMAGE (module_fractionate r s (M:B group#(A->B->B))) b =
-    IMAGE (k:(((A#A->bool)#B->A)->bool)->(B#A->bool))
-     (IMAGE (pure_tensor r (algebra_module (r,ring_localization r s)
-                                (ring_fractionate r s),M)
-                             (ring_1 (ring_localization r s))) b)`
-  SUBST1_TAC THENL
-   [REWRITE_TAC[GSYM IMAGE_o; o_DEF] THEN MATCH_MP_TAC IMAGE_EQ THEN
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `(x:B) IN group_carrier(FST(M:B group#(A->B->B)))`
-    ASSUME_TAC THENL
-     [ASM_SMT_TAC[module_basis; MODULE_INDEPENDENT_IMP_SUBSET; SUBSET; PAIR];
-      ALL_TAC] THEN
-    ASM_SIMP_TAC[RING_1] THEN CONV_TAC SYM_CONV THEN
-    MP_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-                   `module_localization r s (M:B group#(A->B->B))`]
-      MODULE_1_SMUL_GEN) THEN
-    ASM_SIMP_TAC[MODULE_MODULE_LOCALIZATION; MODULE_FRACTIONATE_IN_CARRIER];
-    MATCH_MP_TAC MODULE_BASIS_ISOMORPHIC_IMAGE_GEN THEN
-    EXISTS_TAC `base_change_module (r,ring_localization r s)
-                  (ring_fractionate r s) (M:B group#(A->B->B))` THEN
-    ASM_SIMP_TAC[MODULE_MODULE_LOCALIZATION; MODULE_BASE_CHANGE_MODULE;
-                 RING_HOMOMORPHISM_FRACTIONATE]]);;
+  DISCH_THEN(fun th -> REMOVE_THEN "iso" (fun iso -> MP_TAC(MATCH_MP
+   (REWRITE_RULE[TAUT `p /\ q /\ r ==> s <=> q /\ r ==> p ==> s`]
+     MODULE_BASIS_ISOMORPHIC_IMAGE_GEN) (CONJ iso (CONJUNCT1 th))))) THEN
+  ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE; RING_HOMOMORPHISM_FRACTIONATE] THEN
+  MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN REWRITE_TAC[GSYM IMAGE_o] THEN
+  MATCH_MP_TAC IMAGE_EQ THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP (MODULE_VAR_RULE MODULE_BASIS_IMP_SUBSET)) THEN
+  ASM_SIMP_TAC[SUBSET; o_THM]);;
 
 let MODULE_FRACTIONATE_INJECTIVE_ON_BASIS = prove
  (`!r s (M:B group#(A->B->B)) b.
@@ -1115,49 +1010,24 @@ let MODULE_FRACTIONATE_INJECTIVE_ON_BASIS = prove
                   ==> x = y`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-    MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION) THEN
+    MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION_UNIT) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN `k:(((A#A->bool)#B->A)->bool)->(B#A->bool)`
     STRIP_ASSUME_TAC) THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP (MODULE_VAR_RULE MODULE_BASIS_IMP_SUBSET)) THEN
   MP_TAC(ISPECL [`r:A ring`; `ring_localization r (s:A->bool)`;
                  `ring_fractionate r (s:A->bool)`; `M:B group#(A->B->B)`;
                  `b:B->bool`] MODULE_BASIS_BASE_CHANGE_MODULE) THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_FRACTIONATE; TRIVIAL_RING_LOCALIZATION] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN `(b:B->bool) SUBSET group_carrier(FST(M:B group#(A->B->B)))`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`; `b:B->bool`]
-      MODULE_BASIS_IMP_SUBSET) THEN
-    ASM_REWRITE_TAC[PAIR];
-    ALL_TAC] THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (MP_TAC o MATCH_MP (MODULE_VAR_RULE MODULE_BASIS_IMP_SUBSET))
+   (LABEL_TAC "inj")) THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN REPEAT DISCH_TAC THEN
   MAP_EVERY X_GEN_TAC [`x:B`; `y:B`] THEN STRIP_TAC THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+  REMOVE_THEN "inj" MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
   FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_MONOMORPHISM) THEN
   REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN
-  DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
-  MP_TAC(ISPECL
-   [`ring_localization r (s:A->bool)`;
-    `FST(base_change_module (r,ring_localization r s)
-          (ring_fractionate r s) (M:B group#(A->B->B)))`;
-    `SND(base_change_module (r,ring_localization r s)
-          (ring_fractionate r s) (M:B group#(A->B->B)))`;
-    `IMAGE (pure_tensor r (algebra_module (r,ring_localization r s)
-                               (ring_fractionate r s),
-                           M:B group#(A->B->B))
-                          (ring_1 (ring_localization r s))) b`]
-   MODULE_BASIS_IMP_SUBSET) THEN
-  ASM_REWRITE_TAC[PAIR; SUBSET; FORALL_IN_IMAGE] THEN DISCH_TAC THEN
-  ASM_SIMP_TAC[] THEN
-  MP_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-                 `module_localization r s (M:B group#(A->B->B))`]
-    MODULE_1_SMUL_GEN) THEN
-  ASM_SIMP_TAC[MODULE_MODULE_LOCALIZATION] THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `(x:B) IN group_carrier(FST(M:B group#(A->B->B))) /\
-    y IN group_carrier(FST M)`
-  STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-  ASM_SIMP_TAC[RING_1; MODULE_FRACTIONATE_IN_CARRIER]);;
+  DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN ASM_SIMP_TAC[]);;
 
 let FINITE_FREE_MODULE_LOCALIZATION = prove
  (`!r s (M:B group#(A->B->B)).
@@ -1196,6 +1066,7 @@ let MODULE_LOCALIZATION_MAP = prove
                          (module_localequiv r s M (x,a)) =
                        module_localequiv r s N (u x,a))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
   MP_TAC(ISPECL
    [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
     `module_localization r s (N:C group#(A->C->C))`;
@@ -1205,35 +1076,17 @@ let MODULE_LOCALIZATION_MAP = prove
    [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
     EXISTS_TAC `N:C group#(A->C->C)` THEN
     ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FRACTIONATE];
-    DISCH_THEN(MP_TAC o SELECT_RULE)] THEN
-  ABBREV_TAC
-   `g = @g. module_homomorphism (ring_localization r s)
-              (module_localization r s M,
-               module_localization r s (N:C group#(A->C->C))) g /\
-            !x. x IN group_carrier(FST(M:B group#(A->B->B)))
-                ==> g(module_fractionate r s M x) =
-                    module_fractionate r s N ((u:B->C) x)` THEN
-  STRIP_TAC THEN REWRITE_TAC[module_localization_map] THEN
-  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_RESTRICTION;
-               MODULE_MODULE_LOCALIZATION] THEN
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `(u:B->C) x IN group_carrier(FST(N:C group#(A->C->C)))`
-  ASSUME_TAC THENL
-   [FIRST_X_ASSUM(MP_TAC o MATCH_MP
-      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-      check (fun th -> concl th =
-        `module_homomorphism r (M:B group#(A->B->B),N:C group#(A->C->C))
-                             (u:B->C)`)) THEN
-    ASM_SIMP_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[RESTRICTION_DEFINED; MODULE_LOCALEQUIV_IN_CARRIER;
-               MODULE_LOCALEQUIV_SPLIT] THEN
-  FIRST_X_ASSUM(MP_TAC o CONJUNCT2 o GEN_REWRITE_RULE I
-    [module_homomorphism] o
-    check (fun th -> free_in `g:(B#A->bool)->(C#A->bool)` (concl th) &&
-                     not (is_forall(concl th)))) THEN
-  ASM_SIMP_TAC[MODULE_FRACTIONATE_IN_CARRIER; RING_LOCALEQUIV_IN_CARRIER;
-               RING_1; RING_MULTSYS]);;
+    DISCH_THEN(STRIP_ASSUME_TAC o SELECT_RULE)] THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [REWRITE_TAC[module_localization_map] THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_RESTRICTION; MODULE_MODULE_LOCALIZATION];
+    DISCH_THEN(ASSUME_TAC o CONJUNCT2 o
+      GEN_REWRITE_RULE I [module_homomorphism]) THEN
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[MODULE_LOCALEQUIV_SPLIT; MODULE_FRACTIONATE_IN_CARRIER;
+                 RING_LOCALEQUIV_IN_CARRIER; RING_1] THEN
+    AP_TERM_TAC THEN REWRITE_TAC[module_localization_map] THEN
+    ASM_SIMP_TAC[RESTRICTION_DEFINED; MODULE_FRACTIONATE_IN_CARRIER]]);;
 
 let MODULE_LOCALIZATION_MAP_FRACTIONATE = prove
  (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) u x.
@@ -1291,9 +1144,72 @@ let MODULE_LOCALIZATION_MAP_COMPOSE = prove
   ASM_SIMP_TAC[o_THM]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Exactness: localization preserves injections, surjections, exactness,     *)
-(* short exact sequences and isomorphisms.                                   *)
+(* Exactness: the image and the kernel of S^-1 u are the extensions of the   *)
+(* image and the kernel of u (GROUP_IMAGE_MODULE_LOCALIZATION_MAP,           *)
+(* GROUP_KERNEL_MODULE_LOCALIZATION_MAP). So localization preserves          *)
+(* injections, surjections, exactness, short exact sequences and             *)
+(* isomorphisms.                                                             *)
 (* ------------------------------------------------------------------------- *)
+
+let GROUP_IMAGE_MODULE_LOCALIZATION_MAP = prove
+ (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
+        ring_multsys r s /\ module r M /\ module r N /\
+        module_homomorphism r (M,N) u
+        ==> group_image
+             (FST(module_localization r s M),FST(module_localization r s N))
+             (module_localization_map r s (M,N) u) =
+            {module_localequiv r s N (y,a) | y,a |
+             y IN group_image (FST M,FST N) u /\ a IN s}`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[group_image; MODULE_LOCALIZATION] THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
+                 `N:C group#(A->C->C)`; `u:B->C`] MODULE_LOCALIZATION_MAP) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN
+  GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
+  ASM_MESON_TAC[]);;
+
+let GROUP_KERNEL_MODULE_LOCALIZATION_MAP = prove
+ (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
+        ring_multsys r s /\ module r M /\ module r N /\
+        module_homomorphism r (M,N) u
+        ==> group_kernel
+             (FST(module_localization r s M),FST(module_localization r s N))
+             (module_localization_map r s (M,N) u) =
+            {module_localequiv r s M (x,a) | x,a |
+             x IN group_kernel (FST M,FST N) u /\ a IN s}`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
+                 `N:C group#(A->C->C)`; `u:B->C`] MODULE_LOCALIZATION_MAP) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  SUBGOAL_THEN
+   `!x a. x IN group_carrier(FST M) /\ a IN s
+          ==> (module_localequiv r s (M:B group#(A->B->B)) (x,a) IN
+               {module_localequiv r s M (x,a) | x,a |
+                x IN group_kernel (FST M,FST(N:C group#(A->C->C))) (u:B->C) /\
+                a IN s} <=>
+               module_localequiv r s N (u x,a) =
+               group_id(FST(module_localization r s N)))`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQ_0; MODULE_LOCALEQUIV_IN_EXTENSION;
+                 SUBMODULE_GROUP_KERNEL_GEN] THEN
+    REWRITE_TAC[group_kernel; IN_ELIM_THM] THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[module_homomorphism]) THEN
+    ASM_MESON_TAC[MODULE_SMUL_GEN; RING_MULTSYS];
+    ALL_TAC] THEN
+  GEN_REWRITE_TAC LAND_CONV [group_kernel] THEN
+  GEN_REWRITE_TAC I [EXTENSION] THEN X_GEN_TAC `w:B#A->bool` THEN
+  GEN_REWRITE_TAC LAND_CONV [IN_ELIM_THM] THEN
+  ASM_CASES_TAC
+   `w IN group_carrier(FST(module_localization r s (M:B group#(A->B->B))))`
+  THENL
+   [POP_ASSUM MP_TAC THEN
+    ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    ASM_SIMP_TAC[MODULE_LOCALEQUIV_IN_CARRIER];
+    ASM_REWRITE_TAC[IN_ELIM_THM; group_kernel] THEN
+    ASM_MESON_TAC[MODULE_LOCALEQUIV_IN_CARRIER]]);;
 
 let MODULE_MONOMORPHISM_MODULE_LOCALIZATION_MAP = prove
  (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
@@ -1303,46 +1219,16 @@ let MODULE_MONOMORPHISM_MODULE_LOCALIZATION_MAP = prove
              (module_localization r s M,module_localization r s N)
              (module_localization_map r s (M,N) u)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
-  REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
-                 `N:C group#(A->C->C)`; `u:B->C`] MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  MAP_EVERY X_GEN_TAC [`w:B#A->bool`; `w':B#A->bool`] THEN
-  ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT] THEN
-  DISCH_THEN(CONJUNCTS_THEN2
-   (X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC))
-   (CONJUNCTS_THEN2
-     (X_CHOOSE_THEN `y:B` (X_CHOOSE_THEN `b:A` STRIP_ASSUME_TAC)) MP_TAC)) THEN
-  ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN
-   `!z. z IN group_carrier(FST(M:B group#(A->B->B)))
-        ==> (u:B->C) z IN group_carrier(FST(N:C group#(A->C->C)))`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP
-      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-      check (fun th -> concl th =
-        `module_homomorphism r (M:B group#(A->B->B),N:C group#(A->C->C))
-                             (u:B->C)`)) THEN
-    SIMP_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV] THEN
-  REWRITE_TAC[module_localequiv] THEN ASM_SIMP_TAC[] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `t:A` THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN
-  FIRST_X_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
-    GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE]) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
-    MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-    check (fun th ->
-      concl th = `module (r:A ring) (M:B group#(A->B->B))`)) THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o
-    GEN_REWRITE_RULE I [module_homomorphism] o
-    check (fun th -> concl th =
-      `module_homomorphism r (M:B group#(A->B->B),N:C group#(A->C->C))
-                           (u:B->C)`)) THEN
-  ASM_SIMP_TAC[RING_MUL]);;
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [MODULE_MONOMORPHISM]) THEN
+  ASM_SIMP_TAC[MODULE_MONOMORPHISM; MODULE_LOCALIZATION_MAP;
+               GROUP_KERNEL_MODULE_LOCALIZATION_MAP] THEN
+  MATCH_MP_TAC(SET_RULE
+   `z IN s /\ (!x:Z. x IN s ==> x = z) ==> s = {z}`) THEN
+  ASM_SIMP_TAC[FORALL_IN_GSPEC; IN_SING; IMP_CONJ; FORALL_UNWIND_THM2;
+               MODULE_LOCALEQUIV_EQ_0; GROUP_ID] THEN
+  ASM_SIMP_TAC[IN_ELIM_THM; MODULE_LOCALIZATION] THEN
+  ASM_MESON_TAC[MODULE_SMUL_ID_GEN; RING_MULTSYS]);;
 
 let MODULE_EPIMORPHISM_MODULE_LOCALIZATION_MAP = prove
  (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
@@ -1354,29 +1240,9 @@ let MODULE_EPIMORPHISM_MODULE_LOCALIZATION_MAP = prove
   SUBGOAL_THEN `module r (N:C group#(A->C->C))` ASSUME_TAC THENL
    [ASM_MESON_TAC[MODULE_EPIMORPHIC_IMAGE]; ALL_TAC] THEN
   FIRST_X_ASSUM(STRIP_ASSUME_TAC o
-    GEN_REWRITE_RULE I [REWRITE_RULE[group_image] MODULE_EPIMORPHISM]) THEN
-  REWRITE_TAC[REWRITE_RULE[group_image] MODULE_EPIMORPHISM] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
-                 `N:C group#(A->C->C)`; `u:B->C`] MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ] THEN CONJ_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP
-      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-      check (fun th -> concl th =
-        `module_homomorphism (ring_localization r s)
-          (module_localization r s (M:B group#(A->B->B)),
-           module_localization r s (N:C group#(A->C->C)))
-          (module_localization_map r s (M,N) (u:B->C))`)) THEN
-    SIMP_TAC[GROUP_HOMOMORPHISM];
-    ALL_TAC] THEN
-  REWRITE_TAC[SUBSET; IN_IMAGE] THEN
-  ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`w:C#A->bool`; `y:C`; `b:A`] THEN STRIP_TAC THEN
-  SUBGOAL_THEN `?x. x IN group_carrier(FST(M:B group#(A->B->B))) /\
-                    (u:B->C) x = y`
-  STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-  EXISTS_TAC `module_localequiv r s (M:B group#(A->B->B)) (x,b)` THEN
-  ASM_SIMP_TAC[] THEN ASM_MESON_TAC[]);;
+    GEN_REWRITE_RULE I [MODULE_EPIMORPHISM]) THEN
+  ASM_SIMP_TAC[MODULE_EPIMORPHISM; MODULE_LOCALIZATION_MAP;
+               GROUP_IMAGE_MODULE_LOCALIZATION_MAP; MODULE_LOCALIZATION]);;
 
 let MODULE_LOCALIZATION_MAP_EXACTNESS = prove
  (`!r s (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
@@ -1388,83 +1254,9 @@ let MODULE_LOCALIZATION_MAP_EXACTNESS = prove
               module_localization r s M3)
              (module_localization_map r s (M1,M2) u,
               module_localization_map r s (M2,M3) v)`,
-  REWRITE_TAC[module_exactness] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M1:B group#(A->B->B)`;
-                 `M2:C group#(A->C->C)`; `u:B->C`]
-                MODULE_LOCALIZATION_MAP) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M2:C group#(A->C->C)`;
-                 `M3:D group#(A->D->D)`; `v:C->D`]
-                MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN
-   `(!x. x IN group_carrier(FST(M1:B group#(A->B->B)))
-         ==> (u:B->C) x IN group_carrier(FST(M2:C group#(A->C->C)))) /\
-    (!y. y IN group_carrier(FST M2)
-         ==> (v:C->D) y IN group_carrier(FST(M3:D group#(A->D->D)))) /\
-    (!x. x IN group_carrier(FST M1) ==> v(u x) = group_id(FST M3)) /\
-    (!y. y IN group_carrier(FST M2) /\ v y = group_id(FST M3)
-         ==> ?x. x IN group_carrier(FST M1) /\ u x = y)`
-  STRIP_ASSUME_TAC THENL
-   [UNDISCH_TAC
-     `group_image (FST(M1:B group#(A->B->B)),FST(M2:C group#(A->C->C)))
-                  (u:B->C) =
-      group_kernel (FST M2,FST(M3:D group#(A->D->D))) (v:C->D)` THEN
-    REWRITE_TAC[group_image; group_kernel; EXTENSION; IN_IMAGE;
-                IN_ELIM_THM] THEN
-    REPEAT(FIRST_X_ASSUM(MP_TAC o MATCH_MP
-      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-      check (fun th -> can (term_match []
-        `module_homomorphism (r:A ring) (X,Y) (f:P->Q)`) (concl th)))) THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
-    SMT_TAC[];
-    ALL_TAC] THEN
-  REWRITE_TAC[group_image; group_kernel] THEN
-  GEN_REWRITE_TAC I [GSYM SUBSET_ANTISYM_EQ] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
-    MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-    check (fun th ->
-      concl th = `module (r:A ring) (M2:C group#(A->C->C))`)) THEN
-  CONJ_TAC THENL
-   [ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
-    MAP_EVERY X_GEN_TAC [`w1:B#A->bool`; `x:B`; `a:A`] THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[MODULE_LOCALEQUIV_IN_CARRIER; GROUP_ID;
-                 MODULE_LOCALEQUIV_EQ_0] THEN
-    CONJ_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
-    EXISTS_TAC `ring_1 r:A` THEN ASM_SIMP_TAC[RING_MULTSYS] THEN
-    MP_TAC(ISPECL [`r:A ring`; `FST(M3:D group#(A->D->D))`;
-                   `SND(M3:D group#(A->D->D))`] MODULE_SMUL_ID) THEN
-    ASM_REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_SMT_TAC[RING_MULTSYS];
-    ALL_TAC] THEN
-  X_GEN_TAC `w:C#A->bool` THEN REWRITE_TAC[IN_IMAGE] THEN
-  ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; IMP_CONJ; LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`y:C`; `b:A`] THEN REPEAT DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o check (free_in
-    `group_id(FST(module_localization r s (M3:D group#(A->D->D))))` o
-    concl)) THEN
-  ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQ_0] THEN
-  DISCH_THEN(X_CHOOSE_THEN `t:A` STRIP_ASSUME_TAC) THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o
-    GEN_REWRITE_RULE I [module_homomorphism] o
-    check (fun th -> concl th =
-      `module_homomorphism r (M2:C group#(A->C->C),M3:D group#(A->D->D))
-                           (v:C->D)`)) THEN
-  SUBGOAL_THEN
-   `?x. x IN group_carrier(FST(M1:B group#(A->B->B))) /\
-        (u:B->C) x = SND (M2:C group#(A->C->C)) t y`
-  STRIP_ASSUME_TAC THENL
-   [FIRST_X_ASSUM(MATCH_MP_TAC o check (fun th ->
-      can (find_term ((=) `group_id(FST(M3:D group#(A->D->D)))`)) (concl th) &&
-      is_forall(concl th) &&
-      is_exists(rand(snd(strip_forall(concl th)))))) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  EXISTS_TAC `module_localequiv r s (M1:B group#(A->B->B))
-                (x,ring_mul r t b)` THEN
-  ASM_SIMP_TAC[RING_MULTSYS] THEN
-  CONJ_TAC THENL [MODULE_LOCALEQUIV_EQ_TAC; ASM_MESON_TAC[RING_MULTSYS]]);;
+  REWRITE_TAC[module_exactness] THEN REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[MODULE_LOCALIZATION_MAP; GROUP_IMAGE_MODULE_LOCALIZATION_MAP;
+               GROUP_KERNEL_MODULE_LOCALIZATION_MAP]);;
 
 let SHORT_EXACT_MODULE_SEQUENCE_LOCALIZATION = prove
  (`!r s (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
@@ -1533,105 +1325,43 @@ let MODULE_ISOMORPHISM_LOCALIZATION_PROD_MODULE = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
                 MODULE_HOMOMORPHISM_PROD_MODULE_PROJECTIONS) THEN
-  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
-                MODULE_PROD_MODULE) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`;
-                 `prod_module (M:B group#(A->B->B)) (N:C group#(A->C->C))`;
-                 `M:B group#(A->B->B)`; `FST:B#C->B`]
-                MODULE_LOCALIZATION_MAP) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`;
-                 `prod_module (M:B group#(A->B->B)) (N:C group#(A->C->C))`;
-                 `N:C group#(A->C->C)`; `SND:B#C->C`]
-                MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-  ASM_SIMP_TAC[MODULE_ISOMORPHISM_GROUP_ISOMORPHISM;
-               MODULE_MODULE_LOCALIZATION;
-               MODULE_PROD_MODULE] THEN
-  REWRITE_TAC[GROUP_ISOMORPHISM] THEN
-  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL
-     [`ring_localization r (s:A->bool)`;
-      `module_localization r s (prod_module (M:B group#(A->B->B))
-                                            (N:C group#(A->C->C)))`;
-      `module_localization r s (M:B group#(A->B->B))`;
-      `module_localization r s (N:C group#(A->C->C))`;
-      `module_localization_map r s
-        (prod_module (M:B group#(A->B->B)) (N:C group#(A->C->C)),M) FST`;
-      `module_localization_map r s
-        (prod_module (M:B group#(A->B->B)) (N:C group#(A->C->C)),N) SND`]
-     MODULE_HOMOMORPHISM_PAIRED) THEN
-    ASM_REWRITE_TAC[];
-    DISCH_TAC THEN
-    FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP
-      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN th])] THEN
-  SUBGOAL_THEN
-   `group_carrier(FST(prod_module
-       (module_localization r s (M:B group#(A->B->B)))
-       (module_localization r s (N:C group#(A->C->C))))) =
-    group_carrier(FST(module_localization r s M)) CROSS
-    group_carrier(FST(module_localization r s N))`
-  SUBST1_TAC THENL [REWRITE_TAC[prod_module; PROD_GROUP]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_carrier(FST(prod_module (M:B group#(A->B->B))
-                                  (N:C group#(A->C->C)))) =
-    group_carrier(FST M) CROSS group_carrier(FST N) /\
-    !a x y. SND(prod_module M N) a (x,y) = SND M a x,SND N a y`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[prod_module; PROD_GROUP]; ALL_TAC] THEN
+  STRIP_TAC THEN MATCH_MP_TAC MODULE_ISOMORPHISM_KERNEL_IMAGE THEN
   FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
     MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-    check (fun th ->
-      concl th = `module (r:A ring) (M:B group#(A->B->B))`)) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-    check (fun th ->
-      concl th = `module (r:A ring) (N:C group#(A->C->C))`)) THEN
+  ASM_SIMP_TAC[MODULE_MODULE_LOCALIZATION; MODULE_PROD_MODULE;
+               MODULE_HOMOMORPHISM_PAIRED; MODULE_LOCALIZATION_MAP; ETA_AX;
+               PROD_MODULE; FORALL_PAIR_THM; IN_CROSS; PAIR_EQ] THEN
   CONJ_TAC THENL
-   [GEN_REWRITE_TAC I [GSYM SUBSET_ANTISYM_EQ] THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FORALL_PAIR_THM; IN_CROSS] THEN
+   [X_GEN_TAC `w:(B#C)#A->bool` THEN
+    ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; MODULE_PROD_MODULE;
+                 PROD_MODULE; EXISTS_PAIR_THM; IN_CROSS] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `y:C`
+      (X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC))) MP_TAC) THEN
+    ASM_SIMP_TAC[MODULE_LOCALIZATION_MAP; MODULE_LOCALEQUIV_EQ_0;
+                 MODULE_PROD_MODULE; PROD_MODULE; IN_CROSS; PAIR_EQ] THEN
+    DISCH_THEN(CONJUNCTS_THEN2
+     (X_CHOOSE_THEN `t:A` STRIP_ASSUME_TAC)
+     (X_CHOOSE_THEN `u:A` STRIP_ASSUME_TAC)) THEN
+    EXISTS_TAC `ring_mul r t u:A` THEN ASM_SIMP_TAC[RING_MUL_IN_MULTSYS] THEN
     CONJ_TAC THENL
-     [X_GEN_TAC `w:(B#C)#A->bool` THEN DISCH_TAC THEN CONJ_TAC THEN
-      FIRST_ASSUM(fun th ->
-        MP_TAC(CONJUNCT1(GEN_REWRITE_RULE I [group_homomorphism]
-          (MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN th))) THEN
-        REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
-        DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN NO_TAC);
-      MAP_EVERY X_GEN_TAC [`w1:B#A->bool`; `w2:C#A->bool`] THEN
-      ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT] THEN
-      DISCH_THEN(CONJUNCTS_THEN2
-        (X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC))
-        (X_CHOOSE_THEN `y:C` (X_CHOOSE_THEN `b:A` STRIP_ASSUME_TAC))) THEN
-      REWRITE_TAC[IN_IMAGE] THEN
-      EXISTS_TAC `module_localequiv r s (prod_module (M:B group#(A->B->B))
-                                           (N:C group#(A->C->C)))
-                   ((SND M b x,SND N a y),ring_mul r a b)` THEN
-      ASM_SIMP_TAC[MODULE_LOCALEQUIV_IN_CARRIER; IN_CROSS; RING_MULTSYS;
-                   PAIR_EQ] THEN
-      CONJ_TAC THEN MODULE_LOCALEQUIV_EQ_TAC];
-    MAP_EVERY X_GEN_TAC [`w:(B#C)#A->bool`; `w':(B#C)#A->bool`] THEN
-    ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; EXISTS_PAIR_THM; IN_CROSS] THEN
-    DISCH_THEN(CONJUNCTS_THEN2
-      (X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `y:C` (X_CHOOSE_THEN `a:A`
-        STRIP_ASSUME_TAC)))
-      (CONJUNCTS_THEN2
-        (X_CHOOSE_THEN `x':B` (X_CHOOSE_THEN `y':C` (X_CHOOSE_THEN `a':A`
-          STRIP_ASSUME_TAC)))
-        MP_TAC)) THEN
-    ASM_SIMP_TAC[PAIR_EQ; IN_CROSS] THEN
-    ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV; IN_CROSS] THEN
-    REWRITE_TAC[module_localequiv] THEN
-    ASM_SIMP_TAC[IN_CROSS; PAIR_EQ] THEN
-    DISCH_THEN(CONJUNCTS_THEN2
-     (X_CHOOSE_THEN `t1:A` STRIP_ASSUME_TAC)
-     (X_CHOOSE_THEN `t2:A` STRIP_ASSUME_TAC)) THEN
-    EXISTS_TAC `ring_mul r t1 (t2:A)` THEN
-    CONJ_TAC THENL [ASM_SMT_TAC[RING_MULTSYS]; ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o AP_TERM `SND (N:C group#(A->C->C)) t1` o
-      check (free_in `t2:A` o concl) o check (is_eq o concl)) THEN
-    FIRST_X_ASSUM(MP_TAC o AP_TERM `SND (M:B group#(A->B->B)) t2` o
-      check (free_in `t1:A` o concl) o check (is_eq o concl)) THEN
-    MODULE_NORM_TAC[]]);;
+     [SUBGOAL_THEN `ring_mul r t u:A = ring_mul r u t` SUBST1_TAC THENL
+       [ASM_SIMP_TAC[RING_MUL_SYM]; ALL_TAC];
+      ALL_TAC] THEN
+    MODULE_ASM_SIMP_TAC[];
+    MAP_EVERY X_GEN_TAC [`v:B#A->bool`; `w:C#A->bool`] THEN
+    REWRITE_TAC[IMP_CONJ] THEN
+    ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`x:B`; `a:A`] THEN STRIP_TAC THEN
+    MAP_EVERY X_GEN_TAC [`y:C`; `b:A`] THEN STRIP_TAC THEN
+    EXISTS_TAC
+     `module_localequiv r s (prod_module (M:B group#(A->B->B))
+                                         (N:C group#(A->C->C)))
+                        ((SND M b x,SND N a y),ring_mul r a b)` THEN
+    MODULE_ASM_SIMP_TAC[MODULE_LOCALEQUIV_IN_CARRIER; MODULE_LOCALIZATION_MAP;
+                        MODULE_PROD_MODULE; PROD_MODULE; IN_CROSS;
+                        RING_MUL_IN_MULTSYS] THEN
+    CONJ_TAC THEN MATCH_MP_TAC MODULE_LOCALEQUIV_EQ_CROSS THEN
+    MODULE_NORM_TAC[RING_MUL_IN_MULTSYS]]);;
 
 let ISOMORPHIC_LOCALIZATION_PROD_MODULE = prove
  (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)).
@@ -1663,21 +1393,14 @@ let GROUP_IMAGE_MODULE_LOCALIZATION_MAP_INCLUSION = prove
              (module_localization_map r s (module_on M n,M) (\x. x)) =
             {module_localequiv r s M (x,a) | x,a | x IN n /\ a IN s}`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `module r (module_on (M:B group#(A->B->B)) n)` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[MODULE_MODULE_ON]; ALL_TAC] THEN
-  SUBGOAL_THEN `group_carrier(FST(module_on (M:B group#(A->B->B)) n)) = n`
-  ASSUME_TAC THENL [ASM_MESON_TAC[CARRIER_MODULE_ON_SUBMODULE]; ALL_TAC] THEN
-  REWRITE_TAC[group_image] THEN ASM_SIMP_TAC[MODULE_LOCALIZATION] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`;
-                 `module_on (M:B group#(A->B->B)) n`;
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `module_on (M:B group#(A->B->B)) n`;
                  `M:B group#(A->B->B)`; `\x:B. x`]
-    MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-   [MESON_TAC[MODULE_MONOMORPHISM_INCLUSION;
-              MODULE_MONOMORPHISM_IMP_HOMOMORPHISM];
-    DISCH_THEN(ASSUME_TAC o CONJUNCT2)] THEN
-  GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
-  ASM_MESON_TAC[]);;
+    GROUP_IMAGE_MODULE_LOCALIZATION_MAP) THEN
+  FIRST_ASSUM(fun th ->
+    ASM_SIMP_TAC[group_image; IMAGE_ID; MODULE_MODULE_ON;
+                 MODULE_MONOMORPHISM_INCLUSION;
+                 MODULE_MONOMORPHISM_IMP_HOMOMORPHISM;
+                 MATCH_MP CARRIER_MODULE_ON_SUBMODULE th]));;
 
 let SUBMODULE_MODULE_LOCALIZATION = prove
  (`!r s (M:B group#(A->B->B)) n.
@@ -1688,27 +1411,10 @@ let SUBMODULE_MODULE_LOCALIZATION = prove
   MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`; `n:B->bool`]
     GROUP_IMAGE_MODULE_LOCALIZATION_MAP_INCLUSION) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  SUBGOAL_THEN `module r (module_on (M:B group#(A->B->B)) n)` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[MODULE_MODULE_ON]; ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`ring_localization r (s:A->bool)`;
-    `FST(module_localization r s (module_on (M:B group#(A->B->B)) n))`;
-    `SND(module_localization r s (module_on (M:B group#(A->B->B)) n))`;
-    `FST(module_localization r s (M:B group#(A->B->B)))`;
-    `SND(module_localization r s (M:B group#(A->B->B)))`;
-    `module_localization_map r s
-      (module_on (M:B group#(A->B->B)) n,M) (\x. x)`]
-   SUBMODULE_GROUP_IMAGE) THEN
-  REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[MODULE_MODULE_LOCALIZATION] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`;
-                 `module_on (M:B group#(A->B->B)) n`;
-                 `M:B group#(A->B->B)`; `\x:B. x`]
-    MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-   [MESON_TAC[MODULE_MONOMORPHISM_INCLUSION;
-              MODULE_MONOMORPHISM_IMP_HOMOMORPHISM];
-    SIMP_TAC[]]);;
+  MATCH_MP_TAC SUBMODULE_GROUP_IMAGE_GEN THEN
+  ASM_SIMP_TAC[MODULE_MODULE_LOCALIZATION; MODULE_MODULE_ON;
+               MODULE_LOCALIZATION_MAP; MODULE_MONOMORPHISM_INCLUSION;
+               MODULE_MONOMORPHISM_IMP_HOMOMORPHISM]);;
 
 let ISOMORPHIC_LOCALIZATION_QUOTIENT_MODULE = prove
  (`!r s (M:B group#(A->B->B)) n.
@@ -1732,11 +1438,8 @@ let ISOMORPHIC_LOCALIZATION_QUOTIENT_MODULE = prove
     `\x:B. x`; `right_coset (FST(M:B group#(A->B->B))) n`]
    SHORT_EXACT_MODULE_SEQUENCE_LOCALIZATION) THEN
   ANTS_TAC THENL
-   [ASM_REWRITE_TAC[module_on] THEN
-    MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`; `n:B->bool`]
-                  SHORT_EXACT_MODULE_SEQUENCE_SUBMODULE) THEN
-    ASM_REWRITE_TAC[PAIR];
+   [ASM_SIMP_TAC[module_on;
+                 MODULE_VAR_RULE SHORT_EXACT_MODULE_SEQUENCE_SUBMODULE];
     REWRITE_TAC[short_exact_module_sequence; module_exactness]] THEN
   STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   MATCH_MP_TAC ISOMORPHIC_MODULE_EPIMORPHISM_QUOTIENT THEN
@@ -1788,17 +1491,11 @@ let SUBMODULE_MODULE_LOCALIZATION_CONTRACTION = prove
               {x | x IN group_carrier(FST M) /\
                    module_fractionate r s M x IN n}`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `FST(M:B group#(A->B->B))`; `SND(M:B group#(A->B->B))`;
-    `FST(restrict_scalars (ring_fractionate r s)
-          (module_localization r s (M:B group#(A->B->B))))`;
-    `SND(restrict_scalars (ring_fractionate r s)
-          (module_localization r s (M:B group#(A->B->B))))`;
-    `module_fractionate r s (M:B group#(A->B->B))`;
-    `n:(B#A->bool)->bool`]
-   SUBMODULE_HOMOMORPHIC_PREIMAGE) THEN
-  REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FRACTIONATE] THEN
+  MATCH_MP_TAC(MODULE_VAR_RULE SUBMODULE_HOMOMORPHIC_PREIMAGE) THEN
+  EXISTS_TAC
+   `restrict_scalars (ring_fractionate r s)
+      (module_localization r s (M:B group#(A->B->B)))` THEN
+  ASM_SIMP_TAC[ETA_AX; MODULE_HOMOMORPHISM_FRACTIONATE] THEN
   MATCH_MP_TAC SUBMODULE_RESTRICT_SCALARS_GEN THEN
   EXISTS_TAC `ring_localization r (s:A->bool)` THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_FRACTIONATE]);;
@@ -1856,14 +1553,8 @@ let NOETHERIAN_MODULE_LOCALIZATION = prove
   MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
    [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM SET_TAC[]; DISCH_TAC] THEN
   MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL
-     [`ring_localization r (s:A->bool)`;
-      `FST(module_localization r s (M:B group#(A->B->B)))`;
-      `SND(module_localization r s (M:B group#(A->B->B)))`;
-      `IMAGE (module_fractionate r s (M:B group#(A->B->B))) b`;
-      `n:(B#A->bool)->bool`] MODULE_SPAN_MINIMAL) THEN
-    REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+   [MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN ASM_REWRITE_TAC[] THEN
+    ASM SET_TAC[];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
                  `n:(B#A->bool)->bool`]
@@ -1872,52 +1563,13 @@ let NOETHERIAN_MODULE_LOCALIZATION = prove
   DISCH_THEN(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
   REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN
   MAP_EVERY X_GEN_TAC [`x:B`; `a:A`] THEN STRIP_TAC THEN
-  SUBGOAL_THEN `x IN group_carrier(FST(M:B group#(A->B->B)))` ASSUME_TAC THENL
-   [ASM SET_TAC[]; ALL_TAC] THEN
-  ASM_SIMP_TAC[MODULE_LOCALEQUIV_SPLIT] THEN
-  MP_TAC(ISPECL
-   [`ring_localization r (s:A->bool)`;
-    `module_localization r s (M:B group#(A->B->B))`;
-    `IMAGE (module_fractionate r s (M:B group#(A->B->B))) b`]
-   SUBMODULE_MODULE_SPAN) THEN
-  ASM_REWRITE_TAC[] THEN REWRITE_TAC[submodule] THEN
-  DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
-  ASM_SIMP_TAC[RING_LOCALEQUIV_IN_CARRIER; RING_1] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `ring_localization r (s:A->bool)`;
-    `ring_fractionate r (s:A->bool)`;
-    `module_localization r s (M:B group#(A->B->B))`;
-    `IMAGE (module_fractionate r s (M:B group#(A->B->B))) b`]
-   MODULE_SPAN_RESTRICT_SCALARS_SUBSET) THEN
-  ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC(SET_RULE `(x:C) IN t ==> t SUBSET u ==> x IN u`) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `M:B group#(A->B->B)`;
-    `restrict_scalars (ring_fractionate r s)
-      (module_localization r s (M:B group#(A->B->B)))`;
-    `module_fractionate r s (M:B group#(A->B->B))`; `b:B->bool`]
-   MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN) THEN
-  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-   [ASM SET_TAC[]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
-  MATCH_MP_TAC FUN_IN_IMAGE THEN ASM_REWRITE_TAC[]);;
+  MATCH_MP_TAC MODULE_LOCALEQUIV_IN_SPAN THEN ASM_REWRITE_TAC[] THEN
+  ASM SET_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Localization and tensor products. First, fractions x/a and y/b with       *)
-(* b x = a y are equal, and (x,y) |-> (x/1) (x) (y/1) is a bilinear map over *)
-(* r into S^-1 M (x)_{S^-1 r} S^-1 N.                                        *)
+(* Localization and tensor products. First, (x,y) |-> (x/1) (x) (y/1) is a   *)
+(* bilinear map over r into S^-1 M (x)_{S^-1 r} S^-1 N.                      *)
 (* ------------------------------------------------------------------------- *)
-
-let MODULE_LOCALEQUIV_EQ_CROSS = prove
- (`!r s (M:B group#(A->B->B)) x a y b.
-        ring_multsys r s /\ module r M /\
-        x IN group_carrier(FST M) /\ a IN s /\
-        y IN group_carrier(FST M) /\ b IN s /\
-        SND M b x = SND M a y
-        ==> module_localequiv r s M (x,a) = module_localequiv r s M (y,b)`,
-  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV] THEN
-  REWRITE_TAC[module_localequiv] THEN ASM_REWRITE_TAC[] THEN
-  EXISTS_TAC `ring_1 r:A` THEN
-  ASM_SIMP_TAC[RING_MULTSYS; RING_MUL_LID]);;
 
 let MODULE_BILINEAR_TENSOR_FRACTIONATE = prove
  (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)).
@@ -1950,6 +1602,11 @@ let MODULE_BILINEAR_TENSOR_FRACTIONATE = prove
 (* ------------------------------------------------------------------------- *)
 (* S^-1(M (x)_r N) ~= S^-1 M (x)_{S^-1 r} S^-1 N, with (x (x) y)/1 |->       *)
 (* (x/1) (x) (y/1); the inverse sends (x/a) (x) (y/b) to (x (x) y)/(a b).    *)
+(* The isomorphism is the composite of the inverse of S^-1 r (x) (M (x) N)   *)
+(* ~= S^-1(M (x) N), of the isomorphism S^-1 r (x) (M (x) N) ~=              *)
+(* (S^-1 r (x) M) (x) (S^-1 r (x) N) (BASE_CHANGE_TENSOR_MODULE of           *)
+(* Algebra/tensor.ml) and of the tensor product of S^-1 r (x) M ~= S^-1 M    *)
+(* and S^-1 r (x) N ~= S^-1 N (MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION). *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_ISOMORPHISM_LOCALIZATION_TENSOR = prove
@@ -1967,396 +1624,40 @@ let MODULE_ISOMORPHISM_LOCALIZATION_TENSOR = prove
                             module_localization r s N)
                            (module_fractionate r s M x)
                            (module_fractionate r s N y)`,
-  let lemma1 = prove
-   (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)).
-          ring_multsys r s /\ module r M /\ module r N
-          ==> ?f. !x a y b. x IN group_carrier(FST M) /\ a IN s /\
-                            y IN group_carrier(FST N) /\ b IN s
-                            ==> f (module_localequiv r s M (x,a))
-                                  (module_localequiv r s N (y,b)) =
-                                module_localequiv r s (tensor_module r (M,N))
-                                 (pure_tensor r (M,N) x y,ring_mul r a b)`,
-    REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`\(p:B#A) (q:C#A).
-          FST p IN group_carrier(FST(M:B group#(A->B->B))) /\ SND p IN s /\
-          FST q IN group_carrier(FST(N:C group#(A->C->C))) /\ SND q IN s`;
-      `\(p:B#A) (q:C#A).
-          module_localequiv r s
-           (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C)))
-           (pure_tensor r (M,N) (FST p) (FST q),ring_mul r (SND p) (SND q))`;
-      `module_localequiv r s (M:B group#(A->B->B))`;
-      `module_localequiv r s (N:C group#(A->C->C))`]
-     FUNCTION_FACTORS_LEFT_GEN_2) THEN
-    REWRITE_TAC[FORALL_PAIR_THM] THEN
-    MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p <=> q) ==> r`) THEN
-    CONJ_TAC THENL [ALL_TAC; MESON_TAC[]] THEN
-    MAP_EVERY X_GEN_TAC
-     [`x:B`; `a:A`; `x':B`; `a':A`; `y:C`; `b:A`; `y':C`; `b':A`] THEN
-    STRIP_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
-      MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
-    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
-                  PURE_TENSOR_BILINEAR_GEN) THEN
-    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-    REPEAT(FIRST_X_ASSUM(MP_TAC o check (is_eq o concl) o
-      check (free_in `module_localequiv:A ring->(A->bool)->
-        B group#(A->B->B)->B#A->B#A->bool` o concl))) THEN
-    REPEAT(FIRST_X_ASSUM(MP_TAC o check (is_eq o concl) o
-      check (free_in `module_localequiv:A ring->(A->bool)->
-        C group#(A->C->C)->C#A->C#A->bool` o concl))) THEN
-    ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV; RING_MULTSYS;
-                 MODULE_TENSOR_MODULE] THEN
-    REWRITE_TAC[module_localequiv] THEN
-    ASM_SIMP_TAC[RING_MULTSYS; MODULE_TENSOR_MODULE] THEN
-    DISCH_THEN(X_CHOOSE_THEN `v:A` STRIP_ASSUME_TAC) THEN
-    DISCH_THEN(X_CHOOSE_THEN `u:A` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `ring_mul r u (v:A)` THEN
-    CONJ_TAC THENL [ASM_SMT_TAC[RING_MULTSYS]; ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o AP_TERM
-       `\z. pure_tensor r (M:B group#(A->B->B),N:C group#(A->C->C))
-              (SND M (ring_mul r u a) x') z` o
-      check (free_in `v:A` o concl) o check (is_eq o concl)) THEN
-    FIRST_X_ASSUM(MP_TAC o AP_TERM
-       `\w. pure_tensor r (M:B group#(A->B->B),N:C group#(A->C->C)) w
-              (SND N (ring_mul r v b') y)` o
-      check (free_in `u:A` o concl) o check (is_eq o concl)) THEN
-    REWRITE_TAC[] THEN
-    ASSUME_TAC(ISPECL
-     [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
-     MODULE_TENSOR_MODULE) THEN
-    MODULE_NORM_TAC[])
-  and lemma2 = prove
-   (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) f.
-          ring_multsys r s /\ module r M /\ module r N /\
-          (!x a y b. x IN group_carrier(FST M) /\ a IN s /\
-                     y IN group_carrier(FST N) /\ b IN s
-                     ==> f (module_localequiv r s M (x,a))
-                           (module_localequiv r s N (y,b)) =
-                         module_localequiv r s (tensor_module r (M,N))
-                          (pure_tensor r (M,N) x y,ring_mul r a b))
-          ==> module_bilinear (ring_localization r s)
-               (module_localization r s M,module_localization r s N,
-                module_localization r s (tensor_module r (M,N))) f`,
-    REPEAT STRIP_TAC THEN
-    ASSUME_TAC(ISPECL
-     [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
-     MODULE_TENSOR_MODULE) THEN
-    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
-                  PURE_TENSOR_BILINEAR_GEN) THEN
-    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-                  MODULE_LOCALIZATION) THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N:C group#(A->C->C)`]
-                  MODULE_LOCALIZATION) THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`;
-                   `tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))`]
-                  MODULE_LOCALIZATION) THEN
-    ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-    REWRITE_TAC[MODULE_BILINEAR_GEN] THEN
-    ASM_SIMP_TAC[RING_LOCALIZATION_CARRIER] THEN
-    REWRITE_TAC[RIGHT_FORALL_IMP_THM; IMP_CONJ; FORALL_IN_GSPEC] THEN
-    FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
-      MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
-    MAP_EVERY (fun t -> MP_TAC(ISPECL [`r:A ring`; t] MODULE_SMUL_GEN))
-     [`M:B group#(A->B->B)`; `N:C group#(A->C->C)`;
-      `tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))`] THEN
-    ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-    REPEAT(CONJ_TAC ORELSE GEN_TAC ORELSE DISCH_TAC) THEN
-    MODULE_PLAIN_DEEP_ASM_SIMP_TAC[GROUP_MUL; RING_MUL; RING_MULTSYS;
-                                   RING_ADD; RING_1] THEN
-    REWRITE_TAC[IN_ELIM_THM] THEN
-    FIRST
-     [MATCH_MP_TAC MODULE_LOCALEQUIV_EQ_CROSS THEN
-      MODULE_PLAIN_DEEP_ASM_SIMP_TAC
-       [GROUP_MUL; RING_MUL; RING_MULTSYS; RING_ADD; RING_1;
-        MODULE_TENSOR_MODULE] THEN
-      MODULE_NORM_TAC[];
-      ASM_SMT_TAC[GROUP_MUL; RING_MUL; RING_MULTSYS]]) in
+  let tensor_iso = REWRITE_RULE
+   [TAUT `p /\ q /\ r /\ s ==> t <=> r /\ s ==> p /\ q ==> t`]
+   MODULE_ISOMORPHISM_TENSOR_MODULE_MAP
+  and compose th th' = MATCH_MP MODULE_ISOMORPHISM_COMPOSE (CONJ th th')
+  and take l = DISCH_THEN(CHOOSE_THEN(CONJUNCTS_THEN2
+        (LABEL_TAC l) (LABEL_TAC(l ^ "_values")))) in
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
-  ASSUME_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`]
-                    MODULE_TENSOR_MODULE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-                MODULE_MODULE_LOCALIZATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N:C group#(A->C->C)`]
-                MODULE_MODULE_LOCALIZATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`;
-                 `tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))`]
-                MODULE_MODULE_LOCALIZATION) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  ASSUME_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-                     `module_localization r s (M:B group#(A->B->B))`;
-                     `module_localization r s (N:C group#(A->C->C))`]
-                    MODULE_TENSOR_MODULE) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `ring_localization r (s:A->bool)`;
-    `ring_fractionate r (s:A->bool)`;
-    `FST(tensor_module (ring_localization r s)
-          (module_localization r s (M:B group#(A->B->B)),
-           module_localization r s (N:C group#(A->C->C))))`;
-    `SND(tensor_module (ring_localization r s)
-          (module_localization r s (M:B group#(A->B->B)),
-           module_localization r s (N:C group#(A->C->C))))`]
-   MODULE_RESTRICT_SCALARS) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `ring_localization r (s:A->bool)`;
-    `ring_fractionate r (s:A->bool)`;
-    `FST(module_localization r s
-          (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))))`;
-    `SND(module_localization r s
-          (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))))`]
-   MODULE_RESTRICT_SCALARS) THEN
-  ASM_REWRITE_TAC[PAIR] THEN REPEAT DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
-                 `N:C group#(A->C->C)`]
-                MODULE_BILINEAR_TENSOR_FRACTIONATE) THEN
-  ASM_REWRITE_TAC[restrict_scalars] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`;
-    `(FST(tensor_module (ring_localization r s)
-          (module_localization r s (M:B group#(A->B->B)),
-           module_localization r s (N:C group#(A->C->C)))),
-      \c. SND(tensor_module (ring_localization r s)
-                (module_localization r s M,module_localization r s N))
-             (ring_fractionate r s c))`;
-    `\x y. pure_tensor (ring_localization r s)
-             (module_localization r s (M:B group#(A->B->B)),
-              module_localization r s (N:C group#(A->C->C)))
-             (module_fractionate r s M x) (module_fractionate r s N y)`]
-   TENSOR_LIFT_GEN) THEN
-  ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC
-   `f0 = tensor_lift r (M:B group#(A->B->B),N:C group#(A->C->C))
-          (FST(tensor_module (ring_localization r s)
-                (module_localization r s M,module_localization r s N)),
-           \c. SND(tensor_module (ring_localization r s)
-                     (module_localization r s M,module_localization r s N))
-                  (ring_fractionate r s c))
-          (\x y. pure_tensor (ring_localization r s)
-                   (module_localization r s M,module_localization r s N)
-                   (module_fractionate r s M x)
-                   (module_fractionate r s N y))` THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:A->bool`;
-    `tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))`;
-    `tensor_module (ring_localization r s)
-      (module_localization r s (M:B group#(A->B->B)),
-       module_localization r s (N:C group#(A->C->C)))`;
-    `f0:((B#C->A)->bool)->
-        ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)`]
-   MODULE_LOCALIZATION_UNIVERSAL) THEN
-  ASM_REWRITE_TAC[restrict_scalars] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `fwd:(((B#C->A)->bool)#A->bool)->
-        ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)`
-   STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
-                 `N:C group#(A->C->C)`] lemma1) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_TAC
-   `q:(B#A->bool)->(C#A->bool)->((B#C->A)->bool)#A->bool`) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`;
-    `q:(B#A->bool)->(C#A->bool)->((B#C->A)->bool)#A->bool`] lemma2) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`ring_localization r (s:A->bool)`;
-    `module_localization r s (M:B group#(A->B->B))`;
-    `module_localization r s (N:C group#(A->C->C))`;
-    `module_localization r s
-      (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C)))`;
-    `q:(B#A->bool)->(C#A->bool)->((B#C->A)->bool)#A->bool`]
-   TENSOR_LIFT_GEN) THEN
-  ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC
-   `bwd = tensor_lift (ring_localization r s)
-           (module_localization r s (M:B group#(A->B->B)),
-            module_localization r s (N:C group#(A->C->C)))
-           (module_localization r s (tensor_module r (M,N)))
-           (q:(B#A->bool)->(C#A->bool)->((B#C->A)->bool)#A->bool)` THEN
-  STRIP_TAC THEN
-  EXISTS_TAC
-   `fwd:(((B#C->A)->bool)#A->bool)->
-        ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)` THEN
-  CONJ_TAC THENL
-   [ALL_TAC; ASM_SIMP_TAC[PURE_TENSOR_BILINEAR_GEN]] THEN
-  MP_TAC(ISPECL
-   [`ring_localization r (s:A->bool)`;
-    `module_localization r s
-      (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C)))`;
-    `tensor_module (ring_localization r s)
-      (module_localization r s (M:B group#(A->B->B)),
-       module_localization r s (N:C group#(A->C->C)))`;
-    `fwd:(((B#C->A)->bool)#A->bool)->
-        ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)`;
-    `bwd:((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)->
-         (((B#C->A)->bool)#A->bool)`]
-   MODULE_ISOMORPHISMS_IMP_ISOMORPHISM) THEN
-  ASM_REWRITE_TAC[module_isomorphisms] THEN ANTS_TAC THENL
-   [CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `s:A->bool`;
-        `tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))`;
-        `module_localization r s
-          (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C)))`;
-        `(bwd:((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)->
-              (((B#C->A)->bool)#A->bool)) o
-         (fwd:(((B#C->A)->bool)#A->bool)->
-              ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool))`;
-        `\v:((B#C->A)->bool)#A->bool. v`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION) THEN
-      ASM_REWRITE_TAC[o_THM; MODULE_HOMOMORPHISM_ID] THEN
-      DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `tensor_module (ring_localization r s)
-           (module_localization r s (M:B group#(A->B->B)),
-            module_localization r s (N:C group#(A->C->C)))` THEN
-        ASM_REWRITE_TAC[];
-        ALL_TAC] THEN
-      ASM_SIMP_TAC[] THEN
-      MP_TAC(ISPECL
-       [`r:A ring`; `M:B group#(A->B->B)`; `N:C group#(A->C->C)`;
-        `(FST(module_localization r s
-               (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C)))),
-          \c. SND(module_localization r s (tensor_module r (M,N)))
-                 (ring_fractionate r s c))`;
-        `(bwd:((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)->
-              (((B#C->A)->bool)#A->bool)) o
-         (f0:((B#C->A)->bool)->
-             ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool))`;
-        `module_fractionate r s
-          (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C)))`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN) THEN
-      ASM_REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-      REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `(FST(tensor_module (ring_localization r s)
-                (module_localization r s (M:B group#(A->B->B)),
-                 module_localization r s (N:C group#(A->C->C)))),
-           \c. SND(tensor_module (ring_localization r s)
-                     (module_localization r s M,module_localization r s N))
-                  (ring_fractionate r s c))` THEN
-        ASM_REWRITE_TAC[] THEN
-        MP_TAC(ISPECL
-         [`r:A ring`; `ring_localization r (s:A->bool)`;
-          `ring_fractionate r (s:A->bool)`;
-          `FST(tensor_module (ring_localization r s)
-                (module_localization r s (M:B group#(A->B->B)),
-                 module_localization r s (N:C group#(A->C->C))))`;
-          `SND(tensor_module (ring_localization r s)
-                (module_localization r s (M:B group#(A->B->B)),
-                 module_localization r s (N:C group#(A->C->C))))`;
-          `FST(module_localization r s
-                (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))))`;
-          `SND(module_localization r s
-                (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))))`;
-          `bwd:((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)->
-               (((B#C->A)->bool)#A->bool)`]
-         MODULE_HOMOMORPHISM_RESTRICT_SCALARS) THEN
-        ASM_REWRITE_TAC[PAIR];
-        ASM_SIMP_TAC[REWRITE_RULE[restrict_scalars]
-                      MODULE_HOMOMORPHISM_FRACTIONATE];
-        ALL_TAC] THEN
-      ASM_SIMP_TAC[MODULE_FRACTIONATE_IN_CARRIER; module_fractionate;
-                   RING_MULTSYS; RING_MUL_LID; RING_1] THEN
-      ASM_SIMP_TAC[MODULE_LOCALEQUIV_IN_CARRIER; RING_MULTSYS; RING_MUL_LID;
-                   RING_1];
-      MP_TAC(ISPECL
-       [`ring_localization r (s:A->bool)`;
-        `module_localization r s (M:B group#(A->B->B))`;
-        `module_localization r s (N:C group#(A->C->C))`;
-        `tensor_module (ring_localization r s)
-          (module_localization r s (M:B group#(A->B->B)),
-           module_localization r s (N:C group#(A->C->C)))`;
-        `(fwd:(((B#C->A)->bool)#A->bool)->
-              ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)) o
-         (bwd:((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool)->
-              (((B#C->A)->bool)#A->bool))`;
-        `\z:(((B#A->bool)#(C#A->bool))->(A#A->bool))->bool. z`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN) THEN
-      ASM_REWRITE_TAC[o_THM; MODULE_HOMOMORPHISM_ID] THEN
-      DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `module_localization r s
-           (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C)))` THEN
-        ASM_REWRITE_TAC[];
-        ALL_TAC] THEN
-      MAP_EVERY X_GEN_TAC [`w:B#A->bool`; `z:C#A->bool`] THEN
-      ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT] THEN
-      DISCH_THEN(CONJUNCTS_THEN2
-       (X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC))
-       (X_CHOOSE_THEN `y:C` (X_CHOOSE_THEN `b:A` STRIP_ASSUME_TAC))) THEN
-      ASM_REWRITE_TAC[] THEN
-      ASM_SIMP_TAC[] THEN
-      MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
-                     `x:B`; `a:A`] MODULE_LOCALEQUIV_SPLIT) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
-      MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N:C group#(A->C->C)`;
-                     `y:C`; `b:A`] MODULE_LOCALEQUIV_SPLIT) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_THEN SUBST1_TAC] THEN
-      MP_TAC(ISPECL [`r:A ring`; `s:A->bool`;
-                     `tensor_module r (M:B group#(A->B->B),
-                                       N:C group#(A->C->C))`;
-                     `pure_tensor r (M:B group#(A->B->B),
-                                       N:C group#(A->C->C)) x y`;
-                     `ring_mul r a (b:A)`] MODULE_LOCALEQUIV_SPLIT) THEN
-      ANTS_TAC THENL
-       [ASM_SIMP_TAC[PURE_TENSOR_BILINEAR_GEN; RING_MULTSYS];
-        DISCH_THEN SUBST1_TAC] THEN
-      FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o
-        GEN_REWRITE_RULE I [module_homomorphism] o
-        check (fun th -> can (term_match []
-          `module_homomorphism (ring_localization (r:A ring) s)
-            (module_localization r s
-              (tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))),
-             tensor_module (ring_localization r s)
-              (module_localization r s M,module_localization r s N))
-            (fwd:(((B#C->A)->bool)#A->bool)->
-                 ((((B#A->bool)#(C#A->bool))->(A#A->bool))->bool))`)
-             (concl th))) THEN
-      MP_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-                     `module_localization r s (M:B group#(A->B->B))`;
-                     `module_localization r s (N:C group#(A->C->C))`]
-                    PURE_TENSOR_BILINEAR_GEN) THEN
-      ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-      MP_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-         `tensor_module (ring_localization r s)
-           (module_localization r s (M:B group#(A->B->B)),
-            module_localization r s (N:C group#(A->C->C)))`]
-        MODULE_MUL_SMUL_GEN) THEN
-      ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_TAC] THEN
-      ASM_SIMP_TAC[RING_LOCALEQUIV_IN_CARRIER; MODULE_FRACTIONATE_IN_CARRIER;
-                   RING_1; RING_MULTSYS; PURE_TENSOR_BILINEAR_GEN;
-                   MODULE_TENSOR_MODULE; RING_LOCALIZATION_MUL] THEN
-      SUBGOAL_THEN
-       `ring_localequiv r s (ring_1 r,ring_mul r a b) =
-        ring_mul (ring_localization r s)
-          (ring_localequiv r s (ring_1 r,a))
-          (ring_localequiv (r:A ring) s (ring_1 r,b))`
-      SUBST1_TAC THENL
-       [ASM_SIMP_TAC[RING_LOCALIZATION_MUL; RING_1; RING_MUL_LID];
-        ALL_TAC] THEN
-      MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RING_LOCALEQUIV_IN_CARRIER;
-                                     MODULE_FRACTIONATE_IN_CARRIER; RING_1;
-                                     RING_MULTSYS; PURE_TENSOR_BILINEAR_GEN;
-                                     MODULE_TENSOR_MODULE; RING_MUL] THEN
-      MP_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-                     `module_localization r s (M:B group#(A->B->B))`]
-                    MODULE_SMUL_GEN) THEN
-      MP_TAC(ISPECL [`ring_localization r (s:A->bool)`;
-                     `module_localization r s (N:C group#(A->C->C))`]
-                    MODULE_SMUL_GEN) THEN
-      ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-      MODULE_PLAIN_DEEP_ASM_SIMP_TAC[RING_LOCALEQUIV_IN_CARRIER;
-                                     MODULE_FRACTIONATE_IN_CARRIER; RING_1;
-                                     RING_MULTSYS; PURE_TENSOR_BILINEAR_GEN;
-                                     MODULE_TENSOR_MODULE; RING_MUL]];
-    SIMP_TAC[]]);;
+  MAP_EVERY (fun (l,m) ->
+      MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; m]
+        MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION_UNIT) THEN
+      ASM_REWRITE_TAC[MODULE_TENSOR_MODULE] THEN take l)
+   ["left",`M:B group#(A->B->B)`; "right",`N:C group#(A->C->C)`;
+    "source",`tensor_module r (M:B group#(A->B->B),N:C group#(A->C->C))`] THEN
+  MP_TAC(ISPECL [`r:A ring`; `ring_localization r (s:A->bool)`;
+                 `ring_fractionate r (s:A->bool)`; `M:B group#(A->B->B)`;
+                 `N:C group#(A->C->C)`] BASE_CHANGE_TENSOR_MODULE) THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_FRACTIONATE] THEN take "middle" THEN
+  USE_THEN "source" (CHOOSE_THEN(CONJUNCTS_THEN2 (LABEL_TAC "inverse")
+    STRIP_ASSUME_TAC) o MATCH_MP MODULE_ISOMORPHISM_INVERSE_EXISTS_GEN) THEN
+  USE_THEN "left" (fun th -> USE_THEN "right" (fun th' ->
+    MP_TAC(MATCH_MP tensor_iso (CONJ th th')))) THEN
+  ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE; RING_HOMOMORPHISM_FRACTIONATE] THEN
+  DISCH_THEN(fun outer -> USE_THEN "middle" (fun middle ->
+    USE_THEN "inverse" (fun inner ->
+      let th = compose (compose inner middle) outer in
+      EXISTS_TAC(rand(concl th)) THEN REWRITE_TAC[th; o_THM]))) THEN
+  REPEAT STRIP_TAC THEN
+  REMOVE_THEN "source_values" (fun th ->
+    MODULE_PLAIN_DEEP_ASM_SIMP_TAC
+     [GSYM th; TENSOR_MODULE_MAP_GEN; BASE_CHANGE_MODULE;
+      MODULE_BASE_CHANGE_MODULE; MODULE_MODULE_LOCALIZATION;
+      MODULE_ISOMORPHISM_IMP_HOMOMORPHISM; MODULE_ALGEBRA_MODULE;
+      MODULE_TENSOR_MODULE; PURE_TENSOR_BILINEAR_GEN; ALGEBRA_MODULE;
+      RING_HOMOMORPHISM_FRACTIONATE; RING_1]));;
 
 let ISOMORPHIC_LOCALIZATION_TENSOR = prove
  (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)).
@@ -2388,116 +1689,53 @@ let MODULE_MONOMORPHISM_BASE_CHANGE_MAP_LOCALIZATION = prove
                                  (ring_fractionate r s) N)
              (base_change_map (r,ring_localization r s) (ring_fractionate r s)
                               (M,N) u)`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `s:A->bool`; `G1:B group`; `e1:A->B->B`;
-    `G2:C group`; `e2:A->C->C`; `u:B->C`] THEN
-  STRIP_TAC THEN
+  REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
-    GEN_REWRITE_RULE I [module_monomorphism]) THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_localization r (s:A->bool)`;
-                 `ring_fractionate r (s:A->bool)`; `G1:B group`;
-                 `e1:A->B->B`; `G2:C group`; `e2:A->C->C`; `u:B->C`]
-                BASE_CHANGE_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G1:B group,e1:A->B->B)`]
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `ring_localization r (s:A->bool)`;
+    `ring_fractionate r (s:A->bool)`; `M:B group#(A->B->B)`;
+    `N:C group#(A->C->C)`; `u:B->C`] (MODULE_VAR_RULE BASE_CHANGE_MAP)) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N:C group#(A->C->C)`]
                 MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G2:C group,e2:A->C->C)`]
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
                 MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION) THEN
-  ASM_REWRITE_TAC[FST] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `k2:(((A#A->bool)#C->A)->bool)->(C#A->bool)` STRIP_ASSUME_TAC) THEN
+  ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN
    `k1:(((A#A->bool)#B->A)->bool)->(B#A->bool)` STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G1:B group,e1:A->B->B)`;
-                 `(G2:C group,e2:A->C->C)`; `u:B->C`]
-                MODULE_MONOMORPHISM_MODULE_LOCALIZATION_MAP) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G1:B group,e1:A->B->B)`;
-                 `(G2:C group,e2:A->C->C)`; `u:B->C`]
-                MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[FST] THEN REPEAT STRIP_TAC THEN
-  REPEAT(FIRST_X_ASSUM(fun th ->
-    ASSUME_TAC(MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM th) THEN
-    ASSUME_TAC(MATCH_MP MODULE_ISOMORPHISM_IMP_MONOMORPHISM th))) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G1:B group,e1:A->B->B)`]
-                MODULE_MODULE_LOCALIZATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(G2:C group,e2:A->C->C)`]
-                MODULE_MODULE_LOCALIZATION) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  MAP_EVERY (fun t ->
-    MP_TAC(ISPECL [`ring_localization r (s:A->bool)`; t] MODULE_1_SMUL_GEN))
-   [`module_localization r s (G1:B group,e1:A->B->B)`;
-    `module_localization r s (G2:C group,e2:A->C->C)`] THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier G1 ==> (u:B->C) x IN group_carrier G2`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [group_homomorphism] o
-      MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM o
-      check (fun th -> concl th =
-        `module_homomorphism r ((G1:B group,e1:A->B->B),
-                                (G2:C group,e2:A->C->C)) (u:B->C)`)) THEN
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!z. z IN group_carrier(FST(base_change_module
-          (r,ring_localization r s) (ring_fractionate r s)
-          (G1:B group,e1:A->B->B)))
-        ==> (k2:(((A#A->bool)#C->A)->bool)->(C#A->bool))
-             (base_change_map (r,ring_localization r s)
-               (ring_fractionate r s) ((G1,e1),(G2:C group,e2:A->C->C)) u z) =
-            module_localization_map r s ((G1,e1),(G2,e2)) u
-             ((k1:(((A#A->bool)#B->A)->bool)->(B#A->bool)) z)`
-  MP_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `ring_localization r (s:A->bool)`;
-      `ring_fractionate r (s:A->bool)`; `G1:B group`; `e1:A->B->B`;
-      `FST(module_localization r s (G2:C group,e2:A->C->C))`;
-      `SND(module_localization r s (G2:C group,e2:A->C->C))`;
-      `(k2:(((A#A->bool)#C->A)->bool)->(C#A->bool)) o
-       base_change_map (r,ring_localization r s) (ring_fractionate r s)
-         ((G1:B group,e1:A->B->B),(G2:C group,e2:A->C->C)) u`;
-      `module_localization_map r s
-         ((G1:B group,e1:A->B->B),(G2:C group,e2:A->C->C)) u o
-       (k1:(((A#A->bool)#B->A)->bool)->(B#A->bool))`]
-     MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE) THEN
-    ASM_REWRITE_TAC[PAIR; o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-    REPEAT CONJ_TAC THENL
-     [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC
-       `base_change_module (r,ring_localization r s) (ring_fractionate r s)
-                           (G2:C group,e2:A->C->C)` THEN
-      ASM_REWRITE_TAC[];
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `module_localization r s (G1:B group,e1:A->B->B)` THEN
-      ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[RING_1; MODULE_FRACTIONATE_IN_CARRIER] THEN
-      ASM_SIMP_TAC[module_fractionate; RING_MULTSYS]];
-    ALL_TAC] THEN
-  DISCH_TAC THEN
-  REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN ASM_REWRITE_TAC[] THEN
-  MAP_EVERY X_GEN_TAC
-   [`z:((A#A->bool)#B->A)->bool`; `z':((A#A->bool)#B->A)->bool`] THEN
+  DISCH_THEN(X_CHOOSE_THEN
+   `k2:(((A#A->bool)#C->A)->bool)->(C#A->bool)` STRIP_ASSUME_TAC) THEN
   STRIP_TAC THEN
-  FIRST_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
-    GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE] o
-    check (fun th ->
-      rand(concl th) = `k1:(((A#A->bool)#B->A)->bool)->(B#A->bool)`)) THEN
-  ASM_REWRITE_TAC[] THEN
-  FIRST_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
-    GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE] o
-    check (fun th -> can (find_term (fun t -> is_const t &&
-      fst(dest_const t) = "module_localization_map")) (concl th))) THEN
-  FIRST_ASSUM(fun th ->
-    ASM_SIMP_TAC[MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER
-     (check (fun th -> rand(concl th) =
-        `k1:(((A#A->bool)#B->A)->bool)->(B#A->bool)`) th)]) THEN
-  FIRST_X_ASSUM(fun th ->
-    MP_TAC(SPEC `z:((A#A->bool)#B->A)->bool` th) THEN
-    MP_TAC(SPEC `z':((A#A->bool)#B->A)->bool` th)) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN REFL_TAC);;
+  MATCH_MP_TAC(ISPECL
+   [`ring_localization r (s:A->bool)`;
+    `base_change_module (r,ring_localization r s) (ring_fractionate r s)
+                        (M:B group#(A->B->B))`;
+    `base_change_module (r,ring_localization r s) (ring_fractionate r s)
+                        (N:C group#(A->C->C))`;
+    `module_localization r s (M:B group#(A->B->B))`;
+    `module_localization r s (N:C group#(A->C->C))`]
+   MODULE_MONOMORPHISM_SQUARE) THEN
+  MAP_EVERY EXISTS_TAC
+   [`module_localization_map r s
+      (M:B group#(A->B->B),N:C group#(A->C->C)) u`;
+    `k1:(((A#A->bool)#B->A)->bool)->(B#A->bool)`;
+    `k2:(((A#A->bool)#C->A)->bool)->(C#A->bool)`] THEN
+  ASM_SIMP_TAC[MODULE_MONOMORPHISM_MODULE_LOCALIZATION_MAP;
+               MODULE_ISOMORPHISM_IMP_MONOMORPHISM] THEN
+  MATCH_MP_TAC(MODULE_VAR_RULE
+    MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE) THEN
+  EXISTS_TAC `module_localization r s (N:C group#(A->C->C))` THEN
+  ASM_SIMP_TAC[RING_1; MODULE_1_SMUL_GEN; MODULE_MODULE_LOCALIZATION;
+               MODULE_FRACTIONATE_IN_CARRIER;
+               MODULE_LOCALIZATION_MAP_FRACTIONATE] THEN
+  CONJ_TAC THEN MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THENL
+   [EXISTS_TAC
+     `base_change_module (r,ring_localization r s) (ring_fractionate r s)
+                         (N:C group#(A->C->C))`;
+    EXISTS_TAC `module_localization r s (M:B group#(A->B->B))`] THEN
+  ASM_SIMP_TAC[ETA_AX; MODULE_ISOMORPHISM_IMP_HOMOMORPHISM;
+               MODULE_LOCALIZATION_MAP]);;
 
 let FLAT_MODULE_RING_LOCALIZATION = prove
  (`!(r:A ring) s.
@@ -2579,8 +1817,50 @@ let MODULE_IDEAL_PRODUCT_LOCALIZATION_PROPER = prove
 (* Local-global principles, localizing at the complements of the maximal     *)
 (* ideals m: an element is zero, a module is trivial, a homomorphism is      *)
 (* injective, or surjective, exactly when this holds after localization at   *)
-(* every m.                                                                  *)
+(* every m. They rest on one fact (IN_SUBMODULE_LOCALLY): y lies in the      *)
+(* submodule n as soon as for every m some t outside m brings y into n,      *)
+(* since otherwise the conductor {a | a y IN n} lies in a maximal ideal.     *)
+(* That is, y lies in n when y/1 lies in the extension of n at every m       *)
+(* (IN_SUBMODULE_LOCALIZATIONS); for the image and the kernel of a           *)
+(* homomorphism these extensions are the image and the kernel of the         *)
+(* localized map.                                                            *)
 (* ------------------------------------------------------------------------- *)
+
+let IN_SUBMODULE_LOCALLY = prove
+ (`!r (M:B group#(A->B->B)) n y.
+        module r M /\ submodule r M n /\ y IN group_carrier(FST M)
+        ==> (y IN n <=>
+             !m. maximal_ideal r m
+                 ==> ?t. t IN ring_carrier r /\ ~(t IN m) /\ SND M t y IN n)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [REPEAT STRIP_TAC THEN EXISTS_TAC `ring_1 r:A` THEN
+    ASM_SIMP_TAC[RING_1; MODULE_1_SMUL_GEN] THEN
+    ASM_MESON_TAC[MAXIMAL_IMP_PROPER_IDEAL; PROPER_IDEAL];
+    ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN DISCH_TAC THEN
+    MP_TAC(ISPECL
+     [`r:A ring`;
+      `{a | a IN ring_carrier r /\ SND (M:B group#(A->B->B)) a y IN n}`]
+     MAXIMAL_SUPERIDEAL_EXISTS) THEN
+    ASM_SIMP_TAC[PROPER_IDEAL; RING_IDEAL_MODULE_CONDUCTOR; IN_ELIM_THM;
+                 RING_1; MODULE_1_SMUL_GEN] THEN
+    REWRITE_TAC[NOT_FORALL_THM; NOT_IMP; NOT_EXISTS_THM] THEN
+    MATCH_MP_TAC MONO_EXISTS THEN SET_TAC[]]);;
+
+let IN_SUBMODULE_LOCALIZATIONS = prove
+ (`!r (M:B group#(A->B->B)) n y.
+        module r M /\ submodule r M n /\ y IN group_carrier(FST M)
+        ==> (y IN n <=>
+             !m. maximal_ideal r m
+                 ==> module_fractionate r (ring_carrier r DIFF m) M y IN
+                     {module_localequiv r (ring_carrier r DIFF m) M (x,a) |
+                      x,a | x IN n /\ a IN ring_carrier r DIFF m})`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `n:B->bool`; `y:B`]
+    IN_SUBMODULE_LOCALLY) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  ASM_SIMP_TAC[module_fractionate; MODULE_LOCALEQUIV_IN_EXTENSION;
+               RING_MULTSYS_MAXIMAL_COMPLEMENT; RING_MULTSYS] THEN
+  REWRITE_TAC[IN_DIFF; CONJ_ASSOC]);;
 
 let MODULE_EQ_0_LOCALIZATIONS = prove
  (`!r (M:B group#(A->B->B)) x.
@@ -2591,49 +1871,12 @@ let MODULE_EQ_0_LOCALIZATIONS = prove
                      group_id(FST(module_localization r
                                    (ring_carrier r DIFF m) M)))`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_1_SMUL_GEN) THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`] MODULE_SMUL_ID) THEN
-  REWRITE_TAC[PAIR] THEN ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  EQ_TAC THENL
-   [DISCH_THEN SUBST_ALL_TAC THEN REPEAT STRIP_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
-    ASM_SIMP_TAC[MODULE_FRACTIONATE_EQ_0; GROUP_ID] THEN
-    EXISTS_TAC `ring_1 r:A` THEN ASM_SIMP_TAC[IN_DIFF; RING_1] THEN
-    FIRST_ASSUM(MP_TAC o MATCH_MP MAXIMAL_IMP_PROPER_IDEAL) THEN
-    SIMP_TAC[PROPER_IDEAL];
-    ALL_TAC] THEN
-  GEN_REWRITE_TAC I [GSYM CONTRAPOS_THM] THEN
-  REWRITE_TAC[NOT_FORALL_THM; NOT_IMP] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `{a | a IN ring_carrier r /\
-          SND (M:B group#(A->B->B)) a x = group_id(FST M)}`]
-   MAXIMAL_SUPERIDEAL_EXISTS) THEN
-  ANTS_TAC THENL
-   [REWRITE_TAC[PROPER_IDEAL; IN_ELIM_THM] THEN
-    ASM_SIMP_TAC[RING_1] THEN
-    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`;
-                   `{group_id(FST(M:B group#(A->B->B)))}`; `x:B`]
-                  RING_IDEAL_MODULE_CONDUCTOR) THEN
-    REWRITE_TAC[IN_SING] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`] SUBMODULE_TRIVIAL) THEN
-    ASM_REWRITE_TAC[PAIR];
-    ALL_TAC] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `m:A->bool` THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
-  ASM_SIMP_TAC[MODULE_FRACTIONATE_EQ_0] THEN
-  REWRITE_TAC[NOT_EXISTS_THM; IN_DIFF] THEN
-  X_GEN_TAC `t:A` THEN STRIP_TAC THEN
-  UNDISCH_TAC `~((t:A) IN m)` THEN REWRITE_TAC[] THEN
-  FIRST_X_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o
-    check (fun th ->
-      is_comb(concl th) &&
-      fst(dest_const(fst(strip_comb(concl th)))) = "SUBSET")) THEN
-  ASM_REWRITE_TAC[IN_ELIM_THM]);;
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`;
+                 `{group_id(FST(M:B group#(A->B->B)))}`; `x:B`]
+         IN_SUBMODULE_LOCALLY) THEN
+  ASM_SIMP_TAC[MODULE_VAR_RULE SUBMODULE_TRIVIAL; IN_SING;
+               MODULE_FRACTIONATE_EQ_0; RING_MULTSYS_MAXIMAL_COMPLEMENT;
+               IN_DIFF; CONJ_ASSOC]);;
 
 let MODULE_TRIVIAL_LOCALIZATIONS = prove
  (`!r (M:B group#(A->B->B)).
@@ -2642,39 +1885,13 @@ let MODULE_TRIVIAL_LOCALIZATIONS = prove
              !m. maximal_ideal r m
                  ==> trivial_group(FST(module_localization r
                                         (ring_carrier r DIFF m) M)))`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[trivial_group] THEN EQ_TAC THENL
-   [DISCH_TAC THEN X_GEN_TAC `m:A->bool` THEN DISCH_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
-    MATCH_MP_TAC(SET_RULE
-     `!s c:Z. c IN s /\ (!x. x IN s ==> x = c) ==> s = {c}`) THEN
-    REWRITE_TAC[GROUP_ID] THEN
-    ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
-    MAP_EVERY X_GEN_TAC [`w:B#A->bool`; `x:B`; `a:A`] THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQ_0] THEN
-    EXISTS_TAC `ring_1 r:A` THEN
-    REWRITE_TAC[IN_DIFF; RING_1] THEN CONJ_TAC THENL
-     [FIRST_ASSUM(MP_TAC o MATCH_MP MAXIMAL_IMP_PROPER_IDEAL) THEN
-      SIMP_TAC[PROPER_IDEAL];
-      SUBGOAL_THEN `x = group_id(FST(M:B group#(A->B->B)))` SUBST1_TAC THENL
-       [ASM SET_TAC[]; ALL_TAC] THEN
-      MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                     `SND(M:B group#(A->B->B))`] MODULE_SMUL_ID) THEN
-      ASM_REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-      REWRITE_TAC[RING_1]];
-    DISCH_TAC THEN
-    MATCH_MP_TAC(SET_RULE
-     `!s c:Z. c IN s /\ (!x. x IN s ==> x = c) ==> s = {c}`) THEN
-    REWRITE_TAC[GROUP_ID] THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `x:B`]
-                  MODULE_EQ_0_LOCALIZATIONS) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    X_GEN_TAC `m:A->bool` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `m:A->bool`) THEN ASM_REWRITE_TAC[] THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
-    MP_TAC(ISPECL [`r:A ring`; `ring_carrier r DIFF (m:A->bool)`;
-                   `M:B group#(A->B->B)`; `x:B`]
-                  MODULE_FRACTIONATE_IN_CARRIER) THEN
-    ASM_REWRITE_TAC[] THEN SET_TAC[]]);;
+  REPEAT STRIP_TAC THEN EQ_TAC THEN
+  ASM_SIMP_TAC[TRIVIAL_GROUP_MODULE_LOCALIZATION;
+               RING_MULTSYS_MAXIMAL_COMPLEMENT] THEN
+  REWRITE_TAC[TRIVIAL_GROUP_SUBSET; SUBSET; IN_SING] THEN REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[MODULE_EQ_0_LOCALIZATIONS] THEN
+  ASM_MESON_TAC[MODULE_FRACTIONATE_IN_CARRIER;
+                RING_MULTSYS_MAXIMAL_COMPLEMENT]);;
 
 let MODULE_MONOMORPHISM_LOCALIZATIONS = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
@@ -2691,47 +1908,16 @@ let MODULE_MONOMORPHISM_LOCALIZATIONS = prove
    [REPEAT STRIP_TAC THEN
     MATCH_MP_TAC MODULE_MONOMORPHISM_MODULE_LOCALIZATION_MAP THEN
     ASM_SIMP_TAC[RING_MULTSYS_MAXIMAL_COMPLEMENT];
-    ALL_TAC] THEN
-  DISCH_TAC THEN ASM_REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN
-  MAP_EVERY X_GEN_TAC [`x:B`; `y:B`] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
-    MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-    check (fun th -> concl th =
-      `module_homomorphism r (M:B group#(A->B->B),N:C group#(A->C->C))
-                           (u:B->C)`)) THEN
-  SUBGOAL_THEN `group_div (FST M) x y = group_id(FST(M:B group#(A->B->B)))`
-  MP_TAC THENL
-   [ALL_TAC; ASM_SIMP_TAC[GROUP_DIV_EQ_ID]] THEN
-  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`;
-                 `group_div (FST(M:B group#(A->B->B))) x y`]
-                MODULE_EQ_0_LOCALIZATIONS) THEN
-  ASM_SIMP_TAC[GROUP_DIV] THEN DISCH_THEN(K ALL_TAC) THEN
+    DISCH_TAC THEN ASM_REWRITE_TAC[MODULE_MONOMORPHISM_ALT]] THEN
+  X_GEN_TAC `x:B` THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[MODULE_EQ_0_LOCALIZATIONS] THEN
   X_GEN_TAC `m:A->bool` THEN DISCH_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `m:A->bool`) THEN
-  ASM_REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_carrier r DIFF (m:A->bool)`;
-                 `M:B group#(A->B->B)`; `N:C group#(A->C->C)`; `u:B->C`]
-                MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[MODULE_FRACTIONATE_IN_CARRIER; GROUP_ID; GROUP_DIV] THEN
-  FIRST_ASSUM(MP_TAC o CONJUNCT1 o CONJUNCT2 o
-    GEN_REWRITE_RULE I [group_homomorphism] o
-    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-    check (fun th -> can (find_term ((=)
-      `module_localization_map r (ring_carrier r DIFF (m:A->bool))
-          (M:B group#(A->B->B),N:C group#(A->C->C)) (u:B->C)`)) (concl th) &&
-      not(is_forall(concl th)))) THEN
-  DISCH_THEN SUBST1_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_HOMOMORPHISM_DIV) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
-    CONJUNCT1 o GEN_REWRITE_RULE I [group_homomorphism] o
-    check (fun th -> concl th =
-      `group_homomorphism (FST(M:B group#(A->B->B)),FST(N:C group#(A->C->C)))
-                          (u:B->C)`)) THEN
-  ASM_SIMP_TAC[module_fractionate; RING_MULTSYS; GROUP_DIV; GROUP_DIV_REFL;
-               MODULE_LOCALIZATION]);;
+  ASM_REWRITE_TAC[MODULE_MONOMORPHISM_ALT] THEN
+  DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
+  ASM_SIMP_TAC[MODULE_FRACTIONATE_IN_CARRIER; MODULE_FRACTIONATE_ID;
+               MODULE_LOCALIZATION_MAP_FRACTIONATE]);;
 
 let MODULE_EPIMORPHISM_LOCALIZATIONS = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
@@ -2748,103 +1934,20 @@ let MODULE_EPIMORPHISM_LOCALIZATIONS = prove
    [REPEAT STRIP_TAC THEN
     MATCH_MP_TAC MODULE_EPIMORPHISM_MODULE_LOCALIZATION_MAP THEN
     ASM_SIMP_TAC[RING_MULTSYS_MAXIMAL_COMPLEMENT];
-    ALL_TAC] THEN
-  DISCH_TAC THEN ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
-    MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-    check (fun th -> concl th =
-      `module_homomorphism r (M:B group#(A->B->B),N:C group#(A->C->C))
-                           (u:B->C)`)) THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o
-    GEN_REWRITE_RULE I [module_homomorphism] o
-    check (fun th -> concl th =
-      `module_homomorphism r (M:B group#(A->B->B),N:C group#(A->C->C))
-                           (u:B->C)`)) THEN
-  REWRITE_TAC[GSYM SUBSET_ANTISYM_EQ] THEN CONJ_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [group_homomorphism] o
-      check (fun th -> concl th =
-        `group_homomorphism (FST(M:B group#(A->B->B)),
-                             FST(N:C group#(A->C->C))) (u:B->C)`)) THEN
-    REWRITE_TAC[];
-    ALL_TAC] THEN
-  REWRITE_TAC[SUBSET] THEN X_GEN_TAC `y:C` THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                 `SND(M:B group#(A->B->B))`; `FST(N:C group#(A->C->C))`;
-                 `SND(N:C group#(A->C->C))`; `u:B->C`]
-                SUBMODULE_GROUP_IMAGE) THEN
-  ASM_REWRITE_TAC[PAIR] THEN DISCH_TAC THEN
+    ASM_SIMP_TAC[MODULE_EPIMORPHISM; MODULE_LOCALIZATION_MAP;
+                 GROUP_IMAGE_MODULE_LOCALIZATION_MAP;
+                 RING_MULTSYS_MAXIMAL_COMPLEMENT] THEN
+    DISCH_TAC] THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+   [REWRITE_TAC[group_image; SUBSET; FORALL_IN_IMAGE] THEN
+    ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER];
+    REWRITE_TAC[SUBSET] THEN X_GEN_TAC `y:C` THEN DISCH_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `N:C group#(A->C->C)`;
                  `group_image (FST(M:B group#(A->B->B)),
                                FST(N:C group#(A->C->C))) (u:B->C)`;
-                 `y:C`] RING_IDEAL_MODULE_CONDUCTOR) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `N:C group#(A->C->C)`] MODULE_1_SMUL_GEN) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  ASM_CASES_TAC
-   `ring_1 r IN
-    {a | a IN ring_carrier r /\
-         SND (N:C group#(A->C->C)) a y IN
-         group_image (FST(M:B group#(A->B->B)),FST N) (u:B->C)}`
-  THENL
-   [POP_ASSUM MP_TAC THEN ASM_SIMP_TAC[IN_ELIM_THM; group_image];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `{a | a IN ring_carrier r /\
-          SND (N:C group#(A->C->C)) a y IN
-          group_image (FST(M:B group#(A->B->B)),FST N) (u:B->C)}`]
-   MAXIMAL_SUPERIDEAL_EXISTS) THEN
-  ASM_REWRITE_TAC[PROPER_IDEAL] THEN
-  DISCH_THEN(X_CHOOSE_THEN `m:A->bool` STRIP_ASSUME_TAC) THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `m:A->bool` o check (is_forall o concl) o
-    check (free_in `module_localization_map:A ring->(A->bool)->
-                      (B group#(A->B->B))#(C group#(A->C->C))->(B->C)->
-                      (B#A->bool)->(C#A->bool)` o concl)) THEN
-  ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_carrier r DIFF (m:A->bool)`;
-                 `M:B group#(A->B->B)`; `N:C group#(A->C->C)`; `u:B->C`]
-                MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module_fractionate r (ring_carrier r DIFF m) (N:C group#(A->C->C)) y IN
-    IMAGE (module_localization_map r (ring_carrier r DIFF m)
-            (M:B group#(A->B->B),N) (u:B->C))
-          (group_carrier(FST(module_localization r (ring_carrier r DIFF m)
-                              M)))`
-  MP_TAC THENL [ASM_SIMP_TAC[MODULE_FRACTIONATE_IN_CARRIER]; ALL_TAC] THEN
-  REWRITE_TAC[IN_IMAGE] THEN
-  DISCH_THEN(X_CHOOSE_THEN `w:B#A->bool` (CONJUNCTS_THEN2 MP_TAC MP_TAC)) THEN
-  ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`x:B`; `t:A`] THEN STRIP_TAC THEN
-  SUBGOAL_THEN `(u:B->C) x IN group_carrier(FST(N:C group#(A->C->C)))`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [group_homomorphism] o
-      check (fun th -> concl th =
-        `group_homomorphism (FST(M:B group#(A->B->B)),
-                             FST(N:C group#(A->C->C))) (u:B->C)`)) THEN
-    ASM SET_TAC[];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[module_fractionate; RING_MULTSYS] THEN
-  ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV; RING_MULTSYS] THEN
-  REWRITE_TAC[module_localequiv] THEN ASM_SIMP_TAC[RING_MULTSYS] THEN
-  DISCH_THEN(X_CHOOSE_THEN `v:A` STRIP_ASSUME_TAC) THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP MAXIMAL_IMP_PRIME_IDEAL) THEN
-  REWRITE_TAC[prime_ideal] THEN
-  DISCH_THEN(MP_TAC o SPECL [`v:A`; `t:A`] o CONJUNCT2) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[IN_DIFF]) THEN ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC(TAUT `p ==> ~p ==> q`) THEN
-  FIRST_X_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o
-    check (fun th ->
-      is_comb(concl th) &&
-      fst(dest_const(fst(strip_comb(concl th)))) = "SUBSET")) THEN
-  ASM_SIMP_TAC[IN_ELIM_THM; RING_MUL; group_image] THEN
-  REWRITE_TAC[IN_IMAGE] THEN
-  EXISTS_TAC `SND (M:B group#(A->B->B)) (ring_mul r v (ring_1 r)) x` THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-    check (fun th ->
-      concl th = `module (r:A ring) (M:B group#(A->B->B))`)) THEN
-  ASM_SIMP_TAC[RING_MUL; RING_1]);;
+                 `y:C`] IN_SUBMODULE_LOCALIZATIONS) THEN
+  ASM_SIMP_TAC[SUBMODULE_GROUP_IMAGE_GEN; MODULE_FRACTIONATE_IN_CARRIER;
+               RING_MULTSYS_MAXIMAL_COMPLEMENT]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Exactness is a local property: (u,v) is exact iff all its localizations   *)
@@ -2870,138 +1973,22 @@ let MODULE_EXACTNESS_LOCALIZATIONS = prove
   REPEAT STRIP_TAC THEN EQ_TAC THENL
    [REPEAT STRIP_TAC THEN MATCH_MP_TAC MODULE_LOCALIZATION_MAP_EXACTNESS THEN
     ASM_SIMP_TAC[RING_MULTSYS_MAXIMAL_COMPLEMENT];
-    ALL_TAC] THEN
-  DISCH_TAC THEN ASM_REWRITE_TAC[module_exactness] THEN
-  SUBGOAL_THEN
-   `(!x. x IN group_carrier(FST(M1:B group#(A->B->B)))
-         ==> (u:B->C) x IN group_carrier(FST(M2:C group#(A->C->C)))) /\
-    (!y. y IN group_carrier(FST M2)
-         ==> (v:C->D) y IN group_carrier(FST(M3:D group#(A->D->D))))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN FIRST_ASSUM(fun th ->
-      MP_TAC(CONJUNCT1(GEN_REWRITE_RULE I [group_homomorphism]
-        (MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN th))) THEN
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN NO_TAC);
-    ALL_TAC] THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o
-    GEN_REWRITE_RULE I [module_homomorphism] o
-    check (fun th -> concl th =
-      `module_homomorphism r (M1:B group#(A->B->B),M2:C group#(A->C->C))
-                           (u:B->C)`)) THEN
-  REWRITE_TAC[group_image; group_kernel] THEN
-  GEN_REWRITE_TAC I [GSYM SUBSET_ANTISYM_EQ] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN CONJ_TAC THENL
-   [X_GEN_TAC `x:B` THEN DISCH_TAC THEN ASM_SIMP_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `M3:D group#(A->D->D)`;
-                   `(v:C->D)((u:B->C) x)`] MODULE_EQ_0_LOCALIZATIONS) THEN
-    ASM_SIMP_TAC[] THEN DISCH_THEN(K ALL_TAC) THEN
-    X_GEN_TAC `m:A->bool` THEN DISCH_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
-    MP_TAC(ISPECL [`r:A ring`; `ring_carrier r DIFF (m:A->bool)`;
-                   `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`; `u:B->C`]
-                  MODULE_LOCALIZATION_MAP) THEN
-    MP_TAC(ISPECL [`r:A ring`; `ring_carrier r DIFF (m:A->bool)`;
-                   `M2:C group#(A->C->C)`; `M3:D group#(A->D->D)`; `v:C->D`]
-                  MODULE_LOCALIZATION_MAP) THEN
-    ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `m:A->bool` o check (is_forall o concl) o
-      check (free_in `module_exactness:(A#A->bool)ring->
-         ((B#A->bool)group#((A#A->bool)->(B#A->bool)->(B#A->bool)))#
-         ((C#A->bool)group#((A#A->bool)->(C#A->bool)->(C#A->bool)))#
-         ((D#A->bool)group#((A#A->bool)->(D#A->bool)->(D#A->bool)))->
-         ((B#A->bool)->(C#A->bool))#((C#A->bool)->(D#A->bool))->bool` o
-             concl)) THEN
-    ASM_REWRITE_TAC[module_exactness; group_image; group_kernel] THEN
-    DISCH_THEN(MP_TAC o SPEC
-     `module_localization_map r (ring_carrier r DIFF m)
-        (M1:B group#(A->B->B),M2:C group#(A->C->C)) (u:B->C)
-        (module_fractionate r (ring_carrier r DIFF m) M1 x)` o
-      REWRITE_RULE[SUBSET] o
-      MATCH_MP (SET_RULE `!s t:Z->bool. s = t ==> s SUBSET t`)) THEN
-    ANTS_TAC THENL
-     [MATCH_MP_TAC FUN_IN_IMAGE THEN
-      ASM_SIMP_TAC[MODULE_FRACTIONATE_IN_CARRIER];
-      ALL_TAC] THEN
-    ASM_SIMP_TAC[IN_ELIM_THM; module_fractionate; RING_MULTSYS];
-    ALL_TAC] THEN
-  X_GEN_TAC `y:C` THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(M1:B group#(A->B->B))`;
-                 `SND(M1:B group#(A->B->B))`; `FST(M2:C group#(A->C->C))`;
-                 `SND(M2:C group#(A->C->C))`; `u:B->C`]
-                SUBMODULE_GROUP_IMAGE) THEN
-  ASM_REWRITE_TAC[PAIR] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `M2:C group#(A->C->C)`;
-                 `group_image (FST(M1:B group#(A->B->B)),
-                               FST(M2:C group#(A->C->C))) (u:B->C)`;
-                 `y:C`] RING_IDEAL_MODULE_CONDUCTOR) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `M2:C group#(A->C->C)`] MODULE_1_SMUL_GEN) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  ASM_CASES_TAC
-   `ring_1 r IN
-    {a | a IN ring_carrier r /\
-         SND (M2:C group#(A->C->C)) a y IN
-         group_image (FST(M1:B group#(A->B->B)),FST M2) (u:B->C)}`
-  THENL
-   [POP_ASSUM MP_TAC THEN ASM_SIMP_TAC[IN_ELIM_THM; group_image];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `{a | a IN ring_carrier r /\
-          SND (M2:C group#(A->C->C)) a y IN
-          group_image (FST(M1:B group#(A->B->B)),FST M2) (u:B->C)}`]
-   MAXIMAL_SUPERIDEAL_EXISTS) THEN
-  ASM_REWRITE_TAC[PROPER_IDEAL] THEN
-  DISCH_THEN(X_CHOOSE_THEN `m:A->bool` STRIP_ASSUME_TAC) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_MAXIMAL_COMPLEMENT) THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_carrier r DIFF (m:A->bool)`;
-                 `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`; `u:B->C`]
-                MODULE_LOCALIZATION_MAP) THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_carrier r DIFF (m:A->bool)`;
-                 `M2:C group#(A->C->C)`; `M3:D group#(A->D->D)`; `v:C->D`]
-                MODULE_LOCALIZATION_MAP) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `m:A->bool` o check (is_forall o concl) o
-    check (free_in `module_exactness:(A#A->bool)ring->
-       ((B#A->bool)group#((A#A->bool)->(B#A->bool)->(B#A->bool)))#
-       ((C#A->bool)group#((A#A->bool)->(C#A->bool)->(C#A->bool)))#
-       ((D#A->bool)group#((A#A->bool)->(D#A->bool)->(D#A->bool)))->
-       ((B#A->bool)->(C#A->bool))#((C#A->bool)->(D#A->bool))->bool` o
-           concl)) THEN
-  ASM_REWRITE_TAC[module_exactness; group_image; group_kernel] THEN
-  DISCH_THEN(MP_TAC o SPEC
-   `module_fractionate r (ring_carrier r DIFF m) (M2:C group#(A->C->C)) y` o
-    REWRITE_RULE[SUBSET] o
-    MATCH_MP (SET_RULE `!s t:Z->bool. s = t ==> t SUBSET s`)) THEN
-  ANTS_TAC THENL
-   [ASM_SIMP_TAC[IN_ELIM_THM; MODULE_FRACTIONATE_IN_CARRIER] THEN
-    ASM_SIMP_TAC[module_fractionate; RING_MULTSYS] THEN
-    ASM_SIMP_TAC[MODULE_LOCALIZATION];
-    ALL_TAC] THEN
-  REWRITE_TAC[IN_IMAGE] THEN
-  DISCH_THEN(X_CHOOSE_THEN `w:B#A->bool` (CONJUNCTS_THEN2 MP_TAC MP_TAC)) THEN
-  ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`x:B`; `t:A`] THEN STRIP_TAC THEN
-  ASM_SIMP_TAC[module_fractionate; RING_MULTSYS] THEN
-  ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV; RING_MULTSYS] THEN
-  REWRITE_TAC[module_localequiv] THEN ASM_SIMP_TAC[RING_MULTSYS] THEN
-  DISCH_THEN(X_CHOOSE_THEN `w':A` STRIP_ASSUME_TAC) THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP MAXIMAL_IMP_PRIME_IDEAL) THEN
-  REWRITE_TAC[prime_ideal] THEN
-  DISCH_THEN(MP_TAC o SPECL [`w':A`; `t:A`] o CONJUNCT2) THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[IN_DIFF]) THEN ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC(TAUT `p ==> ~p ==> q`) THEN
-  FIRST_X_ASSUM(MATCH_MP_TAC o REWRITE_RULE[SUBSET] o
-    check (fun th ->
-      is_comb(concl th) &&
-      fst(dest_const(fst(strip_comb(concl th)))) = "SUBSET")) THEN
-  ASM_SIMP_TAC[IN_ELIM_THM; RING_MUL; group_image] THEN
-  REWRITE_TAC[IN_IMAGE] THEN
-  EXISTS_TAC `SND (M1:B group#(A->B->B)) (ring_mul r w' (ring_1 r)) x` THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o
-    check (fun th ->
-      concl th = `module (r:A ring) (M1:B group#(A->B->B))`)) THEN
-  ASM_SIMP_TAC[RING_MUL; RING_1]);;
+    ASM_SIMP_TAC[module_exactness; MODULE_LOCALIZATION_MAP;
+                 GROUP_IMAGE_MODULE_LOCALIZATION_MAP;
+                 GROUP_KERNEL_MODULE_LOCALIZATION_MAP;
+                 RING_MULTSYS_MAXIMAL_COMPLEMENT] THEN
+    DISCH_TAC] THEN
+  MATCH_MP_TAC(SET_RULE
+   `!c. s SUBSET c /\ t SUBSET c /\ (!y:C. y IN c ==> (y IN s <=> y IN t))
+        ==> s = t`) THEN
+  EXISTS_TAC `group_carrier(FST(M2:C group#(A->C->C)))` THEN
+  REWRITE_TAC[GROUP_KERNEL_SUBSET_CARRIER] THEN CONJ_TAC THENL
+   [REWRITE_TAC[group_image; SUBSET; FORALL_IN_IMAGE] THEN
+    ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER];
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[ISPECL [`r:A ring`; `M2:C group#(A->C->C)`]
+                   IN_SUBMODULE_LOCALIZATIONS;
+                 SUBMODULE_GROUP_IMAGE_GEN; SUBMODULE_GROUP_KERNEL_GEN]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Localization at a prime p (s = ring_carrier r DIFF p, a multiplicative    *)
@@ -3019,22 +2006,10 @@ let MODULE_EQ_0_LOCALIZATIONS_PRIME = prove
                      group_id(FST(module_localization r
                                    (ring_carrier r DIFF p) M)))`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [DISCH_THEN SUBST_ALL_TAC THEN REPEAT STRIP_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_NONPRIME) THEN
-    ASM_SIMP_TAC[MODULE_FRACTIONATE_EQ_0; GROUP_ID] THEN
-    EXISTS_TAC `ring_1 r:A` THEN REWRITE_TAC[IN_DIFF; RING_1] THEN
-    CONJ_TAC THENL
-     [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [prime_ideal]) THEN
-      SIMP_TAC[PROPER_IDEAL];
-      MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                     `SND(M:B group#(A->B->B))`] MODULE_SMUL_ID) THEN
-      ASM_REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-      REWRITE_TAC[RING_1]];
-    DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `x:B`]
-                  MODULE_EQ_0_LOCALIZATIONS) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    ASM_MESON_TAC[MAXIMAL_IMP_PRIME_IDEAL]]);;
+   [DISCH_THEN SUBST1_TAC THEN
+    ASM_SIMP_TAC[MODULE_FRACTIONATE_ID; RING_MULTSYS_NONPRIME];
+    ASM_SIMP_TAC[MODULE_EQ_0_LOCALIZATIONS] THEN
+    MESON_TAC[MAXIMAL_IMP_PRIME_IDEAL]]);;
 
 let MODULE_TRIVIAL_LOCALIZATIONS_PRIME = prove
  (`!r (M:B group#(A->B->B)).
@@ -3044,27 +2019,9 @@ let MODULE_TRIVIAL_LOCALIZATIONS_PRIME = prove
                  ==> trivial_group(FST(module_localization r
                                         (ring_carrier r DIFF p) M)))`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [REWRITE_TAC[trivial_group] THEN DISCH_TAC THEN
-    X_GEN_TAC `p:A->bool` THEN DISCH_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MULTSYS_NONPRIME) THEN
-    MATCH_MP_TAC(SET_RULE
-     `!s c:Z. c IN s /\ (!x. x IN s ==> x = c) ==> s = {c}`) THEN
-    REWRITE_TAC[GROUP_ID] THEN
-    ASM_SIMP_TAC[MODULE_LOCALIZATION_ELEMENT; LEFT_IMP_EXISTS_THM] THEN
-    MAP_EVERY X_GEN_TAC [`w:B#A->bool`; `x:B`; `a:A`] THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[MODULE_LOCALEQUIV_EQ_0] THEN
-    EXISTS_TAC `ring_1 r:A` THEN
-    REWRITE_TAC[IN_DIFF; RING_1] THEN CONJ_TAC THENL
-     [FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [prime_ideal]) THEN
-      SIMP_TAC[PROPER_IDEAL];
-      SUBGOAL_THEN `x = group_id(FST(M:B group#(A->B->B)))` SUBST1_TAC THENL
-       [ASM SET_TAC[]; ALL_TAC] THEN
-      MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                     `SND(M:B group#(A->B->B))`] MODULE_SMUL_ID) THEN
-      ASM_REWRITE_TAC[PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-      REWRITE_TAC[RING_1]];
-    DISCH_TAC THEN ASM_SIMP_TAC[MODULE_TRIVIAL_LOCALIZATIONS] THEN
-    ASM_MESON_TAC[MAXIMAL_IMP_PRIME_IDEAL]]);;
+   [ASM_SIMP_TAC[TRIVIAL_GROUP_MODULE_LOCALIZATION; RING_MULTSYS_NONPRIME];
+    ASM_SIMP_TAC[MODULE_TRIVIAL_LOCALIZATIONS] THEN
+    MESON_TAC[MAXIMAL_IMP_PRIME_IDEAL]]);;
 
 let MODULE_MONOMORPHISM_LOCALIZATIONS_PRIME = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
@@ -3153,211 +2110,119 @@ let FLAT_MODULE_LOCALIZATIONS = prove
                (module_localization_map r s
                  (tensor_module r (N',M),tensor_module r (N,M))
                  (tensor_module_map r (N',M) (N,M) u (\x. x)))`,
-    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    REPEAT STRIP_TAC THEN
     FIRST_ASSUM(ASSUME_TAC o
       MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_FRACTIONATE) THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `N':C group#(A->C->C)`; `M:B group#(A->B->B)`;
-      `N:D group#(A->D->D)`; `M:B group#(A->B->B)`; `u:C->D`; `\x:B. x`]
-     TENSOR_MODULE_MAP_GEN) THEN
-    ASM_REWRITE_TAC[MODULE_HOMOMORPHISM_ID] THEN
-    ABBREV_TAC
-     `um = tensor_module_map r (N':C group#(A->C->C),M:B group#(A->B->B))
-                               (N:D group#(A->D->D),M) (u:C->D) (\x. x)` THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `s:A->bool`;
-      `tensor_module r (N':C group#(A->C->C),M:B group#(A->B->B))`;
-      `tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B))`;
-      `um:((C#B->A)->bool)->((D#B->A)->bool)`] MODULE_LOCALIZATION_MAP) THEN
-    ASM_REWRITE_TAC[MODULE_TENSOR_MODULE] THEN
-    DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `s:A->bool`; `N':C group#(A->C->C)`; `N:D group#(A->D->D)`;
-      `u:C->D`] MODULE_MONOMORPHISM_MODULE_LOCALIZATION_MAP) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
-      MODULE_MODULE_LOCALIZATION) THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N':C group#(A->C->C)`]
-      MODULE_MODULE_LOCALIZATION) THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N:D group#(A->D->D)`]
-      MODULE_MODULE_LOCALIZATION) THEN
-    ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-    MP_TAC(ISPECL
-     [`ring_localization r (s:A->bool)`;
-      `module_localization r s (M:B group#(A->B->B))`;
-      `module_localization r s (N':C group#(A->C->C))`;
-      `module_localization r s (N:D group#(A->D->D))`;
-      `module_localization_map r s
-        (N':C group#(A->C->C),N:D group#(A->D->D)) (u:C->D)`]
-     FLAT_MODULE_TENSOR_MONOMORPHISM) THEN
-    MP_TAC(ISPECL
-     [`ring_localization r (s:A->bool)`;
-      `module_localization r s (N':C group#(A->C->C))`;
-      `module_localization r s (M:B group#(A->B->B))`;
-      `module_localization r s (N:D group#(A->D->D))`;
-      `module_localization r s (M:B group#(A->B->B))`;
-      `module_localization_map r s
-        (N':C group#(A->C->C),N:D group#(A->D->D)) (u:C->D)`;
-      `\x:B#A->bool. x`] TENSOR_MODULE_MAP_GEN) THEN
-    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_ID;
-                 MODULE_MONOMORPHISM_IMP_HOMOMORPHISM] THEN
-    STRIP_TAC THEN DISCH_TAC THEN
     MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N:D group#(A->D->D)`;
                    `M:B group#(A->B->B)`]
       MODULE_ISOMORPHISM_LOCALIZATION_TENSOR) THEN
     MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `N':C group#(A->C->C)`;
                    `M:B group#(A->B->B)`]
       MODULE_ISOMORPHISM_LOCALIZATION_TENSOR) THEN
-    ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
-    X_GEN_TAC `k1:(((C#B->A)->bool)#A->bool)->
-                  ((C#A->bool)#(B#A->bool)->A#A->bool)->bool` THEN
-    STRIP_TAC THEN
-    X_GEN_TAC `k2:(((D#B->A)->bool)#A->bool)->
-                  ((D#A->bool)#(B#A->bool)->A#A->bool)->bool` THEN
-    STRIP_TAC THEN
-    SUBGOAL_THEN
-     `!w. w IN group_carrier(FST(module_localization r s
-                (tensor_module r (N':C group#(A->C->C),M:B group#(A->B->B)))))
-          ==> (k2:(((D#B->A)->bool)#A->bool)->
-                  ((D#A->bool)#(B#A->bool)->A#A->bool)->bool)
-              (module_localization_map r s
-                (tensor_module r (N',M),
-                 tensor_module r (N:D group#(A->D->D),M))
-                (um:((C#B->A)->bool)->((D#B->A)->bool)) w) =
-              tensor_module_map (ring_localization r s)
-               (module_localization r s N',module_localization r s M)
-               (module_localization r s N,module_localization r s M)
-               (module_localization_map r s (N',N) (u:C->D)) (\x. x)
-               ((k1:(((C#B->A)->bool)#A->bool)->
-                    ((C#A->bool)#(B#A->bool)->A#A->bool)->bool) w)`
-    (LABEL_TAC "square") THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `s:A->bool`;
-        `tensor_module r (N':C group#(A->C->C),M:B group#(A->B->B))`;
-        `tensor_module (ring_localization r s)
-          (module_localization r s (N:D group#(A->D->D)),
-           module_localization r s (M:B group#(A->B->B)))`;
-        `(k2:(((D#B->A)->bool)#A->bool)->
-             ((D#A->bool)#(B#A->bool)->A#A->bool)->bool) o
-         module_localization_map r s
-          (tensor_module r (N':C group#(A->C->C),M:B group#(A->B->B)),
-           tensor_module r (N:D group#(A->D->D),M))
-          (um:((C#B->A)->bool)->((D#B->A)->bool))`;
-        `tensor_module_map (ring_localization r s)
-          (module_localization r s (N':C group#(A->C->C)),
-           module_localization r s (M:B group#(A->B->B)))
-          (module_localization r s (N:D group#(A->D->D)),
-           module_localization r s M)
-          (module_localization_map r s (N',N) (u:C->D)) (\x. x) o
-         (k1:(((C#B->A)->bool)#A->bool)->
-             ((C#A->bool)#(B#A->bool)->A#A->bool)->bool)`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION) THEN
-      ASM_REWRITE_TAC[o_THM; MODULE_TENSOR_MODULE] THEN
-      DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN
+     `k1:(((C#B->A)->bool)#A->bool)->
+         ((C#A->bool)#(B#A->bool)->A#A->bool)->bool` STRIP_ASSUME_TAC) THEN
+    DISCH_THEN(X_CHOOSE_THEN
+     `k2:(((D#B->A)->bool)#A->bool)->
+         ((D#A->bool)#(B#A->bool)->A#A->bool)->bool` STRIP_ASSUME_TAC) THEN
+    MATCH_MP_TAC(ISPECL
+     [`ring_localization r (s:A->bool)`;
+      `module_localization r s
+        (tensor_module r (N':C group#(A->C->C),M:B group#(A->B->B)))`;
+      `module_localization r s
+        (tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B)))`;
+      `tensor_module (ring_localization r s)
+        (module_localization r s (N':C group#(A->C->C)),
+         module_localization r s (M:B group#(A->B->B)))`;
+      `tensor_module (ring_localization r s)
+        (module_localization r s (N:D group#(A->D->D)),
+         module_localization r s (M:B group#(A->B->B)))`]
+     MODULE_MONOMORPHISM_SQUARE) THEN
+    MAP_EVERY EXISTS_TAC
+     [`tensor_module_map (ring_localization r s)
+        (module_localization r s N',module_localization r s M)
+        (module_localization r s N,module_localization r s M)
+        (module_localization_map r s
+          (N':C group#(A->C->C),N:D group#(A->D->D)) u) (\x:B#A->bool. x)`;
+      `k1:(((C#B->A)->bool)#A->bool)->
+          ((C#A->bool)#(B#A->bool)->A#A->bool)->bool`;
+      `k2:(((D#B->A)->bool)#A->bool)->
+          ((D#A->bool)#(B#A->bool)->A#A->bool)->bool`] THEN
+    ASM_SIMP_TAC[MODULE_LOCALIZATION_MAP; TENSOR_MODULE_MAP_GEN;
+                 MODULE_TENSOR_MODULE; MODULE_HOMOMORPHISM_ID;
+                 MODULE_ISOMORPHISM_IMP_MONOMORPHISM;
+                 FLAT_MODULE_TENSOR_MONOMORPHISM; MODULE_MODULE_LOCALIZATION;
+                 MODULE_MONOMORPHISM_MODULE_LOCALIZATION_MAP] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION THEN
+    EXISTS_TAC
+     `tensor_module (ring_localization r s)
+       (module_localization r s (N:D group#(A->D->D)),
+        module_localization r s (M:B group#(A->B->B)))` THEN
+    ASM_SIMP_TAC[MODULE_TENSOR_MODULE; MODULE_LOCALIZATION_MAP_FRACTIONATE;
+                 TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID] THEN
+    REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
+      EXISTS_TAC
+       `module_localization r s
+         (tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B)))` THEN
+      ASM_SIMP_TAC[ETA_AX; MODULE_LOCALIZATION_MAP; TENSOR_MODULE_MAP_GEN;
+                   MODULE_TENSOR_MODULE; MODULE_HOMOMORPHISM_ID;
+                   MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+      MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
+      EXISTS_TAC
+       `tensor_module (ring_localization r s)
+         (module_localization r s (N':C group#(A->C->C)),
+          module_localization r s (M:B group#(A->B->B)))` THEN
+      ASM_SIMP_TAC[ETA_AX; MODULE_LOCALIZATION_MAP; TENSOR_MODULE_MAP_GEN;
+                   MODULE_MODULE_LOCALIZATION; MODULE_HOMOMORPHISM_ID;
+                   MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
+      ALL_TAC] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN THEN
+    EXISTS_TAC
+     `restrict_scalars (ring_fractionate r (s:A->bool))
+       (tensor_module (ring_localization r s)
+         (module_localization r s (N:D group#(A->D->D)),
+          module_localization r s (M:B group#(A->B->B))))` THEN
+    ASM_SIMP_TAC[TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID;
+                 PURE_TENSOR_BILINEAR_GEN; MODULE_FRACTIONATE_IN_CARRIER;
+                 MODULE_LOCALIZATION_MAP_FRACTIONATE; MODULE_LOCALIZATION_MAP;
+                 MODULE_MODULE_LOCALIZATION] THEN
+    CONJ_TAC THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THENL
+     [EXISTS_TAC
+       `restrict_scalars (ring_fractionate r (s:A->bool))
+         (module_localization r s
+           (tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B))))` THEN
+      CONJ_TAC THENL
+       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
         EXISTS_TAC
-         `module_localization r s
-           (tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B)))` THEN
-        ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `tensor_module (ring_localization r s)
+         `tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B))` THEN
+        ASM_SIMP_TAC[ETA_AX; TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID;
+                     MODULE_HOMOMORPHISM_FRACTIONATE; MODULE_TENSOR_MODULE];
+        ALL_TAC];
+      EXISTS_TAC
+       `restrict_scalars (ring_fractionate r (s:A->bool))
+         (tensor_module (ring_localization r s)
            (module_localization r s (N':C group#(A->C->C)),
-            module_localization r s (M:B group#(A->B->B)))` THEN
-        ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
-        ALL_TAC] THEN
-      ASM_SIMP_TAC[MODULE_LOCALIZATION_MAP_FRACTIONATE;
-                   MODULE_TENSOR_MODULE] THEN
-      MP_TAC(ISPECL
-       [`r:A ring`; `N':C group#(A->C->C)`; `M:B group#(A->B->B)`;
-        `restrict_scalars (ring_fractionate r (s:A->bool))
-          (tensor_module (ring_localization r s)
-            (module_localization r s (N:D group#(A->D->D)),
-             module_localization r s (M:B group#(A->B->B))))`;
-        `(k2:(((D#B->A)->bool)#A->bool)->
-             ((D#A->bool)#(B#A->bool)->A#A->bool)->bool) o
-         module_fractionate r s
-          (tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B))) o
-         (um:((C#B->A)->bool)->((D#B->A)->bool))`;
-        `tensor_module_map (ring_localization r s)
-          (module_localization r s (N':C group#(A->C->C)),
-           module_localization r s (M:B group#(A->B->B)))
-          (module_localization r s (N:D group#(A->D->D)),
-           module_localization r s M)
-          (module_localization_map r s (N',N) (u:C->D)) (\x. x) o
-         (k1:(((C#B->A)->bool)#A->bool)->
-             ((C#A->bool)#(B#A->bool)->A#A->bool)->bool) o
-         module_fractionate r s
-          (tensor_module r (N':C group#(A->C->C),M:B group#(A->B->B)))`]
-       MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN) THEN
-      REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-      REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+            module_localization r s (M:B group#(A->B->B))))` THEN
+      CONJ_TAC THENL
+       [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
         EXISTS_TAC
          `restrict_scalars (ring_fractionate r (s:A->bool))
            (module_localization r s
-             (tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B))))` THEN
-        CONJ_TAC THENL
-         [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-          EXISTS_TAC
-           `tensor_module r (N:D group#(A->D->D),M:B group#(A->B->B))` THEN
-          ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FRACTIONATE; MODULE_TENSOR_MODULE];
-          MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-          EXISTS_TAC `ring_localization r (s:A->bool)` THEN
-          ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM]];
-        MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC
-         `restrict_scalars (ring_fractionate r (s:A->bool))
-           (tensor_module (ring_localization r s)
-             (module_localization r s (N':C group#(A->C->C)),
-              module_localization r s (M:B group#(A->B->B))))` THEN
-        CONJ_TAC THENL
-         [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-          EXISTS_TAC
-           `restrict_scalars (ring_fractionate r (s:A->bool))
-             (module_localization r s
-               (tensor_module r
-                 (N':C group#(A->C->C),M:B group#(A->B->B))))` THEN
-          CONJ_TAC THENL
-           [ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FRACTIONATE;
-                         MODULE_TENSOR_MODULE];
-            MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-            EXISTS_TAC `ring_localization r (s:A->bool)` THEN
-            ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM]];
-          MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
-          EXISTS_TAC `ring_localization r (s:A->bool)` THEN
-          ASM_REWRITE_TAC[]];
-        MAP_EVERY X_GEN_TAC [`x:C`; `y:B`] THEN STRIP_TAC THEN
-        FIRST_ASSUM(MP_TAC o SPEC `x:C` o
-          MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
-          check (fun th -> rand(concl th) = `u:C->D`)) THEN
-        ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-        ASM_SIMP_TAC[MODULE_FRACTIONATE_IN_CARRIER;
-                     MODULE_LOCALIZATION_MAP_FRACTIONATE]];
-      ALL_TAC] THEN
-    REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN ASM_REWRITE_TAC[] THEN
-    MAP_EVERY X_GEN_TAC
-     [`w:((C#B->A)->bool)#A->bool`; `w':((C#B->A)->bool)#A->bool`] THEN
-    STRIP_TAC THEN
-    FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_MONOMORPHISM o
-      check (fun th -> rand(concl th) =
-       `k1:(((C#B->A)->bool)#A->bool)->
-           ((C#A->bool)#(B#A->bool)->A#A->bool)->bool`)) THEN
-    REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN
-    DISCH_THEN(CONJUNCTS_THEN2
-     (ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) MATCH_MP_TAC) THEN
-    ASM_REWRITE_TAC[] THEN
-    FIRST_X_ASSUM(MATCH_MP_TAC o CONJUNCT2 o
-      GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE] o
-      check (fun th ->
-        can (find_term (fun tm -> is_const tm &&
-               fst(dest_const tm) = "tensor_module_map")) (concl th) &&
-        can (find_term (fun tm -> is_const tm &&
-               fst(dest_const tm) = "module_monomorphism")) (concl th))) THEN
-    ASM_SIMP_TAC[] THEN
-    REMOVE_THEN "square" (fun th -> ASM_SIMP_TAC[GSYM th])) in
+             (tensor_module r
+               (N':C group#(A->C->C),M:B group#(A->B->B))))` THEN
+        ASM_SIMP_TAC[ETA_AX; MODULE_HOMOMORPHISM_FRACTIONATE;
+                     MODULE_TENSOR_MODULE];
+        ALL_TAC]] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN THEN
+    EXISTS_TAC `ring_localization r (s:A->bool)` THEN
+    ASM_SIMP_TAC[ETA_AX; MODULE_ISOMORPHISM_IMP_HOMOMORPHISM;
+                 TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID;
+                 MODULE_LOCALIZATION_MAP; MODULE_MODULE_LOCALIZATION]) in
   REPEAT STRIP_TAC THEN EQ_TAC THENL
    [REPEAT STRIP_TAC THEN MATCH_MP_TAC FLAT_MODULE_MODULE_LOCALIZATION THEN
     ASM_SIMP_TAC[RING_MULTSYS_MAXIMAL_COMPLEMENT];
@@ -3365,22 +2230,11 @@ let FLAT_MODULE_LOCALIZATIONS = prove
   ASM_SIMP_TAC[FLAT_MODULE_INCLUSION] THEN
   X_GEN_TAC `j:A->bool` THEN DISCH_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP MODULE_RING_IDEAL) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `tensor_module r
-      (module_on (ring_module r) (j:A->bool),M:B group#(A->B->B))`;
-    `tensor_module r (ring_module r,M:B group#(A->B->B))`;
-    `tensor_module_map r
-      (module_on (ring_module r) (j:A->bool),M:B group#(A->B->B))
-      (ring_module r,M) (\x. x) (\x. x)`]
-   MODULE_MONOMORPHISM_LOCALIZATIONS) THEN
-  REWRITE_TAC[MODULE_TENSOR_MODULE] THEN ANTS_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `module_on (ring_module r) (j:A->bool)`;
-      `M:B group#(A->B->B)`; `ring_module (r:A ring)`;
-      `M:B group#(A->B->B)`; `\x:A. x`; `\x:B. x`]
-     TENSOR_MODULE_MAP_GEN) THEN
-    ASM_SIMP_TAC[MODULE_RING_MODULE; MODULE_HOMOMORPHISM_ID;
+  W(MP_TAC o PART_MATCH (lhand o rand)
+    MODULE_MONOMORPHISM_LOCALIZATIONS o snd) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[MODULE_TENSOR_MODULE; TENSOR_MODULE_MAP_GEN;
+                 MODULE_RING_MODULE; MODULE_HOMOMORPHISM_ID;
                  MODULE_MONOMORPHISM_IMP_HOMOMORPHISM];
     DISCH_THEN SUBST1_TAC] THEN
   X_GEN_TAC `m:A->bool` THEN DISCH_TAC THEN

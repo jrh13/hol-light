@@ -18207,22 +18207,8 @@ let FRACTION_RING_SUBFIELD_GENERATED = prove
                 !x. x IN ring_carrier r
                     ==> g(ring_fractionate r {a | ring_regular r a} x) = f x`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `l:B ring`; `f:A->B`]
-    FIELD_OF_FRACTIONS_GENERATED) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o
-    MATCH_MP FIELD_OF_FRACTIONS_IMP_INTEGRAL_DOMAIN) THEN
-  EXISTS_TAC
-   `fraction_field_map (r,fraction_ring r)
-      (ring_fractionate r {a | ring_regular r a}) l (f:A->B)` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC FRACTION_FIELD_MAP_ISOMORPHISM THEN
-    ASM_REWRITE_TAC[FIELD_OF_FRACTIONS_FRACTION_RING];
-    MP_TAC(ISPECL
-     [`r:A ring`; `fraction_ring (r:A ring)`;
-      `ring_fractionate r {a:A | ring_regular r a}`; `l:B ring`; `f:A->B`]
-     FRACTION_FIELD_MAP) THEN
-    ASM_REWRITE_TAC[FIELD_OF_FRACTIONS_FRACTION_RING] THEN SIMP_TAC[]]);;
+  MATCH_MP_TAC FIELD_OF_FRACTIONS_FRACTION_RING_ISOMORPHISM THEN
+  MATCH_MP_TAC FIELD_OF_FRACTIONS_GENERATED THEN ASM_REWRITE_TAC[]);;
 
 let SUBFIELD_GENERATED_EQ_SUBRING_GENERATED = prove
  (`!r s:A->bool. s subfield_of r ==> subfield_generated r s =

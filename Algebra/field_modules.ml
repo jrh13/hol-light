@@ -285,81 +285,10 @@ let ALGEBRA_FAMILY_BASIS_DIMENSION = prove
 (* the module over any ring, which agrees with it over a field               *)
 (* (MODULE_BASIS_ALGEBRA_MODULE); and free_basis (k,l) h n w of              *)
 (* Library/ring_det.ml, an indexed family w 0, ..., w (n - 1) in which every *)
-(* element has unique coefficients. An enumeration of a finite module basis  *)
-(* is a free basis (FREE_BASIS_FROM_MODULE_BASIS), and so is an injective    *)
-(* family whose image is a module basis (MODULE_BASIS_IMP_FREE_BASIS).       *)
+(* element has unique coefficients. An injective family whose image is a     *)
+(* module basis is a free basis (MODULE_BASIS_IMP_FREE_BASIS); so a finite   *)
+(* module basis, enumerated, gives one (FREE_BASIS_FROM_MODULE_BASIS).       *)
 (* ------------------------------------------------------------------------- *)
-
-let FREE_BASIS_FROM_MODULE_BASIS = prove
- (`!r (s:B ring) (f:A->B) b.
-        ring_homomorphism(r,s) f /\ FINITE b /\
-        module_basis r (algebra_module (r,s) f) b
-        ==> ?w. free_basis (r,s) f (CARD b) w`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-   (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[algebra_module] o
-    MATCH_MP MODULE_SPAN_ALGEBRA_MODULE) THEN
-  ASM_REWRITE_TAC[algebra_module; module_basis; module_independent;
-                  RING_ADDITIVE_GROUP] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "ind"))
-    ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`b:B->bool`; `CARD(b:B->bool)`] HAS_SIZE_INDEX) THEN
-  ASM_REWRITE_TAC[HAS_SIZE] THEN
-  DISCH_THEN(X_CHOOSE_THEN `w:num->B` MP_TAC o
-    REWRITE_RULE[EXISTS_UNIQUE_THM]) THEN
-  ABBREV_TAC `m = CARD(b:B->bool)` THEN DISCH_THEN(LABEL_TAC "idx") THEN
-  EXISTS_TAC `w:num->B` THEN
-  SUBGOAL_THEN
-   `(!i j. i < m /\ j < m /\ (w:num->B) i = w j ==> i = j) /\
-    b = IMAGE (w:num->B) {i | i < m}`
-  MP_TAC THENL
-   [REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN
-    USE_THEN "idx" (fun th -> MESON_TAC[th]);
-    REMOVE_THEN "idx" (K ALL_TAC) THEN
-    DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "inj") SUBST_ALL_TAC)] THEN
-  SUBGOAL_THEN
-   `!c. ring_sum s (IMAGE (w:num->B) {i | i < m})
-          (\x. ring_mul s ((f:A->B) (c x)) x) =
-        ring_sum s {i | i < m} (\i. ring_mul s (f(c(w i))) (w i))`
-  ASSUME_TAC THENL
-   [GEN_TAC THEN W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_IMAGE o
-      lhand o snd) THEN
-    ANTS_TAC THENL
-     [REWRITE_TAC[IN_ELIM_THM] THEN USE_THEN "inj" MATCH_ACCEPT_TAC;
-      DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[o_DEF]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `?w':B->num. !i. i < m ==> w'((w:num->B) i) = i`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[GSYM(REWRITE_RULE[IN_ELIM_THM]
-     (ISPECL [`w:num->B`; `{i:num | i < m}`] INJECTIVE_ON_LEFT_INVERSE))] THEN
-    USE_THEN "inj" MATCH_ACCEPT_TAC;
-    REMOVE_THEN "inj" (K ALL_TAC)] THEN
-  REWRITE_TAC[free_basis] THEN REPEAT CONJ_TAC THENL
-   [UNDISCH_TAC `IMAGE (w:num->B) {i | i < m} SUBSET ring_carrier s` THEN
-    SIMP_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM];
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`f:A->B`; `r:A ring`; `s:B ring`;
-                   `IMAGE (w:num->B) {i | i < m}`] RING_SPAN_FINITE) THEN
-    REMOVE_THEN "ind" (K ALL_TAC) THEN
-    ASM_SIMP_TAC[FINITE_IMAGE; FINITE_NUMSEG_LT] THEN
-    DISCH_THEN(MP_TAC o SPEC `x:B` o MATCH_MP (SET_RULE
-     `(s:A->bool) = t ==> !x. x IN s ==> x IN t`)) THEN
-    ASM_REWRITE_TAC[IN_ELIM_THM; FORALL_IN_IMAGE] THEN
-    DISCH_THEN(X_CHOOSE_THEN `c:B->A` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `\i. (c:B->A)((w:num->B) i)` THEN ASM_REWRITE_TAC[];
-    X_GEN_TAC `c:num->A` THEN STRIP_TAC THEN
-    SUBGOAL_THEN
-     `ring_sum s {i | i < m}
-        (\i. ring_mul s ((f:A->B)((c:num->A)((w':B->num)((w:num->B) i))))
-                        (w i)) =
-      ring_sum s {i | i < m} (\i. ring_mul s (f(c i)) (w i))`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC RING_SUM_EQ THEN ASM_SIMP_TAC[IN_ELIM_THM]; ALL_TAC] THEN
-    REMOVE_THEN "ind" (MP_TAC o SPECL
-     [`IMAGE (w:num->B) {i | i < m}`; `(c:num->A) o (w':B->num)`]) THEN
-    ASM_SIMP_TAC[FINITE_IMAGE; FINITE_NUMSEG_LT; SUBSET_REFL; FORALL_IN_IMAGE;
-                 IN_ELIM_THM; o_THM; GROUP_SUM_RING_ADDITIVE_GROUP]]);;
 
 let MODULE_BASIS_IMP_FREE_BASIS = prove
  (`!(r:A ring) (s:B ring) (h:A->B) (d:num) (v:num->B).
@@ -417,3 +346,18 @@ let MODULE_BASIS_IMP_FREE_BASIS = prove
      [`IMAGE (v:num->B) {i | i < d}`; `(c:num->A) o (w:B->num)`]) THEN
     ASM_SIMP_TAC[FINITE_IMAGE; FINITE_NUMSEG_LT; SUBSET_REFL; FORALL_IN_IMAGE;
                  IN_ELIM_THM; o_THM; GROUP_SUM_RING_ADDITIVE_GROUP]]);;
+
+let FREE_BASIS_FROM_MODULE_BASIS = prove
+ (`!r (s:B ring) (f:A->B) b.
+        ring_homomorphism(r,s) f /\ FINITE b /\
+        module_basis r (algebra_module (r,s) f) b
+        ==> ?w. free_basis (r,s) f (CARD b) w`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`b:B->bool`; `CARD(b:B->bool)`] HAS_SIZE_INDEX) THEN
+  ASM_REWRITE_TAC[HAS_SIZE; EXISTS_UNIQUE_THM] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `w:num->B` THEN STRIP_TAC THEN
+  MATCH_MP_TAC MODULE_BASIS_IMP_FREE_BASIS THEN
+  SUBGOAL_THEN `IMAGE (w:num->B) {i | i < CARD(b:B->bool)} = b`
+   (fun th -> ASM_REWRITE_TAC[th]) THENL
+   [REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN ASM_MESON_TAC[];
+    ASM_MESON_TAC[]]);;

@@ -233,6 +233,13 @@ let FIELD_UNIT_GROUP = prove
   SIMP_TAC[UNIT_GROUP; FIELD_UNIT; EXTENSION; IN_ELIM_THM; IN_DIFF;
            IN_SING]);;
 
+let CARD_UNIT_GROUP_FIELD = prove
+ (`!f:A ring.
+        field f /\ FINITE(ring_carrier f)
+        ==> CARD(group_carrier(unit_group f)) = CARD(ring_carrier f) - 1`,
+  SIMP_TAC[FIELD_UNIT_GROUP; CARD_DELETE; RING_0;
+           SET_RULE `(s:A->bool) DIFF {a} = s DELETE a`]);;
+
 let SUBGROUP_POSITIVE_REALS = prove
  (`{x:real | &0 < x} subgroup_of unit_group real_ring`,
   REWRITE_TAC[subgroup_of; UNIT_GROUP; REAL_RING_INV; SUBSET; IN_ELIM_THM] THEN

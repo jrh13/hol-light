@@ -169,6 +169,15 @@ let ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE = prove
   EXISTS_TAC `(f:B->C) o (h:A->B)` THEN
   ASM_SIMP_TAC[o_THM] THEN ASM_MESON_TAC[RING_HOMOMORPHISM_COMPOSE]);;
 
+let ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS = prove
+ (`!r s t (h:A->B) (k:A->C) f.
+        algebra_homomorphism (r,s,t) (h,k) f
+        ==> ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
+            ring_homomorphism(s,t) f`,
+  MESON_TAC[ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISM;
+            ALGEBRA_HOMOMORPHISM_IMP_SOURCE_STRUCTURE;
+            ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE]);;
+
 let ISOMORPHIC_ALGEBRA_REFL = prove
  (`!r s (h:A->B).
         isomorphic_algebra (r,s,s) (h,h) <=> ring_homomorphism(r,s) h`,
@@ -188,18 +197,13 @@ let ISOMORPHIC_ALGEBRA_SYM = prove
       MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE o
       MATCH_MP ALGEBRA_ISOMORPHISM_IMP_HOMOMORPHISM) THEN
     FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [algebra_isomorphism]) THEN
-    REWRITE_TAC[ring_isomorphism] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `g:C->B`) STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `g:C->B` THEN
-    ASM_REWRITE_TAC[algebra_isomorphism; ring_isomorphism] THEN
-    CONJ_TAC THENL
-     [EXISTS_TAC `f:B->C` THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_isomorphisms]) THEN
-      ASM_REWRITE_TAC[ring_isomorphisms];
-      X_GEN_TAC `a:A` THEN DISCH_TAC THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_isomorphisms; ring_homomorphism;
-                                  SUBSET; FORALL_IN_IMAGE]) THEN
-      ASM_MESON_TAC[]]) in
+    ASM_REWRITE_TAC[algebra_isomorphism; ring_isomorphism;
+                    ring_isomorphisms] THEN
+    DISCH_THEN(CONJUNCTS_THEN2
+     (X_CHOOSE_THEN `g:C->B` STRIP_ASSUME_TAC) STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC `g:C->B` THEN CONJ_TAC THENL
+     [EXISTS_TAC `f:B->C` THEN ASM_REWRITE_TAC[];
+      ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]]) in
   REPEAT GEN_TAC THEN EQ_TAC THEN MATCH_ACCEPT_TAC lemma);;
 
 let ISOMORPHIC_ALGEBRA_TRANS = prove
@@ -297,38 +301,14 @@ let FINITE_TYPE_ALGEBRA_IMP_RING_HOMOMORPHISM = prove
 
 let FINITE_IMP_FINITE_TYPE_ALGEBRA = prove
  (`!r s (h:A->B). finite_algebra (r,s) h ==> finite_type_algebra (r,s) h`,
-  REPEAT GEN_TAC THEN
-  REWRITE_TAC[finite_algebra; finite_type_algebra; finitely_generated_module;
-              algebra_module; RING_ADDITIVE_GROUP] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-   (X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC)) THEN
-  ASM_REWRITE_TAC[] THEN EXISTS_TAC `b:B->bool` THEN ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[SUBRING_GENERATED_EQ] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN
-  REWRITE_TAC[RING_CARRIER_SUBRING_GENERATED_SUBSET] THEN
+  REWRITE_TAC[finite_algebra; finite_type_algebra] THEN REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
+  ASM_SIMP_TAC[FINITELY_GENERATED_ALGEBRA_MODULE_RING_SPAN] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `b:B->bool` THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[SUBRING_GENERATED_EQ; GSYM SUBSET_ANTISYM_EQ;
+                  RING_CARRIER_SUBRING_GENERATED_SUBSET] THEN
   FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
-  MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN CONJ_TAC THENL
-   [REWRITE_TAC[submodule] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBRING_IMP_SUBGROUP_ADDITIVE THEN
-      REWRITE_TAC[SUBRING_SUBRING_GENERATED];
-      MAP_EVERY X_GEN_TAC [`a:A`; `x:B`] THEN STRIP_TAC THEN
-      MATCH_MP_TAC IN_SUBRING_MUL THEN
-      ASM_REWRITE_TAC[SUBRING_SUBRING_GENERATED] THEN
-      MATCH_MP_TAC SUBRING_GENERATED_INC THEN
-      RULE_ASSUM_TAC(REWRITE_RULE
-       [ring_homomorphism; SUBSET; FORALL_IN_IMAGE]) THEN
-      REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_IMAGE; IN_UNION;
-                  IN_IMAGE] THEN
-      ASM_SMT_TAC[SUBSET]];
-    REWRITE_TAC[RING_ADDITIVE_GROUP] THEN
-    MATCH_MP_TAC(SET_RULE
-     `(b:B->bool) SUBSET t ==> (s:B->bool) INTER b SUBSET t`) THEN
-    MATCH_MP_TAC SUBSET_TRANS THEN
-    EXISTS_TAC `IMAGE (h:A->B) (ring_carrier r) UNION b` THEN
-    REWRITE_TAC[SUBSET_UNION] THEN
-    MATCH_MP_TAC SUBRING_GENERATED_SUBSET_CARRIER_SUBSET THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism]) THEN
-    ASM_REWRITE_TAC[UNION_SUBSET]]);;
+  REWRITE_TAC[RING_SPAN_SUBSET_SUBRING_GENERATED]);;
 
 let FINITE_ALGEBRA_TRANS = prove
  (`!r s t (h:A->B) (k:B->C).
@@ -378,37 +358,21 @@ let FINITE_TYPE_ALGEBRA_TRANS = prove
      (X_CHOOSE_THEN `c:C->bool` STRIP_ASSUME_TAC))) THEN
   CONJ_TAC THENL [ASM_MESON_TAC[RING_HOMOMORPHISM_COMPOSE]; ALL_TAC] THEN
   EXISTS_TAC `IMAGE (k:B->C) b UNION c` THEN
+  SUBGOAL_THEN
+   `IMAGE (h:A->B) (ring_carrier r) SUBSET ring_carrier s /\
+    IMAGE (k:B->C) (ring_carrier s) SUBSET ring_carrier t`
+  STRIP_ASSUME_TAC THENL
+   [RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism]) THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
   ASM_SIMP_TAC[FINITE_UNION; FINITE_IMAGE; UNION_SUBSET] THEN
-  SUBGOAL_THEN `IMAGE (k:B->C) b SUBSET ring_carrier t` ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism]) THEN ASM SET_TAC[];
-    ASM_REWRITE_TAC[]] THEN
-  REWRITE_TAC[SUBRING_GENERATED_EQ] THEN MATCH_MP_TAC SUBSET_ANTISYM THEN
-  REWRITE_TAC[RING_CARRIER_SUBRING_GENERATED_SUBSET] THEN
-  FIRST_X_ASSUM((fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [SYM th]) o
-    check (fun th -> is_eq(concl th) && rand(concl th) = `t:C ring`)) THEN
-  MATCH_MP_TAC SUBRING_GENERATED_MINIMAL THEN
-  REWRITE_TAC[SUBRING_SUBRING_GENERATED; UNION_SUBSET] THEN CONJ_TAC THENL
-   [FIRST_X_ASSUM((fun th ->
-      GEN_REWRITE_TAC (LAND_CONV o RAND_CONV o RAND_CONV) [SYM th]) o
-      check (fun th -> is_eq(concl th) && rand(concl th) = `s:B ring`)) THEN
-    MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `k:B->C`;
-                   `IMAGE (h:A->B) (ring_carrier r) UNION b`]
-                  SUBRING_GENERATED_BY_HOMOMORPHIC_IMAGE) THEN
-    ANTS_TAC THENL
-     [ASM_REWRITE_TAC[UNION_SUBSET] THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[ring_homomorphism]) THEN ASM_REWRITE_TAC[];
-      DISCH_THEN(SUBST1_TAC o SYM)] THEN
-    MATCH_MP_TAC SUBRING_GENERATED_MONO THEN
-    REWRITE_TAC[IMAGE_UNION; IMAGE_o] THEN SET_TAC[];
-    MATCH_MP_TAC SUBSET_TRANS THEN
-    EXISTS_TAC `IMAGE ((k:B->C) o (h:A->B)) (ring_carrier r) UNION
-                IMAGE k b UNION c` THEN
-    CONJ_TAC THENL [SET_TAC[]; ALL_TAC] THEN
-    MATCH_MP_TAC SUBRING_GENERATED_SUBSET_CARRIER_SUBSET THEN
-    ASM_REWRITE_TAC[UNION_SUBSET] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:B->C`]
-                  RING_HOMOMORPHISM_COMPOSE) THEN
-    ASM_REWRITE_TAC[] THEN SIMP_TAC[ring_homomorphism]]);;
+  CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`s:B ring`; `t:C ring`; `k:B->C`;
+                 `IMAGE (h:A->B) (ring_carrier r) UNION b`]
+                SUBRING_GENERATED_BY_HOMOMORPHIC_IMAGE) THEN
+  ASM_REWRITE_TAC[UNION_SUBSET] THEN DISCH_TAC THEN
+  REWRITE_TAC[IMAGE_o; GSYM UNION_ASSOC; GSYM IMAGE_UNION] THEN
+  ONCE_REWRITE_TAC[GSYM SUBRING_GENERATED_UNION_LEFT] THEN
+  ASM_REWRITE_TAC[]);;
 
 let FINITE_TYPE_ALGEBRA_INTERMEDIATE = prove
  (`!r s t (h:A->B) (k:B->C).
@@ -624,147 +588,24 @@ let FINITE_ALGEBRA_PRODUCT_RING = prove
         FINITE s /\ (!i. i IN s ==> finite_algebra (k,a i) (h i))
         ==> finite_algebra (k,product_ring s a)
                            (\c. RESTRICTION s (\i. h i c))`,
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!i. i IN s ==> ring_homomorphism (k,(a:K->B ring) i) ((h:K->A->B) i)`
-  ASSUME_TAC THENL [ASM_MESON_TAC[finite_algebra]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!i c. i IN s /\ c IN ring_carrier k
-          ==> (h:K->A->B) i c IN ring_carrier((a:K->B ring) i)`
-  ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `?b. !i. i IN s
-            ==> FINITE(b i) /\ b i SUBSET ring_carrier((a:K->B ring) i) /\
-                ring_span (k,a i) ((h:K->A->B) i) (b i) = ring_carrier(a i)`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM] THEN
-    X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `i:K` o check (fun th ->
-      can (find_term (fun t -> is_const t &&
-                               fst(dest_const t) = "finite_algebra"))
-          (concl th))) THEN
-    ASM_SIMP_TAC[finite_algebra; FINITELY_GENERATED_ALGEBRA_MODULE_RING_SPAN];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_homomorphism (k,product_ring s a)
-      (\c:A. RESTRICTION s (\i:K. (h:K->A->B) i c))`
-  ASSUME_TAC THENL
+  REPEAT STRIP_TAC THEN REWRITE_TAC[finite_algebra] THEN CONJ_TAC THENL
    [REWRITE_TAC[RING_HOMOMORPHISM_COMPONENTWISE] THEN
     REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; RESTRICTION_IN_EXTENSIONAL] THEN
-    ASM_SIMP_TAC[RESTRICTION; ETA_AX];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[finite_algebra;
-               FINITELY_GENERATED_ALGEBRA_MODULE_RING_SPAN] THEN
-  ABBREV_TAC
-   `e = \i (z:B). RESTRICTION s
-                   (\j:K. if j = i then z else ring_0((a:K->B ring) j))` THEN
-  SUBGOAL_THEN
-   `!i z. i IN s /\ z IN ring_carrier((a:K->B ring) i)
-          ==> (e:K->B->K->B) i z IN ring_carrier(product_ring s a)`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "e" THEN
-    REWRITE_TAC[PRODUCT_RING; RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[RING_0];
-    ALL_TAC] THEN
-  ABBREV_TAC `B = UNIONS (IMAGE (\i. IMAGE ((e:K->B->K->B) i) (b i)) s)` THEN
-  EXISTS_TAC `B:(K->B)->bool` THEN REPEAT CONJ_TAC THENL
-   [EXPAND_TAC "B" THEN
-    ASM_SIMP_TAC[FINITE_UNIONS; FINITE_IMAGE; FORALL_IN_IMAGE];
-    EXPAND_TAC "B" THEN
-    REWRITE_TAC[UNIONS_SUBSET; FORALL_IN_IMAGE; SUBSET] THEN
-    ASM_SMT_TAC[SUBSET];
-    ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN REWRITE_TAC[RING_SPAN_SUBSET] THEN
-  SUBGOAL_THEN
-   `!i z. i IN s /\ z IN ring_carrier((a:K->B ring) i)
-          ==> (e:K->B->K->B) i z IN
-              ring_span (k,product_ring s a)
-                        (\c. RESTRICTION s (\i. (h:K->A->B) i c)) B`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `i:K` THEN ASM_CASES_TAC `(i:K) IN s` THEN
-    ASM_REWRITE_TAC[] THEN
-    SUBGOAL_THEN
-     `!z. z IN ring_span (k,(a:K->B ring) i) ((h:K->A->B) i) (b i)
-          ==> (e:K->B->K->B) i z IN
-              ring_span (k,product_ring s a)
-                        (\c. RESTRICTION s (\i. h i c)) B`
-    MP_TAC THENL
-     [ALL_TAC;
-      FIRST_X_ASSUM(MP_TAC o SPEC `i:K` o check (fun th ->
-        can (find_term (fun t -> is_const t &&
-                                 fst(dest_const t) = "ring_span"))
-            (concl th))) THEN
-      ASM_SIMP_TAC[]] THEN
-    MATCH_MP_TAC ring_span_INDUCT THEN REPEAT CONJ_TAC THENL
-     [SUBGOAL_THEN
-       `(e:K->B->K->B) i (ring_0 (a i)) = ring_0(product_ring s a)`
-      SUBST1_TAC THENL
-       [EXPAND_TAC "e" THEN REWRITE_TAC[PRODUCT_RING] THEN
-        REWRITE_TAC[RESTRICTION_EXTENSION] THEN
-        X_GEN_TAC `j:K` THEN DISCH_TAC THEN
-        COND_CASES_TAC THEN ASM_REWRITE_TAC[];
-        REWRITE_TAC[RING_SPAN_0]];
-      X_GEN_TAC `z:B` THEN STRIP_TAC THEN MATCH_MP_TAC RING_SPAN_INC THEN
-      ASM_SIMP_TAC[] THEN EXPAND_TAC "B" THEN
-      REWRITE_TAC[IN_UNIONS; EXISTS_IN_IMAGE] THEN
-      EXISTS_TAC `i:K` THEN ASM_SIMP_TAC[FUN_IN_IMAGE];
-      MAP_EVERY X_GEN_TAC [`x:B`; `y:B`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN
-       `(e:K->B->K->B) i (ring_add (a i) x y) =
-        ring_add (product_ring s a) (e i x) (e i y)`
-      SUBST1_TAC THENL
-       [EXPAND_TAC "e" THEN REWRITE_TAC[PRODUCT_RING] THEN
-        REWRITE_TAC[RESTRICTION_EXTENSION] THEN
-        X_GEN_TAC `j:K` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-        COND_CASES_TAC THEN ASM_SIMP_TAC[RING_ADD_LZERO; RING_0];
-        MATCH_MP_TAC RING_SPAN_ADD THEN ASM_REWRITE_TAC[]];
-      MAP_EVERY X_GEN_TAC [`c:A`; `x:B`] THEN STRIP_TAC THEN
-      SUBGOAL_THEN
-       `(e:K->B->K->B) i (ring_mul (a i) (h i c) x) =
-        ring_mul (product_ring s a) (RESTRICTION s (\j. (h:K->A->B) j c))
-                 (e i x)`
-      SUBST1_TAC THENL
-       [EXPAND_TAC "e" THEN REWRITE_TAC[PRODUCT_RING] THEN
-        REWRITE_TAC[RESTRICTION_EXTENSION] THEN
-        X_GEN_TAC `j:K` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-        COND_CASES_TAC THEN ASM_SIMP_TAC[RING_MUL_RZERO];
-        ALL_TAC] THEN
-      MP_TAC(ISPECL
-       [`\c:A. RESTRICTION s (\i:K. (h:K->A->B) i c)`; `k:A ring`;
-        `product_ring s (a:K->B ring)`; `B:(K->B)->bool`; `c:A`;
-        `(e:K->B->K->B) i x`] RING_SPAN_MUL) THEN
-      REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-      REWRITE_TAC[PRODUCT_RING; RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
-      ASM_SIMP_TAC[]];
-    ALL_TAC] THEN
-  REWRITE_TAC[SUBSET] THEN X_GEN_TAC `y:K->B` THEN DISCH_TAC THEN
-  SUBGOAL_THEN `!i. i IN s ==> (y:K->B) i IN ring_carrier(a i)`
-  ASSUME_TAC THENL
-   [UNDISCH_TAC `(y:K->B) IN ring_carrier(product_ring s a)` THEN
-    SIMP_TAC[PRODUCT_RING; IN_CARTESIAN_PRODUCT];
+    ASM_SIMP_TAC[RESTRICTION; ETA_AX; FINITE_ALGEBRA_IMP_RING_HOMOMORPHISM];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `y = ring_sum (product_ring s a) s (\i. (e:K->B->K->B) i (y i))`
+   `algebra_module (k,product_ring s (a:K->B ring))
+                   (\c:A. RESTRICTION s (\i. (h:K->A->B) i c)) =
+    sum_module s (\i. algebra_module (k,a i) (h i))`
   SUBST1_TAC THENL
-   [ALL_TAC; MATCH_MP_TAC RING_SPAN_SUM THEN ASM_SIMP_TAC[]] THEN
-  W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_PRODUCT_RING o rand o snd) THEN
-  ANTS_TAC THENL [ASM_SIMP_TAC[]; DISCH_THEN SUBST1_TAC] THEN
-  MATCH_MP_TAC CARTESIAN_PRODUCT_EQ_MEMBERS THEN
-  MAP_EVERY EXISTS_TAC [`s:K->bool`; `\i. ring_carrier((a:K->B ring) i)`] THEN
-  REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT] THEN REPEAT CONJ_TAC THENL
-   [UNDISCH_TAC `(y:K->B) IN ring_carrier(product_ring s a)` THEN
-    REWRITE_TAC[PRODUCT_RING];
-    REWRITE_TAC[RING_SUM];
-    X_GEN_TAC `j:K` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION]] THEN
-  EXPAND_TAC "e" THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-  TRANS_TAC EQ_TRANS
-   `ring_sum ((a:K->B ring) j) s
-             (\i. if i = j then (y:K->B) j else ring_0 (a j))` THEN
-  CONJ_TAC THENL
-   [ASM_SIMP_TAC[RING_SUM_DELTA];
-    MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-    REWRITE_TAC[] THEN REPEAT COND_CASES_TAC THEN ASM_SMT_TAC[]]);;
+   [ASM_SIMP_TAC[SUM_MODULE_EQ_PRODUCT_MODULE] THEN
+    REWRITE_TAC[algebra_module; product_module; PAIR_EQ;
+                RING_ADDITIVE_GROUP_PRODUCT_RING] THEN
+    REWRITE_TAC[FUN_EQ_THM; PRODUCT_RING; RESTRICTION] THEN
+    REPEAT GEN_TAC THEN COND_CASES_TAC THEN REWRITE_TAC[];
+    MATCH_MP_TAC FINITELY_GENERATED_SUM_MODULE THEN
+    ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; FINITE_ALGEBRA_IMP_RING_HOMOMORPHISM;
+                 FINITE_ALGEBRA_IMP_FINITELY_GENERATED_MODULE]]);;
 
 (* A Nakayama corollary. If f: s -> t is a homomorphism of r-algebras, t is  *)
 (* finite over r, a is in the Jacobson radical of r and every element of t   *)
@@ -781,55 +622,23 @@ let FINITE_ALGEBRA_NAKAYAMA_SURJECTIVE = prove
                        x = ring_add t (f y) (ring_mul t (j a) z))
         ==> IMAGE f (ring_carrier s) = ring_carrier t`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
-    GEN_REWRITE_RULE I [finite_algebra]) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
-   (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER) o
-   check (fun th -> concl th = `ring_homomorphism(r:A ring,t:C ring) j`)) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
-   (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER) o
-   check (fun th -> concl th = `ring_homomorphism(s:B ring,t:C ring) f`)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [finite_algebra]) THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `ring_additive_group(t:C ring)`;
-    `\a x. ring_mul t ((j:A->C) a) x`; `ring_carrier(t:C ring)`;
-    `IMAGE (f:B->C) (ring_carrier s)`; `a:A`] MODULE_NAKAYAMA_JACOBSON) THEN
-  DISCH_THEN MATCH_MP_TAC THEN
-  REWRITE_TAC[RING_ADDITIVE_GROUP] THEN REPEAT CONJ_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `t:C ring`; `j:A->C`]
-      MODULE_ALGEBRA_MODULE) THEN
-    ASM_REWRITE_TAC[algebra_module];
-    REWRITE_TAC[submodule] THEN CONJ_TAC THENL
-     [MP_TAC(ISPEC `ring_additive_group(t:C ring)` CARRIER_SUBGROUP_OF) THEN
-      REWRITE_TAC[RING_ADDITIVE_GROUP];
-      ASM_SIMP_TAC[RING_MUL]];
-    REWRITE_TAC[submodule; subgroup_of; RING_ADDITIVE_GROUP] THEN
-    REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE; SUBSET] THEN
-    ASM_SIMP_TAC[] THEN REWRITE_TAC[IN_IMAGE] THEN REPEAT CONJ_TAC THENL
-     [EXISTS_TAC `ring_0 s:B` THEN
-      ASM_SMT_TAC[RING_HOMOMORPHISM_0; RING_0];
-      X_GEN_TAC `y:B` THEN DISCH_TAC THEN EXISTS_TAC `ring_neg s y:B` THEN
-      ASM_SMT_TAC[RING_HOMOMORPHISM_NEG; RING_NEG];
-      X_GEN_TAC `y:B` THEN DISCH_TAC THEN X_GEN_TAC `y':B` THEN DISCH_TAC THEN
-      EXISTS_TAC `ring_add s y y':B` THEN
-      ASM_SMT_TAC[RING_HOMOMORPHISM_ADD; RING_ADD];
-      X_GEN_TAC `b:A` THEN DISCH_TAC THEN X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-      EXISTS_TAC `ring_mul s ((i:A->B) b) y` THEN
-      ASM_SMT_TAC[RING_HOMOMORPHISM_MUL; RING_MUL;
-                    RING_HOMOMORPHISM_IN_CARRIER]];
-    MP_TAC(ASSUME `finite_algebra(r:A ring,t:C ring) j`) THEN
-    REWRITE_TAC[finite_algebra; algebra_module] THEN
-    MP_TAC(ISPEC `ring_additive_group(t:C ring)`
-      SUBGROUP_GENERATED_GROUP_CARRIER) THEN
-    REWRITE_TAC[RING_ADDITIVE_GROUP] THEN SIMP_TAC[];
-    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_SIMP_TAC[];
-    ASM_REWRITE_TAC[];
-    X_GEN_TAC `x:C` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `x:C`) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-    DISCH_THEN(X_CHOOSE_THEN `y:B` (X_CHOOSE_THEN `z:C`
-      STRIP_ASSUME_TAC)) THEN
-    MAP_EVERY EXISTS_TAC [`(f:B->C) y`; `z:C`] THEN
-    ASM_REWRITE_TAC[IN_IMAGE] THEN EXISTS_TAC `y:B` THEN ASM_REWRITE_TAC[]]);;
+   [`r:A ring`; `algebra_module(r:A ring,t:C ring) j`;
+    `group_carrier(FST(algebra_module(r:A ring,t:C ring) j))`;
+    `IMAGE (f:B->C) (ring_carrier s)`; `a:A`]
+   (MODULE_VAR_RULE MODULE_NAKAYAMA_JACOBSON)) THEN
+  ASM_SIMP_TAC[SUBGROUP_GENERATED_GROUP_CARRIER; MODULE_ALGEBRA_MODULE;
+               SUBMODULE_CARRIER_GEN] THEN
+  REWRITE_TAC[ALGEBRA_MODULE; SUBSET; FORALL_IN_IMAGE] THEN
+  DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
+   [MP_TAC(ISPECL
+     [`r:A ring`; `algebra_module(r:A ring,s:B ring) i`;
+      `algebra_module(r:A ring,t:C ring) j`; `f:B->C`]
+     SUBMODULE_GROUP_IMAGE_GEN) THEN
+    ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; algebra_homomorphism; group_image;
+                 ALGEBRA_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM; ALGEBRA_MODULE];
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER; FUN_IN_IMAGE]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Field extensions as algebras. In the terms of Library/fieldtheory.ml a    *)
@@ -915,55 +724,36 @@ let FINITE_TYPE_ALGEBRA_EQ_POLY_EPIMORPHISM = prove
         finite_type_algebra (r,s) h <=>
         ?n f. ring_epimorphism(poly_ring r (1..n),s) f /\
               !c. c IN ring_carrier r ==> f(poly_const r c) = h c`,
-  let lemma = prove
-   (`!r s (h:A->B).
-          finite_type_algebra (r,s) h <=>
-          ring_homomorphism(r,s) h /\
-          ?n f. ring_epimorphism(poly_ring r (1..n),s) f /\
-                !c. c IN ring_carrier r ==> f(poly_const r c) = h c`,
-    REPEAT GEN_TAC THEN REWRITE_TAC[finite_type_algebra] THEN
-    ASM_CASES_TAC `ring_homomorphism(r:A ring,s:B ring) h` THEN
-    ASM_REWRITE_TAC[] THEN EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-      FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [FINITE_INDEX_NUMSEG]) THEN
-      DISCH_THEN(X_CHOOSE_THEN `g:num->B` (ASSUME_TAC o CONJUNCT2)) THEN
-      MAP_EVERY EXISTS_TAC
-       [`CARD(b:B->bool)`;
-        `poly_extend (r:A ring,s:B ring) (h:A->B) (g:num->B)`] THEN
-      SUBGOAL_THEN
-       `!i. i IN 1..CARD(b:B->bool) ==> (g:num->B) i IN ring_carrier s`
-      ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      ASM_SIMP_TAC[POLY_EXTEND_CONST] THEN
-      REWRITE_TAC[ring_epimorphism] THEN
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_EXTEND] THEN
-      MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-       [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; POLY_EXTEND]; ALL_TAC] THEN
-      FIRST_X_ASSUM((fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV)
-                                 [GSYM th]) o
-        check (fun th -> is_eq(concl th) && rand(concl th) = `s:B ring`)) THEN
-      MATCH_MP_TAC SUBRING_GENERATED_MINIMAL THEN CONJ_TAC THENL
-       [REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_IMAGE; IN_IMAGE] THEN
-        CONJ_TAC THENL
-         [X_GEN_TAC `x:A` THEN DISCH_TAC THEN
-          EXISTS_TAC `poly_const r (x:A):(num->num)->A` THEN
-          ASM_SIMP_TAC[POLY_EXTEND_CONST; POLY_CONST];
-          X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-          SUBGOAL_THEN `?i. i IN 1..CARD(b:B->bool) /\ y = (g:num->B) i`
-          STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-          EXISTS_TAC `poly_var r (i:num):(num->num)->A` THEN
-          ASM_SIMP_TAC[POLY_EXTEND_VAR; POLY_VAR]];
-        MP_TAC(ISPECL [`poly_ring (r:A ring) (1..CARD(b:B->bool))`; `s:B ring`;
-                       `poly_extend (r:A ring,s:B ring) (h:A->B) (g:num->B)`]
-                      SUBRING_RING_IMAGE) THEN
-        ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_EXTEND; ring_image]];
-      ALL_TAC] THEN
-    DISCH_THEN(X_CHOOSE_THEN `n:num`
-     (X_CHOOSE_THEN `f:((num->num)->A)->B` STRIP_ASSUME_TAC)) THEN
-    EXISTS_TAC `IMAGE (\i. (f:((num->num)->A)->B) (poly_var r i)) (1..n)` THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[finite_type_algebra] THEN EQ_TAC THENL
+   [DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC)) THEN
+    FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [FINITE_INDEX_NUMSEG]) THEN
+    DISCH_THEN(X_CHOOSE_THEN `g:num->B` (ASSUME_TAC o CONJUNCT2)) THEN
+    SUBGOAL_THEN
+     `!i. i IN 1..CARD(b:B->bool) ==> (g:num->B) i IN ring_carrier s`
+    ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
+    MAP_EVERY EXISTS_TAC
+     [`CARD(b:B->bool)`;
+      `poly_extend (r:A ring,s:B ring) (h:A->B) (g:num->B)`] THEN
+    ASM_SIMP_TAC[POLY_EXTEND_CONST; ring_epimorphism;
+                 RING_HOMOMORPHISM_POLY_EXTEND; IMAGE_POLY_EXTEND] THEN
+    FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC (RAND_CONV o RAND_CONV)
+      [SYM th]) THEN
+    AP_TERM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC[];
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`n:num`; `f:((num->num)->A)->B`] THEN STRIP_TAC THEN
     FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [ring_epimorphism]) THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC RING_HOMOMORPHISM_EQ THEN
+      EXISTS_TAC `(f:((num->num)->A)->B) o poly_const r` THEN
+      ASM_SIMP_TAC[o_THM] THEN MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+      EXISTS_TAC `poly_ring (r:A ring) (1..n)` THEN
+      ASM_REWRITE_TAC[RING_HOMOMORPHISM_POLY_CONST];
+      ALL_TAC] THEN
+    EXISTS_TAC `IMAGE (\i. (f:((num->num)->A)->B) (poly_var r i)) (1..n)` THEN
     SIMP_TAC[FINITE_IMAGE; FINITE_NUMSEG] THEN CONJ_TAC THENL
      [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
-      ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER; POLY_VAR];
+      ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER; POLY_VAR];
       ALL_TAC] THEN
     SUBGOAL_THEN
      `IMAGE (h:A->B) (ring_carrier r) UNION
@@ -985,17 +775,7 @@ let FINITE_TYPE_ALGEBRA_EQ_POLY_EPIMORPHISM = prove
      [REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_GSPEC; POLY_CONST;
                   POLY_VAR] THEN
       SIMP_TAC[];
-      DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[]]) in
-  REPEAT GEN_TAC THEN REWRITE_TAC[lemma] THEN
-  MATCH_MP_TAC(TAUT `(q ==> p) ==> (p /\ q <=> q)`) THEN
-  REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`n:num`; `f:((num->num)->A)->B`] THEN STRIP_TAC THEN
-  MATCH_MP_TAC RING_HOMOMORPHISM_EQ THEN
-  EXISTS_TAC `(f:((num->num)->A)->B) o poly_const r` THEN
-  ASM_SIMP_TAC[o_THM] THEN MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-  EXISTS_TAC `poly_ring (r:A ring) (1..n)` THEN
-  ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_CONST;
-               RING_EPIMORPHISM_IMP_HOMOMORPHISM]);;
+      DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[]]]);;
 
 let FINITE_TYPE_ALGEBRA_EQ_QUOTIENT_POLY_RING = prove
  (`!r s (h:A->B).
@@ -1004,84 +784,37 @@ let FINITE_TYPE_ALGEBRA_EQ_QUOTIENT_POLY_RING = prove
               isomorphic_algebra
                (r,quotient_ring (poly_ring r (1..n)) j,s)
                (ring_coset (poly_ring r (1..n)) j o poly_const r,h)`,
-  let lemma = prove
-   (`!r s (h:A->B).
-          finite_type_algebra (r,s) h <=>
-          ring_homomorphism(r,s) h /\
-          ?n j. ring_ideal (poly_ring r (1..n)) j /\
-                isomorphic_algebra
-                 (r,quotient_ring (poly_ring r (1..n)) j,s)
-                 (ring_coset (poly_ring r (1..n)) j o poly_const r,h)`,
-    REPEAT GEN_TAC THEN
-    ASM_CASES_TAC `ring_homomorphism(r:A ring,s:B ring) h` THENL
-     [REWRITE_TAC[FINITE_TYPE_ALGEBRA_EQ_POLY_EPIMORPHISM];
-      REWRITE_TAC[finite_type_algebra]] THEN
-    ASM_REWRITE_TAC[isomorphic_algebra; algebra_isomorphism; o_THM] THEN
-    SUBGOAL_THEN
-     `!n j. ring_ideal (poly_ring r (1..n)) j
-            ==> ring_homomorphism(r,quotient_ring (poly_ring r (1..n)) j)
-                  (ring_coset (poly_ring r (1..n)) j o poly_const (r:A ring))`
-    ASSUME_TAC THENL
-     [REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `poly_ring (r:A ring) (1..n)` THEN
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_CONST; RING_HOMOMORPHISM_RING_COSET];
-      ALL_TAC] THEN
-    EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `n:num`
-       (X_CHOOSE_THEN `f:((num->num)->A)->B` STRIP_ASSUME_TAC)) THEN
-      FIRST_ASSUM(STRIP_ASSUME_TAC o
-        GEN_REWRITE_RULE I [ring_epimorphism]) THEN
-      SUBGOAL_THEN
-       `(!p. p IN ring_carrier(poly_ring r (1..n))
-             ==> (f:((num->num)->A)->B) p IN ring_carrier s) /\
-        (!p q. p IN ring_carrier(poly_ring r (1..n)) /\
-               q IN ring_carrier(poly_ring r (1..n))
-               ==> f(ring_sub (poly_ring r (1..n)) p q) =
-                   ring_sub s (f p) (f q))`
-      STRIP_ASSUME_TAC THENL
-       [ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER; RING_HOMOMORPHISM_SUB];
-        ALL_TAC] THEN
-      MAP_EVERY EXISTS_TAC
-       [`n:num`; `ring_kernel (poly_ring (r:A ring) (1..n),s:B ring)
-                              (f:((num->num)->A)->B)`] THEN
-      ASM_SIMP_TAC[RING_IDEAL_RING_KERNEL] THEN
-      MP_TAC(ISPECL [`poly_ring (r:A ring) (1..n)`; `s:B ring`;
-                     `ring_kernel (poly_ring (r:A ring) (1..n),s:B ring)
-                                  (f:((num->num)->A)->B)`;
-                     `f:((num->num)->A)->B`] QUOTIENT_RING_UNIVERSAL) THEN
-      ASM_SIMP_TAC[RING_IDEAL_RING_KERNEL; SUBSET_REFL] THEN
-      MATCH_MP_TAC MONO_EXISTS THEN
-      X_GEN_TAC `g:(((num->num)->A)->bool)->B` THEN
-      STRIP_TAC THEN ASM_SIMP_TAC[POLY_CONST] THEN
-      ASM_SIMP_TAC[RING_ISOMORPHISM; QUOTIENT_RING_CARRIER;
-                   RING_IDEAL_RING_KERNEL; SIMPLE_IMAGE; GSYM IMAGE_o; o_DEF;
-                   ETA_AX] THEN
-      CONJ_TAC THENL
-       [FIRST_X_ASSUM((fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) o
-          check (fun th -> is_eq(concl th) && rand(concl th) =
-                           `ring_carrier(s:B ring)`)) THEN
-        MATCH_MP_TAC IMAGE_EQ THEN ASM_SIMP_TAC[];
-        REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE] THEN
-        ASM_SIMP_TAC[RING_COSET_EQ; RING_IDEAL_RING_KERNEL] THEN
-        REWRITE_TAC[ring_kernel; IN_ELIM_THM] THEN
-        REPEAT STRIP_TAC THEN ASM_SIMP_TAC[RING_SUB; RING_SUB_REFL]];
-      DISCH_THEN(X_CHOOSE_THEN `n:num` (X_CHOOSE_THEN `j:((num->num)->A)->bool`
-       (CONJUNCTS_THEN2 ASSUME_TAC
-         (X_CHOOSE_THEN `g:(((num->num)->A)->bool)->B`
-            STRIP_ASSUME_TAC)))) THEN
-      MAP_EVERY EXISTS_TAC
-       [`n:num`; `(g:(((num->num)->A)->bool)->B) o
-                  ring_coset (poly_ring (r:A ring) (1..n)) j`] THEN
-      ASM_SIMP_TAC[o_THM; POLY_CONST] THEN
-      MATCH_MP_TAC RING_EPIMORPHISM_COMPOSE THEN
-      EXISTS_TAC `quotient_ring (poly_ring (r:A ring) (1..n)) j` THEN
-      ASM_SIMP_TAC[RING_EPIMORPHISM_RING_COSET;
-                   RING_ISOMORPHISM_IMP_EPIMORPHISM]]) in
-  REPEAT GEN_TAC THEN REWRITE_TAC[lemma] THEN
-  MATCH_MP_TAC(TAUT `(q ==> p) ==> (p /\ q <=> q)`) THEN
-  REWRITE_TAC[isomorphic_algebra] THEN
-  MESON_TAC[ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE;
-            ALGEBRA_ISOMORPHISM_IMP_HOMOMORPHISM]);;
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[FINITE_TYPE_ALGEBRA_EQ_POLY_EPIMORPHISM] THEN
+  REWRITE_TAC[isomorphic_algebra; algebra_isomorphism; LEFT_IMP_EXISTS_THM;
+              o_THM] THEN
+  EQ_TAC THEN REWRITE_TAC[LEFT_IMP_EXISTS_THM] THENL
+   [MAP_EVERY X_GEN_TAC [`n:num`; `f:((num->num)->A)->B`] THEN STRIP_TAC THEN
+    FIRST_ASSUM(STRIP_ASSUME_TAC o
+      MATCH_MP RING_ISOMORPHISM_QUOTIENT_LIFT_KERNEL) THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_EPIMORPHISM_IMP_HOMOMORPHISM) THEN
+    MAP_EVERY EXISTS_TAC
+     [`n:num`; `ring_kernel (poly_ring (r:A ring) (1..n),s:B ring) f`] THEN
+    ASM_SIMP_TAC[RING_IDEAL_RING_KERNEL] THEN
+    EXISTS_TAC `ring_quotient_lift (poly_ring r (1..n))
+         (ring_kernel (poly_ring (r:A ring) (1..n),s:B ring) f) f` THEN
+    ASM_SIMP_TAC[POLY_CONST] THEN
+    MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `poly_ring (r:A ring) (1..n)` THEN
+    ASM_SIMP_TAC[RING_HOMOMORPHISM_POLY_CONST; RING_HOMOMORPHISM_RING_COSET;
+                 RING_IDEAL_RING_KERNEL];
+    REWRITE_TAC[RIGHT_AND_EXISTS_THM; LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC
+     [`n:num`; `j:((num->num)->A)->bool`;
+      `g:(((num->num)->A)->bool)->B`] THEN STRIP_TAC THEN
+    MAP_EVERY EXISTS_TAC
+     [`n:num`; `(g:(((num->num)->A)->bool)->B) o
+                ring_coset (poly_ring (r:A ring) (1..n)) j`] THEN
+    ASM_SIMP_TAC[o_THM] THEN
+    MATCH_MP_TAC RING_EPIMORPHISM_COMPOSE THEN
+    EXISTS_TAC `quotient_ring (poly_ring (r:A ring) (1..n)) j` THEN
+    ASM_SIMP_TAC[RING_EPIMORPHISM_RING_COSET;
+                 RING_ISOMORPHISM_IMP_EPIMORPHISM]]);;
 
 let NOETHERIAN_FINITE_TYPE_ALGEBRA = prove
  (`!r s (h:A->B).
@@ -1342,10 +1075,8 @@ let MODULE_ISOMORPHISM_FREE_POLY_RING = prove
       REWRITE_TAC[UNIONS_SUBSET; FORALL_IN_GSPEC] THEN
       REWRITE_TAC[monomial] THEN MESON_TAC[]];
     ALL_TAC] THEN
-  SIMP_TAC[MODULE_ISOMORPHISM_GROUP_ISOMORPHISM; MODULE_FREE_MODULE] THEN
-  REWRITE_TAC[GROUP_ISOMORPHISM;
-              module_homomorphism;
-              GROUP_HOMOMORPHISM] THEN
+  SIMP_TAC[MODULE_ISOMORPHISM; MODULE_FREE_MODULE] THEN
+  REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM] THEN
   REWRITE_TAC[algebra_module; FST; SND; RING_ADDITIVE_GROUP] THEN
   ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE] THEN
   REWRITE_TAC[POLY_RING; FREE_MODULE; IN_ELIM_THM] THEN
@@ -1360,9 +1091,6 @@ let MODULE_ISOMORPHISM_FREE_POLY_RING = prove
     STRIP_TAC THEN ASM_SIMP_TAC[POLY_MUL_CONST] THEN
     REWRITE_TAC[FUN_EQ_THM; RESTRICTION; IN_ELIM_THM] THEN
     GEN_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[RING_MUL_RZERO];
-    REPEAT STRIP_TAC THEN
-    REWRITE_TAC[FUN_EQ_THM; poly_add; RESTRICTION; IN_ELIM_THM] THEN
-    GEN_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[RING_ADD_LZERO; RING_0];
     REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN
     X_GEN_TAC `p:(V->num)->A` THEN EQ_TAC THENL
      [DISCH_THEN(X_CHOOSE_THEN `x:(V->num)->A` STRIP_ASSUME_TAC) THEN
@@ -1448,9 +1176,8 @@ let MODULE_ISOMORPHISM_FREE_QUOTIENT_POLY_RING = prove
                (ideal_generated (poly_ring r (:1)) {d})`
   ASSUME_TAC THENL [REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED]; ALL_TAC] THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_HOMOMORPHISM_RING_COSET) THEN
-  SIMP_TAC[MODULE_ISOMORPHISM_GROUP_ISOMORPHISM; MODULE_FREE_MODULE] THEN
-  REWRITE_TAC[GROUP_ISOMORPHISM;
-              module_homomorphism; GROUP_HOMOMORPHISM] THEN
+  SIMP_TAC[MODULE_ISOMORPHISM; MODULE_FREE_MODULE] THEN
+  REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM] THEN
   REWRITE_TAC[algebra_module; FST; SND; RING_ADDITIVE_GROUP;
               FREE_MODULE; o_THM] THEN
   REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; CONJUNCT1 FREE_MODULE;
@@ -1478,15 +1205,6 @@ let MODULE_ISOMORPHISM_FREE_QUOTIENT_POLY_RING = prove
     REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `m:1->num` THEN COND_CASES_TAC THEN
     ASM_REWRITE_TAC[RESTRICTION; IN_ELIM_THM] THEN
     ASM_SIMP_TAC[RING_MUL_RZERO];
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN
-      EXISTS_TAC `poly_ring (r:A ring) (:1)` THEN ASM_SIMP_TAC[];
-    REPEAT STRIP_TAC THEN
-      FIRST_ASSUM(fun th ->
-        ASM_SIMP_TAC[GSYM(MATCH_MP RING_HOMOMORPHISM_ADD th)]) THEN
-      AP_TERM_TAC THEN REWRITE_TAC[POLY_RING; poly_add; FUN_EQ_THM] THEN
-      X_GEN_TAC `m:1->num` THEN COND_CASES_TAC THEN
-      ASM_REWRITE_TAC[RESTRICTION; IN_ELIM_THM] THEN
-      ASM_SIMP_TAC[RING_ADD_LZERO; RING_0];
     ALL_TAC; ALL_TAC] THENL
   [ASM_SIMP_TAC[QUOTIENT_RING_CARRIER] THEN
      GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
@@ -2397,6 +2115,22 @@ let RING_HOMOMORPHISM_TENSOR_RING_INR = prove
   ASM_SIMP_TAC[TENSOR_RING_PURE_TENSOR; RING_1; RING_MUL_LID] THEN
   ASM_SIMP_TAC[TENSOR_RING]);;
 
+let TENSOR_RING_INL = prove
+ (`!r s t (h:A->B) (k:A->C) x.
+        ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
+        x IN ring_carrier s
+        ==> tensor_ring_inl (r,s,t) (h,k) x IN
+            ring_carrier(tensor_ring (r,s,t) (h,k))`,
+  MESON_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL; RING_HOMOMORPHISM_IN_CARRIER]);;
+
+let TENSOR_RING_INR = prove
+ (`!r s t (h:A->B) (k:A->C) y.
+        ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
+        y IN ring_carrier t
+        ==> tensor_ring_inr (r,s,t) (h,k) y IN
+            ring_carrier(tensor_ring (r,s,t) (h,k))`,
+  MESON_TAC[RING_HOMOMORPHISM_TENSOR_RING_INR; RING_HOMOMORPHISM_IN_CARRIER]);;
+
 let RING_HOMOMORPHISM_TENSOR_RING_STRUCTURE = prove
  (`!r s t (h:A->B) (k:A->C).
         ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k
@@ -2627,21 +2361,6 @@ let TENSOR_RING_SUBRING_GENERATED = prove
   ASSUME_TAC THENL
    [EXPAND_TAC "S" THEN REWRITE_TAC[SUBRING_SUBRING_GENERATED]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `(!x. x IN ring_carrier s
-         ==> tensor_ring_inl (r:A ring,s:B ring,t:C ring) (h:A->B,k:A->C) x
-             IN S) /\
-    (!y. y IN ring_carrier t
-         ==> tensor_ring_inr (r:A ring,s:B ring,t:C ring) (h:A->B,k:A->C) y
-             IN S)`
-  STRIP_ASSUME_TAC THENL
-   [EXPAND_TAC "S" THEN CONJ_TAC THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC SUBRING_GENERATED_INC THEN
-    ASM_SIMP_TAC[IN_UNION; FUN_IN_IMAGE] THEN
-    REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_IMAGE] THEN
-    ASM_SIMP_TAC[tensor_ring_inl; tensor_ring_inr; TENSOR_RING_PURE_TENSOR;
-                 RING_1];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
    `!x y. x IN ring_carrier s /\ y IN ring_carrier t
           ==> pure_tensor r (algebra_module (r:A ring,s:B ring) (h:A->B),
                                algebra_module (r:A ring,t:C ring) (k:A->C))
@@ -2651,53 +2370,23 @@ let TENSOR_RING_SUBRING_GENERATED = prove
     MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`;
                    `x:B`; `y:C`] TENSOR_RING_MUL_INL_INR) THEN
     ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    MATCH_MP_TAC IN_SUBRING_MUL THEN ASM_SIMP_TAC[];
+    MATCH_MP_TAC IN_SUBRING_MUL THEN ASM_REWRITE_TAC[] THEN
+    EXPAND_TAC "S" THEN CONJ_TAC THEN MATCH_MP_TAC SUBRING_GENERATED_INC THEN
+    ASM_SIMP_TAC[IN_UNION; FUN_IN_IMAGE] THEN
+    REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_IMAGE] THEN
+    ASM_SIMP_TAC[tensor_ring_inl; tensor_ring_inr; TENSOR_RING_PURE_TENSOR;
+                 RING_1];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!c z. c IN ring_carrier r /\ z IN S
-          ==> SND(tensor_module r
-                   (algebra_module (r:A ring,s:B ring) (h:A->B),
-                    algebra_module (r:A ring,t:C ring) (k:A->C))) c z IN S`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN
-     `(z:(B#C->A)->bool) IN ring_carrier(tensor_ring (r,s,t) (h,k))`
-    ASSUME_TAC THENL [ASM_SMT_TAC[subring_of; SUBSET]; ALL_TAC] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`;
-                   `c:A`; `z:(B#C->A)->bool`] TENSOR_RING_SMUL) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    SUBGOAL_THEN `(h:A->B) c IN ring_carrier s` ASSUME_TAC THENL
-     [ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-    MATCH_MP_TAC IN_SUBRING_MUL THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[TENSOR_RING] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `FST(algebra_module (r:A ring,s:B ring) (h:A->B))`;
-    `SND(algebra_module (r:A ring,s:B ring) (h:A->B))`;
-    `FST(algebra_module (r:A ring,t:C ring) (k:A->C))`;
-    `SND(algebra_module (r:A ring,t:C ring) (k:A->C))`]
-   MODULE_SPAN_PURE_TENSOR) THEN
-  REWRITE_TAC[PAIR] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `FST(tensor_module r (algebra_module (r:A ring,s:B ring) (h:A->B),
-                          algebra_module (r:A ring,t:C ring) (k:A->C)))`;
-    `SND(tensor_module r (algebra_module (r:A ring,s:B ring) (h:A->B),
-                          algebra_module (r:A ring,t:C ring) (k:A->C)))`;
-    `{pure_tensor r (algebra_module (r:A ring,s:B ring) (h:A->B),
-                       algebra_module (r:A ring,t:C ring) (k:A->C)) x y |
-      x,y | x IN group_carrier(FST(algebra_module (r,s) h)) /\
-            y IN group_carrier(FST(algebra_module (r,t) k))}`;
-    `S:((B#C->A)->bool)->bool`]
-   MODULE_SPAN_MINIMAL) THEN
-  REWRITE_TAC[submodule; PAIR] THEN DISCH_THEN MATCH_MP_TAC THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_SIMP_TAC[GSYM RING_ADDITIVE_GROUP_TENSOR_RING;
-                 SUBRING_IMP_SUBGROUP_ADDITIVE];
-    ASM_REWRITE_TAC[];
-    REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; ALGEBRA_MODULE;
-                RING_ADDITIVE_GROUP] THEN
-    ASM_MESON_TAC[]]);;
+  MP_TAC(ISPECL [`r:A ring`; `algebra_module (r:A ring,s:B ring) h`;
+                 `algebra_module (r:A ring,t:C ring) k`]
+    SUBGROUP_GENERATED_PURE_TENSOR) THEN
+  ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; TENSOR_RING] THEN
+  DISCH_THEN(fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [SYM th]) THEN
+  MATCH_MP_TAC SUBGROUP_GENERATED_MINIMAL THEN
+  ASM_SIMP_TAC[GSYM RING_ADDITIVE_GROUP_TENSOR_RING;
+               SUBRING_IMP_SUBGROUP_ADDITIVE] THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; ALGEBRA_MODULE] THEN
+  ASM_SIMP_TAC[]);;
 
 let TENSOR_RING_SUBRING_GENERATED_GEN = prove
  (`!r s t (h:A->B) (k:A->C) b c.
@@ -2782,35 +2471,18 @@ let TENSOR_RING_UNIVERSAL = prove
                   (!y. y IN ring_carrier t
                        ==> q(tensor_ring_inr (r,s,t) (h,k) y) = g y)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `ring_homomorphism(r,w) (u:A->D)` ASSUME_TAC THENL
-   [ASM_MESON_TAC[ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism r
-     (algebra_module (r:A ring,s:B ring) (h:A->B),
-      algebra_module (r:A ring,w:D ring) (u:A->D)) (f:B->D) /\
-    module_homomorphism r
-     (algebra_module (r:A ring,t:C ring) (k:A->C),
-      algebra_module (r:A ring,w:D ring) (u:A->D)) (g:C->D)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SMT_TAC[ALGEBRA_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM]; ALL_TAC] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN
-  REPEAT(FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC o
-                       check (is_conj o concl))) THEN
-  SUBGOAL_THEN
-   `(!x. x IN ring_carrier s ==> (f:B->D) x IN ring_carrier w) /\
-    (!y. y IN ring_carrier t ==> (g:C->D) y IN ring_carrier w) /\
-    (!c. c IN ring_carrier r ==> (u:A->D) c IN ring_carrier w) /\
-    (!c. c IN ring_carrier r ==> (h:A->B) c IN ring_carrier s) /\
-    (!x x'. x IN ring_carrier s /\ x' IN ring_carrier s
-            ==> f(ring_mul s x x') = ring_mul w (f x) (f x')) /\
-    (!y y'. y IN ring_carrier t /\ y' IN ring_carrier t
-            ==> g(ring_mul t y y') = ring_mul w (g y) (g y')) /\
-    f(ring_1 s) = ring_1 w /\ g(ring_1 t) = ring_1 w`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE
-     [ring_homomorphism; SUBSET; FORALL_IN_IMAGE]) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
+  EVERY_ASSUM(fun th -> try ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM th)
+   with Failure _ -> ALL_TAC) THEN
+  EVERY_ASSUM(fun th -> try ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE th)
+   with Failure _ -> ALL_TAC) THEN
+  REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [algebra_homomorphism])) THEN
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (REWRITE_RULE[SUBSET; FORALL_IN_IMAGE]
+      (GEN_REWRITE_RULE I [ring_homomorphism] th))
+   with Failure _ -> ALL_TAC) THEN
   MP_TAC(ISPECL [`r:A ring`; `w:D ring`; `u:A->D`]
                 MODULE_BILINEAR_ALGEBRA_MODULE_MUL) THEN
   ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
@@ -2837,10 +2509,10 @@ let TENSOR_RING_UNIVERSAL = prove
     `algebra_module (r:A ring,w:D ring) u`;
     `\x y. ring_mul w ((f:B->D) x) ((g:C->D) y)`] TENSOR_LIFT_GEN) THEN
   ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; ALGEBRA_MODULE; RING_ADDITIVE_GROUP] THEN
-  STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o MATCH_MP
-    MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-    check (fun th -> rand(concl th) = `q:((B#C->A)->bool)->D`)) THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (fun th -> ASSUME_TAC th THEN MP_TAC(MATCH_MP
+      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN th))
+   ASSUME_TAC) THEN
   REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE; ALGEBRA_MODULE;
               RING_ADDITIVE_GROUP] THEN
   STRIP_TAC THEN
@@ -2911,73 +2583,13 @@ let GROUP_HOMOMORPHISMS_EQ_FROM_TENSOR_RING = prove
                       (algebra_module (r,s) h,algebra_module (r,t) k) x y))
         ==> !z. z IN ring_carrier(tensor_ring (r,s,t) (h,k)) ==> f z = g z`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `algebra_module (r:A ring,s:B ring) h`;
-                 `algebra_module (r:A ring,t:C ring) k`]
-                PURE_TENSOR_BILINEAR_GEN) THEN
-  ANTS_TAC THENL [ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE]; ALL_TAC] THEN
-  DISCH_THEN(STRIP_ASSUME_TAC o
-             REWRITE_RULE[ALGEBRA_MODULE; RING_ADDITIVE_GROUP]) THEN
-  SUBGOAL_THEN `!c. c IN ring_carrier r ==> (h:A->B) c IN ring_carrier s`
-  ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`]
-                RING_ADDITIVE_GROUP_TENSOR_RING) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th])) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[MATCH_MP RING_ADDITIVE_GROUP_TENSOR_RING
+   (CONJ (ASSUME `ring_homomorphism(r:A ring,s:B ring) h`)
+         (ASSUME `ring_homomorphism(r:A ring,t:C ring) k`))]) THEN
   ASM_SIMP_TAC[TENSOR_RING] THEN
-  ASSUME_TAC(ISPECL [`r:A ring`; `algebra_module (r:A ring,s:B ring) h`;
-                     `algebra_module (r:A ring,t:C ring) k`]
-                    MODULE_TENSOR_MODULE) THEN
-  SUBGOAL_THEN
-   `!z. z IN group_carrier(FST(tensor_module r
-              (algebra_module (r:A ring,s:B ring) (h:A->B),
-               algebra_module (r:A ring,t:C ring) (k:A->C))))
-        ==> !a. a IN ring_carrier r
-                ==> (f:((B#C->A)->bool)->D)
-                     (SND(tensor_module r
-                       (algebra_module (r,s) h,algebra_module (r,t) k)) a z) =
-                    g(SND(tensor_module r
-                       (algebra_module (r,s) h,algebra_module (r,t) k)) a z)`
-  MP_TAC THENL
-   [ALL_TAC;
-    MATCH_MP_TAC MONO_FORALL THEN X_GEN_TAC `z:(B#C->A)->bool` THEN
-    DISCH_THEN(fun th -> DISCH_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(MP_TAC o SPEC `ring_1 r:A`) THEN
-    MODULE_ASM_SIMP_TAC[RING_1]] THEN
-  MATCH_MP_TAC(SET_RULE
-   `(u:Z->bool) SUBSET {z | z IN u /\ P z} ==> !z. z IN u ==> P z`) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `FST(algebra_module (r:A ring,s:B ring) (h:A->B))`;
-    `SND(algebra_module (r:A ring,s:B ring) (h:A->B))`;
-    `FST(algebra_module (r:A ring,t:C ring) (k:A->C))`;
-    `SND(algebra_module (r:A ring,t:C ring) (k:A->C))`]
-   MODULE_SPAN_PURE_TENSOR) THEN
-  REWRITE_TAC[PAIR] THEN
-  DISCH_THEN(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
-  MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN CONJ_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[group_homomorphism; SUBSET;
-                               FORALL_IN_IMAGE]) THEN
-    REWRITE_TAC[submodule; subgroup_of; SUBSET; IN_ELIM_THM] THEN
-    MODULE_ASM_SIMP_TAC[GROUP_ID; GROUP_INV; GROUP_MUL; RING_MUL] THEN
-    MAP_EVERY X_GEN_TAC [`a:A`; `z:(B#C->A)->bool`] THEN STRIP_TAC THEN
-    X_GEN_TAC `b:A` THEN DISCH_TAC THEN
-    FIRST_ASSUM(fun th ->
-      ASM_SIMP_TAC[GSYM(MATCH_MP MODULE_MUL_SMUL_GEN th); RING_MUL]);
-    REWRITE_TAC[SUBSET; IN_INTER; IN_ELIM_THM; ALGEBRA_MODULE;
-                RING_ADDITIVE_GROUP] THEN
-    X_GEN_TAC `z:(B#C->A)->bool` THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-     (X_CHOOSE_THEN `x:B` (X_CHOOSE_THEN `y:C`
-       (CONJUNCTS_THEN2 STRIP_ASSUME_TAC SUBST_ALL_TAC)))) THEN
-    ASM_REWRITE_TAC[] THEN X_GEN_TAC `a:A` THEN DISCH_TAC THEN
-    SUBGOAL_THEN
-     `SND(tensor_module r (algebra_module (r,s) h,algebra_module (r,t) k)) a
-       (pure_tensor r (algebra_module (r:A ring,s:B ring) (h:A->B),
-                         algebra_module (r:A ring,t:C ring) (k:A->C)) x y) =
-      pure_tensor r (algebra_module (r,s) h,algebra_module (r,t) k)
-                    (ring_mul s (h a) x) y`
-    SUBST1_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[RING_MUL]]);;
+  MATCH_MP_TAC GROUP_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE THEN
+  EXISTS_TAC `G:D group` THEN
+  ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; ALGEBRA_MODULE]);;
 
 let tensor_ring_lift = new_definition
  `tensor_ring_lift (r:A ring,s:B ring,t:C ring,w:D ring)
@@ -3056,33 +2668,15 @@ let TENSOR_RING_LIFT = prove
          TENSOR_RING_UNIVERSAL) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN `q:((B#C->A)->bool)->D` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,s) (h:A->B) /\ ring_homomorphism(r,t) (k:A->C) /\
-    ring_homomorphism(tensor_ring (r,s,t) (h,k),w)
-                     (q:((B#C->A)->bool)->D)`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `w:D ring`; `h:A->B`;
                  `k:A->C`; `f:B->D`; `g:C->D`; `q:((B#C->A)->bool)->D`]
          TENSOR_RING_LIFT_UNIQUE_ADDITIVE) THEN
   ASM_SIMP_TAC[GROUP_HOMOMORPHISM_RING_ADDITIVE_GROUP] THEN
   DISCH_THEN(ASSUME_TAC o GSYM) THEN
-  SUBGOAL_THEN
-   `(!x. x IN ring_carrier s
-         ==> tensor_ring_inl (r,s,t) (h:A->B,k:A->C) x IN
-             ring_carrier(tensor_ring (r,s,t) (h,k))) /\
-    (!y. y IN ring_carrier t
-         ==> tensor_ring_inr (r,s,t) (h:A->B,k:A->C) y IN
-             ring_carrier(tensor_ring (r,s,t) (h,k)))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THENL
-     [EXISTS_TAC `s:B ring`; EXISTS_TAC `t:C ring`] THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL;
-                 RING_HOMOMORPHISM_TENSOR_RING_INR];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[TENSOR_RING_PURE_TENSOR] THEN
+  ASM_SIMP_TAC[TENSOR_RING_PURE_TENSOR; TENSOR_RING_INL; TENSOR_RING_INR] THEN
   MATCH_MP_TAC ALGEBRA_HOMOMORPHISM_EQ THEN
   EXISTS_TAC `q:((B#C->A)->bool)->D` THEN ASM_REWRITE_TAC[]);;
 
@@ -3143,24 +2737,10 @@ let TENSOR_RING_LIFT_UNIQUE = prove
                 ==> q z = tensor_ring_lift (r,s,t,w) (h,k) (f,g) z`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MATCH_MP_TAC TENSOR_RING_LIFT_UNIQUE_ADDITIVE THEN
-  ASM_SIMP_TAC[GROUP_HOMOMORPHISM_RING_ADDITIVE_GROUP] THEN
-  MAP_EVERY X_GEN_TAC [`x:B`; `y:C`] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`;
-                 `x:B`; `y:C`] TENSOR_RING_MUL_INL_INR) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  SUBGOAL_THEN
-   `tensor_ring_inl (r,s,t) (h:A->B,k:A->C) x IN
-    ring_carrier(tensor_ring (r,s,t) (h,k)) /\
-    tensor_ring_inr (r,s,t) (h:A->B,k:A->C) y IN
-    ring_carrier(tensor_ring (r,s,t) (h,k))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THENL
-     [EXISTS_TAC `s:B ring`; EXISTS_TAC `t:C ring`] THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL;
-                 RING_HOMOMORPHISM_TENSOR_RING_INR];
-    ALL_TAC] THEN
-  ASSUM_LIST(fun thl ->
-    ASM_SIMP_TAC(mapfilter (MATCH_MP RING_HOMOMORPHISM_MUL) thl)));;
+  ASSUM_LIST(fun thl -> ASM_SIMP_TAC
+   (GROUP_HOMOMORPHISM_RING_ADDITIVE_GROUP ::
+    GSYM TENSOR_RING_MUL_INL_INR :: TENSOR_RING_INL :: TENSOR_RING_INR ::
+    mapfilter (MATCH_MP RING_HOMOMORPHISM_MUL) thl)));;
 
 let TENSOR_RING_LIFT_COMPOSE = prove
  (`!r s t w w' (h:A->B) (k:A->C) (u:A->D) f g (p:D->E).
@@ -3174,17 +2754,12 @@ let TENSOR_RING_LIFT_COMPOSE = prove
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `w:D ring`; `h:A->B`;
                  `k:A->C`; `u:A->D`; `f:B->D`; `g:C->D`] TENSOR_RING_LIFT) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `w':E ring`; `h:A->B`;
-                 `k:A->C`; `(p:D->E) o (f:B->D)`; `(p:D->E) o (g:C->D)`;
-                 `(p:D->E) o tensor_ring_lift (r:A ring,s,t,w) (h,k)
-                                 (f:B->D,g:C->D)`]
-         TENSOR_RING_LIFT_UNIQUE) THEN
-  ASM_SIMP_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_MESON_TAC[ALGEBRA_HOMOMORPHISM_IMP_SOURCE_STRUCTURE];
-    ASM_MESON_TAC[ALGEBRA_HOMOMORPHISM_IMP_SOURCE_STRUCTURE];
-    MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `w:D ring` THEN
-    ASM_MESON_TAC[ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISM]]);;
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
+  MATCH_MP_TAC TENSOR_RING_LIFT_UNIQUE THEN ASM_SIMP_TAC[o_THM] THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THEN
+  EXISTS_TAC `w:D ring` THEN ASM_REWRITE_TAC[ETA_AX]);;
 
 let TENSOR_RING_LIFT_INJECTIONS = prove
  (`!r s t (h:A->B) (k:A->C) z.
@@ -3193,27 +2768,12 @@ let TENSOR_RING_LIFT_INJECTIONS = prove
         ==> tensor_ring_lift (r,s,t,tensor_ring (r,s,t) (h,k)) (h,k)
               (tensor_ring_inl (r,s,t) (h,k),tensor_ring_inr (r,s,t)
                (h,k)) z = z`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`]
-         ALGEBRA_HOMOMORPHISM_TENSOR_RING_INL) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`]
-         ALGEBRA_HOMOMORPHISM_TENSOR_RING_INR) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+  REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`;
                  `tensor_ring (r,s,t) (h:A->B,k:A->C)`; `h:A->B`; `k:A->C`;
-                 `tensor_ring_inl (r,s,t) (h:A->B,k:A->C) o h`;
                  `tensor_ring_inl (r,s,t) (h:A->B,k:A->C)`;
-                 `tensor_ring_inr (r,s,t) (h:A->B,k:A->C)`]
-                   TENSOR_RING_LIFT) THEN
-  ASM_REWRITE_TAC[] THEN REWRITE_TAC[algebra_homomorphism] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`;
-                 `tensor_ring (r,s,t) (h:A->B,k:A->C)`; `h:A->B`; `k:A->C`;
-                 `tensor_ring_lift (r,s,t,tensor_ring (r,s,t) (h,k)) (h,k)
-                   (tensor_ring_inl (r,s,t) (h:A->B,k:A->C),
-                    tensor_ring_inr (r,s,t) (h,k))`;
-                 `\z:(B#C->A)->bool. z`]
-         RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
+                 `tensor_ring_inr (r,s,t) (h:A->B,k:A->C)`;
+                 `\z:(B#C->A)->bool. z`] TENSOR_RING_LIFT_UNIQUE) THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_ID]);;
 
 let TENSOR_RING_LIFT_SUM_INL_INR = prove
@@ -3228,30 +2788,20 @@ let TENSOR_RING_LIFT_SUM_INL_INR = prove
                         (tensor_ring_inr (r,s,t) (h,k) (b y)))) =
             ring_sum w g (\y. ring_mul w (p(a y)) (q(b y)))`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,s) (h:A->B) /\ ring_homomorphism(r,t) (k:A->C)`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `w:W ring`; `h:A->B`;
                  `k:A->C`; `u:A->W`; `p:B->W`; `q:C->W`] TENSOR_RING_LIFT) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  REWRITE_TAC[algebra_homomorphism] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`]
-    RING_HOMOMORPHISM_TENSOR_RING_INL) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`]
-    RING_HOMOMORPHISM_TENSOR_RING_INR) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
   MP_TAC(ISPECL [`tensor_ring (r,s,t) (h:A->B,k:A->C)`; `w:W ring`;
                  `tensor_ring_lift (r,s,t,w) (h:A->B,k:A->C) (p:B->W,q)`;
                  `g:K->bool`;
                  `\y:K. tensor_ring_inl (r,s,t) (h:A->B,k:A->C) (a y)`;
                  `\y:K. tensor_ring_inr (r,s,t) (h:A->B,k:A->C) (b y)`]
     RING_HOMOMORPHISM_SUM_MUL) THEN
-  REWRITE_TAC[] THEN ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER];
-    DISCH_THEN SUBST1_TAC] THEN
-  MATCH_MP_TAC RING_SUM_EQ THEN ASM_SIMP_TAC[]);;
+  ASM_SIMP_TAC[TENSOR_RING_INL; TENSOR_RING_INR] THEN
+  DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC RING_SUM_EQ THEN ASM_SIMP_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Tensor products of algebra maps: for f: s -> s' and g: t -> t',           *)
@@ -3331,30 +2881,17 @@ let MODULE_HOMOMORPHISM_TENSOR_RING_MAP = prove
                (algebra_module (r,s') h',algebra_module (r,t') k'))
              (tensor_ring_map (r,s,t,s',t') (h,k,h',k') (f,g))`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,s) (h:A->B) /\ ring_homomorphism(r,t) (k:A->C) /\
-    ring_homomorphism(r,s') (h':A->D) /\ ring_homomorphism(r,t') (k':A->E)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SMT_TAC[ALGEBRA_HOMOMORPHISM_IMP_SOURCE_STRUCTURE;
-                ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[GSYM MODULE_HOMOMORPHISM_TENSOR_RING_ALGEBRA_MODULE] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `algebra_module (r,tensor_ring (r,s,t) (h:A->B,k:A->C))
-                    (tensor_ring_inl (r,s,t) (h,k) o h)`;
-    `algebra_module (r,tensor_ring (r,s',t') (h':A->D,k':A->E))
-                    (tensor_ring_inl (r,s',t') (h',k') o h')`;
-    `tensor_module r
-      (algebra_module (r:A ring,s':D ring) h',
-       algebra_module (r,t':E ring) (k':A->E))`;
-    `tensor_ring_map (r,s,t,s',t') (h:A->B,k:A->C,h':A->D,k':A->E) (f,g)`;
-    `\z:(D#E->A)->bool. z`] MODULE_HOMOMORPHISM_COMPOSE_ALT) THEN
-  REWRITE_TAC[ETA_AX] THEN DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-   [MATCH_MP_TAC ALGEBRA_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM THEN
-    ASM_SIMP_TAC[TENSOR_RING_MAP];
-    MATCH_MP_TAC MODULE_ISOMORPHISM_IMP_HOMOMORPHISM THEN
-    ASM_SIMP_TAC[MODULE_ISOMORPHISM_ALGEBRA_MODULE_TENSOR_RING]]);;
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `s':D ring`; `t':E ring`;
+                 `h:A->B`; `k:A->C`; `h':A->D`; `k':A->E`; `f:B->D`; `g:C->E`]
+    TENSOR_RING_MAP) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o
+    MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_MODULE_HOMOMORPHISM o CONJUNCT1) THEN
+  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_TENSOR_RING_ALGEBRA_MODULE] THEN
+  MATCH_MP_TAC EQ_IMP THEN MATCH_MP_TAC MODULE_HOMOMORPHISM_TARGET_EQ THEN
+  ASM_SIMP_TAC[TENSOR_RING_ALGEBRA_MODULE]);;
 
 let TENSOR_RING_MAP_TENSOR_MODULE_MAP = prove
  (`!r s t s' t' (h:A->B) (k:A->C) (h':A->D) (k':A->E) f g z.
@@ -3366,15 +2903,9 @@ let TENSOR_RING_MAP_TENSOR_MODULE_MAP = prove
              (algebra_module (r,s) h,algebra_module (r,t) k)
              (algebra_module (r,s') h',algebra_module (r,t') k') f g z`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,s) (h:A->B) /\ ring_homomorphism(r,t) (k:A->C)`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,s') (h':A->D) /\ ring_homomorphism(r,t') (k':A->E)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE]; ALL_TAC] THEN
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
   UNDISCH_TAC
    `(z:(B#C->A)->bool) IN ring_carrier(tensor_ring (r,s,t) (h,k))` THEN
   ASM_SIMP_TAC[TENSOR_RING] THEN
@@ -3424,45 +2955,26 @@ let TENSOR_RING_MAP_COMPOSE = prove
               (tensor_ring_map (r,s,t,s',t') (h,k,h',k') (f,g) z) =
             tensor_ring_map (r,s,t,s'',t'') (h,k,h'',k'') (f' o f,g' o g) z`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,s) (h:A->B) /\ ring_homomorphism(r,t) (k:A->C)`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(!x. x IN ring_carrier s ==> (f:B->D) x IN ring_carrier s') /\
-    (!y. y IN ring_carrier t ==> (g:C->E) y IN ring_carrier t')`
-  STRIP_ASSUME_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism; ring_homomorphism;
-                                SUBSET; FORALL_IN_IMAGE]) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `s':D ring`;
                  `t':E ring`; `h:A->B`; `k:A->C`; `h':A->D`; `k':A->E`;
                  `f:B->D`; `g:C->E`] TENSOR_RING_MAP) THEN
   MP_TAC(ISPECL [`r:A ring`; `s':D ring`; `t':E ring`; `s'':P ring`;
                  `t'':Q ring`; `h':A->D`; `k':A->E`; `h'':A->P`;
                  `k'':A->Q`; `f':D->P`; `g':E->Q`] TENSOR_RING_MAP) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `s'':P ring`;
-                 `t'':Q ring`; `h:A->B`; `k:A->C`; `h'':A->P`;
-                 `k'':A->Q`; `(f':D->P) o (f:B->D)`; `(g':E->Q) o (g:C->E)`]
-         TENSOR_RING_MAP) THEN
-  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-   [ASM_SMT_TAC[ALGEBRA_HOMOMORPHISM_COMPOSE]; ALL_TAC] THEN
-  REWRITE_TAC[algebra_homomorphism] THEN
-  REPEAT(DISCH_THEN STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`;
-                 `tensor_ring (r,s'',t'') (h'':A->P,k'':A->Q)`;
-                 `h:A->B`; `k:A->C`;
-                 `tensor_ring_map (r,s',t',s'',t'') (h',k',h'',k'')
-                    (f':D->P,g':E->Q) o
-                  tensor_ring_map (r,s,t,s',t') (h:A->B,k:A->C,h',k')
-                    (f:B->D,g:C->E)`;
-                 `tensor_ring_map (r,s,t,s'',t'') (h:A->B,k:A->C,h'',k'')
-                    ((f':D->P) o (f:B->D),(g':E->Q) o (g:C->E))`]
-         RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
-  ASM_SIMP_TAC[o_THM] THEN ANTS_TAC THENL
-   [ASM_SMT_TAC[RING_HOMOMORPHISM_COMPOSE]; ASM_SIMP_TAC[]]);;
+  ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
+  UNDISCH_TAC
+   `(z:(B#C->A)->bool) IN ring_carrier(tensor_ring (r,s,t) (h,k))` THEN
+  GEN_REWRITE_TAC (RAND_CONV o RAND_CONV o RATOR_CONV) [tensor_ring_map] THEN
+  SPEC_TAC(`z:(B#C->A)->bool`,`z:(B#C->A)->bool`) THEN
+  MATCH_MP_TAC TENSOR_RING_LIFT_UNIQUE THEN
+  ASSUM_LIST(fun thl -> ASM_SIMP_TAC(o_THM :: mapfilter
+   (MATCH_MP (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THEN
+  EXISTS_TAC `tensor_ring (r,s',t') (h':A->D,k':A->E)` THEN
+  ASM_REWRITE_TAC[ETA_AX]);;
 
 let TENSOR_RING_LIFT_MAP = prove
  (`!r s t s' t' w (h:A->B) (k:A->C) (h':A->D) (k':A->E) (u:A->P) f g p q z.
@@ -3475,13 +2987,6 @@ let TENSOR_RING_LIFT_MAP = prove
               (tensor_ring_map (r,s,t,s',t') (h,k,h',k') (f,g) z) =
             tensor_ring_lift (r,s,t,w) (h,k) (p o f,q o g) z`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(r,s) (h:A->B) /\ ring_homomorphism(r,t) (k:A->C) /\
-    ring_homomorphism(r,s') (h':A->D) /\ ring_homomorphism(r,t') (k':A->E)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SMT_TAC[ALGEBRA_HOMOMORPHISM_IMP_SOURCE_STRUCTURE;
-                ALGEBRA_HOMOMORPHISM_IMP_TARGET_STRUCTURE];
-    ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `s':D ring`; `t':E ring`;
                  `h:A->B`; `k:A->C`; `h':A->D`; `k':A->E`; `f:B->D`; `g:C->E`]
          TENSOR_RING_MAP) THEN
@@ -3489,29 +2994,18 @@ let TENSOR_RING_LIFT_MAP = prove
                  `h':A->D`; `k':A->E`; `u:A->P`; `p:D->P`; `q:E->P`]
          TENSOR_RING_LIFT) THEN
   ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `t:C ring`; `w:P ring`;
-    `h:A->B`; `k:A->C`; `(p:D->P) o (f:B->D)`; `(q:E->P) o (g:C->E)`;
-    `tensor_ring_lift (r,s',t',w) (h':A->D,k':A->E) (p:D->P,q:E->P) o
-     tensor_ring_map (r,s,t,s',t') (h:A->B,k:A->C,h',k') (f:B->D,g:C->E)`]
-   TENSOR_RING_LIFT_UNIQUE) THEN
-  ASM_REWRITE_TAC[o_THM] THEN ANTS_TAC THENL
-   [ALL_TAC; DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[]] THEN
-  REPEAT CONJ_TAC THENL
-   [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-    EXISTS_TAC `tensor_ring (r,s',t') (h':A->D,k':A->E)` THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN
-    ASM_REWRITE_TAC[];
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN ASM_SIMP_TAC[] THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN EXISTS_TAC `s:B ring` THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN
-    ASM_REWRITE_TAC[];
-    X_GEN_TAC `y:C` THEN DISCH_TAC THEN ASM_SIMP_TAC[] THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN EXISTS_TAC `t:C ring` THEN
-    RULE_ASSUM_TAC(REWRITE_RULE[algebra_homomorphism]) THEN
-    ASM_REWRITE_TAC[]]);;
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
+  UNDISCH_TAC
+   `(z:(B#C->A)->bool) IN ring_carrier(tensor_ring (r,s,t) (h,k))` THEN
+  SPEC_TAC(`z:(B#C->A)->bool`,`z:(B#C->A)->bool`) THEN
+  MATCH_MP_TAC TENSOR_RING_LIFT_UNIQUE THEN
+  ASSUM_LIST(fun thl -> ASM_SIMP_TAC(o_THM :: mapfilter
+   (MATCH_MP (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THEN
+  EXISTS_TAC `tensor_ring (r,s',t') (h':A->D,k':A->E)` THEN
+  ASM_REWRITE_TAC[ETA_AX]);;
 
 let TENSOR_RING_MAP_EQ = prove
  (`!r s t s' t' (h:A->B) (k:A->C) (h':A->D) (k':A->E) f g f' g'.
@@ -3586,34 +3080,22 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_RID = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r:A ring`; `s:B ring`; `h:A->B`;
                  `\x:A. x`; `h:A->B`; `\x:B. x`; `h:A->B`]
-                TENSOR_RING_UNIVERSAL) THEN
+                TENSOR_RING_LIFT) THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_ID; ALGEBRA_HOMOMORPHISM_ID;
                ALGEBRA_HOMOMORPHISM_STRUCTURE_MAP] THEN
-  DISCH_THEN(X_CHOOSE_THEN `q:((B#A->A)->bool)->B` STRIP_ASSUME_TAC) THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-    [algebra_homomorphism]) THEN
+  STRIP_TAC THEN FIRST_ASSUM(ASSUME_TAC o
+    MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISM) THEN
   ASM_REWRITE_TAC[algebra_isomorphism; ring_isomorphism; ring_isomorphisms;
                   o_THM] THEN
-  EXISTS_TAC `q:((B#A->A)->bool)->B` THEN
+  EXISTS_TAC `tensor_ring_lift (r,s,r,s) (h:A->B,(\x:A. x)) ((\x:B. x),h)` THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL; RING_HOMOMORPHISM_ID] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r:A ring`;
-                 `tensor_ring (r:A ring,s:B ring,r) (h:A->B,(\x:A. x))`;
-                 `h:A->B`; `\x:A. x`;
-                 `tensor_ring_inl (r:A ring,s:B ring,r) (h:A->B,(\x:A. x)) o
-                  (q:((B#A->A)->bool)->B)`;
-                 `\z:(B#A->A)->bool. z`]
-                RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
-  ASM_SIMP_TAC[RING_HOMOMORPHISM_ID; o_THM] THEN
-  ANTS_TAC THENL
-   [CONJ_TAC THENL
-     [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `s:B ring` THEN
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL; RING_HOMOMORPHISM_ID];
-      REPEAT STRIP_TAC THEN
-      MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `r:A ring`; `h:A->B`;
-                     `\x:A. x`; `y:A`] TENSOR_RING_INL_INR) THEN
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_ID]];
-    REWRITE_TAC[]]);;
+  MATCH_MP_TAC RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING THEN
+  EXISTS_TAC `tensor_ring (r:A ring,s:B ring,r) (h:A->B,(\x:A. x))` THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_ID; TENSOR_RING_INL_INR] THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THEN
+  EXISTS_TAC `s:B ring` THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL; RING_HOMOMORPHISM_ID;
+               ETA_AX]);;
 
 let ALGEBRA_ISOMORPHISM_TENSOR_RING_LID = prove
  (`!r t (k:A->C).
@@ -3625,39 +3107,22 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_LID = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `r:A ring`; `t:C ring`; `t:C ring`; `\x:A. x`;
                  `k:A->C`; `k:A->C`; `k:A->C`; `\x:C. x`]
-                TENSOR_RING_UNIVERSAL) THEN
+                TENSOR_RING_LIFT) THEN
   ASM_SIMP_TAC[RING_HOMOMORPHISM_ID; ALGEBRA_HOMOMORPHISM_ID;
                ALGEBRA_HOMOMORPHISM_STRUCTURE_MAP] THEN
-  DISCH_THEN(X_CHOOSE_THEN `q:((A#C->A)->bool)->C` STRIP_ASSUME_TAC) THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-    [algebra_homomorphism]) THEN
-  ASM_REWRITE_TAC[algebra_isomorphism; ring_isomorphism; ring_isomorphisms;
-                  o_THM] THEN
-  CONJ_TAC THENL
-   [EXISTS_TAC `q:((A#C->A)->bool)->C` THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INR; RING_HOMOMORPHISM_ID] THEN
-    MP_TAC(ISPECL [`r:A ring`; `r:A ring`; `t:C ring`;
-                   `tensor_ring (r:A ring,r,t:C ring) ((\x:A. x),k:A->C)`;
-                   `\x:A. x`; `k:A->C`;
-                   `tensor_ring_inr (r:A ring,r,t:C ring) ((\x:A. x),k:A->C) o
-                    (q:((A#C->A)->bool)->C)`;
-                   `\z:(A#C->A)->bool. z`]
-                  RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_ID; o_THM] THEN
-    ANTS_TAC THENL
-     [CONJ_TAC THENL
-       [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC `t:C ring` THEN
-        ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INR; RING_HOMOMORPHISM_ID];
-        REPEAT STRIP_TAC THEN
-        MP_TAC(ISPECL [`r:A ring`; `r:A ring`; `t:C ring`; `\x:A. x`;
-                       `k:A->C`; `x:A`] TENSOR_RING_INL_INR) THEN
-        ASM_SIMP_TAC[RING_HOMOMORPHISM_ID]];
-      REWRITE_TAC[]];
-    REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-    MP_TAC(ISPECL [`r:A ring`; `r:A ring`; `t:C ring`; `\x:A. x`;
-                   `k:A->C`; `a:A`] TENSOR_RING_INL_INR) THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_ID]]);;
+  STRIP_TAC THEN FIRST_ASSUM(ASSUME_TAC o
+    MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISM) THEN
+  ASM_SIMP_TAC[algebra_isomorphism; ring_isomorphism; ring_isomorphisms;
+               o_THM; GSYM TENSOR_RING_INL_INR; RING_HOMOMORPHISM_ID] THEN
+  EXISTS_TAC `tensor_ring_lift (r,r,t,t) ((\x:A. x),k:A->C) (k,(\x:C. x))` THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INR; RING_HOMOMORPHISM_ID] THEN
+  MATCH_MP_TAC RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING THEN
+  EXISTS_TAC `tensor_ring (r:A ring,r,t:C ring) ((\x:A. x),k:A->C)` THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_ID; GSYM TENSOR_RING_INL_INR] THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THEN
+  EXISTS_TAC `t:C ring` THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INR; RING_HOMOMORPHISM_ID;
+               ETA_AX]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Symmetry: s (x) t ~= t (x) s as r-algebras, with x (x) y |-> y (x) x. So  *)
@@ -3680,83 +3145,46 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_SYM = prove
                            (algebra_module (r,t) k,algebra_module (r,s) h)
                            y x`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_homomorphism(s,tensor_ring (r,s,t) (h,k))
-      (tensor_ring_inl (r,s,t) (h:A->B,k:A->C)) /\
-    ring_homomorphism(t,tensor_ring (r,s,t) (h,k))
-      (tensor_ring_inr (r,s,t) (h:A->B,k:A->C)) /\
-    ring_homomorphism(t,tensor_ring (r,t,s) (k,h))
-      (tensor_ring_inl (r,t,s) (k:A->C,h:A->B)) /\
-    ring_homomorphism(s,tensor_ring (r,t,s) (k,h))
-      (tensor_ring_inr (r,t,s) (k:A->C,h:A->B))`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL;
-                 RING_HOMOMORPHISM_TENSOR_RING_INR];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `t:C ring`;
-    `tensor_ring (r,t,s) (k:A->C,h:A->B)`; `h:A->B`; `k:A->C`;
-    `tensor_ring_inl (r,t,s) (k:A->C,h:A->B) o k`;
-    `tensor_ring_inr (r,t,s) (k:A->C,h:A->B)`;
-    `tensor_ring_inl (r,t,s) (k:A->C,h:A->B)`] TENSOR_RING_UNIVERSAL) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[algebra_homomorphism; o_THM] THEN
-    REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC TENSOR_RING_INL_INR THEN ASM_REWRITE_TAC[];
-    DISCH_THEN(X_CHOOSE_THEN `p:((B#C->A)->bool)->((C#B->A)->bool)`
-      STRIP_ASSUME_TAC)] THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-    [algebra_homomorphism]) THEN
   MP_TAC(ISPECL
    [`r:A ring`; `t:C ring`; `s:B ring`;
     `tensor_ring (r,s,t) (h:A->B,k:A->C)`; `k:A->C`; `h:A->B`;
     `tensor_ring_inl (r,s,t) (h:A->B,k:A->C) o h`;
     `tensor_ring_inr (r,s,t) (h:A->B,k:A->C)`;
-    `tensor_ring_inl (r,s,t) (h:A->B,k:A->C)`] TENSOR_RING_UNIVERSAL) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[algebra_homomorphism; o_THM] THEN
-    REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC TENSOR_RING_INL_INR THEN ASM_REWRITE_TAC[];
-    DISCH_THEN(X_CHOOSE_THEN `q:((C#B->A)->bool)->((B#C->A)->bool)`
-      STRIP_ASSUME_TAC)] THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-    [algebra_homomorphism]) THEN
+    `tensor_ring_inl (r,s,t) (h:A->B,k:A->C)`] TENSOR_RING_LIFT) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `s:B ring`; `t:C ring`;
+    `tensor_ring (r,t,s) (k:A->C,h:A->B)`; `h:A->B`; `k:A->C`;
+    `tensor_ring_inl (r,t,s) (k:A->C,h:A->B) o k`;
+    `tensor_ring_inr (r,t,s) (k:A->C,h:A->B)`;
+    `tensor_ring_inl (r,t,s) (k:A->C,h:A->B)`] TENSOR_RING_LIFT) THEN
+  ASM_SIMP_TAC[ALGEBRA_HOMOMORPHISM_TENSOR_RING_INL;
+               ALGEBRA_HOMOMORPHISM_TENSOR_RING_INR] THEN
+  ABBREV_TAC
+   `p = tensor_ring_lift (r,s,t,tensor_ring (r,t,s) (k,h)) (h:A->B,k:A->C)
+         (tensor_ring_inr (r,t,s) (k,h),tensor_ring_inl (r,t,s) (k,h))` THEN
+  ABBREV_TAC
+   `q = tensor_ring_lift (r,t,s,tensor_ring (r,s,t) (h,k)) (k:A->C,h:A->B)
+         (tensor_ring_inr (r,s,t) (h,k),tensor_ring_inl (r,s,t) (h,k))` THEN
+  REPEAT STRIP_TAC THEN
+  EVERY_ASSUM(fun th -> try STRIP_ASSUME_TAC
+    (MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS th)
+   with Failure _ -> ALL_TAC) THEN
   EXISTS_TAC `p:((B#C->A)->bool)->((C#B->A)->bool)` THEN
-  REWRITE_TAC[algebra_isomorphism; ring_isomorphism; ring_isomorphisms;
-              o_THM] THEN
-  REPEAT CONJ_TAC THENL
-   [EXISTS_TAC `q:((C#B->A)->bool)->((B#C->A)->bool)` THEN
-    ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `s:B ring`; `t:C ring`;
-        `tensor_ring (r,s,t) (h:A->B,k:A->C)`; `h:A->B`; `k:A->C`;
-        `(q:((C#B->A)->bool)->((B#C->A)->bool)) o
-         (p:((B#C->A)->bool)->((C#B->A)->bool))`;
-        `\z:(B#C->A)->bool. z`] RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING);
-      MP_TAC(ISPECL
-       [`r:A ring`; `t:C ring`; `s:B ring`;
-        `tensor_ring (r,t,s) (k:A->C,h:A->B)`; `k:A->C`; `h:A->B`;
-        `(p:((B#C->A)->bool)->((C#B->A)->bool)) o
-         (q:((C#B->A)->bool)->((B#C->A)->bool))`;
-        `\z:(C#B->A)->bool. z`] RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING)] THEN
-    ASM_SIMP_TAC[o_THM; RING_HOMOMORPHISM_ID] THEN
-    DISCH_THEN MATCH_MP_TAC THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THENL
-     [EXISTS_TAC `tensor_ring (r,t,s) (k:A->C,h:A->B)`;
-      EXISTS_TAC `tensor_ring (r,s,t) (h:A->B,k:A->C)`] THEN
-    ASM_REWRITE_TAC[];
-    REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN `(h:A->B) a IN ring_carrier s` ASSUME_TAC THENL
-     [ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-    ASM_SIMP_TAC[] THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC TENSOR_RING_INL_INR THEN ASM_REWRITE_TAC[];
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_STRUCTURE];
-    REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `t:C ring`; `s:B ring`; `k:A->C`; `h:A->B`;
-                   `y:C`; `x:B`] TENSOR_RING_MUL_INL_INR) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    MATCH_MP_TAC RING_MUL_SYM THEN
-    ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER]]);;
+  ASSUM_LIST(fun thl -> ASM_SIMP_TAC
+   (algebra_isomorphism :: ring_isomorphism :: ring_isomorphisms :: o_THM ::
+    GSYM TENSOR_RING_INL_INR :: TENSOR_RING_MUL_INR_INL ::
+    mapfilter (MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+  EXISTS_TAC `q:((C#B->A)->bool)->((B#C->A)->bool)` THEN
+  ASM_REWRITE_TAC[] THEN
+  CONJ_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING THENL
+   [EXISTS_TAC `tensor_ring (r,s,t) (h:A->B,k:A->C)`;
+    EXISTS_TAC `tensor_ring (r,t,s) (k:A->C,h:A->B)`] THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_ID] THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THENL
+   [EXISTS_TAC `tensor_ring (r,t,s) (k:A->C,h:A->B)`;
+    EXISTS_TAC `tensor_ring (r,s,t) (h:A->B,k:A->C)`] THEN
+  ASM_REWRITE_TAC[ETA_AX]);;
 
 let ISOMORPHIC_ALGEBRA_TENSOR_RING_SYM = prove
  (`!r s t (h:A->B) (k:A->C).
@@ -3820,68 +3248,41 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_QUOTIENT_RING = prove
                      (tensor_ring_inl (r,s,t) (h:A->B,k:A->C)) /\
     ring_homomorphism(t,tensor_ring (r,s,t) (h,k))
                      (tensor_ring_inr (r,s,t) (h:A->B,k:A->C)) /\
-    ring_homomorphism(r,quotient_ring s j) (ring_coset s j o (h:A->B)) /\
     ring_homomorphism(s,quotient_ring s j) (ring_coset s (j:B->bool)) /\
+    ring_homomorphism(r,quotient_ring s j) (ring_coset s j o (h:A->B)) /\
     ring_ideal (tensor_ring (r,s,t) (h:A->B,k:A->C)) J /\
     ring_homomorphism(tensor_ring (r,s,t) (h:A->B,k:A->C),
                       quotient_ring (tensor_ring (r,s,t) (h,k)) J)
                      (ring_coset (tensor_ring (r,s,t) (h,k)) J)`
   STRIP_ASSUME_TAC THENL
-   [REPEAT CONJ_TAC THENL
-     [ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL];
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INR];
-      MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `s:B ring` THEN
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_RING_COSET];
-      ASM_SIMP_TAC[RING_HOMOMORPHISM_RING_COSET];
-      EXPAND_TAC "J" THEN REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED];
-      MATCH_MP_TAC RING_HOMOMORPHISM_RING_COSET THEN
-      EXPAND_TAC "J" THEN REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED]];
+   [EXPAND_TAC "J" THEN
+    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL;
+                 RING_HOMOMORPHISM_TENSOR_RING_INR; RING_IDEAL_IDEAL_GENERATED;
+                 RING_HOMOMORPHISM_RING_COSET] THEN
+    MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `s:B ring` THEN
+    ASM_SIMP_TAC[RING_HOMOMORPHISM_RING_COSET];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_homomorphism
-     (quotient_ring s j,
-      tensor_ring (r,quotient_ring s j,t) (ring_coset s j o h,k))
-     (tensor_ring_inl (r,quotient_ring s j,t)
-                      (ring_coset s j o (h:A->B),k:A->C)) /\
-    ring_homomorphism
-     (t,tensor_ring (r,quotient_ring s j,t) (ring_coset s j o h,k))
-     (tensor_ring_inr (r,quotient_ring s j,t)
-                      (ring_coset s j o (h:A->B),k:A->C))`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL;
-                 RING_HOMOMORPHISM_TENSOR_RING_INR];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(!x. x IN ring_carrier s
-         ==> ring_coset s j x IN ring_carrier(quotient_ring s (j:B->bool))) /\
-    (!x. x IN ring_carrier s
-         ==> tensor_ring_inl (r,s,t) (h:A->B,k:A->C) x IN
-             ring_carrier(tensor_ring (r,s,t) (h,k))) /\
-    (!y. y IN ring_carrier t
-         ==> tensor_ring_inr (r,s,t) (h:A->B,k:A->C) y IN
-             ring_carrier(tensor_ring (r,s,t) (h,k))) /\
-    (!c. c IN ring_carrier r ==> (h:A->B) c IN ring_carrier s) /\
-    (!x. x IN j ==> x IN ring_carrier s)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER; RING_IDEAL_IMP_SUBSET;
-                  SUBSET];
-    ALL_TAC] THEN
+  SUBGOAL_THEN `!x:B. x IN j ==> x IN ring_carrier s` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_IDEAL_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
   MP_TAC(ISPECL
    [`s:B ring`; `quotient_ring (tensor_ring (r,s,t) (h:A->B,k:A->C)) J`;
     `j:B->bool`;
     `ring_coset (tensor_ring (r,s,t) (h:A->B,k:A->C)) J o
-     tensor_ring_inl (r,s,t) (h,k)`] QUOTIENT_RING_UNIVERSAL) THEN
+     tensor_ring_inl (r,s,t) (h,k)`] RING_QUOTIENT_LIFT) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `tensor_ring (r,s,t) (h:A->B,k:A->C)` THEN ASM_REWRITE_TAC[];
-      REWRITE_TAC[SUBSET; ring_kernel; IN_ELIM_THM; o_THM] THEN
-      X_GEN_TAC `x:B` THEN DISCH_TAC THEN ASM_SIMP_TAC[] THEN
-      ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL] THEN
-      EXPAND_TAC "J" THEN MATCH_MP_TAC IDEAL_GENERATED_INC THEN
-      ASM_SIMP_TAC[FUN_IN_IMAGE; SUBSET; FORALL_IN_IMAGE]];
-    DISCH_THEN(X_CHOOSE_THEN `f1:(B->bool)->((B#C->A)->bool)->bool`
-      (STRIP_ASSUME_TAC o REWRITE_RULE[o_THM]))] THEN
+     [ASM_MESON_TAC[RING_HOMOMORPHISM_COMPOSE]; ALL_TAC] THEN
+    REWRITE_TAC[SUBSET; ring_kernel; IN_ELIM_THM; o_THM] THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
+    ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL; TENSOR_RING_INL] THEN
+    EXPAND_TAC "J" THEN MATCH_MP_TAC IDEAL_GENERATED_INC THEN
+    ASM_SIMP_TAC[FUN_IN_IMAGE; SUBSET; FORALL_IN_IMAGE; TENSOR_RING_INL];
+    REWRITE_TAC[o_THM]] THEN
+  ABBREV_TAC
+   `f1 = ring_quotient_lift s (j:B->bool)
+          (ring_coset (tensor_ring (r,s,t) (h:A->B,k:A->C)) J o
+           tensor_ring_inl (r,s,t) (h,k))` THEN
+  STRIP_TAC THEN
   MP_TAC(ISPECL
    [`r:A ring`; `quotient_ring s (j:B->bool)`; `t:C ring`;
     `quotient_ring (tensor_ring (r,s,t) (h:A->B,k:A->C)) J`;
@@ -3891,109 +3292,82 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_QUOTIENT_RING = prove
     `f1:(B->bool)->((B#C->A)->bool)->bool`;
     `ring_coset (tensor_ring (r,s,t) (h:A->B,k:A->C)) J o
      tensor_ring_inr (r,s,t) (h,k)`]
-   TENSOR_RING_UNIVERSAL) THEN
+   TENSOR_RING_LIFT) THEN
   ANTS_TAC THENL
-   [ASM_REWRITE_TAC[algebra_homomorphism; o_THM] THEN REPEAT CONJ_TAC THENL
-     [ASM_SIMP_TAC[];
-      MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `tensor_ring (r,s,t) (h:A->B,k:A->C)` THEN ASM_REWRITE_TAC[];
-      REPEAT STRIP_TAC THEN AP_TERM_TAC THEN CONV_TAC SYM_CONV THEN
-      MATCH_MP_TAC TENSOR_RING_INL_INR THEN ASM_REWRITE_TAC[]];
-    DISCH_THEN(X_CHOOSE_THEN
-      `p:(((B->bool)#C->A)->bool)->((B#C->A)->bool)->bool`
-      (STRIP_ASSUME_TAC o REWRITE_RULE[o_THM]))] THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-    [algebra_homomorphism]) THEN
+   [ASSUM_LIST(fun thl -> ASM_SIMP_TAC
+     (algebra_homomorphism :: o_THM :: GSYM TENSOR_RING_INL_INR ::
+      mapfilter (MATCH_MP
+       (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+    MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `tensor_ring (r,s,t) (h:A->B,k:A->C)` THEN ASM_REWRITE_TAC[];
+    REWRITE_TAC[o_THM]] THEN
+  ABBREV_TAC
+   `p = tensor_ring_lift
+         (r,quotient_ring s j,t,
+          quotient_ring (tensor_ring (r,s,t) (h:A->B,k:A->C)) J)
+         (ring_coset s j o h,k)
+         (f1:(B->bool)->((B#C->A)->bool)->bool,
+          ring_coset (tensor_ring (r,s,t) (h,k)) J o
+          tensor_ring_inr (r,s,t) (h,k))` THEN
+  STRIP_TAC THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `t:C ring`;
-    `tensor_ring (r,quotient_ring s j,t) (ring_coset s j o (h:A->B),k:A->C)`;
-    `h:A->B`; `k:A->C`;
-    `tensor_ring_inl (r,quotient_ring s j,t)
-                     (ring_coset s j o (h:A->B),k:A->C) o
-     ring_coset s j o h`;
-    `tensor_ring_inl (r,quotient_ring s j,t)
-                     (ring_coset s j o (h:A->B),k:A->C) o
-     ring_coset s j`;
-    `tensor_ring_inr (r,quotient_ring s j,t)
-                     (ring_coset s j o (h:A->B),k:A->C)`]
-   TENSOR_RING_UNIVERSAL) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[algebra_homomorphism; o_THM] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `quotient_ring s (j:B->bool)` THEN ASM_REWRITE_TAC[];
-      REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-      MP_TAC(ISPECL [`r:A ring`; `quotient_ring s (j:B->bool)`; `t:C ring`;
-                     `ring_coset s j o (h:A->B)`; `k:A->C`; `a:A`]
-                    TENSOR_RING_INL_INR) THEN
-      ASM_REWRITE_TAC[o_THM]];
-    DISCH_THEN(X_CHOOSE_THEN
-      `p0:((B#C->A)->bool)->(((B->bool)#C->A)->bool)`
-      (STRIP_ASSUME_TAC o REWRITE_RULE[o_THM]))] THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o GEN_REWRITE_RULE I
-    [algebra_homomorphism]) THEN
+   [`r:A ring`; `s:B ring`; `t:C ring`; `quotient_ring s (j:B->bool)`;
+    `t:C ring`; `h:A->B`; `k:A->C`; `ring_coset s j o (h:A->B)`; `k:A->C`;
+    `ring_coset s (j:B->bool)`; `\y:C. y`] TENSOR_RING_MAP) THEN
+  ASM_REWRITE_TAC[ALGEBRA_HOMOMORPHISM_ID; algebra_homomorphism; o_THM] THEN
+  ABBREV_TAC
+   `p0 = tensor_ring_map (r,s,t,quotient_ring s j,t)
+          (h:A->B,k:A->C,ring_coset s j o h,k)
+          (ring_coset s (j:B->bool),(\y:C. y))` THEN
+  STRIP_TAC THEN
   MP_TAC(ISPECL
    [`tensor_ring (r,s,t) (h:A->B,k:A->C)`;
     `tensor_ring (r,quotient_ring s j,t) (ring_coset s j o (h:A->B),k:A->C)`;
     `J:((B#C->A)->bool)->bool`;
     `p0:((B#C->A)->bool)->(((B->bool)#C->A)->bool)`]
-   QUOTIENT_RING_UNIVERSAL) THEN
+   RING_QUOTIENT_LIFT) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[] THEN EXPAND_TAC "J" THEN
     MATCH_MP_TAC IDEAL_GENERATED_MINIMAL THEN
     ASM_SIMP_TAC[RING_IDEAL_RING_KERNEL] THEN
     REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; ring_kernel; IN_ELIM_THM] THEN
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN ASM_SIMP_TAC[] THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN ASM_SIMP_TAC[TENSOR_RING_INL] THEN
     SUBGOAL_THEN `ring_coset s j (x:B) = ring_0(quotient_ring s j)`
     SUBST1_TAC THENL
      [ASM_SIMP_TAC[QUOTIENT_RING_0; RING_COSET_EQ_IDEAL]; ALL_TAC] THEN
-    ASM_SMT_TAC[RING_HOMOMORPHISM_0];
-    DISCH_THEN(X_CHOOSE_THEN
-      `q:(((B#C->A)->bool)->bool)->(((B->bool)#C->A)->bool)`
-      STRIP_ASSUME_TAC)] THEN
+    MATCH_MP_TAC RING_HOMOMORPHISM_0 THEN
+    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL];
+    ABBREV_TAC
+     `q = ring_quotient_lift (tensor_ring (r,s,t) (h:A->B,k:A->C)) J
+           (p0:((B#C->A)->bool)->(((B->bool)#C->A)->bool))` THEN
+    STRIP_TAC] THEN
   EXISTS_TAC `p:(((B->bool)#C->A)->bool)->((B#C->A)->bool)->bool` THEN
-  ASM_REWRITE_TAC[ALGEBRA_ISOMORPHISM] THEN
-  REWRITE_TAC[ring_isomorphism; ring_isomorphisms] THEN CONJ_TAC THENL
-   [EXISTS_TAC `q:(((B#C->A)->bool)->bool)->(((B->bool)#C->A)->bool)` THEN
-    ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `quotient_ring s (j:B->bool)`; `t:C ring`;
-        `tensor_ring (r,quotient_ring s j,t)
-                     (ring_coset s j o (h:A->B),k:A->C)`;
-        `ring_coset s j o (h:A->B)`; `k:A->C`;
-        `(q:(((B#C->A)->bool)->bool)->(((B->bool)#C->A)->bool)) o
-         (p:(((B->bool)#C->A)->bool)->((B#C->A)->bool)->bool)`;
-        `\z:((B->bool)#C->A)->bool. z`]
-       RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
-      ASM_REWRITE_TAC[o_THM; RING_HOMOMORPHISM_ID] THEN
-      DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC `quotient_ring (tensor_ring (r,s,t) (h:A->B,k:A->C)) J` THEN
-        ASM_REWRITE_TAC[];
-        ASM_SIMP_TAC[QUOTIENT_RING_CARRIER; FORALL_IN_GSPEC];
-        ASM_SIMP_TAC[]];
-      ASM_SIMP_TAC[QUOTIENT_RING_CARRIER; FORALL_IN_GSPEC] THEN
-      MP_TAC(ISPECL
-       [`r:A ring`; `s:B ring`; `t:C ring`;
-        `quotient_ring (tensor_ring (r,s,t) (h:A->B,k:A->C)) J`;
-        `h:A->B`; `k:A->C`;
-        `(p:(((B->bool)#C->A)->bool)->((B#C->A)->bool)->bool) o
-         (p0:((B#C->A)->bool)->(((B->bool)#C->A)->bool))`;
-        `ring_coset (tensor_ring (r,s,t) (h:A->B,k:A->C)) J`]
-       RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
-      ASM_REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-      REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC `tensor_ring (r,quotient_ring s j,t)
-                                (ring_coset s j o (h:A->B),k:A->C)` THEN
-        ASM_REWRITE_TAC[];
-        ASM_SIMP_TAC[];
-        ASM_SIMP_TAC[]]];
-    REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`;
-                   `x:B`; `y:C`] TENSOR_RING_MUL_INL_INR) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    CONV_TAC SYM_CONV THEN
-    ASM_SMT_TAC[RING_HOMOMORPHISM_MUL]]);;
+  FIRST_ASSUM(ASSUME_TAC o
+    MATCH_MP ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISM) THEN
+  ASSUM_LIST(fun thl -> ASM_SIMP_TAC
+   (algebra_isomorphism :: ring_isomorphism :: ring_isomorphisms :: o_THM ::
+    RING_HOMOMORPHISM_TENSOR_RING_STRUCTURE :: GSYM TENSOR_RING_MUL_INL_INR ::
+    TENSOR_RING_INL :: TENSOR_RING_INR ::
+    mapfilter (MATCH_MP RING_HOMOMORPHISM_MUL) thl @
+    mapfilter (MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+  EXISTS_TAC `q:(((B#C->A)->bool)->bool)->(((B->bool)#C->A)->bool)` THEN
+  ASM_SIMP_TAC[QUOTIENT_RING_CARRIER; FORALL_IN_GSPEC] THEN CONJ_TAC THEN
+  MATCH_MP_TAC RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING THENL
+   [EXISTS_TAC
+     `tensor_ring (r,quotient_ring s j,t)
+                  (ring_coset s j o (h:A->B),k:A->C)`;
+    EXISTS_TAC `quotient_ring (tensor_ring (r,s,t) (h:A->B,k:A->C)) J`] THEN
+  ASSUM_LIST(fun thl -> ASM_SIMP_TAC
+   (RING_HOMOMORPHISM_ID :: QUOTIENT_RING_CARRIER :: FORALL_IN_GSPEC ::
+    TENSOR_RING_INL :: TENSOR_RING_INR :: ETA_AX :: mapfilter (MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THENL
+   [EXISTS_TAC `quotient_ring (tensor_ring (r,s,t) (h:A->B,k:A->C)) J`;
+    EXISTS_TAC
+     `tensor_ring (r,quotient_ring s j,t)
+                  (ring_coset s j o (h:A->B),k:A->C)`] THEN
+  ASM_REWRITE_TAC[]);;
 
 let ISOMORPHIC_ALGEBRA_TENSOR_RING_QUOTIENT_RING = prove
  (`!r s t (h:A->B) (k:A->C) j.
@@ -4062,11 +3436,8 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_LOCALIZATION = prove
                  RING_HOMOMORPHISM_TENSOR_RING_INL;
                  RING_HOMOMORPHISM_TENSOR_RING_INR];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(!c. c IN ring_carrier r ==> (h:A->B) c IN ring_carrier s) /\
-    (!c. c IN S ==> c IN ring_carrier r)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER; RING_MULTSYS]; ALL_TAC] THEN
+  SUBGOAL_THEN `!c:A. c IN S ==> c IN ring_carrier r` ASSUME_TAC THENL
+   [ASM_MESON_TAC[ring_multsys; SUBSET]; ALL_TAC] THEN
   MP_TAC(ISPECL
    [`r:A ring`; `S:A->bool`; `ring_localization s (IMAGE (h:A->B) S)`;
     `ring_fractionate s (IMAGE (h:A->B) S) o h`]
@@ -4086,10 +3457,15 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_LOCALIZATION = prove
     `ring_fractionate s (IMAGE (h:A->B) S) o h`;
     `l:((A#A)->bool)->((B#B)->bool)`;
     `ring_fractionate s (IMAGE (h:A->B) S)`]
-   TENSOR_RING_UNIVERSAL) THEN
+   TENSOR_RING_LIFT) THEN
   ASM_REWRITE_TAC[algebra_homomorphism; o_THM] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-    `p:((((A#A)->bool)#B->A)->bool)->((B#B)->bool)` STRIP_ASSUME_TAC) THEN
+  ABBREV_TAC
+   `p = tensor_ring_lift
+         (r,ring_localization r S,s,ring_localization s (IMAGE h S))
+         (ring_fractionate r (S:A->bool),h:A->B)
+         (l:((A#A)->bool)->((B#B)->bool),
+          ring_fractionate s (IMAGE h S))` THEN
+  STRIP_TAC THEN
   MP_TAC(ISPECL
    [`s:B ring`; `IMAGE (h:A->B) S`;
     `tensor_ring (r,ring_localization r S,s)
@@ -4099,71 +3475,49 @@ let ALGEBRA_ISOMORPHISM_TENSOR_RING_LOCALIZATION = prove
    RING_LOCALIZATION_UNIVERSAL) THEN
   ANTS_TAC THENL
    [ASM_REWRITE_TAC[FORALL_IN_IMAGE] THEN X_GEN_TAC `c:A` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `ring_localization r (S:A->bool)`; `s:B ring`;
-                   `ring_fractionate r (S:A->bool)`; `h:A->B`; `c:A`]
-                  TENSOR_RING_INL_INR) THEN
-    ASM_SIMP_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+    ASM_SIMP_TAC[GSYM TENSOR_RING_INL_INR] THEN
     MATCH_MP_TAC RING_UNIT_HOMOMORPHIC_IMAGE THEN
     EXISTS_TAC `ring_localization r (S:A->bool)` THEN
     ASM_SIMP_TAC[RING_UNIT_FRACTIONATE];
     DISCH_THEN(X_CHOOSE_THEN
       `q:((B#B)->bool)->((((A#A)->bool)#B->A)->bool)` STRIP_ASSUME_TAC)] THEN
+  SUBGOAL_THEN
+   `!u. u IN ring_carrier(ring_localization r (S:A->bool))
+        ==> (q:((B#B)->bool)->((((A#A)->bool)#B->A)->bool))
+             ((l:((A#A)->bool)->((B#B)->bool)) u) =
+            tensor_ring_inl (r,ring_localization r S,s)
+                            (ring_fractionate r S,h:A->B) u`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC RING_LOCALIZATION_HOMOMORPHISM_UNIQUE THEN
+    EXISTS_TAC `tensor_ring (r,ring_localization r S,s)
+                            (ring_fractionate r (S:A->bool),h:A->B)` THEN
+    ASSUM_LIST(fun thl -> ASM_SIMP_TAC
+     (TENSOR_RING_INL_INR :: ETA_AX :: mapfilter (MATCH_MP
+       (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+    MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THEN
+    EXISTS_TAC `ring_localization s (IMAGE (h:A->B) S)` THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
   EXISTS_TAC `p:((((A#A)->bool)#B->A)->bool)->((B#B)->bool)` THEN
-  ASM_REWRITE_TAC[algebra_isomorphism; o_THM] THEN
-  REWRITE_TAC[ring_isomorphism; ring_isomorphisms] THEN CONJ_TAC THENL
-   [EXISTS_TAC `q:((B#B)->bool)->((((A#A)->bool)#B->A)->bool)` THEN
-    ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`; `ring_localization r (S:A->bool)`; `s:B ring`;
-        `tensor_ring (r,ring_localization r S,s)
-                     (ring_fractionate r (S:A->bool),h:A->B)`;
-        `ring_fractionate r (S:A->bool)`; `h:A->B`;
-        `(q:((B#B)->bool)->((((A#A)->bool)#B->A)->bool)) o
-         (p:((((A#A)->bool)#B->A)->bool)->((B#B)->bool))`;
-        `\z:(((A#A)->bool)#B->A)->bool. z`]
-       RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING) THEN
-      ASM_REWRITE_TAC[o_THM; RING_HOMOMORPHISM_ID] THEN
-      DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THENL
-       [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC `ring_localization s (IMAGE (h:A->B) S)` THEN
-        ASM_REWRITE_TAC[];
-        MP_TAC(ISPECL
-         [`r:A ring`; `S:A->bool`;
-          `tensor_ring (r,ring_localization r S,s)
-                       (ring_fractionate r (S:A->bool),h:A->B)`;
-          `(q:((B#B)->bool)->((((A#A)->bool)#B->A)->bool)) o
-           (l:((A#A)->bool)->((B#B)->bool))`;
-          `tensor_ring_inl (r,ring_localization r S,s)
-                           (ring_fractionate r (S:A->bool),h:A->B)`]
-         RING_LOCALIZATION_HOMOMORPHISM_UNIQUE) THEN
-        ASM_REWRITE_TAC[o_THM] THEN ANTS_TAC THENL
-         [CONJ_TAC THENL
-           [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-            EXISTS_TAC `ring_localization s (IMAGE (h:A->B) S)` THEN
-            ASM_REWRITE_TAC[];
-            REPEAT STRIP_TAC THEN ASM_SIMP_TAC[] THEN
-            CONV_TAC SYM_CONV THEN MATCH_MP_TAC TENSOR_RING_INL_INR THEN
-            ASM_REWRITE_TAC[]];
-          ASM_SIMP_TAC[]];
-        ASM_SIMP_TAC[]];
-      MP_TAC(ISPECL
-       [`s:B ring`; `IMAGE (h:A->B) S`;
-        `ring_localization s (IMAGE (h:A->B) S)`;
-        `(p:((((A#A)->bool)#B->A)->bool)->((B#B)->bool)) o
-         (q:((B#B)->bool)->((((A#A)->bool)#B->A)->bool))`;
-        `\y:(B#B)->bool. y`]
-       RING_LOCALIZATION_HOMOMORPHISM_UNIQUE) THEN
-      ASM_REWRITE_TAC[o_THM; RING_HOMOMORPHISM_ID] THEN
-      DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-       [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN
-        EXISTS_TAC `tensor_ring (r,ring_localization r S,s)
-                                (ring_fractionate r (S:A->bool),h:A->B)` THEN
-        ASM_REWRITE_TAC[];
-        ASM_SIMP_TAC[]]];
-    REPEAT STRIP_TAC THEN
-    ASM_SIMP_TAC[RING_FRACTIONATE_IN_CARRIER] THEN
-    CONV_TAC SYM_CONV THEN
-    ASM_SMT_TAC[RING_HOMOMORPHISM_MUL]]);;
+  ASSUM_LIST(fun thl -> ASM_SIMP_TAC
+   (algebra_isomorphism :: ring_isomorphism :: ring_isomorphisms :: o_THM ::
+    RING_HOMOMORPHISM_TENSOR_RING_STRUCTURE ::
+    mapfilter (MATCH_MP RING_HOMOMORPHISM_MUL) thl @
+    mapfilter (MATCH_MP
+     (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_IN_CARRIER)) thl)) THEN
+  EXISTS_TAC `q:((B#B)->bool)->((((A#A)->bool)#B->A)->bool)` THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+   [MATCH_MP_TAC RING_HOMOMORPHISMS_EQ_FROM_TENSOR_RING THEN
+    EXISTS_TAC `tensor_ring (r,ring_localization r S,s)
+                            (ring_fractionate r (S:A->bool),h:A->B)`;
+    MATCH_MP_TAC RING_LOCALIZATION_HOMOMORPHISM_UNIQUE THEN
+    EXISTS_TAC `ring_localization s (IMAGE (h:A->B) S)`] THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_ID] THEN
+  MATCH_MP_TAC(REWRITE_RULE[o_DEF] RING_HOMOMORPHISM_COMPOSE) THENL
+   [EXISTS_TAC `ring_localization s (IMAGE (h:A->B) S)`;
+    EXISTS_TAC `tensor_ring (r,ring_localization r S,s)
+                            (ring_fractionate r (S:A->bool),h:A->B)`] THEN
+  ASM_REWRITE_TAC[]);;
 
 let ISOMORPHIC_ALGEBRA_TENSOR_RING_LOCALIZATION = prove
  (`!r s (h:A->B) S.
@@ -4302,63 +3656,20 @@ let FINITE_ALGEBRA_TENSOR_RING = prove
         finite_algebra (r,s) h /\ finite_algebra (r,t) k
         ==> finite_algebra (r,tensor_ring (r,s,t) (h,k))
                            (tensor_ring_inl (r,s,t) (h,k) o h)`,
-  REWRITE_TAC[finite_algebra] THEN REPEAT STRIP_TAC THENL
-   [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `s:B ring` THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `algebra_module (r,tensor_ring (r,s,t) (h,k))
-                    (tensor_ring_inl (r:A ring,s:B ring,t:C ring)
-                                     (h:A->B,k:A->C) o h)`;
-    `tensor_module r (algebra_module (r:A ring,s:B ring) h,
-                      algebra_module (r:A ring,t:C ring) k)`]
-   ISOMORPHIC_MODULE_FINITE_GENERATION) THEN
-  ANTS_TAC THENL
-   [MATCH_MP_TAC MODULE_ISOMORPHISM_IMP_ISOMORPHIC THEN
-    EXISTS_TAC `\z:(B#C->A)->bool. z` THEN
-    ASM_SIMP_TAC[MODULE_ISOMORPHISM_ALGEBRA_MODULE_TENSOR_RING];
-    DISCH_THEN SUBST1_TAC THEN
-    MATCH_MP_TAC FINITELY_GENERATED_TENSOR_MODULE THEN
-    ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE]]);;
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC FINITE_ALGEBRA_TRANS THEN
+  EXISTS_TAC `s:B ring` THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC FINITE_ALGEBRA_BASE_CHANGE THEN
+  ASM_MESON_TAC[FINITE_ALGEBRA_IMP_RING_HOMOMORPHISM]);;
 
 let FINITE_TYPE_ALGEBRA_TENSOR_RING = prove
  (`!r s t (h:A->B) (k:A->C).
         finite_type_algebra (r,s) h /\ finite_type_algebra (r,t) k
         ==> finite_type_algebra (r,tensor_ring (r,s,t) (h,k))
                                 (tensor_ring_inl (r,s,t) (h,k) o h)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[finite_type_algebra] THEN
-  DISCH_THEN(CONJUNCTS_THEN2
-   (CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC))
-   (CONJUNCTS_THEN2 ASSUME_TAC
-     (X_CHOOSE_THEN `c:C->bool` STRIP_ASSUME_TAC))) THEN
-  ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_STRUCTURE] THEN
-  EXISTS_TAC
-   `IMAGE (tensor_ring_inl (r,s,t) (h:A->B,k:A->C)) b UNION
-    IMAGE (tensor_ring_inr (r,s,t) (h,k)) c` THEN
-  ASM_SIMP_TAC[FINITE_UNION; FINITE_IMAGE] THEN CONJ_TAC THENL
-   [REWRITE_TAC[UNION_SUBSET; SUBSET; FORALL_IN_IMAGE] THEN CONJ_TAC THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THENL
-     [EXISTS_TAC `s:B ring`; EXISTS_TAC `t:C ring`] THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL;
-                 RING_HOMOMORPHISM_TENSOR_RING_INR] THEN
-    ASM SET_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`;
-                 `IMAGE (h:A->B) (ring_carrier r) UNION b`;
-                 `IMAGE (k:A->C) (ring_carrier r) UNION c`]
-    TENSOR_RING_SUBRING_GENERATED_GEN) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
-  AP_TERM_TAC THEN REWRITE_TAC[IMAGE_UNION; GSYM IMAGE_o] THEN
-  SUBGOAL_THEN
-   `IMAGE (tensor_ring_inr (r,s,t) (h:A->B,k:A->C) o k) (ring_carrier r) =
-    IMAGE (tensor_ring_inl (r,s,t) (h,k) o h) (ring_carrier r)`
-  SUBST1_TAC THENL
-   [MATCH_MP_TAC IMAGE_EQ THEN
-    REWRITE_TAC[o_THM] THEN REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-    MATCH_MP_TAC TENSOR_RING_INL_INR THEN ASM_REWRITE_TAC[];
-    SET_TAC[]]);;
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC FINITE_TYPE_ALGEBRA_TRANS THEN
+  EXISTS_TAC `s:B ring` THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC FINITE_TYPE_ALGEBRA_BASE_CHANGE THEN
+  ASM_MESON_TAC[FINITE_TYPE_ALGEBRA_IMP_RING_HOMOMORPHISM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Base change on the right. The two theorems on base change above change    *)
@@ -4640,293 +3951,142 @@ let FLAT_MODULE_RESTRICT_SCALARS = prove
         ==> flat_module r (restrict_scalars h P)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [flat_algebra]) THEN
-  REWRITE_TAC[restrict_scalars] THEN
-  SUBGOAL_THEN `module r (FST P,\a. SND P ((h:A->B) a)) /\
-                (!c x. c IN ring_carrier s /\ x IN group_carrier(FST P)
-                       ==> SND (P:C group#(B->C->C)) c x IN
-                           group_carrier(FST P)) /\
-                (!x. x IN group_carrier(FST P)
-                     ==> SND (P:C group#(B->C->C)) (ring_1 s) x = x)`
-  STRIP_ASSUME_TAC THENL
-   [REPEAT CONJ_TAC THENL
-     [MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                     `FST(P:C group#(B->C->C))`; `SND(P:C group#(B->C->C))`]
-                    MODULE_RESTRICT_SCALARS) THEN
-      ASM_REWRITE_TAC[PAIR];
-      MATCH_MP_TAC MODULE_SMUL_GEN THEN ASM_REWRITE_TAC[];
-      MATCH_MP_TAC MODULE_1_SMUL_GEN THEN ASM_REWRITE_TAC[]];
+  SUBGOAL_THEN `module r (restrict_scalars (h:A->B) (P:C group#(B->C->C)))`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[restrict_scalars] THEN
+    MATCH_MP_TAC MODULE_RESTRICT_SCALARS THEN
+    EXISTS_TAC `s:B ring` THEN ASM_REWRITE_TAC[PAIR];
     ALL_TAC] THEN
   ASM_SIMP_TAC[FLAT_MODULE_EQ_TENSOR_MONOMORPHISM] THEN
   MAP_EVERY X_GEN_TAC
    [`N':A group#(A->A->A)`; `N:A group#(A->A->A)`; `u:A->A`] THEN
   STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
-    GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE] o
-    check (fun th -> rand(concl th) = `u:A->A`)) THEN
-  MP_TAC(ISPECL [`r:A ring`; `N':A group#(A->A->A)`; `N:A group#(A->A->A)`;
-                 `(FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a))`;
-                 `u:A->A`] MODULE_MONOMORPHISM_TENSOR_MODULE_MAP_SWAP) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `P:C group#(B->C->C)`;
-                 `N':A group#(A->A->A)`]
-                (REWRITE_RULE[restrict_scalars]
-                   TENSOR_MODULE_BASE_CHANGE_CANCEL)) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  ASM_SIMP_TAC[MODULE_MONOMORPHISM_TENSOR_MODULE_MAP_SWAP] THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `N':A group#(A->A->A)`;
+                 `N:A group#(A->A->A)`; `u:A->A`]
+    (MODULE_VAR_RULE BASE_CHANGE_MAP)) THEN
   ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `f1:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool)`
-   (X_CHOOSE_THEN `g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)`
-     STRIP_ASSUME_TAC)) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `P:C group#(B->C->C)`;
-                 `N:A group#(A->A->A)`]
-                (REWRITE_RULE[restrict_scalars]
-                   TENSOR_MODULE_BASE_CHANGE_CANCEL)) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN
-   `f2:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool)`
-   (X_CHOOSE_THEN `g2:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)`
-     STRIP_ASSUME_TAC)) THEN
+  ABBREV_TAC `w = base_change_map (r,s) (h:A->B) (N',N) (u:A->A)` THEN
+  STRIP_TAC THEN
   SUBGOAL_THEN
    `module_monomorphism s
-     (base_change_module (r,s) (h:A->B) (N':A group#(A->A->A)),
-      base_change_module (r,s) h (N:A group#(A->A->A)))
-     (base_change_map (r,s) h (N',N) (u:A->A))`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                     `FST(N':A group#(A->A->A))`; `SND(N':A group#(A->A->A))`;
-                     `FST(N:A group#(A->A->A))`; `SND(N:A group#(A->A->A))`;
-                     `u:A->A`] BASE_CHANGE_MAP) THEN
-      ASM_REWRITE_TAC[PAIR] THEN SIMP_TAC[];
-      MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                     `N':A group#(A->A->A)`; `N:A group#(A->A->A)`; `u:A->A`]
-                    FLAT_ALGEBRA_TENSOR_MONOMORPHISM) THEN
-      ASM_REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE; BASE_CHANGE_MODULE;
-                      base_change_map] THEN
-      STRIP_TAC];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_monomorphism s
-     (tensor_module s (P,base_change_module (r,s) (h:A->B)
-                          (N':A group#(A->A->A))),
+     (tensor_module s (P:C group#(B->C->C),
+                       base_change_module (r,s) (h:A->B)
+                                          (N':A group#(A->A->A))),
       tensor_module s (P,base_change_module (r,s) h (N:A group#(A->A->A))))
-     (tensor_module_map s
-       (P:C group#(B->C->C),base_change_module (r,s) h N')
-       (P,base_change_module (r,s) h N)
-       (\x. x) (base_change_map (r,s) h (N',N) (u:A->A)))`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`s:B ring`; `P:C group#(B->C->C)`;
-                   `base_change_module (r,s) (h:A->B) (N':A group#(A->A->A))`;
-                   `base_change_module (r,s) (h:A->B) (N:A group#(A->A->A))`;
-                   `base_change_map (r,s) (h:A->B) (N',N) (u:A->A)`]
-                  FLAT_MODULE_TENSOR_MONOMORPHISM_LEFT) THEN
-    ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism s
-     (base_change_module (r,s) (h:A->B) (N':A group#(A->A->A)),
-      base_change_module (r,s) h (N:A group#(A->A->A)))
-     (base_change_map (r,s) h (N',N) (u:A->A)) /\
-    (!c x. c IN ring_carrier s /\ x IN group_carrier(FST N')
-           ==> base_change_map (r,s) h (N',N) u
-                (pure_tensor r (algebra_module (r,s) h,N') c x) =
-               pure_tensor r (algebra_module (r,s) h,N) c (u x))`
-  STRIP_ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`;
-                   `FST(N':A group#(A->A->A))`; `SND(N':A group#(A->A->A))`;
-                   `FST(N:A group#(A->A->A))`; `SND(N:A group#(A->A->A))`;
-                   `u:A->A`] BASE_CHANGE_MAP) THEN
-    ASM_REWRITE_TAC[PAIR];
+     (tensor_module_map s (P,base_change_module (r,s) h N')
+                          (P,base_change_module (r,s) h N) (\x. x) w)`
+  MP_TAC THENL
+   [MATCH_MP_TAC FLAT_MODULE_TENSOR_MONOMORPHISM_LEFT THEN
+    ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE] THEN
+    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `N':A group#(A->A->A)`;
+                   `N:A group#(A->A->A)`; `u:A->A`]
+      FLAT_ALGEBRA_TENSOR_MONOMORPHISM) THEN
+    ASM_REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE; BASE_CHANGE_MODULE] THEN
+    EXPAND_TAC "w" THEN REWRITE_TAC[base_change_map] THEN
+    DISCH_THEN(ACCEPT_TAC o CONJUNCT2);
     ALL_TAC] THEN
   MP_TAC(ISPECL
    [`s:B ring`; `P:C group#(B->C->C)`;
     `base_change_module (r,s) (h:A->B) (N':A group#(A->A->A))`;
     `P:C group#(B->C->C)`;
     `base_change_module (r,s) (h:A->B) (N:A group#(A->A->A))`;
-    `\x:C. x`; `base_change_map (r,s) (h:A->B) (N',N) (u:A->A)`]
+    `\x:C. x`; `w:((B#A->A)->bool)->(B#A->A)->bool`]
    TENSOR_MODULE_MAP_GEN) THEN
   ASM_SIMP_TAC[MODULE_BASE_CHANGE_MODULE; MODULE_HOMOMORPHISM_ID] THEN
-  REWRITE_TAC[BASE_CHANGE_MODULE] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `(FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a))`;
-    `N':A group#(A->A->A)`;
-    `(FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a))`;
-    `N:A group#(A->A->A)`; `\z:C. z`; `u:A->A`] TENSOR_MODULE_MAP_GEN) THEN
-  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_ID] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module_homomorphism r
-     (tensor_module r ((FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a)),
-                       N':A group#(A->A->A)),
-      (FST(tensor_module s (P,base_change_module (r,s) h N')),
-       \a. SND(tensor_module s (P,base_change_module (r,s) h N')) (h a)))
-     (g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)) /\
-    module_homomorphism r
-     ((FST(tensor_module s (P,base_change_module (r,s) h N')),
-       \a. SND(tensor_module s (P,base_change_module (r,s) h N')) (h a)),
-      (FST(tensor_module s (P,base_change_module (r,s) h N)),
-       \a. SND(tensor_module s (P,base_change_module (r,s) h N)) (h a)))
-     (tensor_module_map s (P,base_change_module (r,s) h N')
-       (P,base_change_module (r,s) h (N:A group#(A->A->A)))
-       (\x. x) (base_change_map (r,s) h (N',N) (u:A->A))) /\
-    module_homomorphism r
-     ((FST(tensor_module s (P,base_change_module (r,s) h N)),
-       \a. SND(tensor_module s (P,base_change_module (r,s) h N)) (h a)),
-      tensor_module r ((FST P,\a. SND P (h a)),N))
-     (f2:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool))`
-  STRIP_ASSUME_TAC THENL
-   [REPEAT CONJ_TAC THENL
-     [MATCH_MP_TAC(REWRITE_RULE[restrict_scalars]
-       MODULE_HOMOMORPHISM_FROM_LEFT_TENSOR_MODULE) THEN
-      EXISTS_TAC `s:B ring` THEN
-      ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_RESTRICT_SCALARS THEN
-      EXISTS_TAC `s:B ring` THEN REWRITE_TAC[ETA_AX; PAIR] THEN
-      ASM_REWRITE_TAC[];
-      MATCH_MP_TAC(REWRITE_RULE[restrict_scalars]
-       MODULE_HOMOMORPHISM_INTO_LEFT_TENSOR_MODULE) THEN
-      EXISTS_TAC `s:B ring` THEN
-      ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!z. z IN group_carrier(FST(tensor_module r
-              ((FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a)),
-               N':A group#(A->A->A))))
-        ==> tensor_module_map r ((FST P,\a. SND P (h a)),N')
-             ((FST P,\a. SND P (h a)),N:A group#(A->A->A)) (\z. z) (u:A->A) z =
-            (f2:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool))
-             (tensor_module_map s (P,base_change_module (r,s) h N')
-               (P,base_change_module (r,s) h N)
-               (\x. x) (base_change_map (r,s) h (N',N) u)
-               ((g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)) z))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN THEN
-    EXISTS_TAC `tensor_module r
-                 ((FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a)),
-                  N:A group#(A->A->A))` THEN
-    ASM_SIMP_TAC[MODULE_TENSOR_MODULE; ETA_AX] THEN CONJ_TAC THENL
-     [MP_TAC(ISPECL
-       [`r:A ring`;
-        `tensor_module r ((FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a)),
-                          N':A group#(A->A->A))`;
-        `(FST(tensor_module s (P:C group#(B->C->C),
-               base_change_module (r,s) (h:A->B) (N':A group#(A->A->A)))),
-          \a. SND(tensor_module s (P,base_change_module (r,s) h N')) (h a))`;
-        `(FST(tensor_module s (P:C group#(B->C->C),
-               base_change_module (r,s) (h:A->B) (N:A group#(A->A->A)))),
-          \a. SND(tensor_module s (P,base_change_module (r,s) h N)) (h a))`;
-        `g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)`;
-        `tensor_module_map s
-          (P:C group#(B->C->C),base_change_module (r,s) (h:A->B)
-                                (N':A group#(A->A->A)))
-          (P,base_change_module (r,s) h (N:A group#(A->A->A)))
-          (\x. x) (base_change_map (r,s) h (N',N) (u:A->A))`]
-       MODULE_HOMOMORPHISM_COMPOSE_ALT) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-      MP_TAC(ISPECL
-       [`r:A ring`;
-        `tensor_module r ((FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a)),
-                          N':A group#(A->A->A))`;
-        `(FST(tensor_module s (P:C group#(B->C->C),
-               base_change_module (r,s) (h:A->B) (N:A group#(A->A->A)))),
-          \a. SND(tensor_module s (P,base_change_module (r,s) h N)) (h a))`;
-        `tensor_module r ((FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a)),
-                          N:A group#(A->A->A))`;
-        `\z. tensor_module_map s
-              (P:C group#(B->C->C),base_change_module (r,s) (h:A->B)
-                                    (N':A group#(A->A->A)))
-              (P,base_change_module (r,s) h (N:A group#(A->A->A)))
-              (\x. x) (base_change_map (r,s) h (N',N) (u:A->A))
-              ((g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)) z)`;
-        `f2:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool)`]
-       MODULE_HOMOMORPHISM_COMPOSE_ALT) THEN
-      ASM_REWRITE_TAC[];
-      REPEAT STRIP_TAC THEN
-      SUBGOAL_THEN
-       `pure_tensor r (algebra_module (r:A ring,s:B ring) (h:A->B),
-                         N':A group#(A->A->A)) (ring_1 s) y IN
-        group_carrier(FST(tensor_module r (algebra_module (r,s) h,N')))`
-      ASSUME_TAC THENL
-       [MP_TAC(ISPECL [`r:A ring`;
-                       `algebra_module (r:A ring,s:B ring) (h:A->B)`;
-                       `N':A group#(A->A->A)`] PURE_TENSOR_BILINEAR_GEN) THEN
-        ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; ALGEBRA_MODULE;
-                     RING_ADDITIVE_GROUP; RING_1];
-        ALL_TAC] THEN
-      ASM_SIMP_TAC[RING_1] THEN
-      SUBGOAL_THEN `(u:A->A) y IN group_carrier(FST(N:A group#(A->A->A)))`
-      ASSUME_TAC THENL
-       [FIRST_ASSUM(MP_TAC o MATCH_MP
-          MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-          check (fun th -> rand(concl th) = `u:A->A`)) THEN
-        REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
-        ASM_SIMP_TAC[];
-        ASM_SIMP_TAC[RING_1]]];
-    ALL_TAC] THEN
   ABBREV_TAC
    `v = tensor_module_map s
          (P:C group#(B->C->C),base_change_module (r,s) (h:A->B)
                                (N':A group#(A->A->A)))
          (P,base_change_module (r,s) h (N:A group#(A->A->A)))
-         (\x. x) (base_change_map (r,s) h (N',N) (u:A->A))` THEN
-  REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN ASM_REWRITE_TAC[] THEN
+         (\x. x) (w:((B#A->A)->bool)->(B#A->A)->bool)` THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN)
+   ASSUME_TAC) THEN
+  DISCH_THEN(LABEL_TAC "vinj" o CONJUNCT2 o
+    GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE]) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `P:C group#(B->C->C)`;
+                 `N:A group#(A->A->A)`] TENSOR_MODULE_BASE_CHANGE_CANCEL) THEN
+  ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC
+   [`f2:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool)`;
+    `g2:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)`] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) (CONJUNCTS_THEN2
+   (ASSUME_TAC o REWRITE_RULE[LEFT_TENSOR_MODULE] o
+    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
+    MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM)
+   (ASSUME_TAC o CONJUNCT2 o CONJUNCT2 o CONJUNCT2))) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `P:C group#(B->C->C)`;
+                 `N':A group#(A->A->A)`] TENSOR_MODULE_BASE_CHANGE_CANCEL) THEN
+  ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC
+   [`f1:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool)`;
+    `g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)`] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (K ALL_TAC) (CONJUNCTS_THEN2
+   (LABEL_TAC "g1h" o REWRITE_RULE[LEFT_TENSOR_MODULE] o
+    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
+    MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM)
+   (CONJUNCTS_THEN2 (K ALL_TAC)
+     (CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT2))))) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `restrict_scalars (h:A->B) (P:C group#(B->C->C))`;
+    `N':A group#(A->A->A)`; `restrict_scalars (h:A->B) (P:C group#(B->C->C))`;
+    `N:A group#(A->A->A)`; `\x:C. x`; `u:A->A`] TENSOR_MODULE_MAP_GEN) THEN
+  ASM_REWRITE_TAC[MODULE_HOMOMORPHISM_ID; RESTRICT_SCALARS;
+                  MODULE_MONOMORPHISM_INJECTIVE] THEN
+  ABBREV_TAC
+   `q = tensor_module_map r
+         (restrict_scalars (h:A->B) (P:C group#(B->C->C)),
+          N':A group#(A->A->A))
+         (restrict_scalars h P,N:A group#(A->A->A)) (\x. x) (u:A->A)` THEN
+  DISCH_THEN(CONJUNCTS_THEN2
+   (fun th -> REWRITE_TAC[th] THEN ASSUME_TAC
+     (MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN th))
+   ASSUME_TAC) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `restrict_scalars (h:A->B) (P:C group#(B->C->C))`;
+    `N':A group#(A->A->A)`;
+    `FST(tensor_module s (P:C group#(B->C->C),
+           base_change_module (r,s) (h:A->B) (N:A group#(A->A->A))))`;
+    `(g2:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)) o
+     (q:((C#A->A)->bool)->((C#A->A)->bool))`;
+    `(v:((C#((B#A->A)->bool)->B)->bool)->((C#((B#A->A)->bool)->B)->bool)) o
+     (g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool))`]
+   GROUP_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE) THEN
+  ASM_REWRITE_TAC[o_THM; RESTRICT_SCALARS] THEN ANTS_TAC THENL
+   [REPEAT CONJ_TAC THENL
+     [MATCH_MP_TAC GROUP_HOMOMORPHISM_COMPOSE THEN
+      EXISTS_TAC
+       `FST(tensor_module r (restrict_scalars (h:A->B)
+              (P:C group#(B->C->C)),N:A group#(A->A->A)))` THEN
+      ASM_REWRITE_TAC[];
+      MATCH_MP_TAC GROUP_HOMOMORPHISM_COMPOSE THEN
+      EXISTS_TAC
+       `FST(tensor_module s (P:C group#(B->C->C),
+              base_change_module (r,s) (h:A->B) (N':A group#(A->A->A))))` THEN
+      ASM_REWRITE_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL [`r:A ring`; `algebra_module (r:A ring,s:B ring) h`;
+                   `N':A group#(A->A->A)`] PURE_TENSOR_BILINEAR_GEN) THEN
+    ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; ALGEBRA_MODULE;
+                 RING_ADDITIVE_GROUP] THEN
+    DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
+    ASSUME_TAC(MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER (ASSUME
+     `module_homomorphism r (N':A group#(A->A->A),N:A group#(A->A->A))
+                            (u:A->A)`)) THEN
+    ASM_SIMP_TAC[BASE_CHANGE_MODULE; RING_1];
+    DISCH_TAC] THEN
   MAP_EVERY X_GEN_TAC [`z1:(C#A->A)->bool`; `z2:(C#A->A)->bool`] THEN
   STRIP_TAC THEN
   SUBGOAL_THEN
-   `(g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)) z1 IN
-    group_carrier(FST(tensor_module s (P:C group#(B->C->C),
-                       base_change_module (r,s) (h:A->B)
-                                          (N':A group#(A->A->A))))) /\
-    g1 z2 IN group_carrier(FST(tensor_module s
-                       (P,base_change_module (r,s) h N')))`
-  STRIP_ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o
-      MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-      MATCH_MP MODULE_ISOMORPHISM_IMP_HOMOMORPHISM o check (fun th ->
-        rand(concl th) =
-        `g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)`)) THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE;
-                LEFT_TENSOR_MODULE; restrict_scalars; FST; SND] THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!y. y IN group_carrier(FST(tensor_module s (P:C group#(B->C->C),
-                 base_change_module (r,s) (h:A->B) (N':A group#(A->A->A)))))
-        ==> (v:((C#((B#A->A)->bool)->B)->bool)->
-               ((C#((B#A->A)->bool)->B)->bool)) y IN
-            group_carrier(FST(tensor_module s
-              (P,base_change_module (r,s) h (N:A group#(A->A->A)))))`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o
-      MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
-      check (fun th ->
-        let c,args = strip_comb(concl th) in
-        is_const c && fst(dest_const c) = "module_homomorphism" &&
-        hd args = `s:B ring` &&
-        last args = `v:((C#((B#A->A)->bool)->B)->bool)->
-                       ((C#((B#A->A)->bool)->B)->bool)`)) THEN
-    REWRITE_TAC[GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
-  UNDISCH_TAC
-   `tensor_module_map r ((FST P,\a. SND (P:C group#(B->C->C)) ((h:A->B) a)),
-                          N':A group#(A->A->A))
-     ((FST P,\a. SND P (h a)),N:A group#(A->A->A)) (\z. z) (u:A->A) z1 =
-    tensor_module_map r ((FST P,\a. SND P (h a)),N')
-     ((FST P,\a. SND P (h a)),N) (\z. z) u z2` THEN
-  ASM_SIMP_TAC[] THEN
-  DISCH_THEN(MP_TAC o AP_TERM
-   `g2:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)`) THEN
-  ASM_SIMP_TAC[] THEN DISCH_TAC THEN
-  SUBGOAL_THEN
    `(g1:((C#A->A)->bool)->((C#((B#A->A)->bool)->B)->bool)) z1 = g1 z2`
-  MP_TAC THENL
-   [FIRST_ASSUM(MATCH_MP_TAC o CONJUNCT2 o GEN_REWRITE_RULE I
-      [MODULE_MONOMORPHISM_INJECTIVE] o check (fun th -> rand(concl th) =
-        `v:((C#((B#A->A)->bool)->B)->bool)->
-           ((C#((B#A->A)->bool)->B)->bool)`)) THEN
-    ASM_REWRITE_TAC[];
-    DISCH_THEN(MP_TAC o AP_TERM
-     `f1:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool)`) THEN
+  (MP_TAC o AP_TERM
+    `f1:((C#((B#A->A)->bool)->B)->bool)->((C#A->A)->bool)`) THENL
+   [USE_THEN "vinj" MATCH_MP_TAC THEN
+    USE_THEN "g1h" (MP_TAC o CONJUNCT1 o
+      REWRITE_RULE[group_homomorphism; SUBSET; FORALL_IN_IMAGE]) THEN
+    ASM_MESON_TAC[];
     ASM_SIMP_TAC[]]);;
 
 let FLAT_ALGEBRA_TRANS = prove

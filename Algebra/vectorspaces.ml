@@ -132,114 +132,24 @@ let MODULE_MATROID_INDEPENDENT = prove
   REWRITE_TAC[FORALL_PAIR_THM; FUN_EQ_THM] THEN
   MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`] THEN
   STRIP_TAC THEN X_GEN_TAC `s:B->bool` THEN
-  GEN_REWRITE_TAC I [EQ_SYM_EQ] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_IMP_ABELIAN_GROUP) THEN
-  ASM_SIMP_TAC[matroid_independent; MODULE_MATROID; module_independent] THEN
-  ASM_CASES_TAC `(s:B->bool) SUBSET group_carrier G` THEN
-  ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN `!u. module_span r (G,(e:A->B->B)) u subgroup_of G`
-  ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBMODULE_MODULE_SPAN; SUBMODULE_IMP_SUBGROUP];
-    ALL_TAC] THEN
-  EQ_TAC THENL
-   [DISCH_TAC THEN X_GEN_TAC `x:B` THEN REPEAT DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s DELETE (x:B)`;
-                   `x:B`] MODULE_SPAN_FINITARY) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(X_CHOOSE_THEN `t:B->bool` STRIP_ASSUME_TAC) THEN
-    SUBGOAL_THEN
-     `~((x:B) IN t) /\ t SUBSET group_carrier (G:B group) /\
-      (x:B) IN group_carrier G`
-    STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `t:B->bool`]
-                  MODULE_SPAN_FREE_MODULE_IMAGE) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(fun th -> UNDISCH_TAC
-     `(x:B) IN module_span (r:A ring) (G,(e:A->B->B)) t` THEN
-     REWRITE_TAC[th]) THEN
-    REWRITE_TAC[IN_IMAGE; CONJUNCT1 FREE_MODULE; IN_ELIM_THM] THEN
-    DISCH_THEN(X_CHOOSE_THEN `c:B->A` STRIP_ASSUME_TAC) THEN
-    FIRST_X_ASSUM(ASSUME_TAC o SYM o
-      check ((=) `x:B` o lhand o concl)) THEN
-    SUBGOAL_THEN
-     `group_sum G t (\y:B. (e:A->B->B)
-        (if y = x then ring_neg r (ring_1 r) else c y) y) = x`
-    ASSUME_TAC THENL
-     [FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
-      MATCH_MP_TAC GROUP_SUM_EQ THEN X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-      SUBGOAL_THEN `~(y:B = x)` (fun th -> REWRITE_TAC[th]) THEN
-      ASM_SMT_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `(e:A->B->B) (ring_neg r (ring_1 r)) x = group_inv G x`
-    ASSUME_TAC THENL
-     [MODULE_ASM_SIMP_TAC[MODULE_NEG_SMUL; RING_1]; ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o SPECL
-     [`(x:B) INSERT t`;
-      `\y:B. if y = x then ring_neg r (ring_1 r) else (c:B->A) y`] o
-     check (is_forall o concl)) THEN
-    REWRITE_TAC[NOT_IMP] THEN REPEAT CONJ_TAC THENL
-     [ASM_REWRITE_TAC[FINITE_INSERT];
-      ASM SET_TAC[];
-      REWRITE_TAC[FORALL_IN_INSERT] THEN ASM_SIMP_TAC[RING_NEG; RING_1] THEN
-      X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-      SUBGOAL_THEN `~(y:B = x)` (fun th -> ASM_SIMP_TAC[th]) THEN
-      ASM_SMT_TAC[];
-      W(MP_TAC o PART_MATCH (lhand o rand) ABELIAN_GROUP_SUM_CLAUSES o
-        lhand o snd) THEN
-      ASM_SIMP_TAC[FINITE_RESTRICT] THEN DISCH_THEN SUBST1_TAC THEN
-      ASM_SIMP_TAC[GROUP_INV; GROUP_MUL_LINV];
-      DISCH_THEN(MP_TAC o SPEC `x:B`) THEN
-      ASM_SIMP_TAC[IN_INSERT; RING_NEG_EQ_0; RING_1; FIELD_NONTRIVIAL]];
-    DISCH_THEN(fun th ->
-      MAP_EVERY X_GEN_TAC [`t:B->bool`; `c:B->A`] THEN STRIP_TAC THEN
-      X_GEN_TAC `x:B` THEN DISCH_TAC THEN MP_TAC(SPEC `x:B` th)) THEN
-    ANTS_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-    MATCH_MP_TAC(TAUT `(~q ==> p) ==> (~p ==> q)`) THEN DISCH_TAC THEN
-    SUBGOAL_THEN `(x:B) IN group_carrier G /\ t SUBSET group_carrier G`
-    STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-    ABBREV_TAC
-     `S = group_sum G (t DELETE x) (\y:B. (e:A->B->B) (c y) y)` THEN
-    SUBGOAL_THEN `S IN module_span r (G,(e:A->B->B)) (s DELETE x)`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "S" THEN MATCH_MP_TAC IN_SUBGROUP_SUM THEN
-      ASM_REWRITE_TAC[] THEN X_GEN_TAC `y:B` THEN
-      REWRITE_TAC[IN_DELETE] THEN STRIP_TAC THEN
-      FIRST_ASSUM(MATCH_MP_TAC o el 4 o CONJUNCTS o
-                  MATCH_MP MODULE_SPAN_CLOSED) THEN
-      CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
-      MATCH_MP_TAC(REWRITE_RULE[SUBSET; IN_INTER]
-        MODULE_SPAN_SUPERSET_GEN) THEN
-      ASM SET_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `(c:B->A) x IN ring_carrier r /\ ring_unit r (c x)`
-    STRIP_ASSUME_TAC THENL [ASM_SMT_TAC[FIELD_UNIT]; ALL_TAC] THEN
-    SUBGOAL_THEN `S IN group_carrier (G:B group)` ASSUME_TAC THENL
-     [ASM_MESON_TAC[SUBGROUP_OF_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
-    MP_TAC(ISPECL [`G:B group`; `x:B`; `t DELETE (x:B)`;
-                   `\y:B. (e:A->B->B) (c y) y`] ABELIAN_GROUP_SUM_CLAUSES) THEN
-    ASM_SIMP_TAC[FINITE_RESTRICT; FINITE_DELETE; INSERT_DELETE; IN_DELETE] THEN
-    MODULE_ASM_SIMP_TAC[] THEN DISCH_TAC THEN
-    SUBGOAL_THEN `group_inv G S = (e:A->B->B) (c x) x` ASSUME_TAC THENL
-     [MATCH_MP_TAC GROUP_RINV_UNIQUE THEN ASM_REWRITE_TAC[] THEN
-      MODULE_ASM_SIMP_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `x = (e:A->B->B) (ring_inv r (c x)) (group_inv G S)`
-    (fun th -> GEN_REWRITE_TAC LAND_CONV [th]) THENL
-     [ASM_REWRITE_TAC[] THEN
-      TRANS_TAC EQ_TRANS
-       `(e:A->B->B) (ring_mul r (ring_inv r (c x)) (c x)) x` THEN
-      CONJ_TAC THENL
-       [ASM_SIMP_TAC[RING_MUL_LINV] THEN MODULE_ASM_SIMP_TAC[];
-        FIRST_ASSUM(fun th -> MATCH_MP_TAC(MATCH_MP MODULE_MUL_SMUL th)) THEN
-        ASM_SIMP_TAC[RING_INV]];
-      FIRST_ASSUM(MATCH_MP_TAC o el 4 o CONJUNCTS o
-                  MATCH_MP MODULE_SPAN_CLOSED) THEN
-      CONJ_TAC THENL
-       [ASM_SIMP_TAC[RING_INV];
-        FIRST_ASSUM(MATCH_MP_TAC o el 2 o CONJUNCTS o
-                    MATCH_MP MODULE_SPAN_CLOSED) THEN
-        ASM_REWRITE_TAC[]]]]);;
+  ASM_SIMP_TAC[matroid_independent; MODULE_MATROID] THEN EQ_TAC THENL
+   [ALL_TAC;
+    ASM_MESON_TAC[MODULE_INDEPENDENT_IMP_SUBSET; FIELD_IMP_NONTRIVIAL_RING;
+                  MODULE_INDEPENDENT_NOT_IN_SPAN_DELETE]] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[module_independent] THEN
+  MAP_EVERY X_GEN_TAC [`t:B->bool`; `c:B->A`] THEN STRIP_TAC THEN
+  X_GEN_TAC `x:B` THEN DISCH_TAC THEN
+  MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `t:B->bool`;
+                 `c:B->A`; `x:B`] MODULE_SPAN_DELETE_UNIT_RELATION) THEN
+  ASM_SIMP_TAC[FIELD_UNIT] THEN
+  REWRITE_TAC[NOT_IMP] THEN CONJ_TAC THENL [ASM SET_TAC[]; DISCH_TAC] THEN
+  SUBGOAL_THEN `(x:B) IN module_span r (G,(e:A->B->B)) (s DELETE x)`
+  MP_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
+  MATCH_MP_TAC(SET_RULE `!u. (x:B) IN u /\ u SUBSET v ==> x IN v`) THEN
+  EXISTS_TAC `module_span r (G,(e:A->B->B)) (t DELETE x)` THEN CONJ_TAC THENL
+   [ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MODULE_SPAN_INC THEN ASM SET_TAC[];
+    MATCH_MP_TAC MODULE_SPAN_MONO THEN ASM SET_TAC[]]);;
 
 let MODULE_MATROID_BASIS = prove
  (`!r (M:B group#(A->B->B)).
@@ -331,6 +241,18 @@ let MODULE_INDEPENDENT_LE_SPAN = prove
   EXISTS_TAC `module_matroid r (G:B group,e:A->B->B)` THEN
   ASM_SIMP_TAC[MODULE_MATROID; MODULE_MATROID_INDEPENDENT]);;
 
+let MODULE_INDEPENDENT_SING = prove
+ (`!r G (e:A->B->B) x.
+        field r /\ module r (G,e) /\
+        x IN group_carrier G /\ ~(x = group_id G)
+        ==> module_independent r (G,e) {x}`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[GSYM MODULE_MATROID_INDEPENDENT; matroid_independent;
+               MODULE_MATROID] THEN
+  REWRITE_TAC[SING_SUBSET; IN_SING; FORALL_UNWIND_THM2] THEN
+  ASM_REWRITE_TAC[SET_RULE `{x:B} DELETE x = {}`] THEN
+  ASM_SIMP_TAC[MODULE_SPAN_EMPTY; IN_SING]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Invariant basis number: over a nontrivial ring, free modules on finite    *)
 (* sets k and l are isomorphic only if CARD k = CARD l                       *)
@@ -339,9 +261,10 @@ let MODULE_INDEPENDENT_LE_SPAN = prove
 (* force CARD k <= CARD l (FREE_MODULE_RETRACT_CARD_LE). Over a field, f     *)
 (* maps the standard basis to an independent set inside the span of the      *)
 (* standard basis of the target. The general case reduces the coordinates    *)
-(* modulo a maximal ideal: a homomorphism between free modules on finite     *)
-(* sets is carried along a ring homomorphism                                 *)
-(* (MODULE_HOMOMORPHISM_FREE_MODULE_BASE_CHANGE). So a module determines the *)
+(* modulo a maximal ideal: a homomorphism between free modules is carried    *)
+(* along a ring homomorphism (FREE_MODULE_MAP_NATURALITY), and the carried   *)
+(* f and g still compose to the identity, as they do on the standard basis.  *)
+(* So a module determines the                                                *)
 (* rank of its free part: if it is isomorphic to the product of the free     *)
 (* module on k with a torsion module, and to the product of the free module  *)
 (* on l with a torsion module, then CARD k = CARD l                          *)
@@ -351,8 +274,48 @@ let MODULE_INDEPENDENT_LE_SPAN = prove
 
 (* For a ring homomorphism h from r to s, a homomorphism f between free      *)
 (* modules over r has a companion f' over s that takes h o x to h o f(x),    *)
-(* both restricted to the index sets. Only the index set of the target need  *)
-(* be finite.                                                                *)
+(* both restricted to the index sets (FREE_MODULE_MAP_NATURALITY, where the  *)
+(* restrictions are free_module_map; the index sets are arbitrary). The      *)
+(* second theorem is the same with the restrictions written out; its         *)
+(* hypothesis that the index set of the target is finite is not needed.      *)
+let FREE_MODULE_MAP_NATURALITY = prove
+ (`!r s (h:A->C) (k:K->bool) (l:L->bool) f.
+        ring_homomorphism(r,s) h /\
+        module_homomorphism r (free_module r k,free_module r l) f
+        ==> ?f'. module_homomorphism s (free_module s k,free_module s l) f' /\
+                 !x. x IN group_carrier(FST(free_module r k))
+                     ==> f'(free_module_map k h x) =
+                         free_module_map l h (f x)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP
+    (REWRITE_RULE[IMP_CONJ] FREE_MODULE_MAP_IN_CARRIER)) THEN
+  MP_TAC(ISPECL
+   [`s:C ring`; `k:K->bool`; `free_module (s:C ring) (l:L->bool)`;
+    `\i:K. free_module_map l (h:A->C)
+             ((f:(K->A)->L->A) (free_module_basis r k i))`]
+   (MODULE_VAR_RULE FREE_MODULE_UNIVERSAL)) THEN
+  ASM_SIMP_TAC[MODULE_FREE_MODULE; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
+  DISCH_THEN(X_CHOOSE_THEN `f':(K->C)->L->C` STRIP_ASSUME_TAC) THEN
+  EXISTS_TAC `f':(K->C)->L->C` THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `k:K->bool`;
+    `restrict_scalars (h:A->C) (free_module s (l:L->bool))`;
+    `(f':(K->C)->L->C) o free_module_map k (h:A->C)`;
+    `free_module_map l (h:A->C) o (f:(K->A)->L->A)`]
+   MODULE_HOMOMORPHISMS_EQ_FROM_FREE_MODULE) THEN
+  ANTS_TAC THENL [ALL_TAC; SIMP_TAC[o_THM]] THEN REPEAT CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `restrict_scalars (h:A->C) (free_module s (k:K->bool))` THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP
+      (REWRITE_RULE[IMP_CONJ] MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN)) THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FREE_MODULE_MAP];
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `free_module (r:A ring) (l:L->bool)` THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FREE_MODULE_MAP];
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP FREE_MODULE_MAP_BASIS) THEN
+    ASM_SIMP_TAC[o_THM]]);;
+
 let MODULE_HOMOMORPHISM_FREE_MODULE_BASE_CHANGE = prove
  (`!r s (h:A->C) (k:K->bool) (l:L->bool) f.
         ring_homomorphism(r,s) h /\ FINITE l /\
@@ -361,93 +324,37 @@ let MODULE_HOMOMORPHISM_FREE_MODULE_BASE_CHANGE = prove
                  !x. x IN group_carrier(FST(free_module r k))
                      ==> f'(RESTRICTION k (\i. h(x i))) =
                          RESTRICTION l (\j. h(f x j))`,
-  let reduce = prove
-   (`!r s (h:A->C) (k:K->bool).
-          ring_homomorphism(r,s) h
-          ==> module_homomorphism r
-               (free_module r k,
-                (FST(free_module s k),\a. SND(free_module s k) (h a)))
-               (\x. RESTRICTION k (\i. h(x i)))`,
-    REPEAT STRIP_TAC THEN
-    FIRST_ASSUM(MP_TAC o SPEC `k:K->bool` o
-      MATCH_MP MODULE_HOMOMORPHISM_FREE_MODULE_MAP) THEN
-    REWRITE_TAC[restrict_scalars] THEN MATCH_MP_TAC EQ_IMP THEN
-    AP_TERM_TAC THEN REWRITE_TAC[FUN_EQ_THM; free_module_map; o_DEF]) in
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!x. x IN group_carrier(FST(free_module r (k:K->bool)))
-        ==> (f:(K->A)->L->A) x IN group_carrier(FST(free_module r l))`
-  ASSUME_TAC THENL
-   [UNDISCH_TAC
-     `module_homomorphism r (free_module r (k:K->bool),free_module r l)
-                          (f:(K->A)->L->A)` THEN
-    REWRITE_TAC[FREE_MODULE_ALT; module_homomorphism; group_homomorphism;
-                SUBSET; FORALL_IN_IMAGE; FST] THEN
-    SIMP_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`s:C ring`; `k:K->bool`; `FST(free_module (s:C ring) (l:L->bool))`;
-    `SND(free_module (s:C ring) (l:L->bool))`;
-    `\i:K. RESTRICTION l
-             (\j:L. (h:A->C) ((f:(K->A)->L->A) (free_module_basis r k i) j))`]
-    FREE_MODULE_UNIVERSAL) THEN
-  REWRITE_TAC[PAIR; MODULE_FREE_MODULE] THEN ANTS_TAC THENL
-   [X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-    REWRITE_TAC[CONJUNCT1 FREE_MODULE; IN_ELIM_THM;
-                RESTRICTION_IN_EXTENSIONAL] THEN
-    ASM_SIMP_TAC[RESTRICTION; FINITE_RESTRICT] THEN
-    X_GEN_TAC `j:L` THEN DISCH_TAC THEN
-    MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN
-    EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[] THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC
-     `free_module_basis (r:A ring) (k:K->bool) i`) THEN
-    ASM_SIMP_TAC[FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
-    REWRITE_TAC[CONJUNCT1 FREE_MODULE;
-                IN_ELIM_THM] THEN ASM_SIMP_TAC[];
-    DISCH_THEN(X_CHOOSE_THEN `f':(K->C)->L->C` (CONJUNCTS_THEN2 ASSUME_TAC
-     (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC))))] THEN
-  EXISTS_TAC `f':(K->C)->L->C` THEN ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `k:K->bool`; `(FST(free_module (s:C ring) (l:L->bool)),
-     \a:A. SND(free_module (s:C ring) (l:L->bool)) ((h:A->C) a))`;
-    `(f':(K->C)->L->C) o (\x:K->A. RESTRICTION k (\i. (h:A->C)(x i)))`;
-    `(\y:L->A. RESTRICTION l (\j. (h:A->C)(y j))) o (f:(K->A)->L->A)`]
-    MODULE_HOMOMORPHISMS_EQ_FROM_FREE_MODULE) THEN
-  REWRITE_TAC[o_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-  REPEAT CONJ_TAC THENL
-   [GEN_REWRITE_TAC (RATOR_CONV o RAND_CONV o LAND_CONV) [GSYM PAIR] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-    EXISTS_TAC `(FST(free_module (s:C ring) (k:K->bool)),
-                 \a:A. SND(free_module (s:C ring) (k:K->bool)) ((h:A->C) a))`
-    THEN CONJ_TAC THENL
-     [REWRITE_TAC[PAIR] THEN
-      MATCH_MP_TAC reduce THEN ASM_REWRITE_TAC[];
-      MP_TAC(ISPECL [`r:A ring`; `s:C ring`; `h:A->C`;
-                     `FST(free_module (s:C ring) (k:K->bool))`;
-                     `SND(free_module (s:C ring) (k:K->bool))`;
-                     `FST(free_module (s:C ring) (l:L->bool))`;
-                     `SND(free_module (s:C ring) (l:L->bool))`;
-                     `f':(K->C)->L->C`]
-        MODULE_HOMOMORPHISM_RESTRICT_SCALARS) THEN
-      ASM_REWRITE_TAC[PAIR]];
-    GEN_REWRITE_TAC (RATOR_CONV o RAND_CONV o LAND_CONV) [GSYM PAIR] THEN
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-    EXISTS_TAC `free_module (r:A ring) (l:L->bool)` THEN
-    REWRITE_TAC[PAIR] THEN
-    ASM_SIMP_TAC[reduce];
-    X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-    SUBGOAL_THEN
-     `RESTRICTION k (\i'. (h:A->C) (free_module_basis r k i i')) =
-      free_module_basis (s:C ring) (k:K->bool) i`
-    SUBST1_TAC THENL
-     [REWRITE_TAC[free_module_basis; RESTRICTION_EXTENSION] THEN
-      SIMP_TAC[RESTRICTION] THEN
-      FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
-        [ring_homomorphism]) THEN
-      REPEAT STRIP_TAC THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[]]]);;
+  MESON_TAC[REWRITE_RULE[free_module_map; o_DEF] FREE_MODULE_MAP_NATURALITY]);;
 
 let FREE_MODULE_RETRACT_CARD_LE =
+  let basis_bound = prove
+   (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f b c k l.
+        field r /\ module r M /\ module r N /\
+        module_monomorphism r (M,N) f /\
+        module_basis r M b /\ module_basis r N c /\
+        b HAS_SIZE k /\ c HAS_SIZE l
+        ==> k <= l`,
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
+      MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+    ASSUM_LIST(MAP_EVERY ASSUME_TAC o
+      mapfilter (MATCH_MP (MODULE_VAR_RULE MODULE_BASIS_IMP_SUBSET))) THEN
+    SUBGOAL_THEN `IMAGE (f:B->C) b HAS_SIZE k` ASSUME_TAC THENL
+     [MATCH_MP_TAC HAS_SIZE_IMAGE_INJ THEN ASM_REWRITE_TAC[] THEN
+      RULE_ASSUM_TAC(REWRITE_RULE[MODULE_MONOMORPHISM_INJECTIVE; SUBSET]) THEN
+      ASM_MESON_TAC[];
+      ALL_TAC] THEN
+    MP_TAC(ISPECL
+     [`r:A ring`; `N:C group#(A->C->C)`; `IMAGE (f:B->C) b`; `c:C->bool`]
+     (MODULE_VAR_RULE MODULE_INDEPENDENT_LE_SPAN)) THEN
+    RULE_ASSUM_TAC(REWRITE_RULE[module_basis; HAS_SIZE]) THEN
+    ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+     [CONJ_TAC THENL
+       [MATCH_MP_TAC MODULE_INDEPENDENT_MONOMORPHIC_IMAGE THEN
+        EXISTS_TAC `M:B group#(A->B->B)` THEN ASM_REWRITE_TAC[];
+        RULE_ASSUM_TAC(REWRITE_RULE[SUBSET]) THEN
+        REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_MESON_TAC[]];
+      ASM_REWRITE_TAC[] THEN MESON_TAC[]]) in
   let lemma = prove
    (`!(r:A ring) (k:K->bool) (l:L->bool) f g.
           field r /\ FINITE k /\ FINITE l /\
@@ -455,96 +362,18 @@ let FREE_MODULE_RETRACT_CARD_LE =
           module_homomorphism r (free_module r l,free_module r k) g /\
           (!x. x IN group_carrier(FST(free_module r k)) ==> g(f x) = x)
           ==> CARD k <= CARD l`,
-    REPEAT STRIP_TAC THEN
-    ABBREV_TAC `b = IMAGE (free_module_basis (r:A ring) (k:K->bool)) k` THEN
-    SUBGOAL_THEN `(b:(K->A)->bool) SUBSET group_carrier(FST(free_module r k))`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "b" THEN
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FREE_MODULE_BASIS_IN_FREE_MODULE];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `(b:(K->A)->bool) HAS_SIZE CARD(k:K->bool)` ASSUME_TAC THENL
-     [EXPAND_TAC "b" THEN MATCH_MP_TAC HAS_SIZE_IMAGE_FREE_MODULE_BASIS THEN
-      ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; GSYM TRIVIAL_RING_10];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!x. x IN group_carrier(FST(free_module r (k:K->bool)))
-          ==> (f:(K->A)->L->A) x IN group_carrier(FST(free_module r l))`
-    ASSUME_TAC THENL
-     [UNDISCH_TAC
-       `module_homomorphism r (free_module r (k:K->bool),free_module r l)
-                            (f:(K->A)->L->A)` THEN
-      REWRITE_TAC[FREE_MODULE_ALT; module_homomorphism; group_homomorphism;
-                  SUBSET; FORALL_IN_IMAGE; FST] THEN
-      SIMP_TAC[];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `FST(free_module (r:A ring) (l:L->bool))`;
-      `SND(free_module (r:A ring) (l:L->bool))`; `IMAGE (f:(K->A)->L->A) b`;
-      `IMAGE (free_module_basis (r:A ring) (l:L->bool)) l`]
-     MODULE_INDEPENDENT_LE_SPAN) THEN
-    ASM_SIMP_TAC[PAIR; MODULE_FREE_MODULE; FINITE_IMAGE] THEN
-    REWRITE_TAC[REWRITE_RULE[module_basis] MODULE_BASIS_FREE_MODULE] THEN
-    SUBGOAL_THEN
-     `IMAGE (free_module_basis (r:A ring) (l:L->bool)) l SUBSET
-      group_carrier(FST(free_module r l)) /\
-      IMAGE (f:(K->A)->L->A) b SUBSET group_carrier(FST(free_module r l))`
-     (fun th -> REWRITE_TAC[th])
-    THENL
-     [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE;
-                  FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
-      ASM SET_TAC[];
-      ALL_TAC] THEN
-    MATCH_MP_TAC(TAUT
-     `(q ==> r) /\ p ==> (p ==> q) ==> r`) THEN
-    CONJ_TAC THENL
-     [DISCH_THEN(MP_TAC o CONJUNCT2) THEN
-      MP_TAC(ISPECL [`free_module_basis (r:A ring) (l:L->bool)`; `l:L->bool`]
-        CARD_IMAGE_LE) THEN
-      ASM_REWRITE_TAC[] THEN
-      SUBGOAL_THEN `CARD(IMAGE (f:(K->A)->L->A) b) = CARD(k:K->bool)`
-      SUBST1_TAC THENL [ALL_TAC; ARITH_TAC];
-      ALL_TAC] THENL
-     [FIRST_ASSUM(SUBST1_TAC o SYM o CONJUNCT2 o
-        GEN_REWRITE_RULE I [HAS_SIZE]) THEN
-      MATCH_MP_TAC CARD_IMAGE_INJ THEN
-      CONJ_TAC THENL [ALL_TAC; ASM_MESON_TAC[HAS_SIZE]] THEN
-      MAP_EVERY X_GEN_TAC [`x:K->A`; `y:K->A`] THEN STRIP_TAC THEN
-      MP_TAC(ASSUME
-       `!x. x IN group_carrier(FST(free_module (r:A ring) (k:K->bool)))
-            ==> (g:(L->A)->K->A) ((f:(K->A)->L->A) x) = x`) THEN
-      DISCH_THEN(fun th -> MP_TAC(SPEC `x:K->A` th) THEN
-                           MP_TAC(SPEC `y:K->A` th)) THEN
-      SUBGOAL_THEN
-       `(x:K->A) IN group_carrier(FST(free_module r k)) /\
-        (y:K->A) IN group_carrier(FST(free_module r k))`
-       (fun th -> REWRITE_TAC[th])
-      THENL [ASM SET_TAC[]; ASM_REWRITE_TAC[] THEN MESON_TAC[]];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `FST(free_module (r:A ring) (l:L->bool))`;
-      `SND(free_module (r:A ring) (l:L->bool))`;
-      `FST(free_module (r:A ring) (k:K->bool))`;
-      `SND(free_module (r:A ring) (k:K->bool))`;
-      `g:(L->A)->K->A`; `IMAGE (f:(K->A)->L->A) b`]
-     MODULE_INDEPENDENT_INJECTIVE_PREIMAGE) THEN
-    REWRITE_TAC[PAIR; MODULE_FREE_MODULE] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
-     [ASM SET_TAC[];
-      REWRITE_TAC[FORALL_IN_IMAGE; IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
-      X_GEN_TAC `x:K->A` THEN DISCH_TAC THEN
-      X_GEN_TAC `y:K->A` THEN DISCH_TAC THEN
-      SUBGOAL_THEN
-       `(x:K->A) IN group_carrier(FST(free_module r k)) /\
-        (y:K->A) IN group_carrier(FST(free_module r k))`
-      STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ASM_SIMP_TAC[]];
-      SUBGOAL_THEN `IMAGE (g:(L->A)->K->A) (IMAGE f b) = b` SUBST1_TAC THENL
-       [MAP_EVERY UNDISCH_TAC
-         [`!x. x IN group_carrier(FST(free_module r (k:K->bool)))
-               ==> (g:(L->A)->K->A) ((f:(K->A)->L->A) x) = x`;
-          `(b:(K->A)->bool) SUBSET group_carrier(FST(free_module r k))`] THEN
-        SET_TAC[];
-        EXPAND_TAC "b" THEN
-        REWRITE_TAC[MODULE_INDEPENDENT_FREE_MODULE_BASIS]]]) in
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    MATCH_MP_TAC(ISPECL
+     [`r:A ring`; `free_module (r:A ring) (k:K->bool)`;
+      `free_module (r:A ring) (l:L->bool)`; `f:(K->A)->L->A`;
+      `IMAGE (free_module_basis (r:A ring) (k:K->bool)) k`;
+      `IMAGE (free_module_basis (r:A ring) (l:L->bool)) l`;
+      `CARD(k:K->bool)`; `CARD(l:L->bool)`]
+     basis_bound) THEN
+    ASM_SIMP_TAC[MODULE_FREE_MODULE; MODULE_BASIS_FREE_MODULE;
+                 HAS_SIZE_IMAGE_FREE_MODULE_BASIS; FIELD_IMP_NONTRIVIAL_RING;
+                 MODULE_MONOMORPHISM_INJECTIVE] THEN
+    ASM_MESON_TAC[]) in
   prove
    (`!(r:A ring) (k:K->bool) (l:L->bool) f g.
           ~trivial_ring r /\ FINITE k /\ FINITE l /\
@@ -553,124 +382,56 @@ let FREE_MODULE_RETRACT_CARD_LE =
           (!x. x IN group_carrier(FST(free_module r k)) ==> g(f x) = x)
           ==> CARD k <= CARD l`,
     REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN
-     `!x. x IN group_carrier(FST(free_module r (k:K->bool)))
-          ==> (f:(K->A)->L->A) x IN group_carrier(FST(free_module r l))`
-    ASSUME_TAC THENL
-     [UNDISCH_TAC
-       `module_homomorphism r (free_module r (k:K->bool),free_module r l)
-                            (f:(K->A)->L->A)` THEN
-      REWRITE_TAC[FREE_MODULE_ALT; module_homomorphism; group_homomorphism;
-                  SUBSET; FORALL_IN_IMAGE; FST] THEN
-      SIMP_TAC[];
-      ALL_TAC] THEN
+    ASSUM_LIST(MAP_EVERY ASSUME_TAC o
+      mapfilter (MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER)) THEN
     MP_TAC(ISPEC `r:A ring` MAXIMAL_IDEAL_EXISTS) THEN
     ASM_REWRITE_TAC[] THEN
     DISCH_THEN(X_CHOOSE_TAC `m:A->bool`) THEN
     FIRST_ASSUM(ASSUME_TAC o MATCH_MP MAXIMAL_IMP_RING_IDEAL) THEN
-    SUBGOAL_THEN `field(quotient_ring r (m:A->bool))` ASSUME_TAC THENL
-     [ASM_SIMP_TAC[FIELD_QUOTIENT_RING]; ALL_TAC] THEN
     MP_TAC(ISPECL [`r:A ring`; `m:A->bool`] RING_HOMOMORPHISM_RING_COSET) THEN
     ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
     MP_TAC(ISPECL [`r:A ring`; `quotient_ring r (m:A->bool)`;
-                   `ring_coset r (m:A->bool)`; `k:K->bool`; `l:L->bool`;
-                   `f:(K->A)->L->A`]
-      MODULE_HOMOMORPHISM_FREE_MODULE_BASE_CHANGE) THEN
-    MP_TAC(ISPECL [`r:A ring`; `quotient_ring r (m:A->bool)`;
                    `ring_coset r (m:A->bool)`; `l:L->bool`; `k:K->bool`;
-                   `g:(L->A)->K->A`]
-      MODULE_HOMOMORPHISM_FREE_MODULE_BASE_CHANGE) THEN
+                   `g:(L->A)->K->A`] FREE_MODULE_MAP_NATURALITY) THEN
+    MP_TAC(ISPECL [`r:A ring`; `quotient_ring r (m:A->bool)`;
+                   `ring_coset r (m:A->bool)`; `k:K->bool`; `l:L->bool`;
+                   `f:(K->A)->L->A`] FREE_MODULE_MAP_NATURALITY) THEN
     ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(X_CHOOSE_THEN `g':(L->A->bool)->K->A->bool`
-      STRIP_ASSUME_TAC) THEN
     DISCH_THEN(X_CHOOSE_THEN `f':(K->A->bool)->L->A->bool`
+      STRIP_ASSUME_TAC) THEN
+    DISCH_THEN(X_CHOOSE_THEN `g':(L->A->bool)->K->A->bool`
       STRIP_ASSUME_TAC) THEN
     MATCH_MP_TAC(INST_TYPE [`:A->bool`,`:A`] lemma) THEN
     MAP_EVERY EXISTS_TAC
      [`quotient_ring r (m:A->bool)`; `f':(K->A->bool)->L->A->bool`;
       `g':(L->A->bool)->K->A->bool`] THEN
-    ASM_REWRITE_TAC[] THEN
-    REWRITE_TAC[CONJUNCT1 FREE_MODULE; IN_ELIM_THM] THEN
-    X_GEN_TAC `y:K->A->bool` THEN STRIP_TAC THEN
-    SUBGOAL_THEN
-     `!i. i IN k
-          ==> ?a. a IN ring_carrier r /\ ring_coset r m a = (y:K->A->bool) i`
-    MP_TAC THENL
-     [X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o SPEC `i:K` o check (is_forall o concl) o
-        check (free_in `ring_carrier(quotient_ring r (m:A->bool))` o
-               concl)) THEN
-      ASM_SIMP_TAC[QUOTIENT_RING; IN_ELIM_THM] THEN MESON_TAC[];
-      REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM]] THEN
-    DISCH_THEN(X_CHOOSE_TAC `x:K->A`) THEN
-    SUBGOAL_THEN `RESTRICTION k (\i. ring_coset r m ((x:K->A) i)) = y`
-    (SUBST1_TAC o SYM) THENL
-     [MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC `k:K->bool` THEN
-      ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; RESTRICTION];
+    ASM_SIMP_TAC[FIELD_QUOTIENT_RING] THEN
+    MP_TAC(ISPECL
+     [`quotient_ring r (m:A->bool)`; `k:K->bool`;
+      `free_module (quotient_ring r (m:A->bool)) (k:K->bool)`;
+      `(g':(L->A->bool)->K->A->bool) o (f':(K->A->bool)->L->A->bool)`;
+      `\y:K->A->bool. y`] MODULE_HOMOMORPHISMS_EQ_FROM_FREE_MODULE) THEN
+    REWRITE_TAC[o_THM; MODULE_HOMOMORPHISM_ID] THEN
+    DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
+     [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+      EXISTS_TAC `free_module (quotient_ring r (m:A->bool)) (l:L->bool)` THEN
+      ASM_REWRITE_TAC[];
       ALL_TAC] THEN
-    SUBGOAL_THEN
-     `RESTRICTION k (x:K->A) IN group_carrier(FST(free_module r k))`
-    ASSUME_TAC THENL
-     [REWRITE_TAC[CONJUNCT1 FREE_MODULE; IN_ELIM_THM;
-                  RESTRICTION_IN_EXTENSIONAL] THEN
-      ASM_SIMP_TAC[RESTRICTION; FINITE_RESTRICT];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `RESTRICTION k (\i. ring_coset r m ((x:K->A) i)) =
-      RESTRICTION k (\i. ring_coset r m (RESTRICTION k x i))`
-    SUBST1_TAC THENL
-     [REWRITE_TAC[RESTRICTION_EXTENSION] THEN SIMP_TAC[RESTRICTION];
-      ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `RESTRICTION k (x:K->A)` o
-      check (free_in `f':(K->A->bool)->L->A->bool` o concl)) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `(f:(K->A)->L->A) (RESTRICTION k x)` o
-      check (free_in `g':(L->A->bool)->K->A->bool` o concl)) THEN
-    ASM_SIMP_TAC[]);;
+    FIRST_ASSUM(fun th ->
+      REWRITE_TAC[GSYM(MATCH_MP FREE_MODULE_MAP_BASIS th)]) THEN
+    ASM_SIMP_TAC[FREE_MODULE_BASIS_IN_FREE_MODULE]);;
 
 let ISOMORPHIC_FREE_MODULES_CARD_EQ = prove
  (`!(r:A ring) (k:K->bool) (l:L->bool).
         ~trivial_ring r /\ FINITE k /\ FINITE l /\
         isomorphic_module r (free_module r k,free_module r l)
         ==> CARD k = CARD l`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(free_module (r:A ring) (k:K->bool))`;
-                 `SND(free_module (r:A ring) (k:K->bool))`;
-                 `FST(free_module (r:A ring) (l:L->bool))`;
-                 `SND(free_module (r:A ring) (l:L->bool))`]
-    ISOMORPHIC_MODULE_PAIR) THEN
-  ASM_REWRITE_TAC[PAIR] THEN
-  DISCH_THEN(X_CHOOSE_TAC `f:(K->A)->L->A`) THEN
-  ABBREV_TAC
-   `g = \y:L->A. @x. x IN group_carrier(FST(free_module r (k:K->bool))) /\
-                     (f:(K->A)->L->A) x = y` THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(free_module (r:A ring) (k:K->bool))`;
-                 `SND(free_module (r:A ring) (k:K->bool))`;
-                 `FST(free_module (r:A ring) (l:L->bool))`;
-                 `SND(free_module (r:A ring) (l:L->bool))`; `f:(K->A)->L->A`]
-    MODULE_ISOMORPHISM_CHOICE_INVERSE) THEN
-  ASM_REWRITE_TAC[PAIR] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(free_module (r:A ring) (k:K->bool))`;
-                 `SND(free_module (r:A ring) (k:K->bool))`;
-                 `FST(free_module (r:A ring) (l:L->bool))`;
-                 `SND(free_module (r:A ring) (l:L->bool))`; `f:(K->A)->L->A`;
-                 `g:(L->A)->K->A`]
-    MODULE_ISOMORPHISM_INVERSE) THEN
-  ASM_REWRITE_TAC[PAIR; MODULE_FREE_MODULE] THEN ANTS_TAC THENL
-   [EXPAND_TAC "g" THEN ASM_SIMP_TAC[]; STRIP_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `free_module (r:A ring) (k:K->bool)`;
-                 `free_module (r:A ring) (l:L->bool)`; `f:(K->A)->L->A`]
-    MODULE_ISOMORPHISM_IMP_HOMOMORPHISM) THEN
-  MP_TAC(ISPECL [`r:A ring`; `free_module (r:A ring) (l:L->bool)`;
-                 `free_module (r:A ring) (k:K->bool)`; `g:(L->A)->K->A`]
-    MODULE_ISOMORPHISM_IMP_HOMOMORPHISM) THEN
-  ASM_REWRITE_TAC[PAIR] THEN REPEAT STRIP_TAC THEN
+  REWRITE_TAC[isomorphic_module] THEN REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `g:(L->A)->K->A` STRIP_ASSUME_TAC o
+    MATCH_MP MODULE_ISOMORPHISM_INVERSE_EXISTS_GEN) THEN
   REWRITE_TAC[GSYM LE_ANTISYM] THEN CONJ_TAC THEN
   MATCH_MP_TAC FREE_MODULE_RETRACT_CARD_LE THEN
-  EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[] THENL
-   [MAP_EVERY EXISTS_TAC [`f:(K->A)->L->A`; `g:(L->A)->K->A`];
-    MAP_EVERY EXISTS_TAC [`g:(L->A)->K->A`; `f:(K->A)->L->A`]] THEN
-  ASM_REWRITE_TAC[] THEN EXPAND_TAC "g" THEN ASM_SIMP_TAC[]);;
+  ASM_MESON_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM]);;
 
 let MODULE_FREE_RANK_UNIQUE = prove
  (`!r G (e:A->B->B) (k:K->bool) (l:L->bool)
@@ -707,6 +468,30 @@ let MODULE_FREE_RANK_UNIQUE = prove
      ISOMORPHIC_QUOTIENT_MODULE_TORSION)] THEN
   ASM_SIMP_TAC[MODULE_FREE_MODULE; MODULE_TORSION_FREE_MODULE]);;
 
+let MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE = prove
+ (`!r G (e:A->B->B) (k:K->bool) (N:C group#(A->C->C)).
+        ~trivial_ring r /\ FINITE k /\ module r N /\
+        module_torsion r (G,e) = group_carrier G /\
+        module_torsion r N = group_carrier(FST N) /\
+        isomorphic_module r ((G,e),prod_module (free_module r k) N)
+        ==> k = {} /\ isomorphic_module r ((G,e),N)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [MP_TAC(ISPECL
+     [`r:A ring`; `G:B group`; `e:A->B->B`; `k:K->bool`; `{}:K->bool`;
+      `N:C group#(A->C->C)`; `(G:B group,(e:A->B->B))`]
+     MODULE_FREE_RANK_UNIQUE) THEN
+    ASM_SIMP_TAC[FINITE_EMPTY; CARD_CLAUSES; CARD_EQ_0; FST] THEN
+    DISCH_THEN MATCH_MP_TAC THEN
+    MATCH_MP_TAC(el 2 (CONJUNCTS ISOMORPHIC_PROD_TRIVIAL_MODULE));
+    DISCH_THEN SUBST_ALL_TAC THEN
+    ISOMORPHIC_MODULE_TRANS_TAC
+     `prod_module (free_module (r:A ring) ({}:K->bool))
+                  (N:C group#(A->C->C))` THEN
+    ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC(CONJUNCT1 ISOMORPHIC_PROD_TRIVIAL_MODULE)] THEN
+  REWRITE_TAC[MODULE_FREE_MODULE; TRIVIAL_GROUP_FREE_MODULE_EMPTY]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Bases and dimension over a nontrivial ring. If a module has a finite      *)
 (* basis b, every basis c is finite with CARD c = CARD b                     *)
@@ -727,84 +512,45 @@ let MODULE_BASIS_FINITE_CARD = prove
         ~trivial_ring r /\ module r (G,e) /\
         module_basis r (G,e) b /\ FINITE b /\ module_basis r (G,e) c
         ==> FINITE c /\ CARD c = CARD b`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[TRIVIAL_RING_10] THEN STRIP_TAC THEN
-  SUBGOAL_THEN `FINITE(c:B->bool)` ASSUME_TAC THENL
-   [REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
-                         [MODULE_BASIS_PAIR])) THEN
-    FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP MODULE_SPAN_CLOSED) THEN
-    SUBGOAL_THEN
-     `(b:B->bool) SUBSET group_carrier G /\ (c:B->bool) SUBSET group_carrier G`
-    STRIP_ASSUME_TAC THENL
-     [CONJ_TAC THEN MATCH_MP_TAC MODULE_INDEPENDENT_IMP_SUBSET THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `e:A->B->B`] THEN ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!x:B. x IN b
-            ==> ?t. FINITE t /\ t SUBSET c /\ x IN module_span
-              (r:A ring) (G,e) t`
-    MP_TAC THENL
-     [REPEAT STRIP_TAC THEN MATCH_MP_TAC MODULE_SPAN_FINITARY THEN
-      ASM_REWRITE_TAC[] THEN
-      UNDISCH_TAC `(b:B->bool) SUBSET group_carrier G` THEN
-      UNDISCH_TAC `(x:B) IN b` THEN SET_TAC[];
-      REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
-      DISCH_THEN(X_CHOOSE_TAC `t:B->B->bool`)] THEN
-    MATCH_MP_TAC FINITE_SUBSET THEN
-    EXISTS_TAC `UNIONS (IMAGE (t:B->B->bool) b)` THEN
-    ASM_SIMP_TAC[FINITE_UNIONS; FINITE_IMAGE; FORALL_IN_IMAGE] THEN
-    SUBGOAL_THEN
-     `module_span (r:A ring) (G,e) (UNIONS (IMAGE (t:B->B->bool) b)) =
-      group_carrier G`
-    ASSUME_TAC THENL
-     [MATCH_MP_TAC SUBSET_ANTISYM THEN ASM_SIMP_TAC[MODULE_SPAN_SUBSET] THEN
-      FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV
-       [SYM(check (fun th -> lhand(concl th) =
-                             `module_span (r:A ring) (G,e)
-                              (b:B->bool)`) th)]) THEN
-      MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN
-      ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN; SUBSET; IN_INTER] THEN
-      X_GEN_TAC `x:B` THEN STRIP_TAC THEN
-      MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
-                     `(t:B->B->bool) x`; `UNIONS (IMAGE (t:B->B->bool) b)`]
-        MODULE_SPAN_MONO) THEN
-      ANTS_TAC THENL
-       [REWRITE_TAC[SUBSET; IN_UNIONS; EXISTS_IN_IMAGE] THEN
-        X_GEN_TAC `z:B` THEN DISCH_TAC THEN EXISTS_TAC `x:B` THEN
-        ASM_REWRITE_TAC[];
-        REWRITE_TAC[SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
-        ASM_SIMP_TAC[]];
-      ALL_TAC] THEN
-    REWRITE_TAC[SUBSET] THEN X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-    GEN_REWRITE_TAC I [TAUT `p <=> ~ ~p`] THEN DISCH_TAC THEN
-    UNDISCH_TAC `~(ring_1 r:A = ring_0 r)` THEN REWRITE_TAC[] THEN
-    SUBGOAL_THEN `(y:B) IN group_carrier G` ASSUME_TAC THENL
-     [UNDISCH_TAC `(c:B->bool) SUBSET group_carrier G` THEN
-      UNDISCH_TAC `(y:B) IN c` THEN SET_TAC[];
-      ALL_TAC] THEN
-    MATCH_MP_TAC(ISPECL
-     [`r:A ring`; `G:B group`; `e:A->B->B`; `y:B`;
-      `UNIONS (IMAGE (t:B->B->bool) b)`; `ring_1 r:A`; `group_inv G y:B`]
-     MODULE_INDEPENDENT_INSERT_IMP) THEN
-    ASM_SIMP_TAC[FINITE_UNIONS; FINITE_IMAGE; FORALL_IN_IMAGE; RING_1] THEN
-    CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_INDEPENDENT_MONO THEN EXISTS_TAC `c:B->bool` THEN
-        ASM_REWRITE_TAC[INSERT_SUBSET; UNIONS_SUBSET; FORALL_IN_IMAGE] THEN
-        ASM_SIMP_TAC[];
-        UNDISCH_TAC `module r (G:B group,e:A->B->B)` THEN
-        REWRITE_TAC[module_def] THEN STRIP_TAC THEN
-        ASM_SIMP_TAC[GROUP_MUL_RINV]];
-    ALL_TAC] THEN
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [ALL_TAC;
+    DISCH_TAC THEN MATCH_MP_TAC ISOMORPHIC_FREE_MODULES_CARD_EQ THEN
+    EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[] THEN
+    ISOMORPHIC_MODULE_TRANS_TAC `(G:B group,e:A->B->B)` THEN
+    ASM_SIMP_TAC[ISOMORPHIC_MODULE_FREE_MODULE_BASIS] THEN
+    ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
+    ASM_SIMP_TAC[ISOMORPHIC_MODULE_FREE_MODULE_BASIS]] THEN
+  REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [MODULE_BASIS_PAIR])) THEN
+  SUBGOAL_THEN
+   `!x:B. x IN b
+          ==> ?t. FINITE t /\ t SUBSET c /\
+                  x IN module_span r (G,e:A->B->B) t`
+  MP_TAC THENL
+   [X_GEN_TAC `x:B` THEN DISCH_TAC THEN MATCH_MP_TAC MODULE_SPAN_FINITARY THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_MESON_TAC[MODULE_INDEPENDENT_IMP_SUBSET; SUBSET];
+    REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
+    DISCH_THEN(X_CHOOSE_TAC `t:B->B->bool`)] THEN
+  MATCH_MP_TAC FINITE_SUBSET THEN
+  EXISTS_TAC `UNIONS (IMAGE (t:B->B->bool) b)` THEN
+  ASM_SIMP_TAC[FINITE_UNIONS; FINITE_IMAGE; FORALL_IN_IMAGE] THEN
+  REWRITE_TAC[SUBSET] THEN X_GEN_TAC `y:B` THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `c:B->bool`; `y:B`]
+    MODULE_INDEPENDENT_NOT_IN_SPAN_DELETE) THEN
   ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC(ISPECL [`r:A ring`; `c:B->bool`; `b:B->bool`]
-    ISOMORPHIC_FREE_MODULES_CARD_EQ) THEN
-  ASM_REWRITE_TAC[TRIVIAL_RING_10] THEN
-  MATCH_MP_TAC(ISPECL [`r:A ring`; `free_module (r:A ring) (c:B->bool)`;
-                       `(G:B group,e:A->B->B)`;
-                       `free_module (r:A ring) (b:B->bool)`]
-                      ISOMORPHIC_MODULE_TRANS) THEN
-  ASM_SIMP_TAC[ISOMORPHIC_MODULE_FREE_MODULE_BASIS] THEN
-  ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
-  ASM_SIMP_TAC[ISOMORPHIC_MODULE_FREE_MODULE_BASIS]);;
+  MATCH_MP_TAC(TAUT `(~q ==> p) ==> ~p ==> q`) THEN
+  REWRITE_TAC[IN_UNIONS; EXISTS_IN_IMAGE] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`;
+                 `module_span r (G:B group,e:A->B->B) (c DELETE (y:B))`]
+    MODULE_SPAN_MINIMAL) THEN
+  ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN] THEN ANTS_TAC THENL
+   [REWRITE_TAC[SUBSET; IN_INTER] THEN X_GEN_TAC `x:B` THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `(t:B->B->bool) x`;
+                   `c DELETE (y:B)`] MODULE_SPAN_MONO) THEN
+    ASM SET_TAC[];
+    ASM_MESON_TAC[MODULE_INDEPENDENT_IMP_SUBSET; SUBSET]]);;
 
 let MODULE_DIMENSION_UNIQUE = prove
  (`!r G (e:A->B->B) b n.
@@ -947,7 +693,8 @@ let FINITE_FREE_MODULE_EQ_DIMENSION = prove
 
 (* ------------------------------------------------------------------------- *)
 (* The dimension of constructions, over a nontrivial ring. A trivial module  *)
-(* has dimension 0, and the ring as a module over itself has dimension 1.    *)
+(* has dimension 0, a finite free module has dimension 0 only if it is       *)
+(* trivial, and the ring as a module over itself has dimension 1.            *)
 (* For finite free modules the dimension adds over binary and finite         *)
 (* products (MODULE_DIMENSION_PROD_MODULE, MODULE_DIMENSION_PRODUCT_MODULE), *)
 (* is kept by M/jM over r/j for a proper ideal j                             *)
@@ -988,6 +735,14 @@ let MODULE_DIMENSION_TRIVIAL = prove
     MATCH_MP_TAC SELECT_UNIQUE THEN
     REWRITE_TAC[FORALL_UNWIND_THM2; HAS_SIZE; FINITE_EMPTY; CARD_CLAUSES] THEN
     MESON_TAC[]]);;
+
+let MODULE_DIMENSION_EQ_0 = prove
+ (`!r (M:B group#(A->B->B)).
+        ~trivial_ring r /\ module r M /\ finite_free_module r M
+        ==> (module_dimension r M = 0 <=> trivial_group(FST M))`,
+  REWRITE_TAC[FORALL_PAIR_THM; finite_free_module; FST] THEN
+  REPEAT STRIP_TAC THEN
+  ASM_MESON_TAC[MODULE_BASIS_EMPTY; MODULE_DIMENSION_EQ_CARD; CARD_EQ_0]);;
 
 let MODULE_DIMENSION_RING_MODULE = prove
  (`!r:A ring. ~trivial_ring r ==> module_dimension r (ring_module r) = 1`,
@@ -1257,20 +1012,9 @@ let MODULE_DIMENSION_QUOTIENT_MODULE_TORSION = prove
                  `quotient_module (G:B group,(e:A->B->B)) Tor`]
     ISOMORPHIC_MODULE_TRANS) THEN
   DISCH_THEN MATCH_MP_TAC THEN CONJ_TAC THENL
-   [MATCH_MP_TAC ISOMORPHIC_MODULE_FREE_MODULE_BASIS THEN
-    ASM_SIMP_TAC[MODULE_SUBMODULE; module_basis] THEN CONJ_TAC THENL
-     [ALL_TAC;
-      MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`;
-                     `Sp:B->bool`; `t:B->bool`]
-        MODULE_SPAN_SUBGROUP_GENERATED) THEN
-      ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP]] THEN
-    MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (Sp:B->bool)`;
-                   `e:A->B->B`; `G:B group`; `e:A->B->B`; `\x:B. x`;
-                   `t:B->bool`] MODULE_INDEPENDENT_INJECTIVE_PREIMAGE) THEN
-    DISCH_THEN MATCH_MP_TAC THEN
-    ASM_SIMP_TAC[MODULE_SUBMODULE; IMAGE_ID;
-                 CARRIER_SUBGROUP_GENERATED_SUBGROUP;
-                 module_homomorphism; GROUP_HOMOMORPHISM_INCLUSION];
+   [EXPAND_TAC "Sp" THEN
+    ASM_MESON_TAC[MODULE_ISOMORPHISM_FREE_MODULE_SPAN;
+                  MODULE_ISOMORPHISM_IMP_ISOMORPHIC];
     ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
     ASM_SIMP_TAC[MODULE_SUBMODULE; MODULE_QUOTIENT_MODULE]]);;
 
@@ -1280,7 +1024,9 @@ let MODULE_DIMENSION_QUOTIENT_MODULE_TORSION = prove
 (* the part of s in the carrier counts, s and its span have the same         *)
 (* dimension, and for a submodule s it is the dimension of the module on s   *)
 (* (MODULE_DIMENSION_MODULE_ON). Over a nontrivial ring it is the size of    *)
-(* any finite independent set with the same span as s (MODULE_DIM_EQ_CARD).  *)
+(* any finite independent set with the same span as s (MODULE_DIM_EQ_CARD);  *)
+(* where the span of s is not free of finite rank, the value is not          *)
+(* specified, as for module_dimension.                                       *)
 (* ------------------------------------------------------------------------- *)
 
 let module_dim = new_definition
@@ -1296,28 +1042,7 @@ let MODULE_DIM_RESTRICT = prove
 let MODULE_DIM_SPAN = prove
  (`!r (M:B group#(A->B->B)) s.
         module_dim r M (module_span r M s) = module_dim r M s`,
-  let lemma = prove
-   (`!r (M:B group#(A->B->B)) s.
-          module_span r M (module_span r M s) = module_span r M s`,
-    REWRITE_TAC[FORALL_PAIR_THM] THEN
-    MAP_EVERY X_GEN_TAC
-     [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`] THEN
-    SUBGOAL_THEN
-     `!t. submodule r (G:B group,e:A->B->B) t
-          ==> (group_carrier G INTER module_span r (G,e) s SUBSET t <=>
-               group_carrier G INTER s SUBSET t)`
-    ASSUME_TAC THENL
-     [X_GEN_TAC `t:B->bool` THEN DISCH_TAC THEN EQ_TAC THEN DISCH_TAC THENL
-       [MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`]
-          MODULE_SPAN_SUPERSET_GEN) THEN ASM SET_TAC[];
-        MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`;
-                       `t:B->bool`] MODULE_SPAN_MINIMAL) THEN
-        ASM_REWRITE_TAC[] THEN SET_TAC[]];
-      GEN_REWRITE_TAC LAND_CONV [MODULE_SPAN_PAIR] THEN
-      GEN_REWRITE_TAC RAND_CONV [MODULE_SPAN_PAIR] THEN
-      AP_TERM_TAC THEN AP_TERM_TAC THEN
-      REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN ASM_MESON_TAC[]]) in
-  REWRITE_TAC[module_dim; submodule_generated; lemma]);;
+  REWRITE_TAC[module_dim; submodule_generated; MODULE_SPAN_SPAN]);;
 
 let MODULE_DIM_CARRIER = prove
  (`!r (M:B group#(A->B->B)).
@@ -1343,45 +1068,26 @@ let MODULE_DIM_INJECTIVE_IMAGE = prove
   MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
                        `e':A->C->C`; `f:B->C`; `u:B->bool`] THEN
   STRIP_TAC THEN
-  SUBGOAL_THEN `submodule (r:A ring) (H,e') (IMAGE (f:B->C) u)`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `(G:B group,(e:A->B->B))`;
-                   `(H:C group,(e':A->C->C))`; `f:B->C`; `u:B->bool`]
-      SUBMODULE_HOMOMORPHIC_IMAGE) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  REWRITE_TAC[module_dim; submodule_generated; module_on] THEN
-  SUBGOAL_THEN
-   `module_span r (G,e) (u:B->bool) = u /\
-    module_span (r:A ring) (H,e') (IMAGE (f:B->C) u) = IMAGE f u`
-   (fun th -> REWRITE_TAC[th]) THENL
-   [CONJ_TAC THENL [ASM_SIMP_TAC[MODULE_SPAN_EQ_SELF]; ALL_TAC] THEN
-    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-     [MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN ASM_REWRITE_TAC[INTER_SUBSET];
-      MATCH_MP_TAC MODULE_SPAN_SUPERSET THEN
-      ASM_MESON_TAC[SUBMODULE_IMP_SUBSET]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `group_carrier(subgroup_generated G (u:B->bool)) = u`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC CARRIER_SUBGROUP_GENERATED_SUBGROUP THEN
-    ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(subgroup_generated G (u:B->bool),(e:A->B->B))`;
-                 `(H:C group,(e':A->C->C))`; `f:B->C`]
-    (REWRITE_RULE[module_on] MODULE_ISOMORPHISM_ONTO_IMAGE)) THEN
-  MATCH_MP_TAC(TAUT `(p /\ q) /\ (r ==> s) ==> (p ==> (r <=> q)) ==> s`) THEN
-  CONJ_TAC THENL
-   [ASM_SIMP_TAC[MODULE_SUBMODULE] THEN
-    REWRITE_TAC[module_monomorphism; group_monomorphism] THEN
-    ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G:B group,(e:A->B->B))`;
-                   `(H:C group,(e':A->C->C))`; `u:B->bool`; `f:B->C`]
-      (REWRITE_RULE[module_on] MODULE_HOMOMORPHISM_FROM_SUBMODULE)) THEN
-    ASM_REWRITE_TAC[FST; SND] THEN SIMP_TAC[module_homomorphism];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[FST; SND; group_image] THEN DISCH_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBMODULE_IMP_SUBGROUP) THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(H:C group,e':A->C->C)`; `f:B->C`; `u:B->bool`]
+    SUBMODULE_HOMOMORPHIC_IMAGE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR] THEN
   MATCH_MP_TAC MODULE_DIMENSION_ISOMORPHIC_IMAGE THEN EXISTS_TAC `f:B->C` THEN
-  ASM_SIMP_TAC[MODULE_SUBMODULE]);;
+  ASM_SIMP_TAC[MODULE_SUBMODULE] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(subgroup_generated G (u:B->bool),e:A->B->B)`;
+                 `(H:C group,e':A->C->C)`; `f:B->C`]
+    MODULE_ISOMORPHISM_ONTO_IMAGE) THEN
+  ASM_SIMP_TAC[MODULE_SUBMODULE; FST; MODULE_ON_PAIR; group_image;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  ASM_SIMP_TAC[MODULE_MONOMORPHISM_INJECTIVE; FST;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(H:C group,e':A->C->C)`; `u:B->bool`; `f:B->C`]
+    MODULE_HOMOMORPHISM_FROM_SUBMODULE) THEN
+  ASM_REWRITE_TAC[MODULE_ON_PAIR]);;
 
 let MODULE_DIM_UNIQUE = prove
  (`!r (M:B group#(A->B->B)) s b n.
@@ -1525,14 +1231,8 @@ let FINITELY_GENERATED_MODULE_FINITE_BASIS = prove
         field r /\ module r (G,e)
         ==> (finitely_generated_module r (G,e) <=>
              finite_free_module r (G,e))`,
-  REPEAT STRIP_TAC THEN
-  REWRITE_TAC[finitely_generated_module; finite_free_module] THEN
-  EQ_TAC THENL
-   [DISCH_THEN(X_CHOOSE_THEN `s:B->bool` STRIP_ASSUME_TAC) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`]
-      MODULE_SPANNING_CONTAINS_BASIS) THEN
-    ASM_MESON_TAC[FINITE_SUBSET];
-    MESON_TAC[MODULE_BASIS_PAIR; MODULE_INDEPENDENT_IMP_SUBSET]]);;
+  SIMP_TAC[finite_free_module; GSYM MODULE_MATROID_FINITE_DIMENSIONAL;
+           GSYM MODULE_MATROID_BASIS; MATROID_FINITE_DIMENSIONAL_BASIS]);;
 
 let FINITE_MODULE_FINITE_BASIS = prove
  (`!k (M:B group#(A->B->B)).
@@ -1570,21 +1270,12 @@ let SUBMODULE_FINITE_BASIS_EXISTS = prove
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBMODULE_IMP_SUBSET) THEN
   SUBGOAL_THEN `module_span r (G,e:A->B->B) s = s` ASSUME_TAC THENL
    [ASM_SIMP_TAC[MODULE_SPAN_EQ_SELF]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `{}:B->bool`; `s:B->bool`]
-    MATROID_INTERMEDIATE_SPAN) THEN
-  ASM_SIMP_TAC[MODULE_MATROID; EMPTY_SUBSET; MATROID_INDEPENDENT_EMPTY;
-               UNION_EMPTY; MODULE_MATROID_INDEPENDENT] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `b:B->bool` THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  UNDISCH_TAC
-   `finitely_generated_module r (subgroup_generated G s,(e:A->B->B))` THEN
-  ASM_SIMP_TAC[FINITELY_GENERATED_MODULE_SUBGROUP_GENERATED] THEN
-  DISCH_THEN(X_CHOOSE_THEN `c:B->bool` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN `(c:B->bool) SUBSET group_carrier G` ASSUME_TAC THENL
-   [ASM SET_TAC[]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `b:B->bool`; `c:B->bool`]
-    MATROID_INDEPENDENT_CARD_LE_SPAN_FINITE) THEN
-  ASM_SIMP_TAC[MODULE_MATROID; MODULE_MATROID_INDEPENDENT]);;
+  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `s:B->bool`]
+    MATROID_CONTAINS_BASIS_DIM) THEN
+  ASM_SIMP_TAC[MODULE_MATROID_FINITE_DIM; MODULE_MATROID; FST; HAS_SIZE;
+               MODULE_MATROID_INDEPENDENT; SUBMODULE_GENERATED_EQ_MODULE_ON;
+               MODULE_ON_PAIR] THEN
+  MESON_TAC[]);;
 
 let FINITELY_GENERATED_SUBMODULE_GENERATED_FIELD = prove
  (`!k (M:B group#(A->B->B)) u.
@@ -1616,17 +1307,11 @@ let MODULE_INDEPENDENT_CARD_LE_DIMENSION = prove
         field r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
         module_independent r (G,e) s
         ==> FINITE s /\ CARD s <= module_dimension r (G,e)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`]
-    FINITELY_GENERATED_MODULE_FINITE_BASIS) THEN
-  ASM_REWRITE_TAC[finite_free_module] THEN
-  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-  ASM_SIMP_TAC[MODULE_DIMENSION_EQ_CARD; FIELD_IMP_NONTRIVIAL_RING] THEN
-  MATCH_MP_TAC MATROID_INDEPENDENT_CARD_LE_SPAN_FINITE THEN
-  EXISTS_TAC `module_matroid r (G,(e:A->B->B))` THEN
-  ASM_SIMP_TAC[MODULE_MATROID; MODULE_MATROID_INDEPENDENT] THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [MODULE_BASIS_PAIR]) THEN
-  ASM_MESON_TAC[MODULE_INDEPENDENT_IMP_SUBSET]);;
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `s:B->bool`]
+    MATROID_DIMENSION_GE_FINITE_CARD) THEN
+  ASM_SIMP_TAC[MODULE_MATROID_FINITE_DIMENSIONAL; MODULE_MATROID_INDEPENDENT;
+               MODULE_MATROID_DIMENSION]);;
 
 let MODULE_INDEPENDENT_CARD_EQ_DIMENSION = prove
  (`!r G (e:A->B->B) s.
@@ -1634,19 +1319,10 @@ let MODULE_INDEPENDENT_CARD_EQ_DIMENSION = prove
         module_independent r (G,e) s /\ CARD s = module_dimension r (G,e)
         ==> module_basis r (G,e) s`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_NONTRIVIAL_RING) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`]
-    MODULE_INDEPENDENT_EXTENDS_TO_BASIS) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-    MODULE_INDEPENDENT_CARD_LE_DIMENSION) THEN
-  ANTS_TAC THENL [ASM_MESON_TAC[module_basis]; STRIP_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-    MODULE_DIMENSION_EQ_CARD) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  SUBGOAL_THEN `s:B->bool = b` (fun th -> ASM_REWRITE_TAC[th]) THEN
-  MATCH_MP_TAC CARD_SUBSET_EQ THEN ASM_REWRITE_TAC[]);;
+  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `s:B->bool`]
+    MATROID_BASIS_LARGE_INDEPENDENT) THEN
+  ASM_SIMP_TAC[MODULE_MATROID_FINITE_DIMENSIONAL; MODULE_MATROID_INDEPENDENT;
+               MODULE_MATROID_DIMENSION; MODULE_MATROID_BASIS; LE_REFL]);;
 
 let MODULE_SPANNING_CARD_GE_DIMENSION = prove
  (`!r G (e:A->B->B) s.
@@ -1654,14 +1330,10 @@ let MODULE_SPANNING_CARD_GE_DIMENSION = prove
         s SUBSET group_carrier G /\ module_span r (G,e) s = group_carrier G
         ==> module_dimension r (G,e) <= CARD s`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_NONTRIVIAL_RING) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`]
-    MODULE_SPANNING_CONTAINS_BASIS) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-    MODULE_DIMENSION_EQ_CARD) THEN
-  ASM_MESON_TAC[FINITE_SUBSET; CARD_SUBSET]);;
+  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `s:B->bool`;
+                 `CARD(s:B->bool)`] MATROID_DIMENSION_LE) THEN
+  ASM_SIMP_TAC[MODULE_MATROID; MODULE_MATROID_DIMENSION; LE_REFL;
+               SUBSET_REFL]);;
 
 let MODULE_INDEPENDENT_CARD_SPANNING = prove
  (`!r G (e:A->B->B) s t.
@@ -1671,20 +1343,12 @@ let MODULE_INDEPENDENT_CARD_SPANNING = prove
         module_independent r (G,e) s /\ CARD t <= CARD s
         ==> module_span r (G,e) s = group_carrier G`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `finitely_generated_module r (G:B group,e:A->B->B)`
-  ASSUME_TAC THENL
-   [REWRITE_TAC[FINITELY_GENERATED_MODULE_PAIR] THEN
-    EXISTS_TAC `t:B->bool` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`]
-    MODULE_INDEPENDENT_CARD_EQ_DIMENSION) THEN
-  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`]
-      MODULE_INDEPENDENT_CARD_LE_DIMENSION) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `t:B->bool`]
-      MODULE_SPANNING_CARD_GE_DIMENSION) THEN
-    ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
-    SIMP_TAC[MODULE_BASIS_PAIR]]);;
+  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `s:B->bool`]
+    MATROID_BASIS_LARGE_INDEPENDENT) THEN
+  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `t:B->bool`;
+                 `CARD(s:B->bool)`] MATROID_DIMENSION_FINITE_LE) THEN
+  ASM_SIMP_TAC[MODULE_MATROID; MODULE_MATROID_INDEPENDENT; SUBSET_REFL;
+               MODULE_MATROID_BASIS; MODULE_BASIS_PAIR]);;
 
 let MODULE_FINITE_BASIS_CONTAINS = prove
  (`!r G (e:A->B->B) x.
@@ -1692,16 +1356,10 @@ let MODULE_FINITE_BASIS_CONTAINS = prove
         x IN group_carrier G /\ ~(x = group_id G)
         ==> ?b. FINITE b /\ module_basis r (G,e) b /\ x IN b`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `module_independent r (G,e:A->B->B) {x}` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[GSYM MODULE_MATROID_INDEPENDENT; matroid_independent;
-                 MODULE_MATROID] THEN
-    REWRITE_TAC[SING_SUBSET; IN_SING; FORALL_UNWIND_THM2] THEN
-    ASM_REWRITE_TAC[SET_RULE `{x:B} DELETE x = {}`] THEN
-    ASM_SIMP_TAC[MODULE_SPAN_EMPTY; IN_SING];
-    ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `{x:B}`]
     MODULE_INDEPENDENT_EXTENDS_TO_BASIS) THEN
-  ASM_REWRITE_TAC[SING_SUBSET] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  ASM_SIMP_TAC[MODULE_INDEPENDENT_SING; SING_SUBSET] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN
   X_GEN_TAC `b:B->bool` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
     MODULE_INDEPENDENT_CARD_LE_DIMENSION) THEN
@@ -1714,55 +1372,14 @@ let SUBMODULE_FINITE_BASIS_DIMENSION = prove
         ==> ?b. FINITE b /\ b SUBSET pr /\ module_independent k (G,e) b /\
                 (!x. x IN pr ==> x IN module_span k (G,e) b) /\
                 module_dim k (G,e) pr = CARD b`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[module_dim] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_NONTRIVIAL_RING) THEN
-  SUBGOAL_THEN `submodule_generated k (G,e) pr =
-                (subgroup_generated G pr,(e:A->B->B))`
-  SUBST1_TAC THENL
-   [ASM_SIMP_TAC[SUBMODULE_GENERATED_EQ_MODULE_ON; MODULE_ON_PAIR];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `module k (subgroup_generated G pr,(e:A->B->B))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_SUBMODULE THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`k:A ring`; `subgroup_generated G (pr:B->bool)`; `e:A->B->B`]
-    MODULE_BASIS_EXISTS) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `b:B->bool`) THEN
-  EXISTS_TAC `b:B->bool` THEN
-  SUBGOAL_THEN `(b:B->bool) SUBSET pr` ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_INDEPENDENT_IMP_SUBSET o
-      CONJUNCT1 o GEN_REWRITE_RULE I [module_basis]) THEN
-    MATCH_MP_TAC(SET_RULE `(t:B->bool) = u ==> b SUBSET t ==> b SUBSET u`) THEN
-    MATCH_MP_TAC CARRIER_SUBGROUP_GENERATED_SUBGROUP THEN
-    MATCH_MP_TAC SUBMODULE_IMP_SUBGROUP THEN
-    MAP_EVERY EXISTS_TAC [`k:A ring`; `e:A->B->B`] THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `module_independent k (G,e:A->B->B) b` ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `pr:B->bool`;
-                   `b:B->bool`]
-      MODULE_INDEPENDENT_SUBGROUP_GENERATED) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    FIRST_ASSUM(ACCEPT_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [module_basis]);
-    ALL_TAC] THEN
-  SUBGOAL_THEN `FINITE(b:B->bool)` ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`k:A ring`; `subgroup_generated G (pr:B->bool)`;
-                   `e:A->B->B`; `b:B->bool`]
-      MODULE_INDEPENDENT_CARD_LE_DIMENSION) THEN
-    FIRST_ASSUM(MP_TAC o CONJUNCT1 o GEN_REWRITE_RULE I [module_basis]) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `pr:B->bool`;
-                   `b:B->bool`]
-      MODULE_SPAN_SUBGROUP_GENERATED) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-    FIRST_ASSUM(MP_TAC o CONJUNCT2 o
-      GEN_REWRITE_RULE I [MODULE_BASIS_PAIR]) THEN
-    DISCH_THEN SUBST1_TAC THEN
-    MATCH_MP_TAC(SET_RULE `(t:B->bool) = u ==> !x. x IN u ==> x IN t`) THEN
-    MATCH_MP_TAC CARRIER_SUBGROUP_GENERATED_SUBGROUP THEN
-    MATCH_MP_TAC SUBMODULE_IMP_SUBGROUP THEN
-    MAP_EVERY EXISTS_TAC [`k:A ring`; `e:A->B->B`] THEN ASM_REWRITE_TAC[];
-    MATCH_MP_TAC MODULE_DIMENSION_EQ_CARD THEN ASM_REWRITE_TAC[]]);;
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `pr:B->bool`]
+    SUBMODULE_FINITE_BASIS_EXISTS) THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  X_GEN_TAC `b:B->bool` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC MODULE_DIM_EQ_CARD THEN
+  ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING] THEN CONV_TAC SYM_CONV THEN
+  ASM_SIMP_TAC[MODULE_SPAN_EQ_SELF]);;
 
 let MODULE_SPAN_CONTAINS_BASIS = prove
  (`!r G (e:A->B->B) p.
@@ -1770,51 +1387,12 @@ let MODULE_SPAN_CONTAINS_BASIS = prove
         finitely_generated_module r (submodule_generated r (G,e) p)
         ==> ?b. FINITE b /\ b SUBSET p /\ module_independent r (G,e) b /\
                 CARD b = module_dim r (G,e) p`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[module_dim] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_NONTRIVIAL_RING) THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `p:B->bool`]
-    MODULE_SUBMODULE_GENERATED) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `p:B->bool`]
-    (CONJUNCT1 SUBMODULE_GENERATED)) THEN
-  DISCH_TAC THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[submodule_generated; module_on; FST]) THEN
-  REWRITE_TAC[submodule_generated; module_on] THEN
-  ABBREV_TAC `sp = module_span r (G:B group,e:A->B->B) p` THEN
-  SUBGOAL_THEN `submodule r (G:B group,e:A->B->B) sp /\ p SUBSET sp`
-  STRIP_ASSUME_TAC THENL
-   [EXPAND_TAC "sp" THEN
-    ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN; MODULE_SPAN_SUPERSET];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (sp:B->bool)`;
-                 `e:A->B->B`; `p:B->bool`] MODULE_SPANNING_CONTAINS_BASIS) THEN
-  ASM_SIMP_TAC[MODULE_SPAN_SUBGROUP_GENERATED] THEN
-  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-  EXISTS_TAC `b:B->bool` THEN ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (sp:B->bool)`;
-                 `e:A->B->B`] FINITELY_GENERATED_MODULE_FINITE_BASIS) THEN
-  ASM_REWRITE_TAC[finite_free_module] THEN
-  DISCH_THEN(X_CHOOSE_THEN `c:B->bool` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN `FINITE(b:B->bool)` ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (sp:B->bool)`;
-                   `e:A->B->B`; `b:B->bool`; `c:B->bool`]
-      MODULE_BASES_CARD_EQ) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o MATCH_MP CARD_FINITE_CONG) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[MODULE_DIMENSION_EQ_CARD] THEN
-  SUBGOAL_THEN `(b:B->bool) SUBSET sp` ASSUME_TAC THENL
-   [MATCH_MP_TAC SUBSET_TRANS THEN EXISTS_TAC `p:B->bool` THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `CARD(b:B->bool) = CARD(c:B->bool)` SUBST1_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (sp:B->bool)`;
-                   `e:A->B->B`; `b:B->bool`; `c:B->bool`]
-      MODULE_BASES_CARD_EQ) THEN
-    ASM_SIMP_TAC[CARD_EQ_CARD];
-    ALL_TAC] THEN
-  UNDISCH_TAC `module_basis r (subgroup_generated G sp,(e:A->B->B)) b` THEN
-  ASM_SIMP_TAC[module_basis; MODULE_INDEPENDENT_SUBGROUP_GENERATED]);;
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`module_matroid r (G,e:A->B->B)`; `p:B->bool`]
+    MATROID_CONTAINS_BASIS_DIM) THEN
+  ASM_SIMP_TAC[MODULE_MATROID_FINITE_DIM; MODULE_MATROID_INDEPENDENT;
+               MODULE_MATROID_DIM; FST; HAS_SIZE] THEN
+  MESON_TAC[]);;
 
 let SUBMODULE_SPANNING_CARD_GE_DIMENSION = prove
  (`!k (M:B group#(A->B->B)) u S.
@@ -1822,45 +1400,9 @@ let SUBMODULE_SPANNING_CARD_GE_DIMENSION = prove
         FINITE S /\ S SUBSET group_carrier(FST M) /\
         u SUBSET module_span k M S
         ==> module_dim k M u <= CARD S`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`k:A ring`; `G:B group`; `e:A->B->B`; `u:B->bool`; `S:B->bool`] THEN
-  STRIP_TAC THEN
-  ABBREV_TAC `v = module_span (k:A ring) (G,e:A->B->B) (S:B->bool)` THEN
-  SUBGOAL_THEN `submodule (k:A ring) (G,e:A->B->B) (v:B->bool)`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "v" THEN ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN]; ALL_TAC] THEN
-  SUBGOAL_THEN `module k (subgroup_generated G v,(e:A->B->B))` ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_SUBMODULE THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `(S:B->bool) SUBSET v` ASSUME_TAC THENL
-   [EXPAND_TAC "v" THEN MATCH_MP_TAC MODULE_SPAN_SUPERSET THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `group_carrier(subgroup_generated G v) = (v:B->bool)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC CARRIER_SUBGROUP_GENERATED_SUBGROUP THEN
-    ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_span k (subgroup_generated G v,(e:A->B->B)) S = v`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `v:B->bool`;
-                   `S:B->bool`] MODULE_SPAN_SUBGROUP_GENERATED) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `submodule_generated k (G,e:A->B->B) v = (subgroup_generated G v,e)`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[SUBMODULE_GENERATED_EQ_MODULE_ON; MODULE_ON_PAIR];
-    ALL_TAC] THEN
-  TRANS_TAC LE_TRANS `module_dim k (G,e:A->B->B) (v:B->bool)` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC MODULE_DIM_SUBSET THEN
-    ASM_REWRITE_TAC[FINITELY_GENERATED_MODULE_PAIR] THEN
-    EXISTS_TAC `S:B->bool` THEN ASM_REWRITE_TAC[];
-    ASM_REWRITE_TAC[module_dim] THEN
-    MATCH_MP_TAC MODULE_SPANNING_CARD_GE_DIMENSION THEN
-    ASM_REWRITE_TAC[]]);;
+  REWRITE_TAC[FORALL_PAIR_THM; FST] THEN REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[GSYM MODULE_MATROID_DIM] THEN
+  MATCH_MP_TAC MATROID_DIM_LE_CARD_GEN THEN ASM_SIMP_TAC[MODULE_MATROID]);;
 
 let MODULE_DIM_SING = prove
  (`!r G (e:A->B->B) x.
@@ -1870,956 +1412,16 @@ let MODULE_DIM_SING = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `{x:B}`; `{x:B}`]
     MODULE_DIM_EQ_CARD) THEN
-  ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; FINITE_SING; CARD_SING] THEN
-  DISCH_THEN MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[GSYM MODULE_MATROID_INDEPENDENT; matroid_independent;
-               MODULE_MATROID] THEN
-  REWRITE_TAC[SING_SUBSET; IN_SING; FORALL_UNWIND_THM2] THEN
-  ASM_REWRITE_TAC[SET_RULE `{x:B} DELETE x = {}`] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `{}:B->bool`;
-                 `{group_id G:B}`] MODULE_SPAN_MINIMAL) THEN
-  ASM_SIMP_TAC[SUBMODULE_TRIVIAL; INTER_EMPTY; EMPTY_SUBSET] THEN
-  ASM SET_TAC[]);;
+  ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; FINITE_SING; CARD_SING;
+               MODULE_INDEPENDENT_SING]);;
 
 let MODULE_DIMENSION_ZERO_TRIVIAL = prove
  (`!r (G:B group) (e:A->B->B).
         field r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
         module_dimension r (G,e) = 0
         ==> trivial_group G`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[trivial_group] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_NONTRIVIAL_RING) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`]
-    FINITELY_GENERATED_MODULE_FINITE_BASIS) THEN
-  ASM_REWRITE_TAC[finite_free_module] THEN
-  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-    MODULE_DIMENSION_EQ_CARD) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SYM) THEN
-  ASM_SIMP_TAC[CARD_EQ_0] THEN DISCH_THEN SUBST_ALL_TAC THEN
-  UNDISCH_TAC `module_basis r (G:B group,(e:A->B->B)) {}` THEN
-  REWRITE_TAC[module_basis] THEN DISCH_THEN(SUBST1_TAC o SYM o CONJUNCT2) THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN
-    ASM_SIMP_TAC[SUBMODULE_TRIVIAL; INTER_EMPTY; EMPTY_SUBSET];
-    REWRITE_TAC[SING_SUBSET] THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G:B group,(e:A->B->B))`; `{}:B->bool`]
-      SUBMODULE_MODULE_SPAN) THEN
-    ASM_REWRITE_TAC[] THEN SIMP_TAC[submodule; subgroup_of]]);;
-
-(* ------------------------------------------------------------------------- *)
-(* Rank and nullity. For a homomorphism f of vector spaces whose domain is   *)
-(* finitely generated, the kernel and the image are finitely generated and   *)
-(* their dimensions add up to that of the domain                             *)
-(* (MODULE_DIMENSION_KERNEL_IMAGE): a basis k0 of the kernel extends to a    *)
-(* basis b of the domain, and f is injective on b DIFF k0 with image a basis *)
-(* of the image. The same count holds for the restriction of f to a finitely *)
-(* generated submodule (MODULE_DIM_KERNEL_IMAGE_SUBMODULE).                  *)
-(*                                                                           *)
-(* So the dimension is additive along exact sequences:                       *)
-(* dim N = dim im f + dim im g if M -> N -> P is exact at N                  *)
-(* (MODULE_EXACTNESS_DIMENSION), dim N = dim M + dim P for a short exact     *)
-(* sequence, dim M = dim n + dim M/n for a submodule n                       *)
-(* (MODULE_DIMENSION_QUOTIENT), and by the second isomorphism theorem        *)
-(* dim(s + t) + dim(s INTER t) = dim s + dim t for finitely generated        *)
-(* submodules s and t (MODULE_DIM_SUMS_INTER). A space with a monomorphism   *)
-(* into a finitely generated space is finitely generated of no larger        *)
-(* dimension, and there is a monomorphism from a finitely generated space    *)
-(* into every finitely generated space of at least its dimension.            *)
-(* ------------------------------------------------------------------------- *)
-
-let MODULE_DIMENSION_KERNEL_IMAGE = prove
- (`!r G (e:A->B->B) G' (e':A->C->C) f.
-        field r /\ module r (G,e) /\
-        module_homomorphism r ((G,e),(G',e')) f /\
-        finitely_generated_module r (G,e)
-        ==> finitely_generated_module r
-              (subgroup_generated G (group_kernel (G,G') f),e) /\
-            finitely_generated_module r
-              (subgroup_generated G' (group_image (G,G') f),e') /\
-            module_dim r (G,e) (group_kernel (G,G') f) +
-            module_dim r (G',e') (group_image (G,G') f) =
-            module_dimension r (G,e)`,
-  let lemma = prove
-   (`!r G (e:A->B->B) G' (e':A->C->C) f.
-          field r /\ module r (G,e) /\ module r (G',e') /\
-          module_homomorphism r ((G,e),(G',e')) f /\
-          finitely_generated_module r (G,e)
-          ==> finitely_generated_module r
-                (subgroup_generated G (group_kernel (G,G') f),e) /\
-              finitely_generated_module r
-                (subgroup_generated G' (group_image (G,G') f),e') /\
-              module_dim r (G,e) (group_kernel (G,G') f) +
-              module_dim r (G',e') (group_image (G,G') f) =
-              module_dimension r (G,e)`,
-    REPEAT GEN_TAC THEN STRIP_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_NONTRIVIAL_RING) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`;
-                   `e':A->C->C`; `f:B->C`] SUBMODULE_GROUP_KERNEL) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`;
-                   `e':A->C->C`; `f:B->C`] SUBMODULE_GROUP_IMAGE) THEN
-    ASM_REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`;
-                   `e':A->C->C`; `f:B->C`]
-      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM) THEN
-    ASM_REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-    STRIP_TAC THEN
-    ABBREV_TAC `kr = group_kernel (G,G') (f:B->C)` THEN
-    ABBREV_TAC `im = group_image (G,G') (f:B->C)` THEN
-    REPEAT DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `kr:B->bool`]
-      MODULE_DIMENSION_MODULE_ON) THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G':C group,e':A->C->C)`; `im:C->bool`]
-      MODULE_DIMENSION_MODULE_ON) THEN
-    ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN
-    REPEAT(DISCH_THEN(SUBST1_TAC o SYM)) THEN
-    SUBGOAL_THEN `module_span r (G,e:A->B->B) kr = kr` ASSUME_TAC THENL
-     [ASM_SIMP_TAC[MODULE_SPAN_EQ_SELF]; ALL_TAC] THEN
-    MAP_EVERY (fun th ->
-        STRIP_ASSUME_TAC(CONJ (MATCH_MP SUBMODULE_IMP_SUBGROUP th)
-                              (MATCH_MP SUBMODULE_IMP_SUBSET th)))
-     [ASSUME `submodule r (G,e:A->B->B) kr`;
-      ASSUME `submodule r (G',e':A->C->C) im`] THEN
-    MP_TAC(ISPEC `submatroid (module_matroid r (G,(e:A->B->B))) kr`
-      MATROID_BASIS_EXISTS) THEN
-    ASM_SIMP_TAC[MATROID_BASIS_SUBMATROID; MODULE_MATROID;
-                 MODULE_MATROID_INDEPENDENT] THEN
-    DISCH_THEN(X_CHOOSE_THEN `k0:B->bool` STRIP_ASSUME_TAC) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `k0:B->bool`]
-      MODULE_INDEPENDENT_EXTENDS_TO_BASIS) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-    FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [MODULE_BASIS_PAIR] o
-      check (fun th -> concl th = `module_basis r (G,e:A->B->B) b`)) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-      MODULE_INDEPENDENT_CARD_LE_DIMENSION) THEN
-    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
-    SUBGOAL_THEN `FINITE(k0:B->bool)` ASSUME_TAC THENL
-     [ASM_MESON_TAC[FINITE_SUBSET]; ALL_TAC] THEN
-    SUBGOAL_THEN `(b:B->bool) SUBSET group_carrier G` ASSUME_TAC THENL
-     [ASM_MESON_TAC[MODULE_INDEPENDENT_IMP_SUBSET]; ALL_TAC] THEN
-    FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP MODULE_SPAN_CLOSED o
-      check (fun th -> concl th = `module r (G,e:A->B->B)`)) THEN
-    SUBGOAL_THEN
-     `!x. x IN b DIFF k0
-          ==> ~((f:B->C) x IN module_span r (G',e':A->C->C)
-                                (IMAGE f ((b DIFF k0) DELETE x)))`
-    ASSUME_TAC THENL
-     [X_GEN_TAC `x:B` THEN REWRITE_TAC[IN_DIFF] THEN STRIP_TAC THEN
-      MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`;
-                     `e':A->C->C`; `f:B->C`; `(b DIFF k0) DELETE (x:B)`]
-        MODULE_SPAN_HOMOMORPHIC_IMAGE) THEN
-      ANTS_TAC THENL [ASM SET_TAC[]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
-      REWRITE_TAC[IN_IMAGE; NOT_EXISTS_THM] THEN
-      X_GEN_TAC `z:B` THEN STRIP_TAC THEN
-      UNDISCH_TAC `module_independent r (G,e:A->B->B) b` THEN
-      ASM_SIMP_TAC[GSYM MODULE_MATROID_INDEPENDENT; matroid_independent;
-                   MODULE_MATROID] THEN
-      DISCH_THEN(MP_TAC o SPEC `x:B` o last o CONJUNCTS) THEN
-      ASM_REWRITE_TAC[] THEN
-      SUBGOAL_THEN `(x:B) IN group_carrier G /\ (z:B) IN group_carrier G`
-      STRIP_ASSUME_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN `group_mul G (x:B) (group_inv G z) IN kr` ASSUME_TAC THENL
-       [SUBST1_TAC(SYM(ASSUME `group_kernel (G,G') (f:B->C) = kr`)) THEN
-        REWRITE_TAC[group_kernel; IN_ELIM_THM] THEN
-        ASM_SIMP_TAC[GROUP_MUL; GROUP_INV] THEN
-        ASM_SIMP_TAC[GROUP_MUL_RINV];
-        ALL_TAC] THEN
-      SUBGOAL_THEN
-       `module_span r (G,e:A->B->B) k0 SUBSET
-        module_span r (G,e) (b DELETE x) /\
-        module_span r (G,e) ((b DIFF k0) DELETE x) SUBSET
-        module_span r (G,e) (b DELETE x)`
-      STRIP_ASSUME_TAC THENL
-       [CONJ_TAC THEN MATCH_MP_TAC MODULE_SPAN_MONO THEN ASM SET_TAC[];
-        ALL_TAC] THEN
-      SUBGOAL_THEN `x:B = group_mul G (group_mul G x (group_inv G z)) z`
-      (fun th -> GEN_REWRITE_TAC LAND_CONV [th]) THENL
-       [ASM_SIMP_TAC[GSYM GROUP_MUL_ASSOC; GROUP_INV; GROUP_MUL_LINV;
-                     GROUP_MUL_RID];
-        FIRST_X_ASSUM MATCH_MP_TAC THEN ASM SET_TAC[]];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!x y. x IN b DIFF k0 /\ y IN b DIFF k0 /\ (f:B->C) x = f y ==> x = y`
-    ASSUME_TAC THENL
-     [MAP_EVERY X_GEN_TAC [`x:B`; `y:B`] THEN STRIP_TAC THEN
-      ASM_CASES_TAC `x:B = y` THEN ASM_REWRITE_TAC[] THEN
-      FIRST_X_ASSUM(MP_TAC o SPEC `x:B` o check (fun th ->
-        is_forall(concl th) &&
-        can (find_term ((=) `module_span r (G',e':A->C->C)`)) (concl th))) THEN
-      ASM_REWRITE_TAC[] THEN
-      MP_TAC(ISPECL [`r:A ring`; `G':C group`; `e':A->C->C`;
-                     `IMAGE (f:B->C) ((b DIFF k0) DELETE x)`]
-        MODULE_SPAN_SUPERSET) THEN
-      ANTS_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      REWRITE_TAC[SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
-      REWRITE_TAC[IN_IMAGE] THEN EXISTS_TAC `y:B` THEN ASM SET_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `module_independent r (G',e':A->C->C) (IMAGE (f:B->C) (b DIFF k0))`
-    ASSUME_TAC THENL
-     [ASM_SIMP_TAC[GSYM MODULE_MATROID_INDEPENDENT; matroid_independent;
-                   MODULE_MATROID] THEN
-      CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-      REWRITE_TAC[FORALL_IN_IMAGE] THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o SPEC `x:B` o check (fun th ->
-        is_forall(concl th) &&
-        can (find_term ((=) `module_span r (G',e':A->C->C)`)) (concl th))) THEN
-      ASM_REWRITE_TAC[CONTRAPOS_THM] THEN
-      MATCH_MP_TAC(SET_RULE
-       `!s t y:C. s SUBSET t ==> (y IN s ==> y IN t)`) THEN
-      MATCH_MP_TAC MODULE_SPAN_MONO THEN ASM SET_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `IMAGE (f:B->C) (b DIFF k0) SUBSET im` ASSUME_TAC THENL
-     [EXPAND_TAC "im" THEN REWRITE_TAC[group_image] THEN ASM SET_TAC[];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `module_span r (G',e':A->C->C) (IMAGE (f:B->C) (b DIFF k0)) = im`
-    ASSUME_TAC THENL
-     [EXPAND_TAC "im" THEN REWRITE_TAC[group_image] THEN
-      FIRST_ASSUM((fun th ->
-          GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [SYM th]) o
-        check (fun th -> concl th = `module_span r (G,e:A->B->B) b =
-                                     group_carrier G`)) THEN
-      MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`;
-                     `e':A->C->C`; `f:B->C`; `b:B->bool`]
-        MODULE_SPAN_HOMOMORPHIC_IMAGE) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-      MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-       [MATCH_MP_TAC MODULE_SPAN_MONO THEN ASM SET_TAC[];
-        MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN
-        ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN] THEN
-        REWRITE_TAC[SUBSET; IN_INTER; IN_IMAGE] THEN X_GEN_TAC `y:C` THEN
-        DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN `x:B`
-          (CONJUNCTS_THEN2 SUBST_ALL_TAC ASSUME_TAC))) THEN
-        ASM_CASES_TAC `(x:B) IN k0` THENL
-         [SUBGOAL_THEN `(f:B->C) x = group_id G'` SUBST1_TAC THENL
-           [UNDISCH_TAC `(k0:B->bool) SUBSET kr` THEN
-            SUBST1_TAC(SYM(ASSUME `group_kernel (G,G') (f:B->C) = kr`)) THEN
-            REWRITE_TAC[group_kernel; SUBSET; IN_ELIM_THM] THEN ASM_SMT_TAC[];
-            ASM_SMT_TAC[MODULE_SPAN_CLOSED]];
-          MP_TAC(ISPECL [`r:A ring`; `G':C group`; `e':A->C->C`;
-                         `IMAGE (f:B->C) (b DIFF k0)`]
-            MODULE_SPAN_SUPERSET) THEN
-          ANTS_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
-          REWRITE_TAC[SUBSET] THEN DISCH_THEN MATCH_MP_TAC THEN
-          ASM SET_TAC[]]];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `module_basis r (subgroup_generated G kr,e:A->B->B) k0 /\
-      module_basis r (subgroup_generated G' im,e':A->C->C)
-                   (IMAGE (f:B->C) (b DIFF k0))`
-    STRIP_ASSUME_TAC THENL
-     [REWRITE_TAC[module_basis] THEN
-      ASM_SIMP_TAC[MODULE_INDEPENDENT_SUBGROUP_GENERATED;
-                   MODULE_SPAN_SUBGROUP_GENERATED;
-                   CARRIER_SUBGROUP_GENERATED_SUBGROUP];
-      ALL_TAC] THEN
-    MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (kr:B->bool)`;
-                   `e:A->B->B`; `k0:B->bool`] MODULE_DIMENSION_EQ_CARD) THEN
-    MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G' (im:C->bool)`;
-                   `e':A->C->C`; `IMAGE (f:B->C) (b DIFF k0)`]
-      MODULE_DIMENSION_EQ_CARD) THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-      MODULE_DIMENSION_EQ_CARD) THEN
-    ASM_SIMP_TAC[MODULE_SUBMODULE; FINITE_IMAGE; FINITE_DIFF] THEN
-    REPEAT DISCH_TAC THEN
-    ASM_SIMP_TAC[FINITELY_GENERATED_MODULE_FINITE_BASIS; MODULE_SUBMODULE;
-                 finite_free_module] THEN
-    REPEAT CONJ_TAC THENL
-     [EXISTS_TAC `k0:B->bool` THEN ASM_REWRITE_TAC[];
-      EXISTS_TAC `IMAGE (f:B->C) (b DIFF k0)` THEN
-      ASM_SIMP_TAC[FINITE_IMAGE; FINITE_DIFF];
-      MP_TAC(ISPECL [`f:B->C`; `b DIFF (k0:B->bool)`] CARD_IMAGE_INJ) THEN
-      ANTS_TAC THENL
-       [CONJ_TAC THENL [FIRST_ASSUM ACCEPT_TAC; ASM_SIMP_TAC[FINITE_DIFF]];
-        DISCH_THEN SUBST1_TAC] THEN
-      ASM_SIMP_TAC[CARD_DIFF] THEN
-      MP_TAC(ISPECL [`k0:B->bool`; `b:B->bool`] CARD_SUBSET) THEN
-      ASM_REWRITE_TAC[] THEN ARITH_TAC]) in
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  ABBREV_TAC `im = group_image (G,G') (f:B->C)` THEN
-  SUBGOAL_THEN `submodule r (G',e':A->C->C) im` ASSUME_TAC THENL
-   [EXPAND_TAC "im" THEN MATCH_MP_TAC SUBMODULE_GROUP_IMAGE THEN
-    EXISTS_TAC `e:A->B->B` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBMODULE_IMP_SUBGROUP) THEN
-  SUBGOAL_THEN
-   `module_homomorphism r
-     ((G,e:A->B->B),(subgroup_generated G' im,e':A->C->C)) f`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
-                   `(G':C group,e':A->C->C)`; `im:C->bool`; `f:B->C`]
-      MODULE_HOMOMORPHISM_INTO_SUBMODULE) THEN
-    ASM_REWRITE_TAC[MODULE_ON_PAIR; FST] THEN DISCH_THEN MATCH_MP_TAC THEN
-    EXPAND_TAC "im" THEN REWRITE_TAC[group_image; SUBSET_REFL];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `module r (subgroup_generated G' im,e':A->C->C)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_EPIMORPHIC_IMAGE THEN
-    MAP_EVERY EXISTS_TAC [`(G:B group,e:A->B->B)`; `f:B->C`] THEN
-    ASM_REWRITE_TAC[module_epimorphism; group_epimorphism; FST] THEN
-    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN CONJ_TAC THENL
-     [ASM_MESON_TAC[MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM];
-      EXPAND_TAC "im" THEN REWRITE_TAC[group_image]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_image (G,subgroup_generated G' im) (f:B->C) = im`
-  ASSUME_TAC THENL
-   [EXPAND_TAC "im" THEN REWRITE_TAC[group_image]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_dim r (subgroup_generated G' im,e':A->C->C) im =
-    module_dim r (G',e') im`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL
-     [`r:A ring`; `(subgroup_generated G' (im:C->bool),e':A->C->C)`]
-      MODULE_DIM_CARRIER) THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G':C group,e':A->C->C)`; `im:C->bool`]
-      MODULE_DIMENSION_MODULE_ON) THEN
-    ASM_SIMP_TAC[MODULE_ON_PAIR; FST; CARRIER_SUBGROUP_GENERATED_SUBGROUP];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`;
-                 `subgroup_generated G' (im:C->bool)`; `e':A->C->C`;
-                 `f:B->C`] lemma) THEN
-  ASM_SIMP_TAC[group_kernel; CONJUNCT2 SUBGROUP_GENERATED;
-               SUBGROUP_GENERATED_IDEMPOT; SUBSET_REFL]);;
-
-let MODULE_DIM_KERNEL_IMAGE_SUBMODULE = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f s.
-        field r /\ module r M /\ module_homomorphism r (M,N) f /\
-        submodule r M s /\ finitely_generated_module r (module_on M s)
-        ==> submodule r M {x | x IN s /\ f x = group_id(FST N)} /\
-            submodule r N (IMAGE f s) /\
-            module_dim r M {x | x IN s /\ f x = group_id(FST N)} +
-            module_dim r N (IMAGE f s) =
-            module_dim r M s`,
-  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
-                       `e':A->C->C`; `f:B->C`; `s:B->bool`] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN `module r (subgroup_generated G s,(e:A->B->B))` ASSUME_TAC THENL
-   [ASM_MESON_TAC[MODULE_SUBMODULE]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_homomorphism r ((subgroup_generated G s,(e:A->B->B)),
-                           (H:C group,(e':A->C->C))) f`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `(G:B group,(e:A->B->B))`;
-                   `(H:C group,(e':A->C->C))`; `s:B->bool`; `f:B->C`]
-      (REWRITE_RULE[module_on] MODULE_HOMOMORPHISM_FROM_SUBMODULE)) THEN
-    ASM_REWRITE_TAC[FST; SND];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `group_carrier(subgroup_generated G s) = (s:B->bool)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC CARRIER_SUBGROUP_GENERATED_SUBGROUP THEN
-    ASM_SMT_TAC[submodule];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (s:B->bool)`;
-                 `e:A->B->B`; `H:C group`; `e':A->C->C`; `f:B->C`]
-    MODULE_DIMENSION_KERNEL_IMAGE) THEN
-  ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[group_kernel; group_image] THEN ASM_REWRITE_TAC[] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `submodule r (subgroup_generated G s,(e:A->B->B))
-      {x | x IN s /\ (f:B->C) x = group_id H}`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (s:B->bool)`;
-                   `e:A->B->B`; `H:C group`; `e':A->C->C`; `f:B->C`]
-      SUBMODULE_GROUP_KERNEL) THEN
-    ASM_REWRITE_TAC[group_kernel];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `submodule r (G,(e:A->B->B)) {x | x IN s /\ (f:B->C) x = group_id H} /\
-    {x | x IN s /\ (f:B->C) x = group_id H} SUBSET s`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SMT_TAC[SUBMODULE_OF_SUBGROUP_GENERATED]; ALL_TAC] THEN
-  SUBGOAL_THEN `submodule r (H,(e':A->C->C)) (IMAGE (f:B->C) s)`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `(G:B group,(e:A->B->B))`;
-                   `(H:C group,(e':A->C->C))`; `f:B->C`; `s:B->bool`]
-      SUBMODULE_HOMOMORPHIC_IMAGE) THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[] THEN
-  FIRST_X_ASSUM(MP_TAC o check (fun th -> is_eq(concl th) &&
-    can (find_term (fun t -> try fst(dest_const t) = "module_dimension"
-                             with Failure _ -> false)) (concl th))) THEN
-  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR;
-               SUBGROUP_GENERATED_IDEMPOT]);;
-
-let MODULE_EXACTNESS_DIMENSION = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D)) f g.
-        field r /\ module r N /\
-        finitely_generated_module r N /\ module_exactness r (M,N,P) (f,g)
-        ==> finitely_generated_module r
-              (module_on N (group_image (FST M,FST N) f)) /\
-            finitely_generated_module r
-              (module_on P (group_image (FST N,FST P) g)) /\
-            module_dimension r N =
-            module_dim r N (group_image (FST M,FST N) f) +
-            module_dim r P (group_image (FST N,FST P) g)`,
-  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`; `e':A->C->C`;
-    `G'':D group`; `e'':A->D->D`; `f:B->C`; `g:C->D`] THEN
-  REWRITE_TAC[module_exactness; FST; SND] THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G':C group`; `e':A->C->C`; `G'':D group`;
-                 `e'':A->D->D`; `g:C->D`] MODULE_DIMENSION_KERNEL_IMAGE) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[]);;
-
-let SHORT_EXACT_MODULE_SEQUENCE_DIMENSION = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D)) f g.
-        field r /\ module r M /\ module r N /\
-        finitely_generated_module r N /\
-        short_exact_module_sequence r (M,N,P) (f,g)
-        ==> finitely_generated_module r M /\
-            finitely_generated_module r P /\
-            module_dimension r N =
-            module_dimension r M + module_dimension r P`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`; `e':A->C->C`;
-    `G'':D group`; `e'':A->D->D`; `f:B->C`; `g:C->D`] THEN
-  REWRITE_TAC[short_exact_module_sequence] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
-                 `(G':C group,e':A->C->C)`; `(G'':D group,e'':A->D->D)`;
-                 `f:B->C`; `g:C->D`] MODULE_EXACTNESS_DIMENSION) THEN
-  ASM_REWRITE_TAC[FST; SND; MODULE_ON_PAIR] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `group_image (G':C group,G'':D group) g = group_carrier G''`
-  SUBST_ALL_TAC THENL
-   [RULE_ASSUM_TAC(REWRITE_RULE[MODULE_EPIMORPHISM_SURJECTIVE]) THEN
-    ASM_REWRITE_TAC[group_image];
-    ALL_TAC] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE[SUBGROUP_GENERATED_GROUP_CARRIER]) THEN
-  ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
-                 `(G':C group,e':A->C->C)`; `f:B->C`]
-    (REWRITE_RULE[module_on] MODULE_ISOMORPHISM_ONTO_IMAGE)) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `submodule r (G':C group,e':A->C->C) (group_image (G:B group,G') f)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC SUBMODULE_GROUP_IMAGE THEN
-    ASM_SMT_TAC[module_monomorphism];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module r (subgroup_generated G' (group_image (G:B group,G':C group) f),
-              e':A->C->C)`
-  ASSUME_TAC THENL [ASM_SIMP_TAC[MODULE_SUBMODULE]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `isomorphic_module r
-     ((subgroup_generated G' (group_image (G:B group,G':C group) f),
-       e':A->C->C),(G,e:A->B->B))`
-  ASSUME_TAC THENL
-   [ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
-    ASM_MESON_TAC[MODULE_ISOMORPHISM_IMP_ISOMORPHIC];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `(subgroup_generated G' (group_image (G:B group,G':C group) f),
-      e':A->C->C)`;
-    `(G:B group,e:A->B->B)`] ISOMORPHIC_MODULE_DIMENSION) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `(subgroup_generated G' (group_image (G:B group,G':C group) f),
-      e':A->C->C)`;
-    `(G:B group,e:A->B->B)`] ISOMORPHIC_MODULE_FINITE_GENERATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G':C group,e':A->C->C)`;
-                 `group_image (G:B group,G':C group) f`]
-    MODULE_DIMENSION_MODULE_ON) THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G'':D group,e'':A->D->D)`]
-    MODULE_DIM_CARRIER) THEN
-  ASM_REWRITE_TAC[MODULE_ON_PAIR; FST] THEN
-  DISCH_THEN SUBST1_TAC THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  DISCH_TAC THEN DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[]);;
-
-let MODULE_DIMENSION_QUOTIENT = prove
- (`!r (M:B group#(A->B->B)) n.
-        field r /\ module r M /\ submodule r M n /\
-        finitely_generated_module r M
-        ==> finitely_generated_module r (module_on M n) /\
-            finitely_generated_module r (quotient_module M n) /\
-            module_dimension r M =
-            module_dim r M n + module_dimension r (quotient_module M n)`,
-  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `n:B->bool`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `n:B->bool`]
-    MODULE_DIMENSION_MODULE_ON) THEN
-  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MP_TAC(ISPECL [`r:A ring`;
-                 `(subgroup_generated (G:B group) (n:B->bool),(e:A->B->B))`;
-                 `(G:B group,e:A->B->B)`;
-                 `quotient_module (G:B group,e:A->B->B) n`;
-                 `\x:B. x`; `right_coset (G:B group) n`]
-    SHORT_EXACT_MODULE_SEQUENCE_DIMENSION) THEN
-  ASM_SIMP_TAC[SHORT_EXACT_MODULE_SEQUENCE_SUBMODULE; MODULE_SUBMODULE;
-               MODULE_QUOTIENT_MODULE]);;
-
-let MODULE_DIMENSION_QUOTIENT_NESTED = prove
- (`!r (M:B group#(A->B->B)) s t.
-        field r /\ module r M /\ submodule r M s /\ submodule r M t /\
-        t SUBSET s /\ finitely_generated_module r (module_on M s)
-        ==> module r (quotient_module (module_on M s) t) /\
-            finitely_generated_module r (quotient_module (module_on M s) t) /\
-            module_dim r M s =
-            module_dim r M t +
-            module_dimension r (quotient_module (module_on M s) t)`,
-  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR; module_dim] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`;
-                       `t:B->bool`] THEN STRIP_TAC THEN
-  ASM_SIMP_TAC[(REWRITE_RULE[module_on] SUBMODULE_GENERATED_EQ_MODULE_ON); FST;
-               SND] THEN
-  SUBGOAL_THEN `submodule r (subgroup_generated G s,(e:A->B->B)) t`
-  ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBMODULE_OF_SUBGROUP_GENERATED]; ALL_TAC] THEN
-  SUBGOAL_THEN `module r (subgroup_generated G s,(e:A->B->B))` ASSUME_TAC THENL
-   [ASM_MESON_TAC[MODULE_SUBMODULE]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(subgroup_generated (G:B group) s,(e:A->B->B))`;
-                 `t:B->bool`] MODULE_DIMENSION_QUOTIENT) THEN
-  ASM_SIMP_TAC[MODULE_QUOTIENT_MODULE; GSYM MODULE_DIMENSION_MODULE_ON;
-               MODULE_ON_PAIR; SUBGROUP_GENERATED_IDEMPOT]);;
-
-let MODULE_DIM_SUMS_INTER = prove
- (`!r (M:B group#(A->B->B)) s t.
-        field r /\ module r M /\ submodule r M s /\ submodule r M t /\
-        finitely_generated_module r (module_on M s) /\
-        finitely_generated_module r (module_on M t)
-        ==> module_dim r M (group_setmul (FST M) s t) +
-            module_dim r M (s INTER t) =
-            module_dim r M s + module_dim r M t`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; MODULE_ON_PAIR] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`; `t:B->bool`] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `submodule r (G:B group,e:A->B->B) (group_setmul G s t) /\
-    submodule r (G,e) (s INTER t)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SIMP_TAC[SUBMODULE_GROUP_SETMUL; SUBMODULE_INTER]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(s:B->bool) SUBSET group_setmul G s t /\ t SUBSET group_setmul G s t`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[GROUP_SETMUL_INC; SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `finitely_generated_module r
-     (subgroup_generated G (group_setmul G s t),e:A->B->B)`
-  ASSUME_TAC THENL
-   [UNDISCH_TAC
-     `finitely_generated_module r (subgroup_generated G t,e:A->B->B)` THEN
-    UNDISCH_TAC
-     `finitely_generated_module r (subgroup_generated G s,e:A->B->B)` THEN
-    ASM_SIMP_TAC[FINITELY_GENERATED_MODULE_SUBGROUP_GENERATED] THEN
-    DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-    DISCH_THEN(X_CHOOSE_THEN `c:B->bool` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `b UNION c:B->bool` THEN
-    ASM_SIMP_TAC[FINITE_UNION; MODULE_SPAN_UNION] THEN ASM SET_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`;
-                 `s INTER t:B->bool`] MODULE_DIMENSION_QUOTIENT_NESTED) THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
-                 `group_setmul G s t:B->bool`; `t:B->bool`]
-    MODULE_DIMENSION_QUOTIENT_NESTED) THEN
-  ASM_REWRITE_TAC[INTER_SUBSET; MODULE_ON_PAIR] THEN
-  STRIP_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `quotient_module (subgroup_generated G s,e:A->B->B) (s INTER t)`;
-    `quotient_module (subgroup_generated G (group_setmul G s t),e:A->B->B)
-                     t`]
-   ISOMORPHIC_MODULE_DIMENSION) THEN
-  ASM_SIMP_TAC[SECOND_MODULE_ISOMORPHISM_THEOREM] THEN ASM_ARITH_TAC);;
-
-let MODULE_MONOMORPHISM_DIMENSION_LE = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f.
-        field r /\ module r M /\ module r N /\ finitely_generated_module r N /\
-        module_monomorphism r (M,N) f
-        ==> finitely_generated_module r M /\
-            module_dimension r M <= module_dimension r N`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
-                       `e':A->C->C`; `f:B->C`] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
-                 `(H:C group,e':A->C->C)`; `f:B->C`]
-    (REWRITE_RULE[module_on] MODULE_ISOMORPHISM_ONTO_IMAGE)) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `submodule (r:A ring) (H,e':A->C->C) (group_image (G:B group,H:C group) f)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC SUBMODULE_GROUP_IMAGE THEN
-    ASM_SMT_TAC[module_monomorphism];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(H:C group,e':A->C->C)`;
-                 `group_image (G:B group,H:C group) f`]
-    MODULE_DIMENSION_QUOTIENT) THEN
-  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module (r:A ring)
-     (subgroup_generated H (group_image (G:B group,H:C group) f),
-              (e':A->C->C))`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC MODULE_SUBMODULE THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `isomorphic_module (r:A ring)
-     ((subgroup_generated H (group_image (G:B group,H:C group) f),
-       (e':A->C->C)),(G,e:A->B->B))`
-  ASSUME_TAC THENL
-   [ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
-    MATCH_MP_TAC MODULE_ISOMORPHISM_IMP_ISOMORPHIC THEN
-    EXISTS_TAC `f:B->C` THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `(subgroup_generated H (group_image (G:B group,H:C group) f),
-      (e':A->C->C))`;
-    `(G:B group,e:A->B->B)`] ISOMORPHIC_MODULE_DIMENSION) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `(subgroup_generated H (group_image (G:B group,H:C group) f),
-      (e':A->C->C))`;
-    `(G:B group,e:A->B->B)`] ISOMORPHIC_MODULE_FINITE_GENERATION) THEN
-  MP_TAC(ISPECL [`r:A ring`; `(H:C group,e':A->C->C)`;
-                 `group_image (G:B group,H:C group) f`]
-    MODULE_DIMENSION_MODULE_ON) THEN
-  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN
-  REPEAT DISCH_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC);;
-
-let MODULE_MONOMORPHISM_DIMENSION_LE_EXISTS = prove
- (`!(k:K ring) (M:B group#(K->B->B)) (N:C group#(K->C->C)).
-    field k /\ module k M /\ module k N /\
-    finitely_generated_module k M /\ finitely_generated_module k N /\
-    module_dimension k M <= module_dimension k N
-    ==> ?f. module_monomorphism k (M,N) f`,
-  REPEAT GEN_TAC THEN
-  ABBREV_TAC `m = module_dimension k (M:B group#(K->B->B))` THEN
-  ABBREV_TAC `n = module_dimension k (N:C group#(K->C->C))` THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`k:K ring`; `N:C group#(K->C->C)`]
-    ISOMORPHIC_MODULE_FREE_MODULE_DIMENSION) THEN
-  MP_TAC(ISPECL [`k:K ring`; `M:B group#(K->B->B)`]
-    ISOMORPHIC_MODULE_FREE_MODULE_DIMENSION) THEN
-  ASM_REWRITE_TAC[] THEN
-  GEN_REWRITE_TAC LAND_CONV [ISOMORPHIC_MODULE_SYM] THEN
-  REWRITE_TAC[isomorphic_module; LEFT_IMP_EXISTS_THM] THEN
-  X_GEN_TAC `f1:B->num->K` THEN DISCH_TAC THEN
-  X_GEN_TAC `g2:(num->K)->C` THEN DISCH_TAC THEN
-  EXISTS_TAC
-   `(g2:(num->K)->C) o
-    (\x:num->K. RESTRICTION {i:num | i < n}
-                  (\i. if i < m then x i else ring_0 k)) o
-    (f1:B->num->K)` THEN
-  MATCH_MP_TAC MODULE_MONOMORPHISM_COMPOSE THEN
-  EXISTS_TAC `free_module (k:K ring) {i:num | i < n}` THEN
-  ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_MONOMORPHISM] THEN
-  MATCH_MP_TAC MODULE_MONOMORPHISM_COMPOSE THEN
-  EXISTS_TAC `free_module (k:K ring) {i:num | i < m}` THEN
-  ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_MONOMORPHISM] THEN
-  REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE; module_homomorphism;
-              GROUP_HOMOMORPHISM; FREE_MODULE;
-              CONJUNCT1 FREE_MODULE; SUBSET; FORALL_IN_IMAGE;
-              IN_ELIM_THM] THEN
-  REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
-  REWRITE_TAC[RESTRICTION; IN_ELIM_THM] THEN REPEAT CONJ_TAC THENL
-   [X_GEN_TAC `x:num->K` THEN STRIP_TAC THEN CONJ_TAC THENL
-     [GEN_TAC THEN DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
-      COND_CASES_TAC THEN ASM_SIMP_TAC[RING_0];
-      MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC `{i:num | i < n}` THEN
-      REWRITE_TAC[FINITE_NUMSEG_LT] THEN SET_TAC[]];
-    MAP_EVERY X_GEN_TAC [`x:num->K`; `y:num->K`] THEN STRIP_TAC THEN
-    REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `i:num` THEN
-    REWRITE_TAC[RESTRICTION; IN_ELIM_THM] THEN
-    ASM_CASES_TAC `i:num < m` THEN ASM_CASES_TAC `i:num < n` THEN
-    ASM_SIMP_TAC[RING_ADD_LZERO; RING_0];
-    MAP_EVERY X_GEN_TAC [`a:K`; `x:num->K`] THEN STRIP_TAC THEN
-    REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `i:num` THEN
-    REWRITE_TAC[RESTRICTION; IN_ELIM_THM] THEN
-    ASM_CASES_TAC `i:num < m` THEN ASM_CASES_TAC `i:num < n` THEN
-    ASM_SIMP_TAC[RING_MUL_RZERO];
-    MAP_EVERY X_GEN_TAC [`x:num->K`; `y:num->K`] THEN STRIP_TAC THEN
-    MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC `{i:num | i < m}` THEN
-    REPEAT CONJ_TAC THENL
-     [ASM_REWRITE_TAC[];
-      ASM_REWRITE_TAC[];
-      X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN DISCH_TAC THEN
-      FIRST_X_ASSUM(MP_TAC o C AP_THM `i:num`) THEN
-      REWRITE_TAC[RESTRICTION; IN_ELIM_THM] THEN
-      SUBGOAL_THEN `i:num < n` (fun th -> REWRITE_TAC[th]) THENL
-       [ASM_ARITH_TAC; ASM_REWRITE_TAC[]]]]);;
-
-(* ------------------------------------------------------------------------- *)
-(* Submodules and endomorphisms by their dimension. In a finitely generated  *)
-(* space a submodule of the dimension of the space is the whole space, and a *)
-(* finitely generated submodule of dimension 0 is zero. An epimorphism does  *)
-(* not raise the dimension, and it is a monomorphism if it keeps it          *)
-(* (MODULE_DIMENSION_EPIMORPHIC_IMAGE); so an endomorphism of a finitely     *)
-(* generated space is an epimorphism exactly when it is a monomorphism       *)
-(* (MODULE_ENDOMORPHISM_SURJECTIVE_IFF_INJECTIVE). Submodules u SUBSET v     *)
-(* with v finitely generated and dim v <= dim u are equal                    *)
-(* (SUBMODULE_EQ_BY_DIMENSION).                                              *)
-(* ------------------------------------------------------------------------- *)
-
-let SUBMODULE_DIMENSION_EQ_IMP_CARRIER = prove
- (`!r G (e:A->B->B) s.
-        field r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
-        submodule r (G,e) s /\
-        module_dim r (G,e) s = module_dimension r (G,e)
-        ==> s = group_carrier G`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[module_dim] THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_NONTRIVIAL_RING) THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
-    MODULE_DIMENSION_QUOTIENT) THEN
-  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT1) THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
-    MODULE_SUBMODULE_GENERATED) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
-    (REWRITE_RULE[module_on] SUBMODULE_GENERATED_EQ_MODULE_ON)) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN DISCH_THEN SUBST_ALL_TAC THEN
-  SUBGOAL_THEN `(s:B->bool) subgroup_of G /\ s SUBSET group_carrier G`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP; SUBMODULE_IMP_SUBSET]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (s:B->bool)`;
-                 `e:A->B->B`] FINITELY_GENERATED_MODULE_FINITE_BASIS) THEN
-  ASM_REWRITE_TAC[finite_free_module] THEN
-  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (s:B->bool)`;
-                 `e:A->B->B`; `b:B->bool`] MODULE_DIMENSION_EQ_CARD) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [module_basis]) THEN
-  SUBGOAL_THEN `(b:B->bool) SUBSET s` ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_INDEPENDENT_IMP_SUBSET) THEN
-    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`;
-                 `b:B->bool`] MODULE_INDEPENDENT_SUBGROUP_GENERATED) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-    MODULE_INDEPENDENT_CARD_EQ_DIMENSION) THEN
-  ANTS_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
-  REWRITE_TAC[module_basis] THEN STRIP_TAC THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN ASM_REWRITE_TAC[] THEN
-  FIRST_X_ASSUM((fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) o
-    check (fun th -> is_eq(concl th) &&
-                     lhs(concl th) = `module_span r (G:B group,e:A->B->B) b`))
-  THEN MATCH_MP_TAC MODULE_SPAN_MINIMAL THEN ASM SET_TAC[]);;
-
-let SUBMODULE_DIMENSION_EQ_0 = prove
- (`!r G (e:A->B->B) s.
-        field r /\ module r (G,e) /\ submodule r (G,e) s /\
-        finitely_generated_module r (subgroup_generated G s,e) /\
-        module_dim r (G,e) s = 0
-        ==> s = {group_id G}`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[module_dim] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
-    MODULE_SUBMODULE_GENERATED) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
-    (REWRITE_RULE[module_on] SUBMODULE_GENERATED_EQ_MODULE_ON)) THEN
-  ASM_REWRITE_TAC[FST; SND] THEN DISCH_THEN SUBST_ALL_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (s:B->bool)`;
-                 `e:A->B->B`] MODULE_DIMENSION_ZERO_TRIVIAL) THEN
-  ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN `(s:B->bool) subgroup_of G` ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
-  ASM_SIMP_TAC[trivial_group; CARRIER_SUBGROUP_GENERATED_SUBGROUP;
-               CONJUNCT2 SUBGROUP_GENERATED]);;
-
-let MODULE_DIMENSION_EPIMORPHIC_IMAGE = prove
- (`!r G (e:A->B->B) G' (e':A->C->C) f.
-        field r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
-        module_epimorphism r ((G,e),(G',e')) f
-        ==> finitely_generated_module r (G',e') /\
-            module_dimension r (G',e') <= module_dimension r (G,e) /\
-            (module_dimension r (G,e) <= module_dimension r (G',e')
-             ==> module_monomorphism r ((G,e),(G',e')) f)`,
-  REPEAT GEN_TAC THEN
-  REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`;
-                 `e':A->C->C`; `f:B->C`] MODULE_DIMENSION_KERNEL_IMAGE) THEN
-  ASM_REWRITE_TAC[group_image; SUBGROUP_GENERATED_GROUP_CARRIER] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G':C group,e':A->C->C)`]
-    MODULE_DIM_CARRIER) THEN
-  REWRITE_TAC[FST] THEN DISCH_THEN SUBST1_TAC THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  CONJ_TAC THENL [ASM_ARITH_TAC; DISCH_TAC] THEN
-  ASM_REWRITE_TAC[MODULE_MONOMORPHISM_ALT; FST] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`;
-                 `group_kernel (G,G') (f:B->C)`]
-    SUBMODULE_DIMENSION_EQ_0) THEN
-  ANTS_TAC THENL
-   [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBMODULE_GROUP_KERNEL THEN
-      EXISTS_TAC `e':A->C->C` THEN ASM_REWRITE_TAC[];
-      ASM_ARITH_TAC];
-    REWRITE_TAC[group_kernel; EXTENSION; IN_ELIM_THM; IN_SING] THEN
-    MESON_TAC[]]);;
-
-let MODULE_ENDOMORPHISM_SURJECTIVE_IFF_INJECTIVE = prove
- (`!r (G:B group) (e:A->B->B) f.
-        field r /\ module r (G,e) /\ finitely_generated_module r (G,e)
-        ==> (module_epimorphism r ((G,e),(G,e)) f <=>
-             module_monomorphism r ((G,e),(G,e)) f)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G:B group`;
-                   `e:A->B->B`; `f:B->B`]
-      MODULE_DIMENSION_EPIMORPHIC_IMAGE) THEN
-    ASM_REWRITE_TAC[LE_REFL];
-    ALL_TAC] THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
-    REWRITE_RULE[MODULE_MONOMORPHISM_PAIR; group_monomorphism]) THEN
-  ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G:B group`;
-                 `e:A->B->B`; `f:B->B`] MODULE_DIMENSION_KERNEL_IMAGE) THEN
-  ASM_REWRITE_TAC[group_image] THEN
-  DISCH_THEN(MP_TAC o CONJUNCT2 o CONJUNCT2) THEN
-  SUBGOAL_THEN `(f:B->B)(group_id G) = group_id G` ASSUME_TAC THENL
-   [MATCH_MP_TAC GROUP_HOMOMORPHISM_OF_ID THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `group_kernel (G,G) (f:B->B) = {group_id G}` SUBST1_TAC THENL
-   [REWRITE_TAC[group_kernel; EXTENSION; IN_ELIM_THM; IN_SING] THEN
-    X_GEN_TAC `x:B` THEN EQ_TAC THENL
-     [STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[GROUP_ID];
-      DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[GROUP_ID]];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[MODULE_DIM_TRIVIAL_SUBMODULE; FIELD_IMP_NONTRIVIAL_RING;
-               ADD_CLAUSES] THEN
-  DISCH_TAC THEN MATCH_MP_TAC SUBMODULE_DIMENSION_EQ_IMP_CARRIER THEN
-  MAP_EVERY EXISTS_TAC [`r:A ring`; `e:A->B->B`] THEN ASM_REWRITE_TAC[] THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G:B group`;
-                 `e:A->B->B`; `f:B->B`] SUBMODULE_GROUP_IMAGE) THEN
-  ASM_REWRITE_TAC[group_image]);;
-
-(* An image is found by counting dimensions: if f maps a submodule u into v, *)
-(* the kernel of f on u lies in g(w), and dim v + dim w <= dim u, then       *)
-(* f(u) = v.                                                                 *)
-let SUBMODULE_IMAGE_EQ_BY_DIMENSION = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D))
-    f g u v w.
-        field r /\ module r M /\ module r N /\ module r P /\
-        module_homomorphism r (M,N) f /\ module_homomorphism r (P,M) g /\
-        submodule r M u /\ submodule r N v /\ submodule r P w /\
-        finitely_generated_module r (module_on M u) /\
-        finitely_generated_module r (module_on N v) /\
-        finitely_generated_module r (module_on P w) /\
-        IMAGE f u SUBSET v /\
-        {x | x IN u /\ f x = group_id(FST N)} SUBSET IMAGE g w /\
-        module_dim r N v + module_dim r P w <= module_dim r M u
-        ==> IMAGE f u = v`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
-                       `e':A->C->C`; `K:D group`; `e'':A->D->D`;
-                       `f:B->C`; `g:D->B`; `u:B->bool`; `v:C->bool`;
-                       `w:D->bool`] THEN
-  REWRITE_TAC[FST; MODULE_ON_PAIR] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
-                 `(H:C group,e':A->C->C)`; `f:B->C`; `u:B->bool`]
-    MODULE_DIM_KERNEL_IMAGE_SUBMODULE) THEN
-  ASM_REWRITE_TAC[FST; MODULE_ON_PAIR] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(K:D group,e'':A->D->D)`;
-                 `(G:B group,e:A->B->B)`; `g:D->B`; `w:D->bool`]
-    MODULE_DIM_KERNEL_IMAGE_SUBMODULE) THEN
-  ASM_REWRITE_TAC[FST; MODULE_ON_PAIR] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `finitely_generated_module r
-     (subgroup_generated G (IMAGE (g:D->B) w),e:A->B->B)`
-  ASSUME_TAC THENL
-   [UNDISCH_TAC
-     `finitely_generated_module r (subgroup_generated K w,e'':A->D->D)` THEN
-    ASM_SIMP_TAC[FINITELY_GENERATED_MODULE_SUBGROUP_GENERATED] THEN
-    DISCH_THEN(X_CHOOSE_THEN `b:D->bool` STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `IMAGE (g:D->B) b` THEN
-    MP_TAC(ISPECL [`r:A ring`; `K:D group`; `e'':A->D->D`; `G:B group`;
-                   `e:A->B->B`; `g:D->B`; `b:D->bool`]
-      MODULE_SPAN_HOMOMORPHIC_IMAGE) THEN
-    ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
-     [ASM_MESON_TAC[SUBMODULE_IMP_SUBSET; SUBSET_TRANS]; ALL_TAC] THEN
-    DISCH_THEN(SUBST1_TAC o SYM) THEN
-    ASM_SIMP_TAC[FINITE_IMAGE; IMAGE_SUBSET];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `IMAGE (g:D->B) w`;
-                 `{x | x IN u /\ (f:B->C) x = group_id H}`]
-    MODULE_DIMENSION_QUOTIENT_NESTED) THEN
-  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `(H:C group,e':A->C->C)`; `v:C->bool`;
-                 `IMAGE (f:B->C) u`] MODULE_DIMENSION_QUOTIENT_NESTED) THEN
-  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module_dim r (H:C group,e':A->C->C) v <=
-    module_dim r (H,e') (IMAGE (f:B->C) u)`
-  ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN `(v:C->bool) subgroup_of H` ASSUME_TAC THENL
-   [ASM_SMT_TAC[SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
-  SUBGOAL_THEN `module r (subgroup_generated (H:C group) v,(e':A->C->C))`
-  ASSUME_TAC THENL [ASM_SMT_TAC[MODULE_SUBMODULE]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `submodule r (subgroup_generated (H:C group) v,(e':A->C->C))
-      (IMAGE (f:B->C) u)`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[SUBMODULE_OF_SUBGROUP_GENERATED]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated (H:C group) v`;
-                 `e':A->C->C`; `IMAGE (f:B->C) u`]
-    SUBMODULE_DIMENSION_EQ_IMP_CARRIER) THEN
-  ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-  DISCH_THEN MATCH_MP_TAC THEN
-  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR;
-               SUBGROUP_GENERATED_IDEMPOT] THEN
-  FIRST_X_ASSUM(MP_TAC o check (is_binary "<=" o concl)) THEN
-  FIRST_X_ASSUM(MP_TAC o check (fun th -> is_eq(concl th) &&
-    free_in `quotient_module (subgroup_generated (H:C group) v,e':A->C->C)
-                 (IMAGE (f:B->C) u)` (concl th))) THEN
-  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR] THEN
-  ARITH_TAC);;
-
-let SUBMODULE_EQ_BY_DIMENSION =
-  let lemma = prove
-   (`!r (M:B group#(A->B->B)) u v.
-          field r /\ module r M /\ finitely_generated_module r M /\
-          submodule r M u /\ submodule r M v /\ u SUBSET v /\
-          module_dim r M v <= module_dim r M u
-          ==> u = v`,
-    REWRITE_TAC[FORALL_PAIR_THM] THEN
-    MAP_EVERY X_GEN_TAC
-     [`r:A ring`; `G:B group`; `e:A->B->B`; `u:B->bool`; `v:B->bool`] THEN
-    STRIP_TAC THEN
-    SUBGOAL_THEN
-     `!s. submodule r (G:B group,e:A->B->B) s
-          ==> finitely_generated_module r (module_on (G,e) s)`
-    ASSUME_TAC THENL
-     [ASM_SIMP_TAC[FINITELY_GENERATED_MODULE_ON_FIELD]; ALL_TAC] THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `(G:B group,e:A->B->B)`; `(G:B group,e:A->B->B)`;
-      `(G:B group,e:A->B->B)`; `\x:B. x`; `\x:B. x`; `u:B->bool`;
-      `v:B->bool`; `{group_id(G:B group)}`]
-     SUBMODULE_IMAGE_EQ_BY_DIMENSION) THEN
-    REWRITE_TAC[IMAGE_ID] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_REWRITE_TAC[MODULE_HOMOMORPHISM_ID; FST] THEN
-    ASM_SIMP_TAC[SUBMODULE_TRIVIAL; MODULE_DIM_TRIVIAL_SUBMODULE;
-                 FIELD_IMP_NONTRIVIAL_RING; ADD_CLAUSES] THEN
-    SET_TAC[]) in
-  prove
-   (`!r (M:B group#(A->B->B)) u v.
-          field r /\ module r M /\ submodule r M u /\ submodule r M v /\
-          u SUBSET v /\ finitely_generated_module r (module_on M v) /\
-          module_dim r M v <= module_dim r M u
-          ==> u = v`,
-    REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
-    MAP_EVERY X_GEN_TAC
-     [`r:A ring`; `G:B group`; `e:A->B->B`; `u:B->bool`; `v:B->bool`] THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `(subgroup_generated G v,e):B group#(A->B->B)`;
-      `u:B->bool`; `v:B->bool`] lemma) THEN
-    DISCH_THEN MATCH_MP_TAC THEN
-    ASM_SIMP_TAC[MODULE_SUBMODULE; SUBMODULE_OF_SUBGROUP_GENERATED;
-                 SUBSET_REFL] THEN
-    ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR;
-                 SUBMODULE_OF_SUBGROUP_GENERATED; SUBSET_REFL;
-                 SUBGROUP_GENERATED_IDEMPOT] THEN
-    FIRST_X_ASSUM(MP_TAC o check (is_binary "<=" o concl)) THEN
-    ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR]);;
+  MESON_TAC[MODULE_DIMENSION_EQ_0; FINITELY_GENERATED_MODULE_FINITE_BASIS;
+            FIELD_IMP_NONTRIVIAL_RING; FST]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Products of vector spaces. The product of two, or of finitely many,       *)
@@ -2881,9 +1483,9 @@ let FIELD_MODULE_DIMENSION_PRODUCT_MODULE = prove
 (* extends to a basis of the space. The kernel of q is a complement of N     *)
 (* (SUBMODULE_COMPLEMENT_EXISTS), and a homomorphism from the module on N    *)
 (* into any module extends to the whole space. A nonzero vector has a        *)
-(* functional with value 1 there (MODULE_FUNCTIONAL_EXISTS), and on a space  *)
-(* that is isomorphic to ring_module r a functional that is not 0 at some    *)
-(* vector is an isomorphism.                                                 *)
+(* functional with value 1 there (MODULE_FUNCTIONAL_EXISTS). This section    *)
+(* and the products stand before the count of rank and nullity, which uses   *)
+(* a complement of the kernel.                                               *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_PROJECTION_EXISTS = prove
@@ -2896,34 +1498,12 @@ let MODULE_PROJECTION_EXISTS = prove
   SUBGOAL_THEN `(N:B->bool) subgroup_of G /\ N SUBSET group_carrier G`
   STRIP_ASSUME_TAC THENL
    [ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP; SUBMODULE_IMP_SUBSET]; ALL_TAC] THEN
-  SUBGOAL_THEN `module k (subgroup_generated G (N:B->bool),(e:A->B->B))`
-  ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`k:A ring`; `(G:B group,e:A->B->B)`; `N:B->bool`]
-      MODULE_SPAN_EQ_SELF) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`k:A ring`; `(G:B group,e:A->B->B)`; `N:B->bool`]
-      MODULE_SUBMODULE_GENERATED) THEN
-    ASM_REWRITE_TAC[submodule_generated; module_on];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`k:A ring`; `subgroup_generated G (N:B->bool)`; `e:A->B->B`]
-    MODULE_BASIS_EXISTS) THEN
-  ASM_REWRITE_TAC[module_basis] THEN
+  SUBGOAL_THEN `module_span k (G,e:A->B->B) N = N` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[MODULE_SPAN_EQ_SELF]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`module_matroid k (G,e:A->B->B)`; `N:B->bool`]
+    MATROID_SUBSET_CONTAINS_BASIS) THEN
+  ASM_SIMP_TAC[MODULE_MATROID; MODULE_MATROID_INDEPENDENT] THEN
   DISCH_THEN(X_CHOOSE_THEN `bN:B->bool` STRIP_ASSUME_TAC) THEN
-  SUBGOAL_THEN `(bN:B->bool) SUBSET N` ASSUME_TAC THENL
-   [FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_INDEPENDENT_IMP_SUBSET) THEN
-    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_independent k (G,(e:A->B->B)) bN /\ module_span k (G,e) bN = N`
-  STRIP_ASSUME_TAC THENL
-   [MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `N:B->bool`;
-                   `bN:B->bool`]
-      MODULE_INDEPENDENT_SUBGROUP_GENERATED) THEN
-    MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `N:B->bool`;
-                   `bN:B->bool`]
-      MODULE_SPAN_SUBGROUP_GENERATED) THEN
-    ASM_SIMP_TAC[CARRIER_SUBGROUP_GENERATED_SUBGROUP];
-    ALL_TAC] THEN
   MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `bN:B->bool`]
     MODULE_INDEPENDENT_EXTENDS_TO_BASIS) THEN
   ASM_REWRITE_TAC[] THEN
@@ -3039,17 +1619,9 @@ let MODULE_FUNCTIONAL_EXISTS = prove
         ==> ?f. module_homomorphism k ((G,e),ring_module k) f /\
                 f x = ring_1 k`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `module_independent (k:A ring) (G,(e:A->B->B)) {x:B}`
-    ASSUME_TAC THENL
-   [ASM_SIMP_TAC[GSYM MODULE_MATROID_INDEPENDENT; matroid_independent;
-                 MODULE_MATROID] THEN
-    REWRITE_TAC[SING_SUBSET; IN_SING; FORALL_UNWIND_THM2] THEN
-    ASM_REWRITE_TAC[SET_RULE `{x:B} DELETE x = {}`] THEN
-    ASM_SIMP_TAC[MODULE_SPAN_EMPTY; IN_SING];
-    ALL_TAC] THEN
   MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`; `{x:B}`]
     MODULE_INDEPENDENT_EXTENDS_TO_BASIS) THEN
-  ASM_REWRITE_TAC[SING_SUBSET] THEN
+  ASM_SIMP_TAC[MODULE_INDEPENDENT_SING; SING_SUBSET] THEN
   DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
   MP_TAC(ISPECL [`k:A ring`; `G:B group`; `e:A->B->B`;
                  `ring_additive_group (k:A ring)`; `ring_mul (k:A ring)`;
@@ -3063,6 +1635,539 @@ let MODULE_FUNCTIONAL_EXISTS = prove
   MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `f:B->A` THEN STRIP_TAC THEN
   ASM_REWRITE_TAC[] THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `x:B`) THEN ASM_REWRITE_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Rank and nullity. For a homomorphism f of vector spaces whose domain is   *)
+(* finitely generated, the kernel and the image are finitely generated and   *)
+(* their dimensions add up to that of the domain                             *)
+(* (MODULE_DIMENSION_KERNEL_IMAGE): the kernel k has a complement w, so the  *)
+(* domain is isomorphic to the product of k and w, and w is isomorphic to    *)
+(* the quotient by k and so to the image, by the second and the first        *)
+(* isomorphism theorem. The same count holds for the restriction of f to a   *)
+(* finitely generated submodule (MODULE_DIM_KERNEL_IMAGE_SUBMODULE).         *)
+(*                                                                           *)
+(* So the dimension is additive along exact sequences:                       *)
+(* dim N = dim im f + dim im g if M -> N -> P is exact at N                  *)
+(* (MODULE_EXACTNESS_DIMENSION), dim N = dim M + dim P for a short exact     *)
+(* sequence, dim M = dim n + dim M/n for a submodule n                       *)
+(* (MODULE_DIMENSION_QUOTIENT), and by the second isomorphism theorem        *)
+(* dim(s + t) + dim(s INTER t) = dim s + dim t for finitely generated        *)
+(* submodules s and t (MODULE_DIM_SUMS_INTER). A space with a monomorphism   *)
+(* into a finitely generated space is finitely generated of no larger        *)
+(* dimension, and there is a monomorphism from a finitely generated space    *)
+(* into every finitely generated space of at least its dimension.            *)
+(* ------------------------------------------------------------------------- *)
+
+let MODULE_DIMENSION_KERNEL_IMAGE = prove
+ (`!r G (e:A->B->B) G' (e':A->C->C) f.
+        field r /\ module r (G,e) /\
+        module_homomorphism r ((G,e),(G',e')) f /\
+        finitely_generated_module r (G,e)
+        ==> finitely_generated_module r
+              (subgroup_generated G (group_kernel (G,G') f),e) /\
+            finitely_generated_module r
+              (subgroup_generated G' (group_image (G,G') f),e') /\
+            module_dim r (G,e) (group_kernel (G,G') f) +
+            module_dim r (G',e') (group_image (G,G') f) =
+            module_dimension r (G,e)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`; `e':A->C->C`;
+     `f:B->C`] th))
+   [FIRST_MODULE_ISOMORPHISM_THEOREM; SUBMODULE_GROUP_IMAGE;
+    SUBMODULE_GROUP_KERNEL] THEN
+  ASM_REWRITE_TAC[] THEN
+  ABBREV_TAC `k = group_kernel (G,G') (f:B->C)` THEN
+  ABBREV_TAC `im = group_image (G,G') (f:B->C)` THEN
+  REPEAT DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `k:B->bool`]
+    SUBMODULE_COMPLEMENT_EXISTS) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `w:B->bool` STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN
+   `isomorphic_module r
+     ((subgroup_generated G w,e:A->B->B),
+      (subgroup_generated G' im,e':A->C->C))`
+  ASSUME_TAC THENL
+   [ISOMORPHIC_MODULE_TRANS_TAC `quotient_module (G,e:A->B->B) k` THEN
+    ASM_REWRITE_TAC[] THEN
+    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `w:B->bool`;
+                   `k:B->bool`] SECOND_MODULE_ISOMORPHISM_THEOREM) THEN
+    MP_TAC(ISPECL [`r:A ring`; `(subgroup_generated G (w:B->bool),e:A->B->B)`]
+      ISOMORPHIC_QUOTIENT_MODULE_TRIVIAL) THEN
+    SUBGOAL_THEN
+     `w INTER k = {group_id G:B} /\ group_setmul G w k = group_carrier G`
+     (fun th -> ASM_SIMP_TAC[th; MODULE_SUBMODULE; FST; SUBGROUP_GENERATED;
+                             SUBGROUP_GENERATED_GROUP_CARRIER])
+    THENL
+     [ASM_MESON_TAC[INTER_COMM; GROUP_SETMUL_SYM; SUBMODULE_IMP_SUBSET;
+                    MODULE_IMP_ABELIAN_GROUP];
+      MESON_TAC[ISOMORPHIC_MODULE_SYM; ISOMORPHIC_MODULE_TRANS]];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR] THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `k:B->bool`;
+                 `w:B->bool`] MODULE_ISOMORPHISM_INTERNAL_DIRECT_SUM) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_ISOMORPHIC) THEN
+  ABBREV_TAC `K = (subgroup_generated G (k:B->bool),e:A->B->B)` THEN
+  ABBREV_TAC `W = (subgroup_generated G (w:B->bool),e:A->B->B)` THEN
+  ABBREV_TAC `J = (subgroup_generated G' (im:C->bool),e':A->C->C)` THEN
+  SUBGOAL_THEN
+   `module r (K:B group#(A->B->B)) /\ module r (W:B group#(A->B->B)) /\
+    finitely_generated_module r K /\ finitely_generated_module r W`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[MODULE_SUBMODULE; FINITELY_GENERATED_MODULE_ON_FIELD;
+                  MODULE_ON_PAIR];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `K:B group#(A->B->B)`; `W:B group#(A->B->B)`]
+    FIELD_MODULE_DIMENSION_PROD_MODULE) THEN
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `W:B group#(A->B->B)`; `J:C group#(A->C->C)`] th))
+   [ISOMORPHIC_MODULE_DIMENSION; ISOMORPHIC_MODULE_FINITE_GENERATION] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `prod_module (K:B group#(A->B->B)) (W:B group#(A->B->B))`;
+    `(G:B group,e:A->B->B)`] ISOMORPHIC_MODULE_DIMENSION) THEN
+  ASM_SIMP_TAC[MODULE_PROD_MODULE]);;
+
+let MODULE_DIM_KERNEL_IMAGE_SUBMODULE = prove
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f s.
+        field r /\ module r M /\ module_homomorphism r (M,N) f /\
+        submodule r M s /\ finitely_generated_module r (module_on M s)
+        ==> submodule r M {x | x IN s /\ f x = group_id(FST N)} /\
+            submodule r N (IMAGE f s) /\
+            module_dim r M {x | x IN s /\ f x = group_id(FST N)} +
+            module_dim r N (IMAGE f s) =
+            module_dim r M s`,
+  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
+  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
+                       `e':A->C->C`; `f:B->C`; `s:B->bool`] THEN
+  STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBMODULE_IMP_SUBGROUP) THEN
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `subgroup_generated G (s:B->bool)`; `e:A->B->B`;
+     `H:C group`; `e':A->C->C`; `f:B->C`] th))
+   [MODULE_DIMENSION_KERNEL_IMAGE; SUBMODULE_GROUP_KERNEL] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(H:C group,e':A->C->C)`; `s:B->bool`; `f:B->C`]
+    MODULE_HOMOMORPHISM_FROM_SUBMODULE) THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(H:C group,e':A->C->C)`; `f:B->C`; `s:B->bool`]
+    SUBMODULE_HOMOMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[MODULE_ON_PAIR; MODULE_SUBMODULE; group_kernel; group_image;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+               SUBMODULE_OF_SUBGROUP_GENERATED] THEN
+  DISCH_TAC THEN DISCH_TAC THEN STRIP_TAC THEN
+  DISCH_THEN(MP_TAC o CONJUNCT2 o CONJUNCT2) THEN
+  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR;
+               SUBMODULE_OF_SUBGROUP_GENERATED; SUBGROUP_GENERATED_IDEMPOT]);;
+
+let MODULE_EXACTNESS_DIMENSION = prove
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D)) f g.
+        field r /\ module r N /\
+        finitely_generated_module r N /\ module_exactness r (M,N,P) (f,g)
+        ==> finitely_generated_module r
+              (module_on N (group_image (FST M,FST N) f)) /\
+            finitely_generated_module r
+              (module_on P (group_image (FST N,FST P) g)) /\
+            module_dimension r N =
+            module_dim r N (group_image (FST M,FST N) f) +
+            module_dim r P (group_image (FST N,FST P) g)`,
+  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
+  MAP_EVERY X_GEN_TAC
+   [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`; `e':A->C->C`;
+    `G'':D group`; `e'':A->D->D`; `f:B->C`; `g:C->D`] THEN
+  REWRITE_TAC[module_exactness; FST; SND] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL [`r:A ring`; `G':C group`; `e':A->C->C`; `G'':D group`;
+                 `e'':A->D->D`; `g:C->D`] MODULE_DIMENSION_KERNEL_IMAGE) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[]);;
+
+let SHORT_EXACT_MODULE_SEQUENCE_DIMENSION = prove
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D)) f g.
+        field r /\ module r M /\ module r N /\
+        finitely_generated_module r N /\
+        short_exact_module_sequence r (M,N,P) (f,g)
+        ==> finitely_generated_module r M /\
+            finitely_generated_module r P /\
+            module_dimension r N =
+            module_dimension r M + module_dimension r P`,
+  REWRITE_TAC[FORALL_PAIR_THM] THEN
+  MAP_EVERY X_GEN_TAC
+   [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`; `e':A->C->C`;
+    `G'':D group`; `e'':A->D->D`; `f:B->C`; `g:C->D`] THEN
+  REWRITE_TAC[short_exact_module_sequence] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(G':C group,e':A->C->C)`; `(G'':D group,e'':A->D->D)`;
+                 `f:B->C`; `g:C->D`] MODULE_EXACTNESS_DIMENSION) THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(G':C group,e':A->C->C)`; `f:B->C`]
+    MODULE_ISOMORPHISM_ONTO_IMAGE) THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G'':D group,e'':A->D->D)`]
+    MODULE_DIM_CARRIER) THEN
+  SUBGOAL_THEN
+   `submodule r (G':C group,e':A->C->C) (group_image (G:B group,G') f) /\
+    group_image (G',G'':D group) (g:C->D) = group_carrier G''`
+  STRIP_ASSUME_TAC THENL
+   [RULE_ASSUM_TAC(REWRITE_RULE[MODULE_EPIMORPHISM_SURJECTIVE; FST]) THEN
+    ASM_REWRITE_TAC[group_image] THEN
+    ASM_MESON_TAC[SUBMODULE_GROUP_IMAGE; module_monomorphism; group_image];
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[FST; MODULE_ON_PAIR; SUBGROUP_GENERATED_GROUP_CARRIER] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  DISCH_THEN(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_ISOMORPHIC) THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP ISOMORPHIC_MODULE_FINITE_GENERATION) THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP
+    (ONCE_REWRITE_RULE[IMP_CONJ_ALT] ISOMORPHIC_MODULE_DIMENSION)) THEN
+  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR] THEN
+  MESON_TAC[]);;
+
+let MODULE_DIMENSION_QUOTIENT = prove
+ (`!r (M:B group#(A->B->B)) n.
+        field r /\ module r M /\ submodule r M n /\
+        finitely_generated_module r M
+        ==> finitely_generated_module r (module_on M n) /\
+            finitely_generated_module r (quotient_module M n) /\
+            module_dimension r M =
+            module_dim r M n + module_dimension r (quotient_module M n)`,
+  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
+  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `n:B->bool`] THEN
+  STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `n:B->bool`]
+    MODULE_DIMENSION_MODULE_ON) THEN
+  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MP_TAC(ISPECL [`r:A ring`;
+                 `(subgroup_generated (G:B group) (n:B->bool),(e:A->B->B))`;
+                 `(G:B group,e:A->B->B)`;
+                 `quotient_module (G:B group,e:A->B->B) n`;
+                 `\x:B. x`; `right_coset (G:B group) n`]
+    SHORT_EXACT_MODULE_SEQUENCE_DIMENSION) THEN
+  ASM_SIMP_TAC[SHORT_EXACT_MODULE_SEQUENCE_SUBMODULE; MODULE_SUBMODULE;
+               MODULE_QUOTIENT_MODULE]);;
+
+let MODULE_DIMENSION_QUOTIENT_NESTED = prove
+ (`!r (M:B group#(A->B->B)) s t.
+        field r /\ module r M /\ submodule r M s /\ submodule r M t /\
+        t SUBSET s /\ finitely_generated_module r (module_on M s)
+        ==> module r (quotient_module (module_on M s) t) /\
+            finitely_generated_module r (quotient_module (module_on M s) t) /\
+            module_dim r M s =
+            module_dim r M t +
+            module_dimension r (quotient_module (module_on M s) t)`,
+  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR; module_dim] THEN
+  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`;
+                       `t:B->bool`] THEN STRIP_TAC THEN
+  ASM_SIMP_TAC[(REWRITE_RULE[module_on] SUBMODULE_GENERATED_EQ_MODULE_ON); FST;
+               SND] THEN
+  SUBGOAL_THEN `submodule r (subgroup_generated G s,(e:A->B->B)) t`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[SUBMODULE_OF_SUBGROUP_GENERATED]; ALL_TAC] THEN
+  SUBGOAL_THEN `module r (subgroup_generated G s,(e:A->B->B))` ASSUME_TAC THENL
+   [ASM_MESON_TAC[MODULE_SUBMODULE]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(subgroup_generated (G:B group) s,(e:A->B->B))`;
+                 `t:B->bool`] MODULE_DIMENSION_QUOTIENT) THEN
+  ASM_SIMP_TAC[MODULE_QUOTIENT_MODULE; GSYM MODULE_DIMENSION_MODULE_ON;
+               MODULE_ON_PAIR; SUBGROUP_GENERATED_IDEMPOT]);;
+
+let MODULE_DIM_SUMS_INTER = prove
+ (`!r (M:B group#(A->B->B)) s t.
+        field r /\ module r M /\ submodule r M s /\ submodule r M t /\
+        finitely_generated_module r (module_on M s) /\
+        finitely_generated_module r (module_on M t)
+        ==> module_dim r M (group_setmul (FST M) s t) +
+            module_dim r M (s INTER t) =
+            module_dim r M s + module_dim r M t`,
+  REWRITE_TAC[FORALL_PAIR_THM; FST; MODULE_ON_PAIR] THEN
+  MAP_EVERY X_GEN_TAC
+   [`r:A ring`; `G:B group`; `e:A->B->B`; `s:B->bool`; `t:B->bool`] THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN
+   `submodule r (G:B group,e:A->B->B) (group_setmul G s t) /\
+    submodule r (G,e) (s INTER t)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_SIMP_TAC[SUBMODULE_GROUP_SETMUL; SUBMODULE_INTER]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `(s:B->bool) SUBSET group_setmul G s t /\ t SUBSET group_setmul G s t`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[GROUP_SETMUL_INC; SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `finitely_generated_module r
+     (subgroup_generated G (group_setmul G s t),e:A->B->B)`
+  ASSUME_TAC THENL
+   [UNDISCH_TAC
+     `finitely_generated_module r (subgroup_generated G t,e:A->B->B)` THEN
+    UNDISCH_TAC
+     `finitely_generated_module r (subgroup_generated G s,e:A->B->B)` THEN
+    ASM_SIMP_TAC[FINITELY_GENERATED_MODULE_SUBGROUP_GENERATED] THEN
+    DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
+    DISCH_THEN(X_CHOOSE_THEN `c:B->bool` STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC `b UNION c:B->bool` THEN
+    ASM_SIMP_TAC[FINITE_UNION; MODULE_SPAN_UNION] THEN ASM SET_TAC[];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`;
+                 `s INTER t:B->bool`] MODULE_DIMENSION_QUOTIENT_NESTED) THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `group_setmul G s t:B->bool`; `t:B->bool`]
+    MODULE_DIMENSION_QUOTIENT_NESTED) THEN
+  ASM_REWRITE_TAC[INTER_SUBSET; MODULE_ON_PAIR] THEN
+  STRIP_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`;
+    `quotient_module (subgroup_generated G s,e:A->B->B) (s INTER t)`;
+    `quotient_module (subgroup_generated G (group_setmul G s t),e:A->B->B)
+                     t`]
+   ISOMORPHIC_MODULE_DIMENSION) THEN
+  ASM_SIMP_TAC[SECOND_MODULE_ISOMORPHISM_THEOREM] THEN ASM_ARITH_TAC);;
+
+let MODULE_MONOMORPHISM_DIMENSION_LE = prove
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f.
+        field r /\ module r M /\ module r N /\ finitely_generated_module r N /\
+        module_monomorphism r (M,N) f
+        ==> finitely_generated_module r M /\
+            module_dimension r M <= module_dimension r N`,
+  REWRITE_TAC[FORALL_PAIR_THM] THEN
+  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
+                       `e':A->C->C`; `f:B->C`] THEN
+  STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(H:C group,e':A->C->C)`; `f:B->C`]
+    MODULE_ISOMORPHISM_ONTO_IMAGE) THEN
+  ASM_REWRITE_TAC[FST; MODULE_ON_PAIR] THEN
+  DISCH_THEN(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_ISOMORPHIC) THEN
+  SUBGOAL_THEN
+   `submodule (r:A ring) (H,e':A->C->C) (group_image (G:B group,H:C group) f)`
+  ASSUME_TAC THENL
+   [ASM_MESON_TAC[SUBMODULE_GROUP_IMAGE; module_monomorphism]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(H:C group,e':A->C->C)`;
+                 `group_image (G:B group,H:C group) f`]
+    MODULE_DIMENSION_QUOTIENT) THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP ISOMORPHIC_MODULE_FINITE_GENERATION) THEN
+  FIRST_ASSUM(MP_TAC o MATCH_MP
+    (ONCE_REWRITE_RULE[IMP_CONJ_ALT] ISOMORPHIC_MODULE_DIMENSION)) THEN
+  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR] THEN
+  ARITH_TAC);;
+
+let MODULE_MONOMORPHISM_DIMENSION_LE_EXISTS = prove
+ (`!(k:K ring) (M:B group#(K->B->B)) (N:C group#(K->C->C)).
+    field k /\ module k M /\ module k N /\
+    finitely_generated_module k M /\ finitely_generated_module k N /\
+    module_dimension k M <= module_dimension k N
+    ==> ?f. module_monomorphism k (M,N) f`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[LE_EXISTS] THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  FIRST_X_ASSUM(X_CHOOSE_TAC `d:num`) THEN
+  SUBGOAL_THEN
+   `isomorphic_module k
+     (prod_module (M:B group#(K->B->B)) (free_module k {i:num | i < d}),
+      N:C group#(K->C->C))`
+  MP_TAC THENL
+   [MP_TAC(ISPECL [`k:K ring`; `N:C group#(K->C->C)`]
+      ISOMORPHIC_MODULE_FREE_MODULE_DIMENSION) THEN
+    ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC(REWRITE_RULE[IMP_CONJ] ISOMORPHIC_MODULE_TRANS) THEN
+    ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
+    ISOMORPHIC_MODULE_TRANS_TAC
+     `prod_module (free_module (k:K ring)
+                    {i | i < module_dimension k (M:B group#(K->B->B))})
+                  (free_module k {i:num | i < d})` THEN
+    ASM_SIMP_TAC[ISOMORPHIC_FREE_MODULE_PROD_MODULE;
+                 ISOMORPHIC_MODULE_PROD_MODULES; ISOMORPHIC_MODULE_REFL;
+                 ISOMORPHIC_MODULE_FREE_MODULE_DIMENSION];
+    REWRITE_TAC[isomorphic_module] THEN
+    DISCH_THEN(X_CHOOSE_TAC `f:B#(num->K)->C`)] THEN
+  EXISTS_TAC
+   `(f:B#(num->K)->C) o
+    (\x. x,group_id(FST(free_module (k:K ring) {i:num | i < d})))` THEN
+  MATCH_MP_TAC MODULE_MONOMORPHISM_COMPOSE THEN
+  EXISTS_TAC
+   `prod_module (M:B group#(K->B->B)) (free_module k {i:num | i < d})` THEN
+  ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_MONOMORPHISM] THEN
+  ASM_SIMP_TAC[MODULE_MONOMORPHISM_INJECTIVE; PAIR_EQ; MODULE_FREE_MODULE;
+               MODULE_VAR_RULE MODULE_HOMOMORPHISM_PROD_MODULE_INJECTIONS]);;
+
+(* ------------------------------------------------------------------------- *)
+(* Submodules and endomorphisms by their dimension. In a finitely generated  *)
+(* space a submodule of the dimension of the space is the whole space, and a *)
+(* finitely generated submodule of dimension 0 is zero. An epimorphism does  *)
+(* not raise the dimension, and it is a monomorphism if it keeps it          *)
+(* (MODULE_DIMENSION_EPIMORPHIC_IMAGE); so an endomorphism of a finitely     *)
+(* generated space is an epimorphism exactly when it is a monomorphism       *)
+(* (MODULE_ENDOMORPHISM_SURJECTIVE_IFF_INJECTIVE). Submodules u SUBSET v     *)
+(* with v finitely generated and dim v <= dim u are equal                    *)
+(* (SUBMODULE_EQ_BY_DIMENSION). On a space that is isomorphic to             *)
+(* ring_module r a functional that is not 0 at some vector is an isomorphism *)
+(* (MODULE_FUNCTIONAL_ISOMORPHISM_RING).                                     *)
+(* ------------------------------------------------------------------------- *)
+
+let SUBMODULE_DIMENSION_EQ_IMP_CARRIER = prove
+ (`!r G (e:A->B->B) s.
+        field r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
+        submodule r (G,e) s /\
+        module_dim r (G,e) s = module_dimension r (G,e)
+        ==> s = group_carrier G`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
+    MODULE_DIMENSION_QUOTIENT) THEN
+  ASM_REWRITE_TAC[ARITH_RULE `a = a + b <=> b = 0`] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `quotient_module (G:B group,e:A->B->B) s`]
+    MODULE_DIMENSION_EQ_0) THEN
+  ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; MODULE_QUOTIENT_MODULE;
+    GSYM(MODULE_VAR_RULE FINITELY_GENERATED_MODULE_FINITE_BASIS)] THEN
+  REWRITE_TAC[quotient_module; FST] THEN
+  ASM_MESON_TAC[TRIVIAL_QUOTIENT_GROUP_EQ; SUBMODULE_IMP_NORMAL_SUBGROUP]);;
+
+let SUBMODULE_DIMENSION_EQ_0 = prove
+ (`!r G (e:A->B->B) s.
+        field r /\ module r (G,e) /\ submodule r (G,e) s /\
+        finitely_generated_module r (subgroup_generated G s,e) /\
+        module_dim r (G,e) s = 0
+        ==> s = {group_id G}`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[module_dim] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
+    MODULE_SUBMODULE_GENERATED) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `s:B->bool`]
+    (REWRITE_RULE[module_on] SUBMODULE_GENERATED_EQ_MODULE_ON)) THEN
+  ASM_REWRITE_TAC[FST; SND] THEN DISCH_THEN SUBST_ALL_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (s:B->bool)`;
+                 `e:A->B->B`] MODULE_DIMENSION_ZERO_TRIVIAL) THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `(s:B->bool) subgroup_of G` ASSUME_TAC THENL
+   [ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
+  ASM_SIMP_TAC[trivial_group; CARRIER_SUBGROUP_GENERATED_SUBGROUP;
+               CONJUNCT2 SUBGROUP_GENERATED]);;
+
+let MODULE_DIMENSION_EPIMORPHIC_IMAGE = prove
+ (`!r G (e:A->B->B) G' (e':A->C->C) f.
+        field r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
+        module_epimorphism r ((G,e),(G',e')) f
+        ==> finitely_generated_module r (G',e') /\
+            module_dimension r (G',e') <= module_dimension r (G,e) /\
+            (module_dimension r (G,e) <= module_dimension r (G',e')
+             ==> module_monomorphism r ((G,e),(G',e')) f)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G':C group`;
+                 `e':A->C->C`; `f:B->C`] MODULE_DIMENSION_KERNEL_IMAGE) THEN
+  ASM_REWRITE_TAC[group_image; SUBGROUP_GENERATED_GROUP_CARRIER] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G':C group,e':A->C->C)`]
+    MODULE_DIM_CARRIER) THEN
+  REWRITE_TAC[FST] THEN DISCH_THEN SUBST1_TAC THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  CONJ_TAC THENL [ASM_ARITH_TAC; DISCH_TAC] THEN
+  ASM_REWRITE_TAC[MODULE_MONOMORPHISM_ALT; FST] THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`;
+                 `group_kernel (G,G') (f:B->C)`]
+    SUBMODULE_DIMENSION_EQ_0) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+     [MATCH_MP_TAC SUBMODULE_GROUP_KERNEL THEN
+      EXISTS_TAC `e':A->C->C` THEN ASM_REWRITE_TAC[];
+      ASM_ARITH_TAC];
+    REWRITE_TAC[group_kernel; EXTENSION; IN_ELIM_THM; IN_SING] THEN
+    MESON_TAC[]]);;
+
+let MODULE_ENDOMORPHISM_SURJECTIVE_IFF_INJECTIVE = prove
+ (`!r (G:B group) (e:A->B->B) f.
+        field r /\ module r (G,e) /\ finitely_generated_module r (G,e)
+        ==> (module_epimorphism r ((G,e),(G,e)) f <=>
+             module_monomorphism r ((G,e),(G,e)) f)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THENL
+   [MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `G:B group`;
+                   `e:A->B->B`; `f:B->B`]
+      MODULE_DIMENSION_EPIMORPHIC_IMAGE) THEN
+    ASM_REWRITE_TAC[LE_REFL];
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
+    REWRITE_RULE[MODULE_MONOMORPHISM_INJECTIVE; FST]) THEN
+  ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE; FST] THEN
+  MATCH_MP_TAC SUBMODULE_DIMENSION_EQ_IMP_CARRIER THEN
+  MAP_EVERY EXISTS_TAC [`r:A ring`; `e:A->B->B`] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`]
+    MODULE_DIM_CARRIER) THEN
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `(G:B group,e:A->B->B)`; `(G:B group,e:A->B->B)`;
+     `f:B->B`; `group_carrier G:B->bool`] th))
+   [MODULE_DIM_INJECTIVE_IMAGE; SUBMODULE_HOMOMORPHIC_IMAGE] THEN
+  ASM_SIMP_TAC[SUBMODULE_CARRIER; FST] THEN ASM_MESON_TAC[]);;
+
+let SUBMODULE_EQ_BY_DIMENSION = prove
+ (`!r (M:B group#(A->B->B)) u v.
+        field r /\ module r M /\ submodule r M u /\ submodule r M v /\
+        u SUBSET v /\ finitely_generated_module r (module_on M v) /\
+        module_dim r M v <= module_dim r M u
+        ==> u = v`,
+  REWRITE_TAC[FORALL_PAIR_THM; MODULE_ON_PAIR] THEN
+  MAP_EVERY X_GEN_TAC
+   [`r:A ring`; `G:B group`; `e:A->B->B`; `u:B->bool`; `v:B->bool`] THEN
+  STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP SUBMODULE_IMP_SUBGROUP) THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (v:B->bool)`; `e:A->B->B`;
+                 `u:B->bool`] SUBMODULE_DIMENSION_EQ_IMP_CARRIER) THEN
+  ASM_SIMP_TAC[MODULE_SUBMODULE; SUBMODULE_OF_SUBGROUP_GENERATED;
+               CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+  DISCH_THEN MATCH_MP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `u:B->bool`;
+                 `v:B->bool`] MODULE_DIM_SUBSET) THEN
+  ASM_SIMP_TAC[SUBMODULE_GENERATED_EQ_MODULE_ON; MODULE_ON_PAIR] THEN
+  UNDISCH_TAC `module_dim r (G,e:A->B->B) v <= module_dim r (G,e) u` THEN
+  ASM_SIMP_TAC[GSYM MODULE_DIMENSION_MODULE_ON; MODULE_ON_PAIR;
+               SUBMODULE_OF_SUBGROUP_GENERATED; SUBSET_REFL;
+               SUBGROUP_GENERATED_IDEMPOT] THEN
+  ARITH_TAC);;
+
+(* An image is found by counting dimensions: if f maps a submodule u into v, *)
+(* the kernel of f on u lies in g(w), and dim v + dim w <= dim u, then       *)
+(* f(u) = v.                                                                 *)
+let SUBMODULE_IMAGE_EQ_BY_DIMENSION = prove
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D))
+    f g u v w.
+        field r /\ module r M /\ module r N /\ module r P /\
+        module_homomorphism r (M,N) f /\ module_homomorphism r (P,M) g /\
+        submodule r M u /\ submodule r N v /\ submodule r P w /\
+        finitely_generated_module r (module_on M u) /\
+        finitely_generated_module r (module_on N v) /\
+        finitely_generated_module r (module_on P w) /\
+        IMAGE f u SUBSET v /\
+        {x | x IN u /\ f x = group_id(FST N)} SUBSET IMAGE g w /\
+        module_dim r N v + module_dim r P w <= module_dim r M u
+        ==> IMAGE f u = v`,
+  REWRITE_TAC[FORALL_PAIR_THM] THEN
+  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
+                       `e':A->C->C`; `K:D group`; `e'':A->D->D`;
+                       `f:B->C`; `g:D->B`; `u:B->bool`; `v:C->bool`;
+                       `w:D->bool`] THEN
+  REWRITE_TAC[FST; MODULE_ON_PAIR] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `(H:C group,e':A->C->C)`; `f:B->C`; `u:B->bool`]
+    MODULE_DIM_KERNEL_IMAGE_SUBMODULE) THEN
+  ASM_REWRITE_TAC[FST; MODULE_ON_PAIR] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `(K:D group,e'':A->D->D)`;
+                 `(G:B group,e:A->B->B)`; `g:D->B`; `w:D->bool`]
+    MODULE_DIM_KERNEL_IMAGE_SUBMODULE) THEN
+  ASM_REWRITE_TAC[FST; MODULE_ON_PAIR] THEN STRIP_TAC THEN
+  SUBGOAL_THEN
+   `finitely_generated_module r
+     (subgroup_generated G (IMAGE (g:D->B) w),e:A->B->B)`
+  ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`r:A ring`; `subgroup_generated K (w:D->bool)`;
+                   `e'':A->D->D`; `G:B group`; `e:A->B->B`; `g:D->B`]
+      MODULE_DIMENSION_KERNEL_IMAGE) THEN
+    MP_TAC(ISPECL [`r:A ring`; `(K:D group,e'':A->D->D)`;
+                   `(G:B group,e:A->B->B)`; `w:D->bool`; `g:D->B`]
+      MODULE_HOMOMORPHISM_FROM_SUBMODULE) THEN
+    SUBGOAL_THEN `(w:D->bool) subgroup_of K` ASSUME_TAC THENL
+     [ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
+    ASM_SIMP_TAC[MODULE_ON_PAIR; MODULE_SUBMODULE; group_image;
+                 CARRIER_SUBGROUP_GENERATED_SUBGROUP];
+    ALL_TAC] THEN
+  MATCH_MP_TAC SUBMODULE_EQ_BY_DIMENSION THEN
+  MAP_EVERY EXISTS_TAC [`r:A ring`; `(H:C group,e':A->C->C)`] THEN
+  ASM_REWRITE_TAC[MODULE_ON_PAIR] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `{x | x IN u /\ (f:B->C) x = group_id H}`;
+                 `IMAGE (g:D->B) w`] MODULE_DIM_SUBSET) THEN
+  ASM_SIMP_TAC[SUBMODULE_GENERATED_EQ_MODULE_ON; MODULE_ON_PAIR] THEN
+  ASM_ARITH_TAC);;
 
 let MODULE_FUNCTIONAL_ISOMORPHISM_RING = prove
  (`!(r:A ring) (M:B group#(A->B->B)) f g x.
@@ -3150,8 +2255,7 @@ let MODULE_DIMENSION_ANNIHILATOR = prove
   STRIP_TAC THEN
   SUBGOAL_THEN `u subgroup_of (G:B group) /\ (u:B->bool) normal_subgroup_of G`
   STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP; MODULE_IMP_ABELIAN_GROUP;
-                  ABELIAN_GROUP_NORMAL_SUBGROUP];
+   [ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP; SUBMODULE_IMP_NORMAL_SUBGROUP];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`; `u:B->bool`]
     MODULE_DIMENSION_QUOTIENT) THEN
@@ -3257,55 +2361,27 @@ let MODULE_DIMENSION_ANNIHILATOR = prove
                        (g:(B->bool)->A)` THEN
         ASM_REWRITE_TAC[ring_module]]];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`;
-                 `FST(dual_module r
-                      (Q:(B->bool) group#(A->(B->bool)->(B->bool))))`;
-                 `SND(dual_module r
-                      (Q:(B->bool) group#(A->(B->bool)->(B->bool))))`;
-                 `FST(dual_module r (G:B group,e:A->B->B))`;
-                 `SND(dual_module r (G:B group,e:A->B->B))`;
-                 `\w. RESTRICTION (group_carrier G)
-                  (\x:B. (w:(B->bool)->A) (right_coset G u x))`]
-    MODULE_DIMENSION_KERNEL_IMAGE) THEN
-  REWRITE_TAC[PAIR] THEN
-  MP_TAC(ISPECL [`r:A ring`; `Q:(B->bool) group#(A->(B->bool)->(B->bool))`]
-    FIELD_MODULE_DIMENSION_DUAL_MODULE) THEN
-  ANTS_TAC THENL [ASM_SMT_TAC[]; STRIP_TAC] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `dual_module r (Q:(B->bool) group#(A->(B->bool)->(B->bool)))`;
+    `dual_module r (G:B group,e:A->B->B)`;
+    `\w. RESTRICTION (group_carrier G)
+          (\x:B. (w:(B->bool)->A) (right_coset G u x))`;
+    `group_carrier(FST(dual_module r
+       (Q:(B->bool) group#(A->(B->bool)->(B->bool)))))`]
+   MODULE_DIM_INJECTIVE_IMAGE) THEN
+  ASM_SIMP_TAC[MODULE_DUAL_MODULE; MODULE_DIM_CARRIER; SUBMODULE_CARRIER_GEN;
+               FIELD_MODULE_DIMENSION_DUAL_MODULE] THEN
   ANTS_TAC THENL
-   [ASM_SIMP_TAC[MODULE_DUAL_MODULE]; ALL_TAC] THEN
-  REWRITE_TAC[group_image] THEN ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN
-   `group_kernel (FST(dual_module r
-                      (Q:(B->bool) group#(A->(B->bool)->(B->bool)))),
-                  FST(dual_module r (G:B group,e:A->B->B)))
-     (\w. RESTRICTION (group_carrier G)
-      (\x:B. (w:(B->bool)->A) (right_coset G u x))) =
-    {group_id(FST(dual_module r Q))}`
-  SUBST1_TAC THENL
-   [MATCH_MP_TAC(MESON[GROUP_MONOMORPHISM]
-     `group_monomorphism (G,G') (f:A->B)
-      ==> group_kernel (G,G') f = {group_id G}`) THEN
-    REWRITE_TAC[group_monomorphism] THEN CONJ_TAC THENL
-     [FIRST_ASSUM(ACCEPT_TAC o
-        MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN);
-      REPEAT STRIP_TAC THEN MATCH_MP_TAC DUAL_MODULE_MAP_INJECTIVE THEN
-      MAP_EVERY EXISTS_TAC
-       [`r:A ring`; `(G:B group,e:A->B->B)`;
-        `Q:(B->bool) group#(A->(B->bool)->(B->bool))`;
-        `right_coset (G:B group) u`] THEN
-      ASM_REWRITE_TAC[dual_module_map; FST] THEN
-      FIRST_ASSUM(MP_TAC o
-        MATCH_MP MODULE_EPIMORPHISM_IMP_GROUP_EPIMORPHISM) THEN
-      ASM_SIMP_TAC[group_epimorphism; FST]];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`;
-                 `FST(dual_module r
-                      (Q:(B->bool) group#(A->(B->bool)->(B->bool))))`;
-                 `SND(dual_module r
-                      (Q:(B->bool) group#(A->(B->bool)->(B->bool))))`]
-    MODULE_DIM_TRIVIAL_SUBMODULE) THEN
-  ASM_SIMP_TAC[PAIR; MODULE_DUAL_MODULE; FIELD_IMP_NONTRIVIAL_RING] THEN
-  ASM_ARITH_TAC);;
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC DUAL_MODULE_MAP_INJECTIVE THEN
+    MAP_EVERY EXISTS_TAC
+     [`r:A ring`; `(G:B group,e:A->B->B)`;
+      `Q:(B->bool) group#(A->(B->bool)->(B->bool))`;
+      `right_coset (G:B group) u`] THEN
+    ASM_REWRITE_TAC[dual_module_map; FST] THEN
+    FIRST_ASSUM(MP_TAC o
+      MATCH_MP MODULE_EPIMORPHISM_IMP_GROUP_EPIMORPHISM) THEN
+    ASM_SIMP_TAC[group_epimorphism; FST];
+    DISCH_THEN SUBST1_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Orthogonal families. Let p x y be linear in x for every y in a set b of   *)
@@ -3407,77 +2483,54 @@ let MODULE_ORTHOGONAL_PROJECTION = prove
   STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o GEN_REWRITE_RULE I [SUBSET]) THEN
   SUBGOAL_THEN
-   `!y. y IN b
-        ==> group_homomorphism (G,ring_additive_group r)
-              (\x. (p:B->B->A) x y)`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `y:B` o check (fun th ->
-      can (find_term (fun t -> is_const t &&
-        fst(dest_const t) = "module_homomorphism")) (concl th))) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(MP_TAC o MATCH_MP
-      MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN) THEN
-    REWRITE_TAC[FST_RING_MODULE];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!x y. x IN group_carrier G /\ y IN b
-          ==> (p:B->B->A) x y IN ring_carrier r`
+   `!z y. z IN group_carrier G /\ y IN b
+          ==> (p:B->B->A) z y IN ring_carrier r`
   ASSUME_TAC THENL
    [REPEAT STRIP_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `y:B` o check (fun th ->
-      can (find_term (fun t -> is_const t &&
-        fst(dest_const t) = "group_homomorphism")) (concl th))) THEN
-    ASM_REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE;
-                    RING_ADDITIVE_GROUP] THEN
-    ASM_SIMP_TAC[];
+    MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                   `ring_module (r:A ring)`; `\x. (p:B->B->A) x y`]
+      MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+    ASM_SIMP_TAC[FST; FST_RING_MODULE; RING_ADDITIVE_GROUP];
     ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!y. y IN b ==> ring_div r ((p:B->B->A) x y) (p y y) IN ring_carrier r`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[RING_DIV]; ALL_TAC] THEN
   ABBREV_TAC
    `s = group_sum G b
          (\y. (e:A->B->B) (ring_div r ((p:B->B->A) x y) (p y y)) y)` THEN
   SUBGOAL_THEN `(s:B) IN group_carrier G` ASSUME_TAC THENL
    [EXPAND_TAC "s" THEN REWRITE_TAC[GROUP_SUM]; ALL_TAC] THEN
   CONJ_TAC THENL
-   [EXPAND_TAC "s" THEN MATCH_MP_TAC IN_SUBGROUP_SUM THEN CONJ_TAC THENL
+   [EXPAND_TAC "s" THEN MATCH_MP_TAC IN_SUBGROUP_SUM THEN
+    CONJ_TAC THENL
      [MATCH_MP_TAC SUBMODULE_IMP_SUBGROUP THEN
       MAP_EVERY EXISTS_TAC [`r:A ring`; `e:A->B->B`] THEN
       ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN];
-      ALL_TAC] THEN
-    X_GEN_TAC `y:B` THEN STRIP_TAC THEN REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`;
-                   `module_span r (G:B group,e:A->B->B) b`]
-      SUBMODULE_CLOSED) THEN
-    ASM_SIMP_TAC[SUBMODULE_MODULE_SPAN] THEN
-    DISCH_THEN(MATCH_MP_TAC o last o CONJUNCTS) THEN
-    ASM_SIMP_TAC[RING_DIV] THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `b:B->bool`]
-      MODULE_SPAN_SUPERSET) THEN
-    ASM_REWRITE_TAC[] THEN REWRITE_TAC[SUBSET] THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  X_GEN_TAC `y:B` THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `y:B` o check (fun th ->
-    can (find_term (fun t -> is_const t &&
-      fst(dest_const t) = "group_homomorphism")) (concl th))) THEN
-  ASM_REWRITE_TAC[] THEN
+      X_GEN_TAC `y:B` THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+      FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
+        MATCH_MP MODULE_SPAN_CLOSED) THEN
+      ASM_SIMP_TAC[MODULE_SPAN_INC]];
+    X_GEN_TAC `y:B` THEN DISCH_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`;
+                 `ring_module (r:A ring)`; `\x. (p:B->B->A) x y`]
+    MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN) THEN
+  ASM_SIMP_TAC[FST; FST_RING_MODULE] THEN
   DISCH_THEN(MP_TAC o SPECL [`x:B`; `s:B`] o
     MATCH_MP GROUP_HOMOMORPHISM_DIV) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  EXPAND_TAC "s" THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `G:B group`; `e:A->B->B`; `p:B->B->A`; `b:B->bool`;
+    `\y. ring_div r ((p:B->B->A) x y) (p y y)`; `y:B`]
+   MODULE_ORTHOGONAL_GROUP_SUM) THEN
+  ASM_SIMP_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
   SUBGOAL_THEN
    `(p:B->B->A) x y IN ring_carrier r /\ p y y IN ring_carrier r /\
     ~(p y y = ring_0 r)`
   STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `(p:B->B->A) s y = p x y` SUBST1_TAC THENL
-   [EXPAND_TAC "s" THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `G:B group`; `e:A->B->B`; `p:B->B->A`; `b:B->bool`;
-      `\y. ring_div r ((p:B->B->A) x y) (p y y)`; `y:B`]
-     MODULE_ORTHOGONAL_GROUP_SUM) THEN
-    ASM_SIMP_TAC[RING_DIV] THEN DISCH_THEN SUBST1_TAC THEN
-    REWRITE_TAC[ring_div] THEN
-    ASM_SIMP_TAC[GSYM RING_MUL_ASSOC; RING_INV; FIELD_MUL_LINV;
-                 RING_MUL_RID];
-    REWRITE_TAC[group_div; RING_ADDITIVE_GROUP] THEN
-    ASM_SIMP_TAC[RING_ADD_RNEG]]);;
+  REWRITE_TAC[ring_div; group_div; RING_ADDITIVE_GROUP] THEN
+  ASM_SIMP_TAC[GSYM RING_MUL_ASSOC; RING_INV; FIELD_MUL_LINV;
+               RING_MUL_RID; RING_ADD_RNEG]);;
 
 let MODULE_BASIS_ORTHOGONAL = prove
  (`!r (M:B group#(A->B->B)) (p:B->B->A) b.
@@ -3511,30 +2564,16 @@ let MODULE_BASIS_ORTHOGONAL = prove
     ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN
     ASM_REWRITE_TAC[] THEN MATCH_MP_TAC GROUP_DIV THEN ASM_REWRITE_TAC[];
-    DISCH_TAC] THEN
-  SUBGOAL_THEN
-   `module_independent r (M:B group#(A->B->B)) b /\
-    module_span r M b = group_carrier(FST M)`
-  MP_TAC THENL
-   [ALL_TAC;
-    SPEC_TAC(`M:B group#(A->B->B)`,`M:B group#(A->B->B)`) THEN
-    REWRITE_TAC[FORALL_PAIR_THM; module_basis; FST]] THEN
-  CONJ_TAC THENL
+    DISCH_THEN(LABEL_TAC "sum")] THEN
+  REWRITE_TAC[module_basis] THEN CONJ_TAC THENL
    [MATCH_MP_TAC MODULE_INDEPENDENT_ORTHOGONAL THEN
-    EXISTS_TAC `p:B->B->A` THEN
-    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC FIELD_IMP_INTEGRAL_DOMAIN THEN
-    ASM_REWRITE_TAC[];
+    EXISTS_TAC `p:B->B->A` THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC FIELD_IMP_INTEGRAL_DOMAIN THEN ASM_REWRITE_TAC[];
     ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
-                   `SND(M:B group#(A->B->B))`; `b:B->bool`]
-      MODULE_SPAN_SUBSET) THEN
-    ASM_REWRITE_TAC[PAIR];
-    ALL_TAC] THEN
-  REWRITE_TAC[SUBSET] THEN X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `x:B` o check (fun th ->
-    can (find_term (fun t -> is_const t &&
-      fst(dest_const t) = "group_sum")) (concl th))) THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN
+  REWRITE_TAC[MODULE_VAR_RULE MODULE_SPAN_SUBSET; SUBSET] THEN
+  X_GEN_TAC `x:B` THEN DISCH_TAC THEN
+  REMOVE_THEN "sum" (MP_TAC o SPEC `x:B`) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `p:B->B->A`;
                  `b:B->bool`; `x:B`] MODULE_ORTHOGONAL_PROJECTION) THEN

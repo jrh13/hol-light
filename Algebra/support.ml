@@ -97,18 +97,10 @@ let MODULE_SUPPORT_SUBSET_ANNIHILATOR = prove
         module r M
         ==> module_support r M SUBSET
             {p | prime_ideal r p /\ module_annihilator r M SUBSET p}`,
-  REPEAT STRIP_TAC THEN
-  REWRITE_TAC[SUBSET; IN_MODULE_SUPPORT; IN_ELIM_THM] THEN
-  X_GEN_TAC `p:A->bool` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  X_GEN_TAC `a:A` THEN DISCH_TAC THEN
-  GEN_REWRITE_TAC I [TAUT `p <=> ~ ~p`] THEN DISCH_TAC THEN
-  UNDISCH_TAC
-   `~trivial_group(FST(module_localization r (ring_carrier r DIFF p)
-                       (M:B group#(A->B->B))))` THEN
-  REWRITE_TAC[] THEN MATCH_MP_TAC TRIVIAL_MODULE_LOCALIZATION THEN
-  EXISTS_TAC `a:A` THEN ASM_SIMP_TAC[RING_MULTSYS_NONPRIME; IN_DIFF] THEN
-  UNDISCH_TAC `(a:A) IN module_annihilator r (M:B group#(A->B->B))` THEN
-  REWRITE_TAC[module_annihilator; IN_ELIM_THM] THEN SIMP_TAC[]);;
+  SIMP_TAC[SUBSET; IN_MODULE_SUPPORT_ELEMENT_ANNIHILATOR; IN_ELIM_THM] THEN
+  REWRITE_TAC[module_annihilator; module_element_annihilator; SUBSET;
+              IN_ELIM_THM] THEN
+  MESON_TAC[]);;
 
 let MODULE_SUPPORT_ANNIHILATOR = prove
  (`!r (M:B group#(A->B->B)).
@@ -189,40 +181,16 @@ let MODULE_SUPPORT_MONOMORPHIC_PREIMAGE = prove
         ==> module_support r M SUBSET module_support r N`,
   REPEAT STRIP_TAC THEN
   ASM_SIMP_TAC[SUBSET; IN_MODULE_SUPPORT_ELEMENT_ANNIHILATOR] THEN
-  X_GEN_TAC `p:A->bool` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-   (X_CHOOSE_THEN `x:B` STRIP_ASSUME_TAC)) THEN
-  EXISTS_TAC `(f:B->C) x` THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o
-    GEN_REWRITE_RULE I [MODULE_MONOMORPHISM_INJECTIVE]) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
-   [module_homomorphism]) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN o check (fun th ->
-    concl th = `module (r:A ring) (M:B group#(A->B->B))`)) THEN
-  ASM_SIMP_TAC[] THEN X_GEN_TAC `a:A` THEN
-  REWRITE_TAC[module_element_annihilator; IN_ELIM_THM] THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(MATCH_MP_TAC o check (free_in `p:A->bool` o concl)) THEN
-  ASM_REWRITE_TAC[module_element_annihilator; IN_ELIM_THM] THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[GROUP_ID] THEN
-  ASM_MESON_TAC[group_homomorphism]);;
+  ASM_MESON_TAC[MODULE_ELEMENT_ANNIHILATOR_MONOMORPHISM;
+                MODULE_HOMOMORPHISM_IN_CARRIER; module_monomorphism]);;
 
 let ISOMORPHIC_MODULE_SUPPORT = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)).
         module r M /\ isomorphic_module r (M,N)
         ==> module_support r M = module_support r N`,
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `module r (N:C group#(A->C->C))` ASSUME_TAC THENL
-   [ASM_MESON_TAC[MODULE_ISOMORPHIC_IMAGE]; ALL_TAC] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THEN
-  MATCH_MP_TAC MODULE_SUPPORT_EPIMORPHIC_IMAGE THEN ASM_REWRITE_TAC[] THENL
-   [SUBGOAL_THEN
-     `isomorphic_module r (N:C group#(A->C->C),M:B group#(A->B->B))`
-    MP_TAC THENL [ASM_MESON_TAC[ISOMORPHIC_MODULE_SYM]; ALL_TAC];
-    UNDISCH_TAC
-     `isomorphic_module r (M:B group#(A->B->B),N:C group#(A->C->C))`] THEN
-  REWRITE_TAC[isomorphic_module] THEN
-  MESON_TAC[MODULE_ISOMORPHISM_IMP_EPIMORPHISM]);;
+  REPEAT STRIP_TAC THEN REWRITE_TAC[EXTENSION; IN_MODULE_SUPPORT] THEN
+  ASM_MESON_TAC[ISOMORPHIC_MODULE_LOCALIZATION; RING_MULTSYS_NONPRIME;
+                ISOMORPHIC_MODULE_TRIVIALITY]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The support of a tensor product lies in the intersection of the supports, *)
