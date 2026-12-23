@@ -94,8 +94,10 @@ file_loader := fun filename ->
         print_linenum (idx+2))
       | None -> fprintf fout "%s\n" line (* no linebreak needed! *))))
     lines;
-  (* add digest *)
-  let digest_str = Digest.file filename in
+  (* add the entry for this file to loaded_files. The key is computed now, *)
+  (* exactly as needs/loadt would compute it; see canonicalize_path in       *)
+  (* hol_loader.ml for why it stays valid if HOL Light is moved afterwards.  *)
+  let key, digest_str = loaded_file_id filename in
   let digest = Bytes.of_string digest_str in
   let the_str = ref "" in
   Bytes.iter (fun c ->
@@ -108,7 +110,7 @@ file_loader := fun filename ->
   fprintf fout "loaded_files := \n";
   fprintf fout "  let digest_bytes = [|%s|] in\n" !the_str;
   fprintf fout "  let digest = Bytes.init (Array.length digest_bytes) (fun i -> Char.chr digest_bytes.(i)) in\n";
-  fprintf fout "  (\"%s\", Bytes.to_string digest)::!loaded_files;;\n\n" (Filename.basename filename);
+  fprintf fout "  (%S, Bytes.to_string digest)::!loaded_files;;\n\n" key;
   true;;
 
 loadt filename;;
