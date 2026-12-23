@@ -5820,7 +5820,7 @@ let SHORT_EXACT_MODULE_SEQUENCE_QUOTIENT_IMAGE_SMUL = prove
                    IN_SUBGROUP_INV]];
     REWRITE_TAC[SIMPLE_IMAGE; GSYM IMAGE_o] THEN
     MATCH_MP_TAC(SET_RULE
-     `!f g h s t.
+     `!(f:A->C) (g:B->C) h s t.
         (!x. x IN s ==> f x = g(h x)) /\ (!x. x IN s ==> h x IN t) /\
         (!y. y IN t ==> ?x. x IN s /\ h x = y)
         ==> IMAGE f s = IMAGE g t`) THEN
@@ -5911,6 +5911,28 @@ let MODULE_IMAGE_KERNEL_ISOMORPHISMS = prove
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID) THEN
   CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
   REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN ASM_MESON_TAC[]);;
+
+(* So such a ladder carries an exact pair (f,g) to an exact pair (f',g').    *)
+let MODULE_EXACTNESS_ISOMORPHISMS = prove
+ (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
+     (N1:E group#(A->E->E)) (N2:F group#(A->F->F)) (N3:G group#(A->G->G))
+     f g f' g' a b c.
+        module_exactness r (M1,M2,M3) (f,g) /\
+        module_isomorphism r (M1,N1) a /\
+        module_isomorphism r (M2,N2) b /\
+        module_isomorphism r (M3,N3) c /\
+        module_homomorphism r (N1,N2) f' /\
+        module_homomorphism r (N2,N3) g' /\
+        (!x. x IN group_carrier(FST M1) ==> f'(a x) = b(f x)) /\
+        (!y. y IN group_carrier(FST M2) ==> g'(b y) = c(g y))
+        ==> module_exactness r (N1,N2,N3) (f',g')`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[module_exactness] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`;
+    `M3:D group#(A->D->D)`; `N1:E group#(A->E->E)`; `N2:F group#(A->F->F)`;
+    `N3:G group#(A->G->G)`; `f:B->C`; `g:C->D`; `f':E->F`; `g':F->G`;
+    `a:B->E`; `b:C->F`; `c:D->G`] MODULE_IMAGE_KERNEL_ISOMORPHISMS) THEN
+  ASM_SIMP_TAC[]);;
 
 (* The scalars of integer_mod_ring n are integers, so what is a              *)
 (* homomorphism, an isomorphism or a short exact sequence over the integers  *)
@@ -6530,6 +6552,28 @@ let FINITELY_GENERATED_FREE_MODULE = prove
   EXISTS_TAC `IMAGE (free_module_basis (r:A ring) (k:K->bool)) k` THEN
   ASM_SIMP_TAC[FINITE_IMAGE; MODULE_SPAN_FREE_MODULE_BASIS] THEN
   REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FREE_MODULE_BASIS_IN_FREE_MODULE]);;
+
+(* Over the integers the span of a set is the subgroup that it generates.    *)
+let MODULE_SPAN_ZMODULE = prove
+ (`!(G:A group) s.
+        module_span integer_ring (zmodule G) s =
+        group_carrier(subgroup_generated G s)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[module_span; zmodule; submodule; FST; SND; SUBGROUP_GENERATED;
+              MESON[IN_SUBGROUP_ZPOW]
+               `t subgroup_of (G:A group) /\
+                (!a x. a IN u /\ x IN t ==> group_zpow G x a IN t) <=>
+                t subgroup_of G`] THEN
+  MATCH_MP_TAC(SET_RULE
+   `(c:A->bool) IN f ==> c INTER INTERS f = INTERS f`) THEN
+  REWRITE_TAC[IN_ELIM_THM; CARRIER_SUBGROUP_OF; INTER_SUBSET]);;
+
+let FINITELY_GENERATED_MODULE_ZMODULE = prove
+ (`!G:A group.
+        finitely_generated_module integer_ring (zmodule G) <=>
+        finitely_generated_group G`,
+  REWRITE_TAC[finitely_generated_module; FINITELY_GENERATED_GROUP; ZMODULE;
+              MODULE_SPAN_ZMODULE; SUBGROUP_GENERATED_EQ]);;
 
 (* Finite products and sums of finitely generated modules are finitely       *)
 (* generated, over any ring.                                                 *)
@@ -9613,6 +9657,53 @@ let HOM_MODULE_LEFT_EXACT_CONTRAVARIANT = prove
     ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
                  RESTRICTION_UNIQUE; ext; RESTRICTION; o_THM]]);;
 
+(* Hom(-,N) keeps a short exact sequence if homomorphisms extend along u.    *)
+let HOM_MODULE_SHORT_EXACT_EXTEND = prove
+ (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
+     (N:E group#(A->E->E)) u v.
+        module r M1 /\ module r M2 /\ module r N /\
+        short_exact_module_sequence r (M1,M2,M3) (u,v) /\
+        (!h. module_homomorphism r (M1,N) h
+             ==> ?g. module_homomorphism r (M2,N) g /\
+                     !x. x IN group_carrier(FST M1) ==> g(u x) = h x)
+        ==> short_exact_module_sequence r
+             (hom_module r (M3,N),hom_module r (M2,N),hom_module r (M1,N))
+             ((\f. RESTRICTION (group_carrier(FST M2)) (f o v)),
+              (\f. RESTRICTION (group_carrier(FST M1)) (f o u)))`,
+  REPEAT GEN_TAC THEN
+  REPLICATE_TAC 3 (DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "ext")) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
+    MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`;
+    `M3:D group#(A->D->D)`; `N:E group#(A->E->E)`; `u:B->C`; `v:C->D`]
+   HOM_MODULE_LEFT_EXACT_CONTRAVARIANT) THEN
+  ASM_REWRITE_TAC[short_exact_module_sequence] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "exact")) THEN
+  USE_THEN "exact" (LABEL_TAC "res" o CONJUNCT1 o CONJUNCT2 o
+    GEN_REWRITE_RULE I [module_exactness]) THEN
+  ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+   [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
+    USE_THEN "res" (MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+    REWRITE_TAC[];
+    REWRITE_TAC[SUBSET] THEN X_GEN_TAC `h:B->E` THEN
+    ASM_SIMP_TAC[IN_HOM_MODULE; IN_IMAGE] THEN STRIP_TAC THEN
+    REMOVE_THEN "ext" (MP_TAC o SPEC `h:B->E`) THEN ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `g:C->E` STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC
+     `RESTRICTION (group_carrier(FST(M2:C group#(A->C->C)))) (g:C->E)` THEN
+    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
+    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_RESTRICTION] THEN
+    MATCH_MP_TAC EXTENSIONAL_EQ THEN
+    EXISTS_TAC `group_carrier(FST(M1:B group#(A->B->B)))` THEN
+    ASM_REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
+    ASM_SIMP_TAC[RESTRICTION; o_THM]]);;
+
 (* Hom(-,N) takes a short exact sequence whose monomorphism u has a          *)
 (* retraction u' to a short exact sequence: a homomorphism h on the first    *)
 (* module extends to h o u' on the second.                                   *)
@@ -9630,15 +9721,9 @@ let HOM_MODULE_SHORT_EXACT_SPLIT = prove
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o
     GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
-  SUBGOAL_THEN
-   `(!x. x IN group_carrier(FST(M1:B group#(A->B->B)))
-         ==> (u:B->C) x IN group_carrier(FST(M2:C group#(A->C->C)))) /\
-    (!y. y IN group_carrier(FST M2) ==> (u':C->B) y IN group_carrier(FST M1))`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THEN MATCH_MP_TAC MODULE_HOMOMORPHISM_IN_CARRIER THEN
-    EXISTS_TAC `r:A ring` THEN
-    ASM_SIMP_TAC[MODULE_MONOMORPHISM_IMP_HOMOMORPHISM];
-    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
+    MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
   SUBGOAL_THEN `module r (M1:B group#(A->B->B))` ASSUME_TAC THENL
    [MP_TAC(ISPECL
      [`r:A ring`; `M2:C group#(A->C->C)`; `M1:B group#(A->B->B)`; `u':C->B`]
@@ -9646,32 +9731,11 @@ let HOM_MODULE_SHORT_EXACT_SPLIT = prove
     ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
     DISCH_THEN MATCH_MP_TAC THEN ASM SET_TAC[];
     ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`;
-    `M3:D group#(A->D->D)`; `N:E group#(A->E->E)`; `u:B->C`; `v:C->D`]
-   HOM_MODULE_LEFT_EXACT_CONTRAVARIANT) THEN
-  ASM_REWRITE_TAC[short_exact_module_sequence] THEN STRIP_TAC THEN
-  ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
-  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o CONJUNCT2 o
-    GEN_REWRITE_RULE I [module_exactness]) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
-    FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-    REWRITE_TAC[];
-    REWRITE_TAC[SUBSET] THEN X_GEN_TAC `h:B->E` THEN
-    ASM_SIMP_TAC[IN_HOM_MODULE; IN_IMAGE] THEN STRIP_TAC THEN
-    EXISTS_TAC
-     `RESTRICTION (group_carrier(FST(M2:C group#(A->C->C))))
-                  ((h:B->E) o (u':C->B))` THEN
-    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
-    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_RESTRICTION] THEN CONJ_TAC THENL
-     [MATCH_MP_TAC EXTENSIONAL_EQ THEN
-      EXISTS_TAC `group_carrier(FST(M1:B group#(A->B->B)))` THEN
-      ASM_REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
-      X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-      ASM_SIMP_TAC[RESTRICTION; o_THM];
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
-      EXISTS_TAC `M1:B group#(A->B->B)` THEN ASM_REWRITE_TAC[]]]);;
+  MATCH_MP_TAC HOM_MODULE_SHORT_EXACT_EXTEND THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `h:B->E` THEN DISCH_TAC THEN
+  EXISTS_TAC `(h:B->E) o (u':C->B)` THEN
+  ASM_SIMP_TAC[o_THM] THEN MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
+  EXISTS_TAC `M1:B group#(A->B->B)` THEN ASM_REWRITE_TAC[]);;
 
 (* Hom(V,-) takes short exact sequences to short exact sequences when V has  *)
 (* a basis: a homomorphism out of V lifts along the epimorphism v.           *)
@@ -11904,7 +11968,7 @@ let SUBMODULE_MODULE_TORSION = prove
     MATCH_MP_TAC SUBMODULE_UNIONS_DIRECTED] THEN
   REWRITE_TAC[FORALL_IN_GSPEC; RIGHT_FORALL_IMP_THM; IMP_CONJ;
               EXISTS_IN_GSPEC;
-              SET_RULE `~({f x | P x} = {}) <=> ?x:A. P x`] THEN
+              SET_RULE `~({(f:A->B) x | P x} = {}) <=> ?x. P x`] THEN
   REPEAT CONJ_TAC THENL
    [MESON_TAC[RING_REGULAR_1];
     X_GEN_TAC `a:A` THEN DISCH_TAC THEN
@@ -12358,6 +12422,18 @@ let MODULE_HOMOMORPHISM_RESTRICT_SCALARS_GEN = prove
              (restrict_scalars h M,restrict_scalars h N) f`,
   REWRITE_TAC[FORALL_PAIR_THM; RESTRICT_SCALARS_PAIR] THEN
   SMT_TAC[MODULE_HOMOMORPHISM_RESTRICT_SCALARS]);;
+
+let MODULE_HOMOMORPHISM_RESTRICT_SCALARS_EPIMORPHISM = prove
+ (`!r s (h:A->C) (M:B group#(C->B->B)) (N:D group#(C->D->D)) f.
+        ring_epimorphism(r,s) h
+        ==> (module_homomorphism r
+              (restrict_scalars h M,restrict_scalars h N) f <=>
+             module_homomorphism s (M,N) f)`,
+  REWRITE_TAC[restrict_scalars; module_homomorphism; ring_epimorphism;
+              FST; SND] THEN
+  REPEAT STRIP_TAC THEN AP_TERM_TAC THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN REWRITE_TAC[IN_IMAGE] THEN
+  MESON_TAC[]);;
 
 let MODULE_ISOMORPHISM_RESTRICT_SCALARS = prove
  (`!r s (h:A->C) (M:B group#(C->B->B)) (N:D group#(C->D->D)) f.

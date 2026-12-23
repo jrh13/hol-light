@@ -20,32 +20,45 @@ Wed 23rd Dec 2026       Algebra/*, Library/ringtheory.ml,
                         Multivariate/complex_database.ml
 
 Made the proofs of the algebra material of the next two entries shorter,
-following a review of it; produced by Claude. Nothing that existed is
-renamed, restated or removed, and the files change the state of the parser
-exactly as they did. About 1,000 theorems have a new proof, and with their
-statements they take 41,300 lines where they took 76,600: the new proofs
-apply a lemma of the library where the old proof derived it again, apply an
-earlier theorem where the old proof repeated its proof, take the general
-theorem where the old proof made a detour, or abbreviate a term that was
-written out many times. They use 170 new lemmas, 141 in Algebra and 29 in
-the files of Library and ANT. The twenty-six files of Algebra now have
-89,300 lines and about 2,890 theorems, and loadt "Algebra/make.ml" takes
-about 6 and a quarter minutes of CPU time; the two proofs that lose most
-(ARTIN_REES, GROUP_SHAPIRO) are slower by a third of a second. The section
-on power series of Library/ringtheory.ml now has 106 theorems, and the
-general lemmas added to the existing files are 223. No other file of the
-distribution binds one of the new names, and the lists
+following a review of it, and added theorems that the review missed;
+produced by Claude. Nothing that existed is renamed, restated or removed,
+and the files change the state of the parser exactly as they did. About
+1,040 theorems have a new proof, and with their statements they take 42,800
+lines where they took 80,100: the new proofs apply a lemma of the library
+where the old proof derived it again, apply an earlier theorem where the
+old proof repeated its proof, take the general theorem where the old proof
+made a detour, or abbreviate a term that was written out many times. 193
+theorems are added, 160 in Algebra and 33 in the files of Library and ANT:
+lemmas that the new proofs use, and seventeen for statements that the
+review missed, among them FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN (a
+finitely generated module over an Artinian ring has finite length),
+ARTIN_REES_RING (the lemma of Artin and Rees for two ideals),
+ISOMORPHIC_FINITE_FREE_MODULES (finite free modules over a nontrivial ring
+are isomorphic iff they have the same dimension),
+PID_SUBMODULE_FINITE_FREE_MODULE,
+FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE (the structure theorem
+for modules over a principal ideal domain, at the integers),
+IN_GENERAL_LINEAR_GROUP_FIELD, HOM_MODULE_SHORT_EXACT_EXTEND and
+MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD (for a finite Galois extension the
+maximal abelian subfield is the fixed field of the derived subgroup). The
+twenty-six files of Algebra now have 87,900 lines and about 2,910 theorems,
+and loadt "Algebra/make.ml" takes about 6 and a quarter minutes of CPU
+time; the proof that loses most, ARTIN_REES, takes 0.3 seconds more. The
+section on power series of Library/ringtheory.ml now has 109 theorems, and
+the general lemmas added to the existing files are 224. No other file of
+the distribution binds one of the new names, and the lists
 Multivariate/multivariate_database.ml and Multivariate/complex_database.ml
 have the five new names of Library/grouptheory.ml.
 
-The new lemmas:
+The new theorems:
 
   Library/ringtheory.ml: RING_SUM_NUMSEG_CONG,
   FIELD_OF_FRACTIONS_FRACTION_RING_ISOMORPHISM, BEZOUT_RING_COPRIME_RMUL,
   RING_COPRIME_X_MINUS_A, POLY_SPLITS_SQUAREFREE_EQ_ROOTS_PRODUCT,
   POLY_EVAL_SUB_TAYLOR, INTEGRAL_DOMAIN_PRIME_POW_DIVIDES_PRIME_POW,
-  MONIC_DIVIDES_MONOMORPHIC_IMAGE, POWSER_PDERIV_PRODUCT,
-  POWSER_TRUNC_PDERIV, POWSER_PDERIV_COMPOSE_POLY, POWSER_COMPOSE_LINV_RINV.
+  MONIC_DIVIDES_MONOMORPHIC_IMAGE, POWSER_TRUNC_SUB, POWSER_PDERIV_CMUL,
+  POWSER_PDERIV_PRODUCT, POWSER_TRUNC_PDERIV, POWSER_PDERIV_COMPOSE_POLY,
+  POWSER_COMPOSE_SUBRING_GENERATED, POWSER_COMPOSE_LINV_RINV.
 
   Library/grouptheory.ml: SUBGROUP_GENERATED_SUM_GROUP_INJECTIONS,
   GROUP_DISCRETE_LOG_ISOMORPHISM_GEN, GROUP_EXACTNESS_ELEMENTWISE,
@@ -63,7 +76,8 @@ The new lemmas:
   INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN.
 
   Library/galois.ml: GALOIS_GROUP_NONTRIVIAL,
-  FINITE_GALOIS_SUBFIELDS_FINITE_EXTENSION, FINITE_GALOIS_SUBFIELDS_ABELIAN.
+  FINITE_GALOIS_SUBFIELDS_FINITE_EXTENSION, FINITE_GALOIS_SUBFIELDS_ABELIAN,
+  MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD.
 
   Algebra/modules.ml: MODULE_RING_PRODUCT_SMUL_EQ_ID, SUBMODULE_OF_MODULE_ON,
   MODULE_MONOMORPHISM_SQUARE, MODULE_MONOMORPHISM_EQ,
@@ -72,20 +86,23 @@ The new lemmas:
   MODULE_BILINEAR_EPIMORPHISM_FACTOR, MODULE_EXACTNESS_EPIMORPHISM_ZERO,
   MODULE_EXACTNESS_ELEMENTWISE,
   SHORT_EXACT_MODULE_SEQUENCE_QUOTIENT_IMAGE_SMUL,
-  MODULE_IMAGE_KERNEL_ISOMORPHISMS, MODULE_EXACTNESS_TRANSPORT,
-  MODULE_SPAN_IMAGE_FREE_MODULE, FINITELY_GENERATED_PROD_MODULE,
-  FINITELY_GENERATED_SUM_MODULE,
+  MODULE_IMAGE_KERNEL_ISOMORPHISMS, MODULE_EXACTNESS_ISOMORPHISMS,
+  MODULE_EXACTNESS_TRANSPORT, MODULE_SPAN_IMAGE_FREE_MODULE,
+  MODULE_SPAN_ZMODULE, FINITELY_GENERATED_MODULE_ZMODULE,
+  FINITELY_GENERATED_PROD_MODULE, FINITELY_GENERATED_SUM_MODULE,
   MODULE_ISOMORPHISM_QUOTIENT_RING_ALGEBRA_MODULE,
   MODULE_SPAN_QUOTIENT_MODULE_EQ_CARRIER,
   MODULE_INDEPENDENT_IMAGE_INJECTIVE_FINITE_SUPPORT,
   MODULE_HOMOMORPHISM_GROUP_SUM_SMUL_IMAGE, IN_HOM_MODULE,
   HOM_MODULE_SUBSET_EXTENSIONAL, HOM_MODULE_PRECOMPOSE_ISOMORPHISM,
-  HOM_MODULE_LEFT_EXACT_CONTRAVARIANT, MODULE_NAKAYAMA_LOCAL_PROPER_IDEAL,
-  MODULE_MOD_IDEAL_ALT.
+  HOM_MODULE_LEFT_EXACT_CONTRAVARIANT, HOM_MODULE_SHORT_EXACT_EXTEND,
+  MODULE_NAKAYAMA_LOCAL_PROPER_IDEAL,
+  MODULE_HOMOMORPHISM_RESTRICT_SCALARS_EPIMORPHISM, MODULE_MOD_IDEAL_ALT.
 
   Algebra/vectorspaces.ml: MODULE_INDEPENDENT_SING,
   FREE_MODULE_MAP_NATURALITY, MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE,
-  MODULE_DIMENSION_EQ_0.
+  ISOMORPHIC_FINITE_FREE_MODULES, MODULE_DIMENSION_EQ_0,
+  MODULE_SPANNING_CARD_LE_DIMENSION.
 
   Algebra/tensor.ml: PURE_TENSOR_IN_CARRIER,
   MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_TENSOR_MODULE,
@@ -97,7 +114,9 @@ The new lemmas:
   MODULE_ISOMORPHISMS_BASE_CHANGE_FREE_MODULE,
   MODULE_BILINEAR_BASE_CHANGE_LIFT.
 
-  Algebra/pidmodules.ml: PID_QUOTIENT_LAYER_GENERATOR_ASSOCIATE.
+  Algebra/pidmodules.ml: PID_SUBMODULE_FINITE_FREE_MODULE,
+  FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE,
+  PID_QUOTIENT_LAYER_GENERATOR_ASSOCIATE.
 
   Algebra/matrix_groups.ml: RING_MATRIX_DET_LAMBDA,
   RING_MATRIX_TRANSVECTION_0, RING_MATRIX_TRANSVECTION_MUL,
@@ -121,6 +140,8 @@ The new lemmas:
   BLOCK_BASIS_VECTOR_SPAN_RESTRICT_SCALARS, BLOCK_BASIS_VECTOR_MATRIX,
   COMPANION_VECTOR_MATRIX.
 
+  Algebra/linear_groups.ml: IN_GENERAL_LINEAR_GROUP_FIELD.
+
   Algebra/cochain_complexes.ml: COCHAIN_COHOMOLOGY_CLAUSES,
   SHORT_EXACT_COCHAIN_SEQUENCE_LIFT.
 
@@ -131,11 +152,13 @@ The new lemmas:
   GROUP_IMAGE_MODULE_LOCALIZATION_MAP, GROUP_KERNEL_MODULE_LOCALIZATION_MAP,
   IN_SUBMODULE_LOCALLY, IN_SUBMODULE_LOCALIZATIONS.
 
-  Algebra/artinian.ml: MODULE_LENGTH_FROM_CHAIN, MODULE_LENGTH_LE,
+  Algebra/artinian.ml: ARTINIAN_MODULE_RESTRICT_SCALARS_EPIMORPHISM,
+  MODULE_LENGTH_FROM_CHAIN, MODULE_LENGTH_LE,
   MODULE_LENGTH_QUOTIENT_MODULE_SUBSET,
   ARTINIAN_QUOTIENT_RING_PRIME_IMP_MAXIMAL,
   ARTINIAN_RING_MAXIMAL_PRODUCT_NILRADICAL,
-  ARTINIAN_RING_PRODUCT_LOCAL_RINGS.
+  ARTINIAN_RING_PRODUCT_LOCAL_RINGS,
+  FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN.
 
   Algebra/algebras.ml: ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS,
   TENSOR_RING_INL, TENSOR_RING_INR.
@@ -157,8 +180,9 @@ The new lemmas:
   LOCAL_RING_ADIC_COMPLETION_RING, LOCAL_ADIC_COMPLETION_RING_GEN,
   ADIC_COMPLETION_RING_PRINCIPAL_KERNEL_GEN.
 
-  Algebra/completion.ml: KRULL_INTERSECTION_JACOBSON_SUBMODULE,
-  ADIC_COMPLETION_SCALAR_GROUP_SUM, ADICALLY_COMPLETE_MODULE_SPAN_LIMIT.
+  Algebra/completion.ml: ARTIN_REES_RING,
+  KRULL_INTERSECTION_JACOBSON_SUBMODULE, ADIC_COMPLETION_SCALAR_GROUP_SUM,
+  ADICALLY_COMPLETE_MODULE_SPAN_LIMIT.
 
   Algebra/group_modules.ml: MODULE_HOMOMORPHISM_COINDUCED_PROJECTION,
   GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM,
@@ -169,10 +193,15 @@ The new lemmas:
   GROUP_COBOUNDARY_IN_GROUP_COBOUNDARIES, SUBGROUP_GROUP_COBOUNDARIES,
   GROUP_COHOMOLOGY_CLASS_IN_CARRIER, FORALL_IN_GROUP_COHOMOLOGY,
   GROUP_COCYCLES_1_OF_CROSSED_HOMOMORPHISM, GROUP_COCYCLES_1_IMAGE,
-  GROUP_COMPATIBLE_COCHAIN_MAP_INVERSE, GROUP_QUOTIENT_INFLATION_COMPATIBLE,
-  ISOMORPHIC_GROUP_COHOMOLOGY, SEQUENCE_HEAD_TAIL_INJECTIVE,
-  GROUP_INVARIANTS_SHORT_EXACT_GEN, MODULE_MONOMORPHISM_GROUP_CONNECTING_MAP,
-  GROUP_CONJUGATION_COMPATIBLE_SUBGROUPS,
+  GROUP_COMPATIBLE_COHOMOLOGY_MAP_COMPOSE_EQ,
+  GROUP_COMPATIBLE_COHOMOLOGY_MAP_SQUARE,
+  GROUP_COMPATIBLE_COCHAIN_MAP_INVERSE, ISOMORPHIC_GROUP_COHOMOLOGY,
+  MODULE_MONOMORPHISM_GROUP_CONNECTING_MAP,
+  GROUP_QUOTIENT_INFLATION_COMPATIBLE,
+  GROUP_COMPATIBLE_COHOMOLOGY_MAP_TRIVIAL_HOMOMORPHISM,
+  GROUP_DIMENSION_SHIFT_COPY, GROUP_COCYCLES_SHAPIRO,
+  SEQUENCE_HEAD_TAIL_INJECTIVE, SEQUENCE_HEAD_INJECTIVE,
+  GROUP_INVARIANTS_SHORT_EXACT_GEN, GROUP_CONJUGATION_COMPATIBLE_SUBGROUPS,
   GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION_ALT.
 
   Algebra/cup_products.ml: GROUP_CUP_COCHAIN_ID,

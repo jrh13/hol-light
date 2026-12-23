@@ -34,7 +34,7 @@ prioritize_num()). From a fresh hol.ml, loadt "Algebra/make.ml" takes
 about 6 and a quarter minutes of CPU time: nearly 4 minutes for the library
 files on rings, groups and fields with the three files of ANT/, and nearly
 two and a half minutes for the twenty-six files of this directory, which
-hold about 2,890 theorems and 240 definitions in 89,300 lines.
+hold about 2,910 theorems and 240 definitions in 87,900 lines.
 
 CONVENTIONS
 

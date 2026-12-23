@@ -92,7 +92,8 @@ let HAS_SIZE_RING_VECTOR = prove
   MESON_TAC[NOT_LT]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Over a finite ring a matrix is invertible iff its kernel is trivial.      *)
+(* Over a finite ring, and over any field, a matrix is invertible iff its    *)
+(* kernel is trivial.                                                        *)
 (* ------------------------------------------------------------------------- *)
 
 let IN_GENERAL_LINEAR_GROUP_FINITE = prove
@@ -144,6 +145,19 @@ let IN_GENERAL_LINEAR_GROUP_FINITE = prove
     REPEAT STRIP_TAC THEN FIRST_X_ASSUM(SUBST1_TAC o SYM o SPEC `j:num`) THEN
     AP_TERM_TAC THEN SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN
     ASM_SIMP_TAC[LAMBDA_BETA]]);;
+
+let IN_GENERAL_LINEAR_GROUP_FIELD = prove
+ (`!r (m:A^N^N).
+        field r
+        ==> (m IN group_carrier(general_linear_group r) <=>
+             ring_matrix r m /\
+             !v. ring_vector r v /\
+                 ring_matrix_vector_mul r m v = ring_vector_0 r
+                 ==> v = ring_vector_0 r)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN
+  ASM_CASES_TAC `ring_matrix r (m:A^N^N)` THEN
+  ASM_SIMP_TAC[FIELD_UNIT; RING_MATRIX_DET; RING_MATRIX_DET_EQ_0] THEN
+  MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Counting column by column: there are prod_{i<k} (q^N - q^i) matrices      *)

@@ -15180,7 +15180,7 @@ let FINITELY_GENERATED_IDEAL_RING_KERNEL_COMPOSE = prove
      (SUBST1_TAC o SYM) THEN
     ASM_SIMP_TAC[IDEAL_GENERATED_BY_EPIMORPHIC_IMAGE] THEN
     REWRITE_TAC[ring_setadd] THEN MATCH_MP_TAC(SET_RULE
-     `(!x y. x IN k /\ y IN q ==> f(a x y) = f y) /\
+     `(!x y. x IN k /\ y IN q ==> (f:B->C)((a:A->B->B) x y) = f y) /\
       (?z. z IN k /\ !y. y IN q ==> a z y = y)
       ==> IMAGE f {a x y | x IN k /\ y IN q} = IMAGE f q`) THEN
     CONJ_TAC THENL
@@ -44757,6 +44757,12 @@ let POWSER_TRUNC_ADD = prove
   REPEAT GEN_TAC THEN COND_CASES_TAC THEN REWRITE_TAC[] THEN
   SIMP_TAC[RING_ADD_LZERO; RING_0]);;
 
+let POWSER_TRUNC_SUB = prove
+ (`!(r:A ring) n (p:(V->num)->A) q.
+        powser_trunc r n (poly_sub r p q) =
+        poly_sub r (powser_trunc r n p) (powser_trunc r n q)`,
+  REWRITE_TAC[POLY_SUB; POWSER_TRUNC_ADD; POWSER_TRUNC_NEG]);;
+
 let POWSER_TRUNC_MUL = prove
  (`!(r:A ring) n (p:(V->num)->A) q.
         ring_powerseries r p /\ ring_powerseries r q
@@ -45359,6 +45365,15 @@ let POWSER_PDERIV_SUB = prove
   REWRITE_TAC[POLY_SUB] THEN
   SIMP_TAC[POWSER_PDERIV_ADD; POWSER_PDERIV_NEG; RING_POWERSERIES_NEG]);;
 
+let POWSER_PDERIV_CMUL = prove
+ (`!(r:A ring) (v:V) c p.
+        c IN ring_carrier r /\ ring_powerseries r p
+        ==> powser_pderiv r v (poly_mul r (poly_const r c) p) =
+            poly_mul r (poly_const r c) (powser_pderiv r v p)`,
+  SIMP_TAC[POWSER_MUL_CONST; RING_POWERSERIES_POWSER_PDERIV] THEN
+  REWRITE_TAC[powser_pderiv; ring_powerseries; FUN_EQ_THM] THEN
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[RING_MUL_AC; RING_OF_NUM]);;
+
 let POWSER_PDERIV_SUM = prove
  (`!(r:A ring) (s:V->bool) (v:V) (k:K->bool) f.
         FINITE k /\ (!i. i IN k ==> f i IN ring_carrier(powser_ring r s))
@@ -45520,9 +45535,9 @@ let POWSER_PDERIV_PRODUCT = prove
   DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   ASM_SIMP_TAC[POWSER_PDERIV_MUL; RING_POWERSERIES; RING_PRODUCT] THEN
-  ASM_SIMP_TAC[SET_RULE `~(i IN k) ==> (i INSERT k) DELETE i = k`] THEN
+  ASM_SIMP_TAC[SET_RULE `~((i:A) IN k) ==> (i INSERT k) DELETE i = k`] THEN
   AP_TERM_TAC THEN ASM_SIMP_TAC[SET_RULE
-   `~(i IN k) /\ j IN k
+   `~((i:A) IN k) /\ j IN k
     ==> (i INSERT k) DELETE j = i INSERT (k DELETE j)`] THEN
   RULE_ASSUM_TAC(REWRITE_RULE[RING_POWERSERIES]) THEN
   REWRITE_TAC[POWSER_CLAUSES] THEN
@@ -46057,7 +46072,9 @@ let POWSER_INV_EVEN = prove
 
 (* ------------------------------------------------------------------------- *)
 (* Power series with coefficients in a subring of the coefficient ring: the  *)
-(* operations keep the coefficients in the subring.                          *)
+(* operations keep the coefficients in the subring, and composition over the *)
+(* subring is then composition over the ring                                 *)
+(* (POWSER_COMPOSE_SUBRING_GENERATED).                                       *)
 (* ------------------------------------------------------------------------- *)
 
 let POLY_CONST_COEFFS_IN_SUBRING = prove
@@ -46123,6 +46140,31 @@ let POWSER_COMPOSE_COEFFS_IN_SUBRING = prove
   MATCH_MP_TAC IN_SUBRING_SUM THEN ASM_REWRITE_TAC[] THEN
   REPEAT STRIP_TAC THEN MATCH_MP_TAC IN_SUBRING_MUL THEN
   ASM_SIMP_TAC[COEFF; POLY_POW_COEFFS_IN_SUBRING]);;
+
+let POWSER_COMPOSE_SUBRING_GENERATED = prove
+ (`!(r:A ring) s (g:(V->num)->A) (f:(1->num)->A).
+        s subring_of r /\ (!m. g m IN s) /\ (!n. coeff n f IN s)
+        ==> powser_compose (subring_generated r s) g f =
+            powser_compose r g f`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!n. poly_pow (subring_generated r s) g n = poly_pow r (g:(V->num)->A) n`
+  ASSUME_TAC THENL
+   [INDUCT_TAC THEN ASM_REWRITE_TAC[POLY_POW] THENL
+     [REWRITE_TAC[poly_1; POLY_CONST_SUBRING_GENERATED; SUBRING_GENERATED];
+      MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `(:V)`; `g:(V->num)->A`;
+                     `poly_pow r (g:(V->num)->A) n`]
+        (el 4 (CONJUNCTS POLY_SUBRING_GENERATED_CLAUSES))) THEN
+      ASM_SIMP_TAC[POLY_RING_CLAUSES; CARRIER_SUBRING_GENERATED_SUBRING;
+                   POLY_POW_COEFFS_IN_SUBRING]];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[powser_compose; FUN_EQ_THM; CONJUNCT2 SUBRING_GENERATED;
+               RING_SUM_SUBRING_GENERATED] THEN
+  X_GEN_TAC `m:V->num` THEN
+  MATCH_MP_TAC(MESON[]
+   `k' = k ==> ring_sum r k' (f:num->A) = ring_sum r k f`) THEN
+  REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN
+  ASM_MESON_TAC[IN_SUBRING_MUL; POLY_POW_COEFFS_IN_SUBRING]);;
 
 (* POLY_COEFFS_IN_SUBRING_TAC proves goals !m. E m IN h for expressions E    *)
 (* built with the polynomial operations, powser_trunc and powser_compose,    *)
@@ -46383,7 +46425,7 @@ let POWSER_TRUNC_CONG_TAC : tactic =
         powser_trunc r n q = powser_trunc r n q'
         ==> powser_trunc r n (poly_sub r p q) =
             powser_trunc r n (poly_sub r p' q')`,
-    SIMP_TAC[POLY_SUB; POWSER_TRUNC_ADD; POWSER_TRUNC_NEG])
+    SIMP_TAC[POWSER_TRUNC_SUB])
   and cong_pow = prove
    (`!(r:A ring) n (p:(V->num)->A) p' e.
         ring_powerseries r p /\ ring_powerseries r p' /\

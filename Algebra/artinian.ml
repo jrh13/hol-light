@@ -41,8 +41,10 @@ needs "Algebra/localization.ml";;
 (* nonempty set of submodules has a minimal element. Like the Noetherian     *)
 (* modules they are closed under epimorphic images, monomorphic preimages,   *)
 (* submodules, quotients, extensions and finite products and sums, and every *)
-(* module with a finite carrier is Artinian. A localization of an Artinian   *)
-(* module is Artinian (ARTINIAN_MODULE_LOCALIZATION).                        *)
+(* module with a finite carrier is Artinian. Along an epimorphism of rings a *)
+(* module is Artinian over the one ring exactly when it is over the other    *)
+(* (ARTINIAN_MODULE_RESTRICT_SCALARS_EPIMORPHISM). A localization of an      *)
+(* Artinian module is Artinian (ARTINIAN_MODULE_LOCALIZATION).               *)
 (* ------------------------------------------------------------------------- *)
 
 let artinian_module = new_definition
@@ -272,6 +274,13 @@ let ARTINIAN_PRODUCT_MODULE = prove
     ASM_SIMP_TAC[MODULE_PRODUCT_MODULE;
                  MODULE_EPIMORPHISM_PRODUCT_PROJECTION];
     ASM_SIMP_TAC[GSYM SUM_MODULE_EQ_PRODUCT_MODULE; ARTINIAN_SUM_MODULE]]);;
+
+let ARTINIAN_MODULE_RESTRICT_SCALARS_EPIMORPHISM = prove
+ (`!r s (h:A->C) (M:B group#(C->B->B)).
+        ring_epimorphism(r,s) h
+        ==> (artinian_module r (restrict_scalars h M) <=>
+             artinian_module s M)`,
+  SIMP_TAC[artinian_module; SUBMODULE_RESTRICT_SCALARS_EPIMORPHISM]);;
 
 let ARTINIAN_MODULE_LOCALIZATION = prove
  (`!r s (M:B group#(A->B->B)).
@@ -2387,7 +2396,7 @@ let ARTINIAN_RING_REDUCED_IDEMPOTENT_MAXIMAL = prove
    `ideal_product r {m:A->bool | maximal_ideal r m}
                   (\m. ideal_pow r m (SUC k))` THEN
   CONJ_TAC THENL
-   [MATCH_MP_TAC(SET_RULE `s = t ==> s SUBSET t`) THEN
+   [MATCH_MP_TAC(SET_RULE `(s:A->bool) = t ==> s SUBSET t`) THEN
     MATCH_MP_TAC IDEAL_PRODUCT_EQ THEN ASM_SIMP_TAC[IN_ELIM_THM];
     MATCH_MP_TAC IDEAL_PRODUCT_MONO THEN
     SIMP_TAC[IN_ELIM_THM; IDEAL_POW_SUC_SUBSET; MAXIMAL_IMP_RING_IDEAL]]);;
@@ -2605,12 +2614,14 @@ let NOETHERIAN_EQ_ARTINIAN_RING_MAXIMAL_PRODUCT_ZERO = prove
 (* contains a product of prime ideals (NOETHERIAN_PRIME_PRODUCT_SUBSET of    *)
 (* ANT/ideal_arith.ml), so both directions follow from the last section. So  *)
 (* Artinian rings are Noetherian and of finite length as modules over        *)
-(* themselves, and a product of rings is Artinian iff its factors are and    *)
-(* all but finitely many of them are trivial. The quotient ring r/j is       *)
-(* Artinian iff the r-module r/j has finite length, and it is Artinian when  *)
-(* r is Noetherian and every prime containing j is maximal. Over a domain    *)
-(* that is not a field, every module of finite length is torsion; over a     *)
-(* principal ideal domain, r/(d) has finite length for every nonzero d.      *)
+(* themselves, every finitely generated module over an Artinian ring has     *)
+(* finite length (FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN), and a product  *)
+(* of rings is Artinian iff its factors are and all but finitely many of     *)
+(* them are trivial. The quotient ring r/j is Artinian iff the r-module r/j  *)
+(* has finite length, and it is Artinian when r is Noetherian and every      *)
+(* prime containing j is maximal. Over a domain that is not a field, every   *)
+(* module of finite length is torsion; over a principal ideal domain, r/(d)  *)
+(* has finite length for every nonzero d.                                    *)
 (* ------------------------------------------------------------------------- *)
 
 let AKIZUKI_HOPKINS = prove
@@ -2690,6 +2701,21 @@ let ARTINIAN_RING_EQ_FINITE_LENGTH = prove
     MP_TAC(ISPECL [`r:A ring`; `ring_module r:A group#(A->A->A)`]
       FINITE_LENGTH_IMP_NOETHERIAN_ARTINIAN) THEN
     SIMP_TAC[MODULE_RING_MODULE; ARTINIAN_RING_MODULE]]);;
+
+let FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN = prove
+ (`!r (M:B group#(A->B->B)).
+        artinian_ring r /\ module r M /\ finitely_generated_module r M
+        ==> finite_length_module r M`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`]
+    FINITELY_GENERATED_MODULE_EPIMORPHISM_FREE_NUMSEG) THEN
+  ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`n:num`; `f:(num->A)->B`] THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `free_module (r:A ring) (1..n)`;
+                 `M:B group#(A->B->B)`; `f:(num->A)->B`]
+    MODULE_LENGTH_EPIMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[MODULE_FREE_MODULE; MODULE_LENGTH_FREE_MODULE; FINITE_NUMSEG;
+               GSYM ARTINIAN_RING_EQ_FINITE_LENGTH]);;
 
 let ARTINIAN_QUOTIENT_RING_EQ_FINITE_LENGTH = prove
  (`!(r:A ring) j.

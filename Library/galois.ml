@@ -11169,7 +11169,9 @@ let FINITE_ABELIAN_SUBFIELDS_FIXED_FIELD_DERIVED = prove
 (* image of k, it is Galois over k with abelian Galois group, and it         *)
 (* contains every subfield of l that is Galois over k with abelian Galois    *)
 (* group (MAXIMAL_ABELIAN_SUBFIELD). Its finite Galois subfields are finite  *)
-(* abelian subfields of l (FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN).         *)
+(* abelian subfields of l (FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN). When l  *)
+(* is finite and Galois over k, it is the fixed field of the derived         *)
+(* subgroup of the Galois group (MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD).      *)
 (* ------------------------------------------------------------------------- *)
 
 let maximal_abelian_subfield = new_definition
@@ -11293,6 +11295,35 @@ let FINITE_GALOIS_SUBFIELDS_MAXIMAL_ABELIAN = prove
     MAXIMAL_ABELIAN_SUBFIELD) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
   MATCH_MP_TAC FINITE_GALOIS_SUBFIELDS_ABELIAN THEN ASM_REWRITE_TAC[]);;
+
+let MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD = prove
+ (`!(h:A->B) k l.
+        finite_extension(k,l) h /\ galois_extension(k,l) h
+        ==> maximal_abelian_subfield(k,l) h =
+            fixed_field l (derived_subgroup(galois_group(k,l) h))`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GALOIS_IMP_FIELD_EXTENSION) THEN
+  SUBGOAL_THEN `field(l:B ring)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[field_extension]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`]
+    MAXIMAL_ABELIAN_SUBFIELD) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+   [MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`;
+                   `maximal_abelian_subfield(k,l) (h:A->B)`]
+      GALOIS_GROUP_DERIVED_SUBGROUP_ABELIAN) THEN
+    FIRST_ASSUM(MP_TAC o MATCH_MP SUBFIELD_OF_IMP_SUBSET) THEN
+    ASM_SIMP_TAC[GALOIS_IMP_NORMAL_EXTENSION; GALOIS_GROUP; SUBSET;
+                 IN_ELIM_THM; CARRIER_SUBFIELD_GENERATED_SUBFIELD; I_THM;
+                 IN_FIXED_FIELD];
+    MP_TAC(ISPECL [`h:A->B`; `k:A ring`; `l:B ring`; `ring_carrier l:B->bool`]
+      FINITE_ABELIAN_SUBFIELDS_FIXED_FIELD_DERIVED) THEN
+    ASM_REWRITE_TAC[SUBFIELD_GENERATED_RING_CARRIER;
+                    IN_FINITE_GALOIS_SUBFIELDS; CARRIER_SUBFIELD_OF] THEN
+    ANTS_TAC THENL
+     [ASM_MESON_TAC[FIELD_EXTENSION_IMP_HOMOMORPHISM; ring_homomorphism];
+      DISCH_THEN(MP_TAC o CONJUNCT1)] THEN
+    REWRITE_TAC[maximal_abelian_subfield] THEN SET_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The finite abelian subfields, and so the maximal abelian extension,       *)

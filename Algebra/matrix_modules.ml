@@ -326,7 +326,8 @@ let MODULE_ISOMORPHISM_RING_VECTOR_SUM = prove
   ASM_REWRITE_TAC[MODULE_RING_VECTOR_MODULE] THEN CONJ_TAC THENL
    [ASM_REWRITE_TAC[RING_VECTOR_MODULE; RING_VECTOR_GROUP; IN_ELIM_THM];
     MATCH_MP_TAC(SET_RULE
-     `IMAGE f s = t ==> !y. y IN t ==> ?x. x IN s /\ f x = y`)] THEN
+     `IMAGE (f:A->B) s = t
+      ==> !y. y IN t ==> ?x. x IN s /\ f x = y`)] THEN
   REWRITE_TAC[GSYM MODULE_SPAN_RING_VECTOR_BASIS] THEN
   FIRST_X_ASSUM(MP_TAC o
     SPEC `IMAGE (ring_vector_basis r:num->A^N) (1..dimindex(:N))` o

@@ -1442,41 +1442,18 @@ let GROUP_MODULE_HOM_MODULE_SHORT_EXACT_DIVISIBLE = prove
               hom_module integer_ring (R,C))
              ((\f. RESTRICTION (group_carrier(FST P)) (f o q)),
               (\f. RESTRICTION (group_carrier(FST R)) (f o j)))`,
-  let ext = prove
-   (`!s (f:A->B). EXTENSIONAL s f <=> f IN EXTENSIONAL s`,
-    REWRITE_TAC[IN]) in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   EVERY_ASSUM(fun th -> try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
                         with Failure _ -> ALL_TAC) THEN
   ASM_SIMP_TAC[GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o
-    GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
-  REWRITE_TAC[short_exact_module_sequence] THEN
-  MATCH_MP_TAC(TAUT `(p /\ q) /\ r ==> p /\ q /\ r`) THEN CONJ_TAC THENL
-   [MATCH_MP_TAC HOM_MODULE_LEFT_EXACT_CONTRAVARIANT THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[MODULE_EPIMORPHISM_SURJECTIVE; HOM_MODULE; IN_ELIM_THM;
-               MODULE_VAR_RULE HOM_MODULE_PRECOMPOSE;
-               RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
-               MODULE_HOMOMORPHISM_COMPOSE;
-               SET_RULE `IMAGE (f:P->Q) s = t <=>
-                         (!x. x IN s ==> f x IN t) /\
-                         (!y. y IN t ==> ?x. x IN s /\ f x = y)`] THEN
-  X_GEN_TAC `k:E->B` THEN STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`integer_ring`; `P:Q group#(int->Q->Q)`; `C:B group#(int->B->B)`;
-    `R:E group#(int->E->E)`; `j:E->Q`; `k:E->B`]
-   (MODULE_VAR_RULE MODULE_HOMOMORPHISM_EXTEND_DIVISIBLE_INJECTIVE)) THEN
-  FIRST_ASSUM(fun th -> ASM_REWRITE_TAC
-   [PID_INTEGER_RING; INTEGER_RING; IN_UNIV;
-    CONJUNCT1(MATCH_MP SHORT_EXACT_MODULE_SEQUENCE_ELEMENTWISE th)]) THEN
-  DISCH_THEN(X_CHOOSE_THEN `hg:Q->B` STRIP_ASSUME_TAC) THEN
-  EXISTS_TAC
-   `RESTRICTION (group_carrier(FST(P:Q group#(int->Q->Q)))) (hg:Q->B)` THEN
-  ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
-               RESTRICTION_UNIQUE; ext; RESTRICTION; o_THM;
-               MODULE_HOMOMORPHISM_IN_CARRIER]);;
+  MATCH_MP_TAC HOM_MODULE_SHORT_EXACT_EXTEND THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `k:E->B` THEN DISCH_TAC THEN
+  MATCH_MP_TAC(MODULE_VAR_RULE
+    MODULE_HOMOMORPHISM_EXTEND_DIVISIBLE_INJECTIVE) THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[group_module_homomorphism]) THEN
+  ASM_REWRITE_TAC[PID_INTEGER_RING; INTEGER_RING; IN_UNIV] THEN
+  FIRST_ASSUM(ACCEPT_TAC o CONJUNCT1 o
+    MATCH_MP SHORT_EXACT_MODULE_SEQUENCE_ELEMENTWISE));;
 
 (* ------------------------------------------------------------------------- *)
 (* Invariants. group_invariants G M act is the set M^G of the elements of M  *)
@@ -3791,7 +3768,7 @@ let GROUP_COINDUCED_SUM = prove
     right_coset G h (y:K)`
   SUBST1_TAC THENL
    [MATCH_MP_TAC(SET_RULE
-     `c SUBSET s /\ (!x. x IN s ==> (P x <=> x IN c))
+     `(c:A->bool) SUBSET s /\ (!x. x IN s ==> (P x <=> x IN c))
       ==> {x | x IN s /\ P x} = c`) THEN
     ASM_SIMP_TAC[RIGHT_COSET; IN_RIGHT_COSET_EQ];
     MATCH_MP_TAC GROUP_COINDUCED_RIGHT_COSET_SUM THEN
@@ -3833,7 +3810,7 @@ let GROUP_COINDUCED_INFLATION_ISOMORPHISM = prove
   DISCH_THEN(CONJUNCTS_THEN2 (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)
     STRIP_ASSUME_TAC) THEN
   DISCH_THEN(MP_TAC o MATCH_MP (SET_RULE
-   `IMAGE f s = t ==> !y. y IN t ==> ?x. x IN s /\ f x = y`)) THEN
+   `IMAGE (f:A->B) s = t ==> !y. y IN t ==> ?x. x IN s /\ f x = y`)) THEN
   REWRITE_TAC[RIGHT_IMP_EXISTS_THM; SKOLEM_THM] THEN
   DISCH_THEN(X_CHOOSE_TAC `s:K->H`) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
@@ -4268,7 +4245,7 @@ let GROUP_MODULE_DECOMPOSITION_COINDUCED = prove
   FIRST_ASSUM(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
   FIRST_ASSUM(fun th -> ASM_REWRITE_TAC[MATCH_MP MODULE_ISOMORPHISM th]) THEN
   MATCH_MP_TAC(SET_RULE
-   `(!y. y IN t ==> ?x. x IN s /\ f x = y) /\ (p ==> q)
+   `(!y. y IN t ==> ?x. x IN s /\ (f:A->B) x = y) /\ (p ==> q)
     ==> (!x. x IN s ==> f x IN t) ==> p ==> IMAGE f s = t /\ q`) THEN
   CONJ_TAC THENL
    [X_GEN_TAC `z:Z->K->B` THEN
@@ -4444,7 +4421,8 @@ let SHORT_EXACT_PERMUTATION_MODULE = prove
                  RESTRICTION_UNIQUE] THEN
     X_GEN_TAC `x:B` THEN DISCH_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[];
     MATCH_MP_TAC(SET_RULE
-     `(!x. x IN s ==> f x IN t) /\ (!y. y IN t ==> ?x. x IN s /\ f x = y)
+     `(!x. x IN s ==> (f:A->B) x IN t) /\
+      (!y. y IN t ==> ?x. x IN s /\ f x = y)
       ==> IMAGE f s = t`) THEN
     REWRITE_TAC[IN_CARTESIAN_PRODUCT; IN_DIFF] THEN CONJ_TAC THENL
      [SIMP_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL; RESTRICTION;

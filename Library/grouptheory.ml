@@ -7162,7 +7162,7 @@ let GROUP_RIGHT_COSETS_SETMUL = prove
             {right_coset G h x | x | x IN k}`,
   REPEAT STRIP_TAC THEN REWRITE_TAC[SIMPLE_IMAGE] THEN
   MATCH_MP_TAC(SET_RULE
-   `t SUBSET s /\ (!x. x IN s ==> ?y. y IN t /\ f x = f y)
+   `t SUBSET s /\ (!x. x IN s ==> ?y. y IN t /\ (f:A->B) x = f y)
     ==> IMAGE f s = IMAGE f t`) THEN
   ASM_SIMP_TAC[GROUP_SETMUL_INC] THEN
   REWRITE_TAC[group_setmul; FORALL_IN_GSPEC] THEN

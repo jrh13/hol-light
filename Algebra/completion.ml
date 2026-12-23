@@ -791,7 +791,9 @@ let NOETHERIAN_REES_RING = prove
 (* W n = j^n M INTER s if n < k. Two consequences in the form in which the   *)
 (* completion uses them: j^(n+k) M INTER s lies in j^n s                     *)
 (* (ARTIN_REES_SUBSET), and for a monomorphism f: M' -> M, if f x is in      *)
-(* j^(n+k) M then x is in j^n M' (ARTIN_REES_MONOMORPHISM).                  *)
+(* j^(n+k) M then x is in j^n M' (ARTIN_REES_MONOMORPHISM). For the ring as  *)
+(* a module over itself the lemma speaks of two ideals: j^n INTER i =        *)
+(* j^(n-k) (j^k INTER i) for all n >= k (ARTIN_REES_RING).                   *)
 (* ------------------------------------------------------------------------- *)
 
 let REES_RING_SUBMODULE = prove
@@ -1173,6 +1175,20 @@ let ARTIN_REES_MONOMORPHISM = prove
   ASSUME_TAC THENL
    [ASM_MESON_TAC[MODULE_IDEAL_POW_SUBSET; SUBSET]; ALL_TAC] THEN
   ASM_MESON_TAC[]);;
+
+let ARTIN_REES_RING = prove
+ (`!r j i:A->bool.
+        noetherian_ring r /\ ring_ideal r j /\ ring_ideal r i
+        ==> ?k. !n. k <= n
+                    ==> ideal_pow r j n INTER i =
+                        ideal_prod r (ideal_pow r j (n - k))
+                                     (ideal_pow r j k INTER i)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `ring_module r:A group#(A->A->A)`; `j:A->bool`;
+                 `i:A->bool`] ARTIN_REES) THEN
+  ASM_REWRITE_TAC[MODULE_RING_MODULE; FINITELY_GENERATED_RING_MODULE;
+                  SUBMODULE_RING_MODULE; MODULE_IDEAL_POW_RING_MODULE;
+                  MODULE_IDEAL_PRODUCT_RING_MODULE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The Krull intersection theorem, for r Noetherian and M finitely           *)
@@ -1885,7 +1901,7 @@ let ADIC_COMPLETION_SCALAR_COSET = prove
       MATCH_MP_TAC(MODULE_PAIR_RULE MODULE_IDEAL_POW_INC) THEN
       ASM_REWRITE_TAC[]];
     MODULE_ASM_SIMP_TAC[GROUP_INV; GROUP_RULE
-     `group_mul G (group_mul G p (group_inv G q)) (group_div G q s) =
+     `group_mul G (group_mul G (p:A) (group_inv G q)) (group_div G q s) =
       group_mul G p (group_inv G s)`]]);;
 
 let ADIC_COMPLETION_SCALAR_COSETS = prove

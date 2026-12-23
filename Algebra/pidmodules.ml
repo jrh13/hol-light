@@ -36,10 +36,10 @@ needs "Algebra/vectorspaces.ml";;
 (* most CARD b elements (PID_SUBMODULE_SPAN_INDEPENDENT), by induction on b: *)
 (* the coefficients at one element of b form an ideal, which is principal.   *)
 (* In particular a submodule of a finite free module is free of no larger    *)
-(* rank. So an independent set inside the span of a finite set c has at most *)
-(* CARD c elements (PID_INDEPENDENT_LE_SPAN), and a complement of a          *)
-(* submodule u is zero if the module has a finite basis no larger than one   *)
-(* of u.                                                                     *)
+(* rank (PID_SUBMODULE_FINITE_FREE_MODULE). So an independent set inside the *)
+(* span of a finite set c has at most CARD c elements                        *)
+(* (PID_INDEPENDENT_LE_SPAN), and a complement of a submodule u is zero if   *)
+(* the module has a finite basis no larger than one of u.                    *)
 (* ------------------------------------------------------------------------- *)
 
 let PID_SUBMODULE_SPAN_INDEPENDENT = prove
@@ -327,6 +327,31 @@ let PID_SUBMODULE_FINITE_BASIS = prove
   ASM_SIMP_TAC[module_basis; MODULE_INDEPENDENT_SUBGROUP_GENERATED;
                MODULE_SPAN_SUBGROUP_GENERATED;
                CARRIER_SUBGROUP_GENERATED_SUBGROUP]);;
+
+let PID_SUBMODULE_FINITE_FREE_MODULE = prove
+ (`!r (M:B group#(A->B->B)) s.
+        PID r /\ module r M /\ finite_free_module r M /\ submodule r M s
+        ==> finite_free_module r (module_on M s) /\
+            module_dimension r (module_on M s) <= module_dimension r M`,
+  REWRITE_TAC[FORALL_PAIR_THM; finite_free_module; MODULE_ON_PAIR] THEN
+  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `n:B->bool`] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 (X_CHOOSE_THEN `c:B->bool` STRIP_ASSUME_TAC)
+    ASSUME_TAC))) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `c:B->bool`;
+                 `n:B->bool`] PID_SUBMODULE_FINITE_BASIS) THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
+  CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `~trivial_ring(r:A ring)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[PID_IMP_INTEGRAL_DOMAIN;
+                  INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (n:B->bool)`;
+                 `e:A->B->B`; `b:B->bool`] MODULE_DIMENSION_EQ_CARD) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `c:B->bool`]
+    MODULE_DIMENSION_EQ_CARD) THEN
+  ASM_SIMP_TAC[MODULE_SUBMODULE]);;
 
 let PID_INDEPENDENT_LE_SPAN = prove
  (`!r G (e:A->B->B) b c.
@@ -1950,7 +1975,9 @@ let PID_TORSION_CYCLIC_INTERNAL = prove
 (* The structure theorem for finitely generated modules over a PID, in       *)
 (* elementary-divisor form: M is finitely generated exactly if it is         *)
 (* isomorphic to r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) with the p_j prime    *)
-(* and the k_j >= 1.                                                         *)
+(* and the k_j >= 1. For the integers and zmodule G this is the structure of *)
+(* the finitely generated abelian groups                                     *)
+(* (FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE).                     *)
 (* ------------------------------------------------------------------------- *)
 
 let PID_MODULE_STRUCTURE_THEOREM = prove
@@ -2067,6 +2094,26 @@ let PID_MODULE_STRUCTURE_THEOREM = prove
     X_GEN_TAC `y:num->B` THEN STRIP_TAC THEN
     REMOVE_THEN "U" (MP_TAC o SPEC `y:num->B`) THEN ASM_REWRITE_TAC[] THEN
     MESON_TAC[]]);;
+
+let FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE = prove
+ (`!G:A group.
+        abelian_group G
+        ==> (finitely_generated_group G <=>
+             ?n m p k.
+               (!j:num. 1 <= j /\ j <= m
+                        ==> ring_prime integer_ring (p j) /\ 1 <= k j) /\
+               isomorphic_module integer_ring
+                (zmodule G,
+                 prod_module (free_module integer_ring (1..n))
+                  (sum_module (1..m)
+                    (\j. quotient_module (ring_module integer_ring)
+                          (ideal_generated integer_ring
+                            {ring_pow integer_ring (p j) (k j)})))))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`integer_ring`; `G:A group`; `\n (x:A). group_zpow G x n`]
+    PID_MODULE_STRUCTURE_THEOREM) THEN
+  ASM_REWRITE_TAC[GSYM zmodule; PID_INTEGER_RING; MODULE_ZMODULE;
+                  FINITELY_GENERATED_MODULE_ZMODULE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The rank of the free part. If a module over a PID is isomorphic to        *)
