@@ -47,6 +47,15 @@ let NAGATA_INTEGRAL_ELEMENT = prove
                (IMAGE (\i. ring_sub s (x i) (ring_pow s (x 1) (e EXP (i - 1))))
                       (2..n) UNION
                 IMAGE h (ring_carrier k)),s) I (x 1)`,
+  let finite_maximizer = prove
+   (`!s (f:A->num).
+          FINITE s /\ (?x. x IN s)
+          ==> ?a. a IN s /\ !x. x IN s ==> f x <= f a`,
+    REPEAT GEN_TAC THEN STRIP_TAC THEN
+    MP_TAC(ISPEC `\y. y IN IMAGE (f:A->num) s` num_MAX) THEN
+    MP_TAC(ISPEC `IMAGE (f:A->num) s` num_FINITE) THEN
+    ASM_SIMP_TAC[FINITE_IMAGE; FORALL_IN_IMAGE; EXISTS_IN_IMAGE; IN_IMAGE] THEN
+    ASM_MESON_TAC[]) in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   ASM_CASES_TAC `trivial_ring(s:B ring)` THENL
    [SUBGOAL_THEN `(x:num->B) 1 = ring_0 s` SUBST1_TAC THENL
@@ -108,21 +117,11 @@ let NAGATA_INTEGRAL_ELEMENT = prove
     REWRITE_TAC[POLY_RING_CLAUSES; poly_0; poly_const; FUN_EQ_THM] THEN
     REWRITE_TAC[COND_ID] THEN MESON_TAC[];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `?a. ~((f:(num->num)->A) a = ring_0 k) /\
-        !m. ~(f m = ring_0 k)
-            ==> nsum(1..n) (\i. e EXP (i - 1) * m i) <=
-                nsum(1..n) (\i. e EXP (i - 1) * a i)`
-  STRIP_ASSUME_TAC THENL
-   [MP_TAC(ISPEC
-     `\W. ?m. ~((f:(num->num)->A) m = ring_0 k) /\
-              W = nsum(1..n) (\i. e EXP (i - 1) * m i)` num_MAX) THEN
-    MP_TAC(ISPEC
-     `IMAGE (\m. nsum(1..n) (\i. e EXP (i - 1) * m i))
-            {m | ~((f:(num->num)->A) m = ring_0 k)}` num_FINITE) THEN
-    ASM_SIMP_TAC[FINITE_IMAGE; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-    ASM_SMT_TAC[];
-    ALL_TAC] THEN
+  MP_TAC(ISPECL [`{m | ~((f:(num->num)->A) m = ring_0 k)}`;
+                 `\m:num->num. nsum(1..n) (\i. e EXP (i - 1) * m i)`]
+                finite_maximizer) THEN
+  ASM_REWRITE_TAC[IN_ELIM_THM] THEN
+  DISCH_THEN(X_CHOOSE_THEN `a:num->num` STRIP_ASSUME_TAC) THEN
   SUBGOAL_THEN `~(e = 0)` ASSUME_TAC THENL
    [ASM_MESON_TAC[LT; NOT_LT; LE_0]; ALL_TAC] THEN
   SUBGOAL_THEN
@@ -783,7 +782,8 @@ let RADICAL_EQ_INTERS_MAXIMAL_IDEALS_FINITE_TYPE = prove
 (* antitone, and a set P of points of k^s lies in V(J) for a set J of        *)
 (* polynomials of k[s] exactly when J lies in I(P)                           *)
 (* (RING_VARIETY_VANISHING_IDEAL_GALOIS); in particular P lies in V(I(P))    *)
-(* and J in I(V(J)). I(P) is an ideal, and V(J) is the variety of the ideal  *)
+(* and J in I(V(J)), and V(I(V(J))) = V(J) and I(V(I(P))) = I(P) for all     *)
+(* sets J and P. I(P) is an ideal, and V(J) is the variety of the ideal      *)
 (* that J generates.                                                         *)
 (* ------------------------------------------------------------------------- *)
 
@@ -854,6 +854,21 @@ let SUBSET_RING_VANISHING_IDEAL_RING_VARIETY = prove
         j SUBSET ring_carrier(poly_ring k s)
         ==> j SUBSET ring_vanishing_ideal k s (ring_variety k s j)`,
   REWRITE_TAC[SUBSET; ring_variety; ring_vanishing_ideal; IN_ELIM_THM] THEN
+  MESON_TAC[]);;
+
+let RING_VARIETY_VANISHING_IDEAL_VARIETY = prove
+ (`!(k:A ring) (s:V->bool) j.
+        ring_variety k s (ring_vanishing_ideal k s (ring_variety k s j)) =
+        ring_variety k s j`,
+  REWRITE_TAC[EXTENSION; ring_variety; ring_vanishing_ideal; IN_ELIM_THM] THEN
+  MESON_TAC[]);;
+
+let RING_VANISHING_IDEAL_VARIETY_VANISHING_IDEAL = prove
+ (`!(k:A ring) (s:V->bool) pts.
+        ring_vanishing_ideal k s
+         (ring_variety k s (ring_vanishing_ideal k s pts)) =
+        ring_vanishing_ideal k s pts`,
+  REWRITE_TAC[EXTENSION; ring_variety; ring_vanishing_ideal; IN_ELIM_THM] THEN
   MESON_TAC[]);;
 
 let RING_IDEAL_RING_VANISHING_IDEAL = prove

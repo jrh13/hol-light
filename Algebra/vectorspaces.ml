@@ -34,7 +34,12 @@ needs "Algebra/modules.ml";;
 (* elements. It means something where there is such a number: for a module   *)
 (* with a finite basis over a nontrivial ring. The definition is made for a  *)
 (* variable M, and MODULE_DIMENSION_PAIR is its form at an explicit pair     *)
-(* (G,e), as for the notions of Algebra/modules.ml.                          *)
+(* (G,e), as for the notions of Algebra/modules.ml. Where a module has no    *)
+(* basis every number satisfies the condition of the definition, and where   *)
+(* it has only infinite bases none does: in both cases the value is an       *)
+(* arbitrary number. What to use is MODULE_DIMENSION_UNIQUE and              *)
+(* MODULE_DIMENSION_EQ_CARD for a finite basis, and MODULE_BASES_CARD_EQ     *)
+(* (any two bases of a vector space have the same cardinality) for the rest. *)
 (* ------------------------------------------------------------------------- *)
 
 let module_dimension = new_definition

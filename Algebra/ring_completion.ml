@@ -44,7 +44,11 @@ needs "ANT/hensel.ml";;
 (* cosets; two elements have the same image when their difference lies in    *)
 (* every J n. A compatible sequence is the same as a sequence a of           *)
 (* representatives with a (SUC n) - a n IN J n                               *)
-(* (FILTERED_COMPLETION_RING_ALT).                                           *)
+(* (FILTERED_COMPLETION_RING_ALT). The n-th component is a homomorphism to   *)
+(* r/J n, the product is taken in each component, and a compatible sequence  *)
+(* is a unit exactly when all its components are units                       *)
+(* (FILTERED_COMPLETION_RING_UNIT): the inverses of the components are       *)
+(* compatible, since an inverse modulo J n is unique.                        *)
 (* ------------------------------------------------------------------------- *)
 
 let filtered_completion_ring = new_definition
@@ -148,6 +152,84 @@ let FILTERED_COMPLETION_RING_ALT = prove
     X_GEN_TAC `n:num` THEN REWRITE_TAC[] THEN
     ASM_SIMP_TAC[RING_COSET_SUBSET_RING_COSET] THEN
     ASM_MESON_TAC[]]);;
+
+let RING_HOMOMORPHISM_FILTERED_COMPLETION_COMPONENT = prove
+ (`!r (J:num->A->bool) n.
+        ring_homomorphism(filtered_completion_ring r J,
+                          quotient_ring r (J n)) (\x. x n)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[filtered_completion_ring] THEN
+  MATCH_MP_TAC RING_HOMOMORPHISM_FROM_SUBRING_GENERATED THEN
+  MP_TAC(ISPECL [`\n. quotient_ring r ((J:num->A->bool) n)`; `(:num)`; `n:num`]
+                RING_HOMOMORPHISM_PRODUCT_PROJECTION) THEN
+  REWRITE_TAC[IN_UNIV]);;
+
+let FILTERED_COMPLETION_RING_MUL_COMPONENT = prove
+ (`!r (J:num->A->bool) x y n.
+        ring_mul (filtered_completion_ring r J) x y n =
+        ring_mul (quotient_ring r (J n)) (x n) (y n)`,
+  REWRITE_TAC[filtered_completion_ring; CONJUNCT2 SUBRING_GENERATED;
+              PRODUCT_RING; RESTRICTION_UNIV]);;
+
+let FILTERED_COMPLETION_RING_UNIT = prove
+ (`!r (J:num->A->bool) x.
+        (!n. ring_ideal r (J n)) /\ (!n. J(SUC n) SUBSET J n) /\
+        x IN ring_carrier(filtered_completion_ring r J)
+        ==> (ring_unit (filtered_completion_ring r J) x <=>
+             !n. ring_unit (quotient_ring r (J n)) (x n))`,
+  let inverse_mod = prove
+   (`!r (j:A->bool) a c.
+         ring_ideal r j /\ a IN ring_carrier r /\ c IN ring_carrier r /\
+         ring_sub r (ring_mul r a c) (ring_1 r) IN j
+         ==> ring_inv (quotient_ring r j) (ring_coset r j a) =
+             ring_coset r j c`,
+    REPEAT GEN_TAC THEN STRIP_TAC THEN MATCH_MP_TAC RING_RINV_UNIQUE THEN
+    ASM_SIMP_TAC[QUOTIENT_RING_MUL; QUOTIENT_RING_1; RING_COSET_EQ; RING_1;
+                 RING_MUL; QUOTIENT_RING_CARRIER; IN_ELIM_THM] THEN
+    ASM_MESON_TAC[]) in
+  REPEAT GEN_TAC THEN STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_TAC THEN X_GEN_TAC `n:num` THEN
+    MP_TAC(BETA_RULE(ISPECL [`filtered_completion_ring r (J:num->A->bool)`;
+      `quotient_ring r ((J:num->A->bool) n)`; `\x:num->A->bool. x n`;
+      `x:num->A->bool`] RING_UNIT_HOMOMORPHIC_IMAGE)) THEN
+    ASM_REWRITE_TAC[RING_HOMOMORPHISM_FILTERED_COMPLETION_COMPONENT];
+    DISCH_THEN(LABEL_TAC "u")] THEN
+  MP_TAC(ISPECL [`r:A ring`; `J:num->A->bool`; `x:num->A->bool`]
+               FILTERED_COMPLETION_RING_ALT) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_THEN `a:num->A`
+   (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC)) THEN
+  SUBGOAL_THEN
+   `?c:num->A. !n. c n IN ring_carrier r /\
+          ring_sub r (ring_mul r (a n) (c n)) (ring_1 r) IN J n`
+  STRIP_ASSUME_TAC THENL
+   [REWRITE_TAC[GSYM SKOLEM_THM] THEN X_GEN_TAC `n:num` THEN
+    REMOVE_THEN "u" (MP_TAC o SPEC `n:num`) THEN
+    ASM_SIMP_TAC[RING_UNIT_QUOTIENT_RING_COSET];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `!n. ring_sub r (c(SUC n)) (c n) IN (J:num->A->bool) n`
+  ASSUME_TAC THENL
+   [X_GEN_TAC `n:num` THEN
+    SUBGOAL_THEN
+     `ring_sub r (ring_mul r ((a:num->A)(SUC n)) (c(SUC n))) (ring_1 r)
+      IN J n` ASSUME_TAC THENL
+     [ASM_MESON_TAC[SUBSET]; ALL_TAC] THEN
+    MP_TAC(ISPECL [`r:A ring`; `(J:num->A->bool) n`; `(a:num->A)(SUC n)`;
+                   `(c:num->A)(SUC n)`] inverse_mod) THEN
+    MP_TAC(ISPECL [`r:A ring`; `(J:num->A->bool) n`; `(a:num->A) n`;
+                   `(c:num->A) n`] inverse_mod) THEN
+    SUBGOAL_THEN
+     `ring_coset r (J n) ((a:num->A)(SUC n)) = ring_coset r (J n) (a n)`
+      SUBST1_TAC THENL [ASM_SIMP_TAC[RING_COSET_EQ]; ALL_TAC] THEN
+    ASM_SIMP_TAC[GSYM RING_COSET_EQ] THEN MESON_TAC[];
+    ALL_TAC] THEN
+  REWRITE_TAC[ring_unit] THEN ASM_REWRITE_TAC[] THEN
+  EXISTS_TAC `\n. ring_coset r (J n) ((c:num->A) n)` THEN CONJ_TAC THENL
+   [ASM_SIMP_TAC[FILTERED_COMPLETION_RING_ALT] THEN
+    EXISTS_TAC `c:num->A` THEN ASM_REWRITE_TAC[];
+    GEN_REWRITE_TAC I [FUN_EQ_THM] THEN
+    REWRITE_TAC[filtered_completion_ring; CONJUNCT2 SUBRING_GENERATED;
+                PRODUCT_RING; RESTRICTION_UNIV] THEN
+    ASM_SIMP_TAC[QUOTIENT_RING_MUL; QUOTIENT_RING_1; RING_COSET_EQ;
+                 RING_1; RING_MUL]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The j-adic completion of a ring, adic_completion_ring r j, is the         *)
@@ -905,11 +987,8 @@ let RING_HOMOMORPHISM_ADIC_COMPLETION_COMPONENT = prove
  (`!r (j:A->bool) n.
         ring_homomorphism(adic_completion_ring r j,
                           quotient_ring r (ideal_pow r j n)) (\x. x n)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[adic_completion_ring] THEN
-  MATCH_MP_TAC RING_HOMOMORPHISM_FROM_SUBRING_GENERATED THEN
-  MP_TAC(ISPECL [`\n. quotient_ring r (ideal_pow r (j:A->bool) n)`;
-                 `(:num)`; `n:num`] RING_HOMOMORPHISM_PRODUCT_PROJECTION) THEN
-  REWRITE_TAC[IN_UNIV]);;
+  REWRITE_TAC[ADIC_COMPLETION_RING_FILTERED;
+              RING_HOMOMORPHISM_FILTERED_COMPLETION_COMPONENT]);;
 
 let ADIC_COMPLETION_RING_COMPONENT_MONO = prove
  (`!r (j:A->bool) x m n a.
@@ -958,102 +1037,23 @@ let ADIC_COMPLETION_RING_EQ_0 = prove
 
 let ADIC_COMPLETION_RING_MUL_COMPONENT = prove
  (`!r (j:A->bool) x y n a b.
-        x IN ring_carrier(adic_completion_ring r j) /\
-        y IN ring_carrier(adic_completion_ring r j) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\
         x n = ring_coset r (ideal_pow r j n) a /\
         y n = ring_coset r (ideal_pow r j n) b
         ==> ring_mul (adic_completion_ring r j) x y n =
             ring_coset r (ideal_pow r j n) (ring_mul r a b)`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`; `n:num`]
-    RING_HOMOMORPHISM_ADIC_COMPLETION_COMPONENT) THEN
-  REWRITE_TAC[ring_homomorphism] THEN
-  DISCH_THEN(MP_TAC o SPECL [`x:num->A->bool`; `y:num->A->bool`] o
-    last o CONJUNCTS) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `ideal_pow r (j:A->bool) n`]
-    RING_HOMOMORPHISM_RING_COSET) THEN
-  REWRITE_TAC[RING_IDEAL_IDEAL_POW; ring_homomorphism] THEN
-  DISCH_THEN(MP_TAC o SPECL [`a:A`; `b:A`] o last o CONJUNCTS) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN REFL_TAC);;
+  SIMP_TAC[ADIC_COMPLETION_RING_FILTERED;
+           FILTERED_COMPLETION_RING_MUL_COMPONENT;
+           QUOTIENT_RING_MUL; RING_IDEAL_IDEAL_POW]);;
 
 let ADIC_COMPLETION_RING_UNIT = prove
  (`!r (j:A->bool) x.
         ring_ideal r j /\ x IN ring_carrier(adic_completion_ring r j)
         ==> (ring_unit (adic_completion_ring r j) x <=>
              !n. ring_unit (quotient_ring r (ideal_pow r j n)) (x n))`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [DISCH_TAC THEN X_GEN_TAC `n:num` THEN
-    MP_TAC(BETA_RULE(ISPECL
-     [`adic_completion_ring r (j:A->bool)`;
-      `quotient_ring r (ideal_pow r (j:A->bool) n)`;
-      `\x:num->A->bool. x n`; `x:num->A->bool`]
-     RING_UNIT_HOMOMORPHIC_IMAGE)) THEN
-    ASM_REWRITE_TAC[RING_HOMOMORPHISM_ADIC_COMPLETION_COMPONENT];
-    DISCH_THEN(LABEL_TAC "u")] THEN
-  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`; `x:num->A->bool`]
-    ADIC_COMPLETION_RING_ALT) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `a:num->A`
-   (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC)) THEN
-  SUBGOAL_THEN
-   `?c:num->A. !n. c n IN ring_carrier r /\
-                   ring_sub r (ring_mul r (a n) (c n)) (ring_1 r) IN
-                   ideal_pow r j n`
-  STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[GSYM SKOLEM_THM] THEN X_GEN_TAC `n:num` THEN
-    REMOVE_THEN "u" (MP_TAC o SPEC `n:num`) THEN
-    ASM_SIMP_TAC[RING_UNIT_QUOTIENT_RING_COSET; RING_IDEAL_IDEAL_POW];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!n. ring_sub r (c(SUC n)) (c n) IN ideal_pow r (j:A->bool) n`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `n:num` THEN
-    SUBGOAL_THEN
-     `ring_sub r (ring_mul r ((a:num->A) (SUC n)) (c(SUC n))) (ring_1 r) IN
-      ideal_pow r (j:A->bool) n`
-    ASSUME_TAC THENL
-     [ASM_MESON_TAC[IDEAL_POW_SUC_SUBSET; SUBSET]; ALL_TAC] THEN
-    SUBGOAL_THEN
-     `ring_sub r (c(SUC n)) (c n) =
-      ring_sub r
-       (ring_sub r
-         (ring_mul r (c n)
-           (ring_sub r (ring_mul r ((a:num->A) (SUC n)) (c(SUC n)))
-                       (ring_1 r)))
-         (ring_mul r (c n)
-           (ring_mul r (ring_sub r (a(SUC n)) (a n)) (c(SUC n)))))
-       (ring_mul r (c(SUC n))
-         (ring_sub r (ring_mul r (a n) (c n)) (ring_1 r))):A`
-    SUBST1_TAC THENL
-     [W(fun (_,w) -> MP_TAC(RING_RULE w)) THEN ASM_SIMP_TAC[];
-      REPEAT(MATCH_MP_TAC IN_RING_IDEAL_SUB THEN
-             REWRITE_TAC[RING_IDEAL_IDEAL_POW] THEN CONJ_TAC) THEN
-      MATCH_MP_TAC IN_RING_IDEAL_LMUL THEN
-      ASM_REWRITE_TAC[RING_IDEAL_IDEAL_POW] THEN
-      MATCH_MP_TAC IN_RING_IDEAL_RMUL THEN
-      ASM_REWRITE_TAC[RING_IDEAL_IDEAL_POW]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `(\n. ring_coset r (ideal_pow r j n) ((c:num->A) n)) IN
-    ring_carrier(adic_completion_ring r (j:A->bool))`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[ADIC_COMPLETION_RING_ALT] THEN EXISTS_TAC `c:num->A` THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  REWRITE_TAC[ring_unit] THEN ASM_REWRITE_TAC[] THEN
-  EXISTS_TAC `\n. ring_coset r (ideal_pow r j n) ((c:num->A) n)` THEN
-  ASM_REWRITE_TAC[] THEN GEN_REWRITE_TAC I [FUN_EQ_THM] THEN
-  X_GEN_TAC `n:num` THEN
-  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`;
-                 `\n. ring_coset r (ideal_pow r j n) ((a:num->A) n)`;
-                 `\n. ring_coset r (ideal_pow r j n) ((c:num->A) n)`;
-                 `n:num`; `(a:num->A) n`; `(c:num->A) n`]
-    ADIC_COMPLETION_RING_MUL_COMPONENT) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-  ASM_SIMP_TAC[ADIC_COMPLETION_RING; RING_COSET_EQ; RING_IDEAL_IDEAL_POW;
-               RING_MUL; RING_1]);;
+  REWRITE_TAC[ADIC_COMPLETION_RING_FILTERED] THEN REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC FILTERED_COMPLETION_RING_UNIT THEN
+  ASM_SIMP_TAC[RING_IDEAL_IDEAL_POW; IDEAL_POW_SUC_SUBSET]);;
 
 let ADIC_COMPLETION_RING_UNIT_COMPONENT_1 = prove
  (`!r (j:A->bool) x.

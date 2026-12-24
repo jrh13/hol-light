@@ -2221,8 +2221,14 @@ let MODULE_HOMOMORPHISM_ADIC_COMPLETION_MODULE_HOM = prove
 (* Exactness of completion: for r Noetherian and a short exact sequence      *)
 (* 0 -> M' -> M -> M'' -> 0 with M finitely generated, the j-adic            *)
 (* completions form a short exact sequence. Surjectivity lifts compatible    *)
-(* representatives one level at a time; injectivity and exactness in the     *)
-(* middle use ARTIN_REES_MONOMORPHISM.                                       *)
+(* representatives one level at a time. Of f:M' -> M injectivity and         *)
+(* exactness in the middle use only a number k such that, for all n, every   *)
+(* x of M' with f x in j^(n + k) M lies in j^n M'. With such a bound the     *)
+(* map induced by a homomorphism f is a monomorphism, and the completions    *)
+(* of a sequence that is exact at M and ends with an epimorphism form a      *)
+(* short exact sequence (the two theorems .._FILTERED_BOUND; f need not be   *)
+(* injective for that). ARTIN_REES_MONOMORPHISM gives the bound for a        *)
+(* monomorphism into a finitely generated module over a Noetherian ring.     *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_EPIMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED = prove
@@ -2291,19 +2297,18 @@ let MODULE_EPIMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED = prove
                ADIC_COMPLETION_MODULE_ALT] THEN
   EXISTS_TAC `v:num->B` THEN ASM_REWRITE_TAC[]);;
 
-let MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED = prove
- (`!r j (M':B group#(A->B->B)) (M:C group#(A->C->C)) f.
-        noetherian_ring r /\ ring_ideal r j /\ module r M' /\ module r M /\
-        finitely_generated_module r M /\ module_monomorphism r (M',M) f
+let MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED_BOUND = prove
+ (`!r j (M':B group#(A->B->B)) (M:C group#(A->C->C)) f k.
+        ring_ideal r j /\ module r M' /\ module r M /\
+        module_homomorphism r (M',M) f /\
+        (!n x. x IN group_carrier(FST M') /\
+               f x IN module_ideal_pow r M j (n + k)
+               ==> x IN module_ideal_pow r M' j n)
         ==> module_monomorphism r
              (filtered_completion r M' (module_ideal_pow r M' j),
               filtered_completion r M (module_ideal_pow r M j))
              (adic_completion_module_hom r M j f)`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`; `M':B group#(A->B->B)`;
-                 `M:C group#(A->C->C)`; `f:B->C`] ARTIN_REES_MONOMORPHISM) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `k:num`) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
   ASM_SIMP_TAC[MODULE_MONOMORPHISM_INJECTIVE;
                MODULE_HOMOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED] THEN
   REWRITE_TAC[GSYM(CONJUNCT1 ADIC_COMPLETION_MODULE)] THEN
@@ -2372,13 +2377,29 @@ let MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED = prove
       MATCH_ACCEPT_TAC th ORELSE (MATCH_MP_TAC th THEN ASM_SIMP_TAC[]));
     ASM_SIMP_TAC[IN_SUBGROUP_MUL; IN_SUBGROUP_INV]]);;
 
-let SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED = prove
+let MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED = prove
+ (`!r j (M':B group#(A->B->B)) (M:C group#(A->C->C)) f.
+        noetherian_ring r /\ ring_ideal r j /\ module r M' /\ module r M /\
+        finitely_generated_module r M /\ module_monomorphism r (M',M) f
+        ==> module_monomorphism r
+             (filtered_completion r M' (module_ideal_pow r M' j),
+              filtered_completion r M (module_ideal_pow r M j))
+             (adic_completion_module_hom r M j f)`,
+  REPEAT STRIP_TAC THEN
+  MATCH_MP_TAC
+   MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED_BOUND THEN
+  ASM_SIMP_TAC[MODULE_MONOMORPHISM_IMP_HOMOMORPHISM] THEN
+  MATCH_MP_TAC ARTIN_REES_MONOMORPHISM THEN ASM_REWRITE_TAC[]);;
+
+let SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED_BOUND = prove
  (`!r j (M':B group#(A->B->B)) (M:C group#(A->C->C)) (M'':D group#(A->D->D))
-     f g.
-        noetherian_ring r /\ ring_ideal r j /\
-        module r M' /\ module r M /\
-        finitely_generated_module r M /\
-        short_exact_module_sequence r (M',M,M'') (f,g)
+     f g k.
+        ring_ideal r j /\ module r M' /\ module r M /\
+        module_exactness r (M',M,M'') (f,g) /\
+        module_epimorphism r (M,M'') g /\
+        (!n x. x IN group_carrier(FST M') /\
+               f x IN module_ideal_pow r M j (n + k)
+               ==> x IN module_ideal_pow r M' j n)
         ==> short_exact_module_sequence r
              (filtered_completion r M' (module_ideal_pow r M' j),
               filtered_completion r M (module_ideal_pow r M j),
@@ -2386,15 +2407,18 @@ let SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED = prove
              (adic_completion_module_hom r M j f,
               adic_completion_module_hom r M'' j g)`,
   REWRITE_TAC[short_exact_module_sequence] THEN REPEAT GEN_TAC THEN
-  STRIP_TAC THEN
+  REPEAT(DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+  DISCH_THEN(LABEL_TAC "ar") THEN
   SUBGOAL_THEN `module r (M'':D group#(A->D->D))` ASSUME_TAC THENL
    [ASM_MESON_TAC[MODULE_EPIMORPHIC_IMAGE]; ALL_TAC] THEN
-  ASM_SIMP_TAC[MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED;
-               MODULE_EPIMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED] THEN
-  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`; `M':B group#(A->B->B)`;
-                 `M:C group#(A->C->C)`; `f:B->C`] ARTIN_REES_MONOMORPHISM) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(X_CHOOSE_THEN `k:num` (LABEL_TAC "ar")) THEN
+  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
+    GEN_REWRITE_RULE I [module_exactness]) THEN
+  ASM_SIMP_TAC[MODULE_EPIMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED] THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC
+     MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED_BOUND THEN
+    EXISTS_TAC `k:num` THEN ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
   FIRST_X_ASSUM(MP_TAC o
     GEN_REWRITE_RULE I [MODULE_EXACTNESS_ELEMENTWISE]) THEN
   REPLICATE_TAC 2 (DISCH_THEN(CONJUNCTS_THEN2 (fun th ->
@@ -2481,6 +2505,26 @@ let SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED = prove
                    `(d:num->C)(n + k)`; `(v:num->C) n`; `(v:num->C) n`]
       ABELIAN_GROUP_DIV_DIV) THEN
     ASM_SIMP_TAC[IN_SUBGROUP_MUL; IN_SUBGROUP_INV; LE_ADD]]);;
+
+let SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED = prove
+ (`!r j (M':B group#(A->B->B)) (M:C group#(A->C->C)) (M'':D group#(A->D->D))
+     f g.
+        noetherian_ring r /\ ring_ideal r j /\
+        module r M' /\ module r M /\
+        finitely_generated_module r M /\
+        short_exact_module_sequence r (M',M,M'') (f,g)
+        ==> short_exact_module_sequence r
+             (filtered_completion r M' (module_ideal_pow r M' j),
+              filtered_completion r M (module_ideal_pow r M j),
+              filtered_completion r M'' (module_ideal_pow r M'' j))
+             (adic_completion_module_hom r M j f,
+              adic_completion_module_hom r M'' j g)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o
+    GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
+  MATCH_MP_TAC SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED_BOUND THEN
+  ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC ARTIN_REES_MONOMORPHISM THEN ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* So the theorems on the induced map of completions hold over r^ as well:   *)

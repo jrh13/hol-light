@@ -39,11 +39,12 @@ needs "Library/ring_det.ml";;
 (* ------------------------------------------------------------------------- *)
 (* Two tactics for the proofs with components and sums.                      *)
 (*                                                                           *)
-(* INDEX_INRANGE_TAC `i:num` adds to the assumptions a number k in the range *)
-(* of the index, 1 <= k and k <= dimindex(:N), with x$i = x$k for all x of   *)
-(* the types of the vectors that the goal indexes by i, two types at most    *)
-(* (FINITE_INDEX_INRANGE_2). With it a rule for the components that does not *)
-(* test the number i itself is proved for all i, in the range or not.        *)
+(* INDEX_INRANGE_TAC `i:num` adds to the assumptions, for each dimension N   *)
+(* at which the goal indexes a vector by i, a number k in the range of the   *)
+(* index, 1 <= k and k <= dimindex(:N), with x$i = x$k for all x of each     *)
+(* type of vectors of that dimension that the goal indexes by i. With it a   *)
+(* rule for the components that does not test the number i itself is proved  *)
+(* for all i, in the range or not.                                           *)
 (*                                                                           *)
 (* RING_SUM_SIMP_TAC is SIMP_TAC with the congruence rule                    *)
 (* RING_SUM_NUMSEG_CONG for ring_sum over a..b put in, so that under a sum   *)
@@ -53,12 +54,32 @@ needs "Library/ring_det.ml";;
 (* ------------------------------------------------------------------------- *)
 
 let (INDEX_INRANGE_TAC:term->tactic) =
+  let representative = prove
+   (`!i. ?k. 1 <= k /\ k <= dimindex(:N) /\
+              (finite_index i:N finite_image) = finite_index k`,
+    GEN_TAC THEN
+    MP_TAC(ISPEC `finite_index i:N finite_image` FINITE_INDEX_WORKS) THEN
+    REWRITE_TAC[EXISTS_UNIQUE_THM] THEN MESON_TAC[]) in
+  let lookup = prove
+   (`!i k. (finite_index i:N finite_image) = finite_index k
+           ==> !x:A^N. x$i = x$k`,
+    SIMP_TAC[finite_index]) in
   fun i (_,w as gl) ->
-    let tys = setify(map (type_of o lhand)
-     (find_terms (fun t -> is_binary "$" t && rand t = i) w)) in
-    let tyin = itlist2 type_match [`:A^N`; `:B^N`] [hd tys; last tys] [] in
-    CHOOSE_THEN STRIP_ASSUME_TAC
-     (SPEC i (INST_TYPE tyin FINITE_INDEX_INRANGE_2)) gl;;
+    let access t = is_binary "$" t && rand t = i in
+    let tys = setify(map (type_of o lhand) (find_terms access w)) in
+    if tys = [] then failwith "INDEX_INRANGE_TAC: no indexed component" else
+    let dimension ty = last(snd(dest_type ty)) in
+    let introduce d =
+      let add_lookups th =
+        MAP_EVERY
+         (fun ty ->
+            let eq = INST_TYPE (type_match `:A^N` ty []) lookup in
+            ASSUME_TAC(MATCH_MP eq th))
+         (filter (fun ty -> dimension ty = d) tys) in
+      CHOOSE_THEN
+        (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC add_lookups))
+        (SPEC i (INST_TYPE [d,`:N`] representative)) in
+    MAP_EVERY introduce (setify(map dimension tys)) gl;;
 
 let RING_SUM_SIMP_TAC thl =
   CONV_TAC(SIMPLIFY_CONV
@@ -68,7 +89,9 @@ let RING_SUM_SIMP_TAC thl =
 (* Matrices over a ring: entries, products, the identity, determinants.      *)
 (* A rule for the components m$i$j has bounds on i and j only where it tests *)
 (* the numbers themselves, as for the identity matrix: an index out of range *)
-(* gives the same component as some index in the range.                      *)
+(* gives the same component as some index in the range. So ring_matrix r m   *)
+(* says of every m$i$j, in the range or not, that it is in the carrier of r  *)
+(* (RING_MATRIX_COMPONENTS).                                                 *)
 (* ------------------------------------------------------------------------- *)
 
 let ring_matrix = new_definition
@@ -88,6 +111,13 @@ let ring_matrix_1 = new_definition
 let ring_matrix_det = new_definition
  `ring_matrix_det (r:A ring) (m:A^N^N) =
         ring_det r (1..dimindex(:N)) (\i j. m$i$j)`;;
+
+let RING_MATRIX_COMPONENTS = prove
+ (`!r (m:A^N^M). ring_matrix r m <=> !i j. m$i$j IN ring_carrier r`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[ring_matrix] THEN EQ_TAC THENL
+   [DISCH_TAC THEN MAP_EVERY X_GEN_TAC [`i:num`; `j:num`] THEN
+    MAP_EVERY INDEX_INRANGE_TAC [`i:num`; `j:num`] THEN ASM_SIMP_TAC[];
+    SIMP_TAC[]]);;
 
 let RING_MATRIX_MUL_COMPONENT = prove
  (`!r (m1:A^N^M) (m2:A^P^N) i j.
@@ -1298,10 +1328,8 @@ let FORALL_2 = prove
 let FORALL_2_2 = prove
  (`!P. (!i j. 1 <= i /\ i <= 2 /\ 1 <= j /\ j <= 2 ==> P i j) <=>
        P 1 1 /\ P 1 2 /\ P 2 1 /\ P 2 2`,
-  GEN_TAC THEN TRANS_TAC EQ_TRANS
-   `!i. 1 <= i /\ i <= 2
-        ==> !j. 1 <= j /\ j <= 2 ==> (P:num->num->bool) i j` THEN
-  CONJ_TAC THENL [MESON_TAC[]; REWRITE_TAC[FORALL_2] THEN CONV_TAC TAUT]);;
+  REWRITE_TAC[TAUT `a /\ b /\ c /\ d ==> p <=> (a /\ b ==> c /\ d ==> p)`;
+              RIGHT_FORALL_IMP_THM; FORALL_2; GSYM CONJ_ASSOC]);;
 
 let RING_MATRIX_MUL_2 = prove
  (`!(k:A ring) (m:A^2^2) (n:A^2^2).
@@ -3107,9 +3135,10 @@ let SPECIAL_LINEAR_GROUP_MAT2_LDU = prove
 
 (* ------------------------------------------------------------------------- *)
 (* Column vectors: ring_vector r v says that the entries of v:A^N are in the *)
-(* carrier of r. The zero vector, negation, sums, differences and scalar     *)
-(* multiples, entry by entry, and the abelian group ring_vector_group r of   *)
-(* the vectors over r under addition.                                        *)
+(* carrier of r, and so are all v$i, in the range or not                     *)
+(* (RING_VECTOR_COMPONENTS). The zero vector, negation, sums, differences    *)
+(* and scalar multiples, entry by entry, and the abelian group               *)
+(* ring_vector_group r of the vectors over r under addition.                 *)
 (* ------------------------------------------------------------------------- *)
 
 let ring_vector = new_definition
@@ -3133,6 +3162,13 @@ let ring_vector_sub = new_definition
 let ring_vector_cmul = new_definition
  `(ring_vector_cmul (r:A ring) (c:A) (v:A^N)):A^N =
         lambda i. ring_mul r c (v$i)`;;
+
+let RING_VECTOR_COMPONENTS = prove
+ (`!r (v:A^N). ring_vector r v <=> !i. v$i IN ring_carrier r`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[ring_vector] THEN EQ_TAC THENL
+   [DISCH_TAC THEN X_GEN_TAC `i:num` THEN INDEX_INRANGE_TAC `i:num` THEN
+    ASM_SIMP_TAC[];
+    SIMP_TAC[]]);;
 
 let RING_VECTOR_0_COMPONENT = prove
  (`!r i. ((ring_vector_0 r):A^N)$i = ring_0 r`,
@@ -3558,11 +3594,14 @@ let RING_MATRIX_VECTOR_MUL_BASIS_COLUMN = prove
             lambda i. m$i$j`,
   SIMP_TAC[CART_EQ; LAMBDA_BETA; RING_MATRIX_VECTOR_MUL_BASIS]);;
 
+let RING_VECTOR_MATRIX_ROW = prove
+ (`!r (m:A^N^M) i. ring_matrix r m ==> ring_vector r (m$i)`,
+  SIMP_TAC[RING_MATRIX_COMPONENTS; RING_VECTOR_COMPONENTS]);;
+
 let RING_VECTOR_MATRIX_COLUMN = prove
- (`!r (m:A^N^N) c.
-        ring_matrix r m ==> ring_vector r ((lambda i. m$i$c):A^N)`,
-  REPEAT GEN_TAC THEN INDEX_INRANGE_TAC `c:num` THEN
-  ASM_SIMP_TAC[ring_matrix; ring_vector; LAMBDA_BETA]);;
+ (`!r (m:A^N^M) c.
+        ring_matrix r m ==> ring_vector r ((lambda i. m$i$c):A^M)`,
+  SIMP_TAC[RING_MATRIX_COMPONENTS; ring_vector; LAMBDA_BETA]);;
 
 let RING_VECTOR_BASIS_DOT = prove
  (`!r (w:A^N) i.

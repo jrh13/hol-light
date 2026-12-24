@@ -24,17 +24,17 @@ Thu 24th Dec 2026       Algebra/*, Library/ringtheory.ml,
                         Multivariate/complex_database.ml
 
 Made the proofs of the algebra material of the next two entries shorter,
-following two reviews of it, added theorems that the reviews missed, and
+following three reviews of it, added theorems that the reviews missed, and
 changed the interface where they asked for it; produced by Claude. About
 1,100 theorems have a new proof, and with their statements they take 45,200
 lines where they took 82,200: the new proofs apply a lemma of the library
 where the old proof derived it again, apply an earlier theorem where the
 old proof repeated its proof, take the general theorem where the old proof
-made a detour, or abbreviate a term that was written out many times. 178
-theorems are added, 146 in Algebra and 32 in the files of Library and ANT:
-lemmas that the new proofs use, and twenty for statements that the reviews
-missed, among them FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN (over an
-Artinian ring a module has finite length iff it is finitely generated),
+made a detour, or abbreviate a term that was written out many times. 188
+theorems are added, 156 in Algebra and 32 in the files of Library and ANT:
+lemmas that the new proofs use, and twenty-three for statements that the
+reviews missed, among them FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN (over
+an Artinian ring a module has finite length iff it is finitely generated),
 ARTIN_REES_RING (the lemma of Artin and Rees for two ideals),
 ISOMORPHIC_FINITE_FREE_MODULES (finite free modules are isomorphic iff they
 have the same dimension), PID_SUBMODULE_FINITE_FREE_MODULE,
@@ -43,24 +43,32 @@ for modules over a principal ideal domain, at the integers),
 IN_GENERAL_LINEAR_GROUP_FIELD, HOM_MODULE_SHORT_EXACT_EXTEND (Hom(-,N)
 keeps a short exact sequence exact iff every homomorphism of the first
 module into N extends), RING_VARIETY_VANISHING_IDEAL_GALOIS (the Galois
-connection between varieties and vanishing ideals) and
+connection between varieties and vanishing ideals),
 MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD (for a finite Galois extension the
-maximal abelian subfield is the fixed field of the derived subgroup). In
-the interface, 76 theorems that existed are restated (most lose a
-hypothesis that was not needed, twenty take a more general or a stronger
-statement), three are renamed, five names are gone for a theorem that says
-the same or more, two theorems move to an earlier file, and
+maximal abelian subfield is the fixed field of the derived subgroup),
+FILTERED_COMPLETION_RING_UNIT (an element of the completion of a ring along
+a decreasing chain of ideals is a unit iff all its components are) and
+SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED_BOUND (adic completion
+keeps a sequence exact under a bound of the kind that the lemma of Artin
+and Rees gives; the ring need not be Noetherian nor the module finitely
+generated). In the interface, 77 theorems that existed are restated (most
+lose a hypothesis that was not needed, twenty take a more general or a
+stronger statement), three are renamed, five names are gone for a theorem
+that says the same or more, two theorems move to an earlier file, and
 Multivariate/complex_algebra.ml no longer leaves the complex numbers as the
 default reading of the arithmetic symbols: all this is described at the end
 of this entry. Nothing else that existed is renamed, restated or removed,
 and the other files change the state of the parser exactly as they did. The
-twenty-six files of Algebra now have 87,300 lines and about 2,890 theorems,
-and loadt "Algebra/make.ml" takes about 6 and a quarter minutes of CPU
-time; the proof that loses most, ARTIN_REES, takes 0.3 seconds more. The
-section on power series of Library/ringtheory.ml now has 109 theorems. No
-other file of the distribution binds one of the new names, and the lists
-Multivariate/multivariate_database.ml and Multivariate/complex_database.ml
-are those of the sessions that load the new files.
+comments at four definitions (integral_over_ideal, module_trace,
+ring_vector_line and module_dimension) state their convention and their
+scope. The twenty-six files of Algebra now have 87,400 lines and about
+2,900 theorems, and loadt "Algebra/make.ml" takes about 6 and a quarter
+minutes of CPU time; the proof that loses most, ARTIN_REES, takes 0.3
+seconds more. The section on power series of Library/ringtheory.ml now has
+109 theorems. No other file of the distribution binds one of the new names,
+and the lists Multivariate/multivariate_database.ml and
+Multivariate/complex_database.ml are those of the sessions that load the
+new files.
 
 The new theorems:
 
@@ -136,10 +144,10 @@ The new theorems:
   FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE,
   PID_QUOTIENT_LAYER_GENERATOR_ASSOCIATE.
 
-  Algebra/matrix_groups.ml: RING_MATRIX_DET_LAMBDA,
+  Algebra/matrix_groups.ml: RING_MATRIX_COMPONENTS, RING_MATRIX_DET_LAMBDA,
   RING_MATRIX_TRANSVECTION_0, RING_MATRIX_TRANSVECTION_MUL,
   RING_MATRIX_DIAGONAL_MUL, RING_MATRIX_TRANSVECTION_DIAGONAL_CONJUGATE,
-  RING_MATRIX_DET_EQ_0.
+  RING_VECTOR_COMPONENTS, RING_VECTOR_MATRIX_ROW, RING_MATRIX_DET_EQ_0.
 
   Algebra/linear_algebra.ml:
   MODULE_HOMOMORPHISM_ENDOMORPHISM_POLY_MODULE_SCALAR,
@@ -186,13 +194,17 @@ The new theorems:
   KAHLER_LIFT_KERNEL_SPAN, KAHLER_MODULE_QUOTIENT_RING_UNIVERSAL,
   MODULE_SPAN_BASE_CHANGE_KAHLER_D, BASE_CHANGE_KAHLER_MODULE_UNIVERSAL.
 
-  Algebra/ring_completion.ml: COMPATIBLE_SEQUENCE_IDEAL_POW,
-  ADICALLY_COMPLETE_IDEMPOTENT_LIFT_UNIQUE,
+  Algebra/ring_completion.ml:
+  RING_HOMOMORPHISM_FILTERED_COMPLETION_COMPONENT,
+  FILTERED_COMPLETION_RING_MUL_COMPONENT, FILTERED_COMPLETION_RING_UNIT,
+  COMPATIBLE_SEQUENCE_IDEAL_POW, ADICALLY_COMPLETE_IDEMPOTENT_LIFT_UNIQUE,
   ADIC_COMPLETION_RING_UNIT_COMPONENT_1, LOCAL_RING_ADIC_COMPLETION_RING.
 
   Algebra/completion.ml: ARTIN_REES_RING,
-  KRULL_INTERSECTION_JACOBSON_SUBMODULE, ADIC_COMPLETION_SCALAR_GROUP_SUM,
-  ADICALLY_COMPLETE_MODULE_SPAN_LIMIT.
+  KRULL_INTERSECTION_JACOBSON_SUBMODULE,
+  MODULE_MONOMORPHISM_ADIC_COMPLETION_MODULE_HOM_FILTERED_BOUND,
+  SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED_BOUND,
+  ADIC_COMPLETION_SCALAR_GROUP_SUM, ADICALLY_COMPLETE_MODULE_SPAN_LIMIT.
 
   Algebra/group_modules.ml: MODULE_HOMOMORPHISM_COINDUCED_PROJECTION,
   GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM,
@@ -218,9 +230,11 @@ The new theorems:
   Algebra/tate_cohomology.ml: SUBMODULE_GROUP_TATE_COHOMOLOGY_0,
   SUBMODULE_GROUP_TATE_COHOMOLOGY_MINUS1.
 
-  Algebra/nullstellensatz.ml: RING_VARIETY_VANISHING_IDEAL_GALOIS.
+  Algebra/nullstellensatz.ml: RING_VARIETY_VANISHING_IDEAL_GALOIS,
+  RING_VARIETY_VANISHING_IDEAL_VARIETY,
+  RING_VANISHING_IDEAL_VARIETY_VANISHING_IDEAL.
 
-76 theorems that existed before this entry are restated. Where nothing
+77 theorems that existed before this entry are restated. Where nothing
 else is said the other hypotheses, the variables and their order stay.
 
 Hypotheses that were not needed are gone from:
@@ -260,7 +274,12 @@ Hypotheses that were not needed are gone from:
   RING_VECTOR_MATRIX_COLUMN, RING_MATRIX_VECTOR_MUL_BASIS,
   RING_MATRIX_MUL_SINGLE, RING_MATRIX_MUL_TRANSVECTION and
   RING_MATRIX_MUL_DIAGONAL lose the bounds on the index that the right-hand
-  side does not test.
+  side does not test, and RING_VECTOR_MATRIX_COLUMN is stated for a matrix
+  m:A^N^M of any shape, where it had m:A^N^N (the column is in A^M; an
+  instantiation list, MATCH_MP_TAC and a rewrite apply it as they did).
+
+  Algebra/ring_completion.ml: ADIC_COMPLETION_RING_MUL_COMPONENT
+  (x IN ring_carrier(adic_completion_ring r j) and the same for y).
 
   Algebra/group_modules.ml: GROUP_MODULE_HOMOMORPHISM_INVERSE
   (group_module r G N act'), GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE and
@@ -292,18 +311,22 @@ that applies one by MATCH_MP_TAC or ANTS_TAC and then proves the hypotheses
 one by one has a goal fewer for each hypothesis that is gone. A proof that
 has PID r and applies PID_MODULE_RANK_UNIQUE adds PID_IMP_INTEGRAL_DOMAIN to
 the theorems that prove the hypotheses. Where a theorem has no hypothesis
-left (the component rules, and the first clause of PURE_TENSOR_BILINEAR)
-or had its hypotheses in front of a second quantifier (the four theorems
-on identity maps, which are now of the form
+left (the component rules, and the first clause of PURE_TENSOR_BILINEAR),
+MATCH_MP_TAC no longer applies it: use MATCH_ACCEPT_TAC, or the theorem as
+a rewrite. The four theorems on identity maps had their hypotheses in front
+of a second quantifier and are now of the form
 
   |- !r (M:B group#(A->B->B)) (N:C group#(A->C->C)) z.
           z IN group_carrier(FST(tensor_module r (M,N)))
           ==> tensor_module_map r (M,N) (M,N) (\x. x) (\y. y) z = z
 
-), MATCH_MP_TAC no longer applies it: use MATCH_ACCEPT_TAC, or the theorem
-as a rewrite. Where a variable has left the prefix an instantiation list
-loses that term, and after MATCH_MP_TAC there is nothing to give for it by
-EXISTS_TAC.
+A goal that is this implication for all z, on which MATCH_MP_TAC applied
+the old theorem and left its hypotheses, is now proved by MATCH_ACCEPT_TAC
+(MATCH_MP_TAC does not apply to it), or by the theorem as a rewrite; on a
+goal that is the equation at one z, MATCH_MP_TAC applies and leaves the
+membership of z in the carrier. Where a variable has left the prefix an
+instantiation list loses that term, and after MATCH_MP_TAC there is nothing
+to give for it by EXISTS_TAC.
 
 These take a more general or a stronger statement:
 
@@ -392,11 +415,16 @@ RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING, which now stand before it.
 In the ML code of Algebra, MODULE_VAR_RULE and MODULE_PAIR_RULE failed on a
 theorem with hypotheses in which one of the names that they choose, or one
 of the bound names of the theorem, is free; they now choose and open the
-quantifiers with variants and keep the hypotheses as they are. On theorems
-without hypotheses they give what they gave. MODULE_LOCALEQUIV_EQ_TAC takes
-the ring from the assumption on the multiplicative system and works for a
-ring of any name and type. Three ML values are new: MODULE_LAWS (the part
-that MODULE_ASM_SIMP_TAC and GEN_MODULE_DEEP_ASM_SIMP_TAC share),
+quantifiers with variants and keep the hypotheses as they are. On every
+theorem of the library they give what they gave (the 31,426 theorems of a
+session with the whole library were compared). On a theorem whose prefix
+binds a variable twice the results can differ: for
+|- !G G e. (G,e) = (G,e) the old MODULE_VAR_RULE gave |- !M M. M = M, and
+the new one gives |- !G M. M = M, with the outer binding, which binds
+nothing, as it was. MODULE_LOCALEQUIV_EQ_TAC takes the ring from the
+assumption on the multiplicative system and works for a ring of any name
+and type. Three ML values are new: MODULE_LAWS (the part that
+MODULE_ASM_SIMP_TAC and GEN_MODULE_DEEP_ASM_SIMP_TAC share),
 RING_SUM_SIMP_TAC (simplification with the congruence RING_SUM_NUMSEG_CONG,
 which is not added to the basic congruences) and INDEX_INRANGE_TAC (for the
 component rules).

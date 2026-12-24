@@ -1130,7 +1130,10 @@ let INTEGER_SPECIAL_LINEAR_SUBGROUP_GENERATED_BY_TRANSVECTIONS = prove
 (* ring_vector_lines r is the set of the lines of the nonzero vectors over   *)
 (* r. The groups GL_N(r) and SL_N(r) act on the lines. Over a field the      *)
 (* elements of GL_N that fix every line are the nonzero scalar matrices, and *)
-(* those of SL_N the scalar matrices of determinant 1.                       *)
+(* those of SL_N the scalar matrices of determinant 1. Over a ring that is   *)
+(* not a field these lines are the nonzero cyclic submodules, not the points *)
+(* of a projective space: over the integers modulo 4 the multiples of (2,0)  *)
+(* form one with two elements.                                               *)
 (* ------------------------------------------------------------------------- *)
 
 let ring_vector_line = new_definition

@@ -379,6 +379,13 @@ let INTEGRAL_ELEMENT_EQ_FAITHFUL_MODULE = prove
 (* monic polynomial whose other coefficients lie in j. Such an x is          *)
 (* integral, the notion is monotone in j, and over the whole ring it is      *)
 (* integrality (INTEGRAL_OVER_IDEAL_CARRIER).                                *)
+(*                                                                           *)
+(* This is the notion of the going-down theorem: every lower coefficient     *)
+(* lies in j itself. It is not the integral closure of the ideal j, which    *)
+(* asks the coefficient of degree n - i of an equation of degree n to lie in *)
+(* the i-th power of j. Over the integers 2 is integral over the ideal of    *)
+(* the multiples of 4 in the sense here, by T^2 - 4, and is not in the       *)
+(* integral closure of that ideal, which is the ideal itself.                *)
 (* ------------------------------------------------------------------------- *)
 
 let integral_over_ideal = new_definition

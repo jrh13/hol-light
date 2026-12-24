@@ -34,7 +34,7 @@ prioritize_num()). From a fresh hol.ml, loadt "Algebra/make.ml" takes
 about 6 and a quarter minutes of CPU time: nearly 4 minutes for the library
 files on rings, groups and fields with the three files of ANT/, and nearly
 two and a half minutes for the twenty-six files of this directory, which
-hold about 2,890 theorems and 240 definitions in 87,300 lines.
+hold about 2,900 theorems and 240 definitions in 87,400 lines.
 
 CONVENTIONS
 
@@ -432,8 +432,8 @@ SOME MAIN THEOREMS
   ADICALLY_COMPLETE_TEICHMULLER       Teichmuller lifts
   ARTIN_REES                          the Artin-Rees lemma
   KRULL_INTERSECTION                  the Krull intersection theorem
-  SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION_FILTERED
-                                      completion is exact
+  SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION
+                                      exactness of adic completion over r^
   MODULE_ISOMORPHISM_ADIC_COMPLETION_TENSOR_MAP
                                       the completion of M is r^ (x) M
   FLAT_ALGEBRA_ADIC_COMPLETION_RING   r^ is flat over r
