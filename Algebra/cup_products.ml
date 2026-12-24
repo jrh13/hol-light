@@ -545,8 +545,11 @@ let GROUP_CUP_COCHAIN_ID = prove
 (* tuples splits at p: the merges at k < p give the terms of df u h, and     *)
 (* those at k = p + j give the terms of f u dh with the signs shifted by p;  *)
 (* in the expansions of df u h and f u dh at t, the last term of df cancels  *)
-(* the first term of f u dh. So the cup of two cocycles is a cocycle, and    *)
-(* the cup of a coboundary and a cocycle, in either order, is a coboundary.  *)
+(* the first term of f u dh. The proof names the first term of d(f u h)      *)
+(* (first), the term that cancels (middle) and the terms of the merges       *)
+(* (leftface k for k < p, rightface j for p + j). So the cup of two cocycles *)
+(* is a cocycle, and the cup of a coboundary and a cocycle, in either order, *)
+(* is a coboundary.                                                          *)
 (* ------------------------------------------------------------------------- *)
 
 let GROUP_COBOUNDARY_CUP_COCHAIN = prove
@@ -666,49 +669,31 @@ let GROUP_COBOUNDARY_CUP_COCHAIN = prove
   STRIP_ASSUME_TAC THENL
    [ASM_SIMP_TAC[GROUP_TUPLE_MERGE_IN_GROUP_TUPLES]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `(act3:K->D->D) ((t:num->K) 0)
-      (group_cup_cochain G act2 (b:B->C->D) p q f h (t o SUC)) =
-    b (act1 (t 0) (f(t o SUC)))
-      (act2 (group_tuple_product G (SUC p) t)
-            (h (\i. t(SUC(p + i))))) /\
-    group_cup_cochain G act2 b (SUC p) q
-      (group_coboundary G (M:B group#(A->B->B)) act1 p f) h t =
-    group_mul (FST(P:D group#(A->D->D)))
-     (b (act1 (t 0) (f(t o SUC)))
-        (act2 (group_tuple_product G (SUC p) t)
-              (h (\i. t(SUC(p + i))))))
-     (group_mul (FST P)
-       (group_sum (FST P) {k | k < p}
-         (\k. if EVEN k
-              then group_inv (FST P)
-                    (b (f(group_tuple_merge G k t))
-                       (act2 (group_tuple_product G (SUC p) t)
-                             (h (\i. t(SUC(p + i))))))
-              else b (f(group_tuple_merge G k t))
-                     (act2 (group_tuple_product G (SUC p) t)
-                           (h (\i. t(SUC(p + i)))))))
-       (if EVEN p
-        then group_inv (FST P)
-              (b (f t) (act2 (group_tuple_product G (SUC p) t)
-                             (h (\i. t(SUC(p + i))))))
-        else b (f t) (act2 (group_tuple_product G (SUC p) t)
-                           (h (\i. t(SUC(p + i))))))) /\
-    group_cup_cochain G act2 b p (SUC q) f
-      (group_coboundary G (N:C group#(A->C->C)) act2 q h) t =
-    group_mul (FST P)
-     (b (f t) (act2 (group_tuple_product G (SUC p) t)
-                    (h (\i. t(SUC(p + i))))))
-     (group_sum (FST P) (0..q)
-       (\j. if EVEN j
-            then group_inv (FST P)
-                  (b (f t)
-                     (act2 (group_tuple_product G p t)
-                           (h (group_tuple_merge G j
-                                (\i. t(p + i))))))
-            else b (f t)
-                   (act2 (group_tuple_product G p t)
-                         (h (group_tuple_merge G j
-                              (\i. t(p + i)))))))`
+   (rand(concl(REWRITE_CONV[LET_DEF; LET_END_DEF]
+    `let tail = (act2:K->C->C) (group_tuple_product G (SUC p) (t:num->K))
+                               ((h:(num->K)->C) (\i. t(SUC(p + i)))) in
+     let first = (b:B->C->D) (act1 (t 0) (f(t o SUC))) tail in
+     let middle = b (f t) tail in
+     let leftface = \k. b (f(group_tuple_merge G k t)) tail in
+     let rightface =
+       \j. b (f t) (act2 (group_tuple_product G p t)
+                         (h (group_tuple_merge G j (\i. t(p + i))))) in
+     (act3:K->D->D) (t 0)
+       (group_cup_cochain G act2 b p q f h (t o SUC)) = first /\
+     group_cup_cochain G act2 b (SUC p) q
+       (group_coboundary G (M:B group#(A->B->B)) act1 p f) h t =
+     group_mul (FST(P:D group#(A->D->D))) first
+      (group_mul (FST P)
+        (group_sum (FST P) {k | k < p}
+          (\k. if EVEN k then group_inv (FST P) (leftface k)
+               else leftface k))
+        (if EVEN p then group_inv (FST P) middle else middle)) /\
+     group_cup_cochain G act2 b p (SUC q) f
+       (group_coboundary G (N:C group#(A->C->C)) act2 q h) t =
+     group_mul (FST P) middle
+      (group_sum (FST P) (0..q)
+        (\j. if EVEN j then group_inv (FST P) (rightface j)
+             else rightface j))`)))
    (REPEAT_TCL CONJUNCTS_THEN SUBST1_TAC) THENL
    [REPEAT CONJ_TAC THENL
      [ASM_SIMP_TAC[group_cup_cochain; RESTRICTION; o_THM;
@@ -1472,18 +1457,17 @@ let GROUP_CONNECTING_MAP_CUP_RIGHT = prove
                ARITH_RULE `SUC(p + q) = p + SUC q`]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Associativity. For pairings b12 from M1 x M2 to P12 and b23 from M2 x M3  *)
-(* to P23, and maps c1 and c2 with c1 (b12 x y) z = c2 x (b23 y z),          *)
-(* (f u g) u h = f u (g u h) on cochains; if c1 from P12 x M3 to P and c2    *)
-(* from M1 x P23 to P are pairings too, then (x u y) u z = x u (y u z) on    *)
-(* cohomology.                                                               *)
+(* Associativity. For a pairing b23 from M2 x M3 to P23 and maps b12, c1 and *)
+(* c2 with c1 (b12 x y) z = c2 x (b23 y z) for x in M1, y in M2 and z in M3, *)
+(* (f u g) u h = f u (g u h) on cochains; if b12 from M1 x M2 to P12, c1     *)
+(* from P12 x M3 to P and c2 from M1 x P23 to P are pairings too, then       *)
+(* (x u y) u z = x u (y u z) on cohomology.                                  *)
 (* ------------------------------------------------------------------------- *)
 
 let GROUP_CUP_COCHAIN_ASSOC = prove
  (`!r G (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
-    (P12:E group#(A->E->E)) (P23:F group#(A->F->F))
-    (act1:K->B->B) act2 act3 a12 a23 b12 b23 (c1:E->D->H) c2 p q n f g h.
-        group_module_pairing r G (M1,M2,P12) (act1,act2,a12) b12 /\
+    (P23:F group#(A->F->F)) (act2:K->C->C) act3 a23 b12 b23 (c1:E->D->H) c2
+    p q n f g h.
         group_module_pairing r G (M2,M3,P23) (act2,act3,a23) b23 /\
         (!x y z. x IN group_carrier(FST M1) /\ y IN group_carrier(FST M2) /\
                  z IN group_carrier(FST M3)
@@ -1496,8 +1480,7 @@ let GROUP_CUP_COCHAIN_ASSOC = prove
             group_cup_cochain G a23 c2 p (q + n) f
              (group_cup_cochain G act3 b23 q n g h)`,
   REPEAT GEN_TAC THEN REWRITE_TAC[IN_GROUP_COCHAINS] THEN STRIP_TAC THEN
-  ASSUM_LIST(MAP_EVERY STRIP_ASSUME_TAC o
-    mapfilter (MATCH_MP GROUP_MODULE_PAIRING)) THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_PAIRING) THEN
   ASSUM_LIST(MAP_EVERY STRIP_ASSUME_TAC o
     mapfilter (MATCH_MP GROUP_MODULE_ACTION)) THEN
   REWRITE_TAC[group_cup_cochain; ADD_ASSOC; RESTRICTION_EXTENSION] THEN
@@ -1564,8 +1547,7 @@ let GROUP_CUP_PRODUCT_ASSOC = prove
   MATCH_MP_TAC GROUP_CUP_COCHAIN_ASSOC THEN
   MAP_EVERY EXISTS_TAC
    [`r:A ring`; `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`;
-    `M3:D group#(A->D->D)`; `P12:E group#(A->E->E)`;
-    `P23:F group#(A->F->F)`; `act1:K->B->B`; `a12:K->E->E`] THEN
+    `M3:D group#(A->D->D)`; `P23:F group#(A->F->F)`] THEN
   RULE_ASSUM_TAC(REWRITE_RULE[IN_GROUP_COCYCLES]) THEN ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -1780,7 +1762,10 @@ let GROUP_DIMENSION_SHIFT_PAIRING = prove
 (* gives them. So the induction on p, which starts at p = 0, where both      *)
 (* sides are the class of t |-> b m (h t), runs over the modules with the    *)
 (* carrier types (num->K)->B and (num->K)->D, and one more step of the same  *)
-(* kind reaches a pairing of modules of any types.                           *)
+(* kind reaches a pairing of modules of any types. The statements inside the *)
+(* proof write the sign as a function applied to the swapped product z,      *)
+(* (if EVEN(p * q) then I else group_inv H) z, and sign distributes the      *)
+(* application: if EVEN(p * q) then z else group_inv H z, as in the theorem. *)
 (* ------------------------------------------------------------------------- *)
 
 let GROUP_CUP_COCHAIN_SKEW_1 = prove
@@ -1849,6 +1834,7 @@ let GROUP_CUP_PRODUCT_COMM = prove
             then group_cup_product G P act3 act1 (\y x. b x y) q p y x
             else group_inv (FST(group_cohomology G P act3 (p + q)))
                   (group_cup_product G P act3 act1 (\y x. b x y) q p y x)`,
+  let sign = rand o concl o REWRITE_CONV[COND_RATOR; I_THM] in
   let degree_0 = prove
    (`!r G (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D))
       (act1:K->B->B) act2 act3 b q x y.
@@ -1869,7 +1855,8 @@ let GROUP_CUP_PRODUCT_COMM = prove
     X_GEN_TAC `h:(num->K)->C` THEN DISCH_TAC THEN
     ASM_SIMP_TAC[GROUP_CUP_PRODUCT_0]) in
   let step = prove
-   (`!r G (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
+   (sign
+    `!r G (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
        (N:E group#(A->E->E)) (P1:F group#(A->F->F)) (P2:H group#(A->H->H))
        (P3:L group#(A->L->L)) (act1:K->B->B) act2 act3 actn actp1 actp2 actp3
        u v u' v' b1 b2 b3 p q.
@@ -1892,23 +1879,20 @@ let GROUP_CUP_PRODUCT_COMM = prove
           (!x y. x IN group_carrier(FST(group_cohomology G M3 act3 p)) /\
                  y IN group_carrier(FST(group_cohomology G N actn q))
                  ==> group_cup_product G P3 actp3 actn b3 p q x y =
-                     if EVEN(p * q)
-                     then group_cup_product G P3 actp3 act3 (\y x. b3 x y)
-                           q p y x
-                     else group_inv (FST(group_cohomology G P3 actp3 (p + q)))
-                           (group_cup_product G P3 actp3 act3 (\y x. b3 x y)
-                             q p y x))
+                     (if EVEN(p * q) then I
+                      else group_inv
+                            (FST(group_cohomology G P3 actp3 (p + q))))
+                     (group_cup_product G P3 actp3 act3 (\y x. b3 x y)
+                       q p y x))
           ==> !x y. x IN group_carrier
                           (FST(group_cohomology G M1 act1 (SUC p))) /\
                     y IN group_carrier(FST(group_cohomology G N actn q))
                     ==> group_cup_product G P1 actp1 actn b1 (SUC p) q x y =
-                        if EVEN(SUC p * q)
-                        then group_cup_product G P1 actp1 act1 (\y x. b1 x y)
-                              q (SUC p) y x
-                        else group_inv
-                              (FST(group_cohomology G P1 actp1 (SUC p + q)))
-                              (group_cup_product G P1 actp1 act1
-                                (\y x. b1 x y) q (SUC p) y x)`,
+                        (if EVEN(SUC p * q) then I
+                         else group_inv
+                               (FST(group_cohomology G P1 actp1 (SUC p + q))))
+                        (group_cup_product G P1 actp1 act1 (\y x. b1 x y)
+                          q (SUC p) y x)`,
     REPEAT GEN_TAC THEN STRIP_TAC THEN
     ASSUM_LIST(MAP_EVERY STRIP_ASSUME_TAC o
       mapfilter (MATCH_MP GROUP_MODULE_PAIRING)) THEN
@@ -1952,7 +1936,8 @@ let GROUP_CUP_PRODUCT_COMM = prove
     ASM_CASES_TAC `EVEN p` THEN
     ASM_SIMP_TAC[GROUP_INV_INV; ARITH_RULE `SUC(q + p) = q + SUC p`]) in
   let shift = prove
-   (`!r G (M:X group#(A->X->X)) (N:C group#(A->C->C)) (P:Y group#(A->Y->Y))
+   (sign
+    `!r G (M:X group#(A->X->X)) (N:C group#(A->C->C)) (P:Y group#(A->Y->Y))
        (act1:K->X->X) act2 act3 b p q (iX:(K->X)->E) (iY:(K->Y)->F).
           group_module_pairing r G (M,N,P) (act1,act2,act3) b /\
           (!f g. iX f = iX g ==> f = g) /\ (!f g. iY f = iY g ==> f = g) /\
@@ -1962,24 +1947,20 @@ let GROUP_CUP_PRODUCT_COMM = prove
                                (FST(group_cohomology G M' act1' p)) /\
                         y IN group_carrier(FST(group_cohomology G N act2 q))
                         ==> group_cup_product G P' act3' act2 b' p q x y =
-                            if EVEN(p * q)
-                            then group_cup_product G P' act3' act1'
-                                  (\y x. b' x y) q p y x
-                            else group_inv
-                                  (FST(group_cohomology G P' act3' (p + q)))
-                                  (group_cup_product G P' act3' act1'
-                                    (\y x. b' x y) q p y x))
+                            (if EVEN(p * q) then I
+                             else group_inv
+                                   (FST(group_cohomology G P' act3' (p + q))))
+                            (group_cup_product G P' act3' act1'
+                              (\y x. b' x y) q p y x))
           ==> !x y. x IN group_carrier
                            (FST(group_cohomology G M act1 (SUC p))) /\
                     y IN group_carrier(FST(group_cohomology G N act2 q))
                     ==> group_cup_product G P act3 act2 b (SUC p) q x y =
-                        if EVEN(SUC p * q)
-                        then group_cup_product G P act3 act1 (\y x. b x y)
-                              q (SUC p) y x
-                        else group_inv
-                              (FST(group_cohomology G P act3 (SUC p + q)))
-                              (group_cup_product G P act3 act1 (\y x. b x y)
-                                q (SUC p) y x)`,
+                        (if EVEN(SUC p * q) then I
+                         else group_inv
+                               (FST(group_cohomology G P act3 (SUC p + q))))
+                        (group_cup_product G P act3 act1 (\y x. b x y)
+                          q (SUC p) y x)`,
     REPEAT GEN_TAC THEN
     DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
      (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "ih")))) THEN
@@ -2059,21 +2040,20 @@ let GROUP_CUP_PRODUCT_COMM = prove
   MAP_EVERY (fun t -> SPEC_TAC(t,t))
    [`y:((num->K)->C)->bool`; `x:((num->K)->B)->bool`] THEN
   SUBGOAL_THEN
-   `!p (M':((num->K)->B) group#(A->((num->K)->B)->((num->K)->B)))
-       (P':((num->K)->D) group#(A->((num->K)->D)->((num->K)->D)))
-       act1' act3' b'.
-        group_module_pairing r G (M',N:C group#(A->C->C),P')
-                             (act1',act2:K->C->C,act3') b'
-        ==> !x y. x IN group_carrier(FST(group_cohomology G M' act1' p)) /\
-                  y IN group_carrier(FST(group_cohomology G N act2 q))
-                  ==> group_cup_product G P' act3' act2 b' p q x y =
-                      if EVEN(p * q)
-                      then group_cup_product G P' act3' act1' (\y x. b' x y)
-                            q p y x
-                      else group_inv
-                            (FST(group_cohomology G P' act3' (p + q)))
-                            (group_cup_product G P' act3' act1'
-                              (\y x. b' x y) q p y x)`
+   (sign
+    `!p (M':((num->K)->B) group#(A->((num->K)->B)->((num->K)->B)))
+        (P':((num->K)->D) group#(A->((num->K)->D)->((num->K)->D)))
+        act1' act3' b'.
+         group_module_pairing r G (M',N:C group#(A->C->C),P')
+                              (act1',act2:K->C->C,act3') b'
+         ==> !x y. x IN group_carrier(FST(group_cohomology G M' act1' p)) /\
+                   y IN group_carrier(FST(group_cohomology G N act2 q))
+                   ==> group_cup_product G P' act3' act2 b' p q x y =
+                       (if EVEN(p * q) then I
+                        else group_inv
+                              (FST(group_cohomology G P' act3' (p + q))))
+                       (group_cup_product G P' act3' act1' (\y x. b' x y)
+                         q p y x)`)
   ASSUME_TAC THENL
    [INDUCT_TAC THEN REPEAT GEN_TAC THEN DISCH_TAC THENL
      [REWRITE_TAC[MULT_CLAUSES; EVEN] THEN REPEAT STRIP_TAC THEN

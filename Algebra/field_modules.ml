@@ -275,7 +275,9 @@ let ALGEBRA_FAMILY_BASIS_DIMENSION = prove
   MATCH_MP_TAC MODULE_INDEPENDENT_IMAGE_INJECTIVE THEN
   FIRST_ASSUM(fun th ->
     REWRITE_TAC[MATCH_MP GROUP_SUM_RING_ADDITIVE_GROUP th]) THEN
-  ASM_REWRITE_TAC[RING_ADDITIVE_GROUP]);;
+  ASM_REWRITE_TAC[RING_ADDITIVE_GROUP] THEN
+  GEN_TAC THEN STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
+  ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Indexed bases. Three notions of a basis of l over k stand side by side:   *)

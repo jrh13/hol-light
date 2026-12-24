@@ -3072,7 +3072,6 @@ let MODULE_ISOMORPHISM_GROUP_COHOMOLOGY_MAP = prove
 let GROUP_COHOMOLOGY_MAP_0 = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) (N:C group#(A->C->C))
     (act':K->C->C) u x.
-        group_module r G N act' /\
         group_module_homomorphism r G (M,N) (act,act') u /\
         x IN group_invariants G M act
         ==> group_cohomology_map G N act' 0 u {\t:num->K. x} = {\t. u x}`,
@@ -6291,7 +6290,7 @@ let GROUP_DIMENSION_SHIFT_COPY = prove
                        (group_coinduced_embedding G act,
                         j o group_dimension_shift_projection G M act) n)`,
   REPEAT GEN_TAC THEN DISCH_THEN(fun th ->
-    MP_TAC(MATCH_MP GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY_GEN th) THEN
+    MP_TAC(MATCH_MP GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY th) THEN
     ASSUME_TAC(CONJUNCT1 th)) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o
     MATCH_MP GROUP_DIMENSION_SHIFT_SHORT_EXACT) THEN
@@ -6664,7 +6663,7 @@ let TRIVIAL_GROUP_COHOMOLOGY_COINDUCED_COINDUCED = prove
     GROUP_COINDUCED_TRIVIAL_SUBGROUP) THEN
   MP_TAC(ISPECL [`G:K group`; `M:B group#(A->B->B)`; `n:num`]
     TRIVIAL_GROUP_COHOMOLOGY_COINDUCED) THEN
-  ASM_REWRITE_TAC[] THEN ANTS_TAC THENL
+  ASM_REWRITE_TAC[module_isomorphisms] THEN ANTS_TAC THENL
    [ASM_MESON_TAC[MODULE_IMP_ABELIAN_GROUP_GEN]; ALL_TAC] THEN
   MATCH_MP_TAC(TAUT
    `(a ==> b ==> c ==> (q <=> p)) ==> p ==> a ==> b ==> c ==> q`) THEN
@@ -6797,36 +6796,34 @@ let GROUP_SHAPIRO = prove
           FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP th)) THEN
         ASM_REWRITE_TAC[] THEN ASM_SIMP_TAC[RESTRICTION; GROUP_ID]]]) in
   let shift = prove
-   (`!r G h (M:B group#(A->B->B)) (act:K->B->B) (E:D group#(A->D->D))
-       (acte:K->D->D) (Q:C group#(A->C->C)) (actq:K->C->C) u v n.
-          h subgroup_of G /\
-          group_module r (subgroup_generated G h) M act /\
-          group_module r (subgroup_generated G h) E acte /\
-          group_module r (subgroup_generated G h) Q actq /\
-          group_module_homomorphism r (subgroup_generated G h) (M,E)
-            (act,acte) u /\
-          group_module_homomorphism r (subgroup_generated G h) (E,Q)
-            (acte,actq) v /\
-          short_exact_module_sequence r (M,E,Q) (u,v) /\
-          module_epimorphism r
-           (group_cohomology G (group_coinduced G h E acte)
-                               (group_coinduced_action G) n,
-            group_cohomology (subgroup_generated G h) E acte n)
-           (group_shapiro_map G h E acte n) /\
-          trivial_group(FST(group_cohomology G (group_coinduced G h E acte)
-                              (group_coinduced_action G) (SUC n))) /\
-          trivial_group(FST(group_cohomology (subgroup_generated G h) E acte
-                              (SUC n))) /\
-          module_isomorphism r
-           (group_cohomology G (group_coinduced G h Q actq)
-                               (group_coinduced_action G) n,
-            group_cohomology (subgroup_generated G h) Q actq n)
-           (group_shapiro_map G h Q actq n)
-          ==> module_isomorphism r
-               (group_cohomology G (group_coinduced G h M act)
-                                   (group_coinduced_action G) (SUC n),
-                group_cohomology (subgroup_generated G h) M act (SUC n))
-               (group_shapiro_map G h M act (SUC n))`,
+   ((rand o concl o REWRITE_CONV[LET_DEF; LET_END_DEF])
+     `!r G h (M:B group#(A->B->B)) (act:K->B->B) (E:D group#(A->D->D))
+         (acte:K->D->D) (Q:C group#(A->C->C)) (actq:K->C->C) u v n.
+            let H = subgroup_generated G h in
+            let indE = group_coinduced G h E acte in
+            h subgroup_of G /\
+            group_module r H M act /\ group_module r H E acte /\
+            group_module r H Q actq /\
+            group_module_homomorphism r H (M,E) (act,acte) u /\
+            group_module_homomorphism r H (E,Q) (acte,actq) v /\
+            short_exact_module_sequence r (M,E,Q) (u,v) /\
+            module_epimorphism r
+             (group_cohomology G indE (group_coinduced_action G) n,
+              group_cohomology H E acte n)
+             (group_shapiro_map G h E acte n) /\
+            trivial_group(FST(group_cohomology G indE
+                                (group_coinduced_action G) (SUC n))) /\
+            trivial_group(FST(group_cohomology H E acte (SUC n))) /\
+            module_isomorphism r
+             (group_cohomology G (group_coinduced G h Q actq)
+                                 (group_coinduced_action G) n,
+              group_cohomology H Q actq n)
+             (group_shapiro_map G h Q actq n)
+            ==> module_isomorphism r
+                 (group_cohomology G (group_coinduced G h M act)
+                                     (group_coinduced_action G) (SUC n),
+                  group_cohomology H M act (SUC n))
+                 (group_shapiro_map G h M act (SUC n))`,
     let hseq =
      [`r:A ring`; `subgroup_generated G (h:K->bool)`; `M:B group#(A->B->B)`;
       `act:K->B->B`; `E:D group#(A->D->D)`; `acte:K->D->D`;
@@ -7612,7 +7609,7 @@ let TRIVIAL_GROUP_COHOMOLOGY_COINDUCED_INVARIANTS = prove
       GROUP_COINDUCED_TRIVIAL_SUBGROUP) THEN
     MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`]
       GROUP_COINDUCED_TRIVIAL_SUBGROUP) THEN
-    ASM_REWRITE_TAC[] THEN
+    ASM_REWRITE_TAC[module_isomorphisms] THEN
     ABBREV_TAC
      `C1 = group_coinduced G {group_id G} (M:B group#(A->B->B))
                            (\g:K x:B. x)` THEN
@@ -8069,9 +8066,9 @@ let TRIVIAL_GROUP_COHOMOLOGY_UNIT_CARD = prove
 (* ------------------------------------------------------------------------- *)
 (* The inflation-restriction sequence in degree 2. For a short exact         *)
 (* sequence 0 -> M1 -> M2 -> M3 -> 0 of G-modules with H^1(G,M1) trivial,    *)
-(* the sequence of the modules of invariants is short exact; in particular,  *)
-(* for N normal in G with H^1(N,M1) trivial, the sequence of the modules of  *)
-(* N-invariants. For N normal in G with H^1(N,M) trivial, the sequence       *)
+(* the sequence of the modules of invariants is short exact; for a subgroup  *)
+(* N of G this is applied to subgroup_generated G N, with the N-invariants.  *)
+(* For N normal in G with H^1(N,M) trivial, the sequence                     *)
 (*                                                                           *)
 (*   0 -> H^2(G/N,M^N) -> H^2(G,M) -> H^2(N,M)                               *)
 (*                                                                           *)
@@ -8086,7 +8083,7 @@ let TRIVIAL_GROUP_COHOMOLOGY_UNIT_CARD = prove
 (* transition map of two normal subgroups.                                   *)
 (* ------------------------------------------------------------------------- *)
 
-let GROUP_INVARIANTS_SHORT_EXACT_GEN = prove
+let GROUP_INVARIANTS_SHORT_EXACT = prove
  (`!r G (M1:B group#(A->B->B)) (act1:K->B->B) (M2:C group#(A->C->C))
     (act2:K->C->C) (M3:D group#(A->D->D)) (act3:K->D->D) u v.
         group_module r G M1 act1 /\ group_module r G M2 act2 /\
@@ -8170,28 +8167,6 @@ let GROUP_INVARIANTS_SHORT_EXACT_GEN = prove
      GROUP_INVARIANTS_SHORT_EXACT_SURJECTIVE) THEN
     ASM_REWRITE_TAC[] THEN MESON_TAC[]]);;
 
-let GROUP_INVARIANTS_SHORT_EXACT = prove
- (`!r G (M1:B group#(A->B->B)) (act1:K->B->B) (M2:C group#(A->C->C))
-    (act2:K->C->C) (M3:D group#(A->D->D)) (act3:K->D->D) u v N.
-        group_module r G M1 act1 /\ group_module r G M2 act2 /\
-        group_module r G M3 act3 /\
-        group_module_homomorphism r G (M1,M2) (act1,act2) u /\
-        group_module_homomorphism r G (M2,M3) (act2,act3) v /\
-        short_exact_module_sequence r (M1,M2,M3) (u,v) /\
-        N normal_subgroup_of G /\
-        trivial_group(FST(group_cohomology (subgroup_generated G N) M1 act1 1))
-        ==> short_exact_module_sequence r
-             (module_on M1
-               (group_invariants (subgroup_generated G N) M1 act1),
-              module_on M2
-               (group_invariants (subgroup_generated G N) M2 act2),
-              module_on M3
-               (group_invariants (subgroup_generated G N) M3 act3))
-             (u,v)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_INVARIANTS_SHORT_EXACT_GEN THEN
-  ASM_SIMP_TAC[GROUP_MODULE_SUBGROUP_GENERATED;
-               GROUP_MODULE_HOMOMORPHISM_SUBGROUP_GENERATED]);;
-
 let GROUP_COHOMOLOGY_INFLATION_RESTRICTION_2 = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) N.
         group_module r G M act /\ N normal_subgroup_of G /\
@@ -8260,7 +8235,8 @@ let GROUP_COHOMOLOGY_INFLATION_RESTRICTION_2 = prove
     GROUP_MODULE_HOMOMORPHISM_INVARIANTS_QUOTIENT) THEN
   MP_TAC(ISPECL (rg @ c @ s @ q @ n)
     GROUP_MODULE_HOMOMORPHISM_INVARIANTS_QUOTIENT) THEN
-  MP_TAC(ISPECL (rg @ m @ c @ s @ e @ q @ n) GROUP_INVARIANTS_SHORT_EXACT) THEN
+  MP_TAC(ISPECL ([`r:A ring`; `subgroup_generated G (N:K->bool)`] @ m @ c @
+                 s @ e @ q) GROUP_INVARIANTS_SHORT_EXACT) THEN
   MAP_EVERY (fun l -> MP_TAC(ISPECL (rg @ l @ n) GROUP_MODULE_QUOTIENT_GROUP))
    [m; c; s] THEN
   MP_TAC(ISPECL (rg @ s @ n) GROUP_COHOMOLOGY_INFLATION_RESTRICTION_1) THEN
@@ -8452,18 +8428,16 @@ let GROUP_INFLATION_TRANSITION_RESTRICTION_2 = prove
 (* from a subgroup D' to a subgroup D that contains g^-1 D' g. For N normal  *)
 (* in G this pair gives an r-linear map of H^n(N,M)                          *)
 (* (group_cohomology_conjugation), which takes the class of c to the class   *)
-(* of t |-> g c(g^-1 t g) and makes H^n(N,M) a G-module. For subgroups D and *)
-(* D' of G with g^-1 D' g inside D, the same pair gives a map from H^n(D,M)  *)
-(* to H^n(D',M) that takes the restriction to D of a class of H^n(G,M) to    *)
-(* the restriction to D' of its conjugate. On cocycles of degree 1 and 2 the *)
-(* difference of a cocycle and its conjugate is an explicit coboundary.      *)
-(* Conjugation by an element of G itself is the identity of H^n(G,M) in      *)
-(* every degree: in degree 0 a class is given by an invariant element, and   *)
-(* the connecting homomorphism of the shifting sequence is onto and commutes *)
-(* with conjugation. Hence the map from H^n(D,M) to H^n(D',M) takes the      *)
-(* restriction to D of a class to its restriction to D', N acts trivially on *)
-(* H^n(N,M), so that H^n(N,M) is a module for G/N, and restriction maps      *)
-(* H^n(G,M) into its invariants.                                             *)
+(* of t |-> g c(g^-1 t g) and makes H^n(N,M) a G-module. On cocycles of      *)
+(* degree 1 and 2 the difference of a cocycle and its conjugate is an        *)
+(* explicit coboundary. Conjugation by an element of G itself is the         *)
+(* identity of H^n(G,M) in every degree: in degree 0 a class is given by an  *)
+(* invariant element, and the connecting homomorphism of the shifting        *)
+(* sequence is onto and commutes with conjugation. Hence, for subgroups D    *)
+(* and D' of G with g^-1 D' g inside D, the map from H^n(D,M) to H^n(D',M)   *)
+(* of the same pair takes the restriction to D of a class of H^n(G,M) to its *)
+(* restriction to D'; N acts trivially on H^n(N,M), so that H^n(N,M) is a    *)
+(* module for G/N; and restriction maps H^n(G,M) into its invariants.        *)
 (* ------------------------------------------------------------------------- *)
 
 let group_cohomology_conjugation = new_definition
@@ -8630,41 +8604,6 @@ let GROUP_MODULE_COHOMOLOGY_CONJUGATION = prove
     X_GEN_TAC `s:K` THEN DISCH_TAC THEN
     SUBGOAL_THEN `(s:K) IN group_carrier G` ASSUME_TAC THENL
      [ASM SET_TAC[]; GROUP_TAC]]);;
-
-let GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION = prove
- (`!r G (M:B group#(A->B->B)) (act:K->B->B) D D' g n.
-        group_module r G M act /\ D subgroup_of G /\ D' subgroup_of G /\
-        g IN group_carrier G /\
-        (!s. s IN D' ==> group_mul G (group_inv G g) (group_mul G s g) IN D)
-        ==> module_homomorphism r
-             (group_cohomology (subgroup_generated G D) M act n,
-              group_cohomology (subgroup_generated G D') M act n)
-             (group_compatible_cohomology_map (subgroup_generated G D') M act n
-               (\s. group_mul G (group_inv G g) (group_mul G s g)) (act g)) /\
-            !x. x IN group_carrier(FST(group_cohomology G M act n))
-                ==> group_compatible_cohomology_map
-                     (subgroup_generated G D') M act n
-                     (\s. group_mul G (group_inv G g) (group_mul G s g))
-                     (act g)
-                     (group_cohomology_restriction G D M act n x) =
-                    group_cohomology_restriction G D' M act n
-                     (group_cohomology_conjugation G (group_carrier G) M act n
-                       g x)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `D:K->bool`; `D':K->bool`; `g:K`]
-        GROUP_CONJUGATION_COMPATIBLE_SUBGROUPS) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `g:K`] GROUP_CONJUGATION_COMPATIBLE) THEN
-  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN STRIP_TAC THEN CONJ_TAC THENL
-   [ASM_SIMP_TAC[GROUP_COMPATIBLE_COHOMOLOGY_MAP];
-    X_GEN_TAC `x:((num->K)->B)->bool` THEN DISCH_TAC] THEN
-  REWRITE_TAC[group_cohomology_restriction; group_cohomology_conjugation;
-              SUBGROUP_GENERATED_GROUP_CARRIER] THEN
-  MATCH_MP_TAC GROUP_COMPATIBLE_COHOMOLOGY_MAP_SQUARE THEN
-  MAP_EVERY EXISTS_TAC
-   [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`; `act:K->B->B`] THEN
-  ASM_SIMP_TAC[GROUP_HOMOMORPHISM_INCLUSION; MODULE_HOMOMORPHISM_ID]);;
 
 (* In degree 1, g f(g^-1 x g) - f(x) = x f(g) - f(g).                        *)
 let GROUP_COCYCLES_1_CONJUGATE = prove
@@ -8926,29 +8865,45 @@ let GROUP_COMPATIBLE_COHOMOLOGY_MAP_CONJUGATION = prove
     MAP_EVERY EXISTS_TAC [`r:A ring`; `\(f:K->B) (s:num->K). f (s 0)`] THEN
     ASM_REWRITE_TAC[SEQUENCE_HEAD_INJECTIVE]]);;
 
-(* In the textbook form: conjugation takes the restriction to D of a class   *)
-(* of H^n(G,M) to its restriction to D'.                                     *)
-let GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION_ALT = prove
- (`!r G (M:B group#(A->B->B)) (act:K->B->B) D D' g n x.
+(* For subgroups D and D' of G with g^-1 D' g inside D, conjugation by g is  *)
+(* linear from H^n(D,M) to H^n(D',M), and it takes the restriction to D of a *)
+(* class of H^n(G,M) to its restriction to D'.                               *)
+let GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION = prove
+ (`!r G (M:B group#(A->B->B)) (act:K->B->B) D D' g n.
         group_module r G M act /\ D subgroup_of G /\ D' subgroup_of G /\
         g IN group_carrier G /\
-        (!s. s IN D' ==> group_mul G (group_inv G g) (group_mul G s g) IN D) /\
-        x IN group_carrier(FST(group_cohomology G M act n))
-        ==> group_compatible_cohomology_map (subgroup_generated G D') M act n
-              (\s. group_mul G (group_inv G g) (group_mul G s g)) (act g)
-              (group_cohomology_restriction G D M act n x) =
-            group_cohomology_restriction G D' M act n x`,
-  REPEAT STRIP_TAC THEN
+        (!s. s IN D' ==> group_mul G (group_inv G g) (group_mul G s g) IN D)
+        ==> module_homomorphism r
+             (group_cohomology (subgroup_generated G D) M act n,
+              group_cohomology (subgroup_generated G D') M act n)
+             (group_compatible_cohomology_map (subgroup_generated G D') M act n
+               (\s. group_mul G (group_inv G g) (group_mul G s g)) (act g)) /\
+            !x. x IN group_carrier(FST(group_cohomology G M act n))
+                ==> group_compatible_cohomology_map
+                     (subgroup_generated G D') M act n
+                     (\s. group_mul G (group_inv G g) (group_mul G s g))
+                     (act g)
+                     (group_cohomology_restriction G D M act n x) =
+                    group_cohomology_restriction G D' M act n x`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`; `D:K->bool`; `D':K->bool`; `g:K`; `n:num`]
-        GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(MP_TAC o SPEC `x:((num->K)->B)->bool` o CONJUNCT2) THEN
-  ASM_REWRITE_TAC[group_cohomology_conjugation;
-                  SUBGROUP_GENERATED_GROUP_CARRIER] THEN
-  DISCH_THEN SUBST1_TAC THEN AP_TERM_TAC THEN
-  MATCH_MP_TAC GROUP_COMPATIBLE_COHOMOLOGY_MAP_CONJUGATION THEN
-  EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[]);;
+                 `act:K->B->B`; `D:K->bool`; `D':K->bool`; `g:K`]
+        GROUP_CONJUGATION_COMPATIBLE_SUBGROUPS) THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`; `g:K`] GROUP_CONJUGATION_COMPATIBLE) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN STRIP_TAC THEN CONJ_TAC THENL
+   [ASM_SIMP_TAC[GROUP_COMPATIBLE_COHOMOLOGY_MAP];
+    X_GEN_TAC `x:((num->K)->B)->bool` THEN DISCH_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                 `act:K->B->B`; `n:num`; `g:K`; `x:((num->K)->B)->bool`]
+        GROUP_COMPATIBLE_COHOMOLOGY_MAP_CONJUGATION) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(fun th ->
+    GEN_REWRITE_TAC (RAND_CONV o RAND_CONV) [SYM th]) THEN
+  REWRITE_TAC[group_cohomology_restriction] THEN
+  MATCH_MP_TAC GROUP_COMPATIBLE_COHOMOLOGY_MAP_SQUARE THEN
+  MAP_EVERY EXISTS_TAC
+   [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`; `act:K->B->B`] THEN
+  ASM_SIMP_TAC[GROUP_HOMOMORPHISM_INCLUSION; MODULE_HOMOMORPHISM_ID]);;
 
 let GROUP_COHOMOLOGY_CONJUGATION_NORMAL = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) N n g x.
@@ -8979,10 +8934,10 @@ let GROUP_COHOMOLOGY_RESTRICTION_INVARIANT = prove
    [ASM_MESON_TAC[GROUP_COHOMOLOGY_RESTRICTION;
                   MODULE_HOMOMORPHISM_IN_CARRIER];
     X_GEN_TAC `g:K` THEN DISCH_TAC THEN
-    REWRITE_TAC[group_cohomology_conjugation] THEN
-    MATCH_MP_TAC GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION_ALT THEN
-    EXISTS_TAC `r:A ring` THEN
-    ASM_SIMP_TAC[NORMAL_SUBGROUP_IMP_SUBGROUP;
+    MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
+                   `act:K->B->B`; `N:K->bool`; `N:K->bool`; `g:K`; `n:num`]
+          GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION) THEN
+    ASM_SIMP_TAC[group_cohomology_conjugation; NORMAL_SUBGROUP_IMP_SUBGROUP;
                  IN_NORMAL_SUBGROUP_CONJUGATE_INV]]);;
 
 let GROUP_MODULE_COHOMOLOGY_QUOTIENT = prove

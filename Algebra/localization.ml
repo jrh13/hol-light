@@ -217,32 +217,35 @@ let FUNCTION_FACTORS_LEFT_GEN_2 = prove
         (!x x' y y'. P x y /\ P x' y' /\ g1 x = g1 x' /\ g2 y = g2 y'
                      ==> f x y = f x' y') <=>
         (?h. !x y. P x y ==> f x y = h (g1 x) (g2 y))`,
-  REPEAT GEN_TAC THEN EQ_TAC THENL [DISCH_TAC; MESON_TAC[]] THEN
-  ONCE_REWRITE_TAC[MESON[]
-   `(!(x:A) (y:B). P x y
-          ==> (f:A->B->C) x y = h ((g1:A->D) x) ((g2:B->E) y)) <=>
-    (!w z x y. P x y /\ g1 x = w /\ g2 y = z ==> h w z = f x y)`] THEN
-  REWRITE_TAC[GSYM SKOLEM_THM] THEN MAP_EVERY X_GEN_TAC [`w:D`; `z:E`] THEN
-  ASM_CASES_TAC `?(x:A) (y:B). P x y /\ (g1:A->D) x = w /\ (g2:B->E) y = z`
-  THENL
-   [FIRST_X_ASSUM(X_CHOOSE_THEN `x0:A` (X_CHOOSE_TAC `y0:B`)) THEN
-    EXISTS_TAC `(f:A->B->C) x0 y0` THEN ASM_MESON_TAC[];
-    ASM_MESON_TAC[]]);;
+  REPEAT GEN_TAC THEN
+  MP_TAC(ISPECL [`\(x:A,y:B). (P:A->B->bool) x y`;
+                 `\(x:A,y:B). (f:A->B->C) x y`;
+                 `\(x:A,y:B). ((g1:A->D) x,(g2:B->E) y)`]
+                FUNCTION_FACTORS_LEFT_GEN) THEN
+  GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [EXISTS_CURRY] THEN
+  REWRITE_TAC[FORALL_PAIR_THM; PAIR_EQ] THEN MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* MODULE_LOCALEQUIV_EQ_TAC is the tactic of this file for equations between *)
-(* fractions. With ring_multsys r s and module r M among the assumptions     *)
-(* (the ring must be the variable r:A ring), it turns an equation between    *)
-(* classes of module_localequiv r s M into the equivalence of the            *)
-(* representatives and proves that by the witness 1 in the definition and    *)
-(* normalization in the module; it also proves the membership conditions     *)
-(* that arise.                                                               *)
+(* fractions. With ring_multsys r s and module r M among the assumptions (it *)
+(* fails at once when there is no assumption of one of the two kinds), it    *)
+(* turns an equation between classes of module_localequiv r s M into the     *)
+(* equivalence of the representatives and proves that by the witness 1 in    *)
+(* the definition and normalization in the module; it also proves the        *)
+(* membership conditions that arise. The ring and the multiplicative system  *)
+(* are those of an assumption ring_multsys r s, whatever their names and     *)
+(* types, and the witness is the element ring_1 r of s that this assumption  *)
+(* gives.                                                                    *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_LOCALEQUIV_EQ_TAC =
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_GEN) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
-    MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
+  let ASSUME_EACH_TAC rule =
+    ASSUM_LIST(fun asl ->
+      match mapfilter rule asl with
+        [] -> failwith "MODULE_LOCALEQUIV_EQ_TAC"
+      | ths -> MAP_EVERY ASSUME_TAC ths) in
+  ASSUME_EACH_TAC(MATCH_MP MODULE_SMUL_GEN) THEN
+  ASSUME_EACH_TAC(REWRITE_RULE[SUBSET] o MATCH_MP RING_MULTSYS_IMP_SUBSET) THEN
   MODULE_PLAIN_DEEP_ASM_SIMP_TAC[GSYM MODULE_LOCALEQUIV_EQUIV; GROUP_INV;
                                  GROUP_MUL; GROUP_ID; RING_MULTSYS; RING_MUL;
                                  RING_1; RING_ADD] THEN
@@ -251,8 +254,10 @@ let MODULE_LOCALEQUIV_EQ_TAC =
                                  RING_MUL; RING_1; RING_ADD] THEN
   REPEAT(CONJ_TAC ORELSE GEN_TAC ORELSE DISCH_TAC) THEN
   FIRST
-   [EXISTS_TAC `ring_1 r:A` THEN
-    CONJ_TAC THENL [ASM_SMT_TAC[RING_MULTSYS]; MODULE_NORM_TAC[]];
+   [FIRST_ASSUM(fun th ->
+      let th1 = MATCH_MP RING_1_IN_MULTSYS th in
+      EXISTS_TAC(lhand(concl th1)) THEN
+      CONJ_TAC THENL [ACCEPT_TAC th1; MODULE_NORM_TAC[]]);
     ASM_SMT_TAC[GROUP_ID; GROUP_INV; GROUP_MUL; RING_MULTSYS]];;
 
 (* ------------------------------------------------------------------------- *)
@@ -744,7 +749,10 @@ let MODULE_LOCALIZATION_RING_MODULE = prove
 (* ------------------------------------------------------------------------- *)
 (* The universal property: an r-linear map f from M into an S^-1 r-module P, *)
 (* viewed as an r-module by restriction along ring_fractionate r s, extends  *)
-(* uniquely to an S^-1 r-linear map from S^-1 M, by x/a |-> (1/a) (f x).     *)
+(* to an S^-1 r-linear map from S^-1 M, by x/a |-> (1/a) (f x), and any two  *)
+(* such extensions agree on S^-1 M (MODULE_LOCALIZATION_UNIVERSAL); for two  *)
+(* S^-1 r-linear maps out of S^-1 M that agree on the fractions x/1 are      *)
+(* equal on S^-1 M (MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION).       *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION = prove
@@ -774,8 +782,15 @@ let MODULE_LOCALIZATION_UNIVERSAL = prove
         module_homomorphism r (M,restrict_scalars (ring_fractionate r s) P) f
         ==> ?g. module_homomorphism (ring_localization r s)
                   (module_localization r s M,P) g /\
-                !x. x IN group_carrier(FST M)
-                    ==> g(module_fractionate r s M x) = f x`,
+                (!x. x IN group_carrier(FST M)
+                     ==> g(module_fractionate r s M x) = f x) /\
+                (!g'. module_homomorphism (ring_localization r s)
+                        (module_localization r s M,P) g' /\
+                      (!x. x IN group_carrier(FST M)
+                           ==> g'(module_fractionate r s M x) = f x)
+                      ==> !w. w IN
+                              group_carrier(FST(module_localization r s M))
+                              ==> g' w = g w)`,
   let fraction_eq_tac =
     REWRITE_TAC[ring_fractionate] THEN
     MODULE_PLAIN_DEEP_ASM_SIMP_TAC
@@ -838,6 +853,12 @@ let MODULE_LOCALIZATION_UNIVERSAL = prove
     ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_TAC `g:(B#A->bool)->C` o GSYM) THEN
   EXISTS_TAC `g:(B#A->bool)->C` THEN
+  MATCH_MP_TAC(TAUT `(p /\ q) /\ (p /\ q ==> r) ==> p /\ q /\ r`) THEN
+  CONJ_TAC THENL
+   [ALL_TAC;
+    STRIP_TAC THEN X_GEN_TAC `g':(B#A->bool)->C` THEN STRIP_TAC THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_MODULE_LOCALIZATION THEN
+    EXISTS_TAC `P:C group#((A#A->bool)->C->C)` THEN ASM_SIMP_TAC[]] THEN
   MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`]
                 MODULE_LOCALIZATION) THEN
   ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
@@ -918,7 +939,7 @@ let MODULE_ISOMORPHISM_BASE_CHANGE_LOCALIZATION = prove
                MODULE_BASE_CHANGE_MODULE; MODULE_HOMOMORPHISM_FRACTIONATE;
                MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT] THEN
   DISCH_THEN(X_CHOOSE_THEN `bwd:(B#A->bool)->(((A#A->bool)#B->A)->bool)`
-    STRIP_ASSUME_TAC) THEN
+    (CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1))) THEN
   DISCH_THEN(fun th ->
     EXISTS_TAC(rand(concl(CONJUNCT1 th))) THEN STRIP_ASSUME_TAC th) THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM THEN
@@ -1076,7 +1097,8 @@ let MODULE_LOCALIZATION_MAP = prove
    [MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
     EXISTS_TAC `N:C group#(A->C->C)` THEN
     ASM_SIMP_TAC[MODULE_HOMOMORPHISM_FRACTIONATE];
-    DISCH_THEN(STRIP_ASSUME_TAC o SELECT_RULE)] THEN
+    DISCH_THEN(STRIP_ASSUME_TAC o SELECT_RULE o MATCH_MP (MESON[]
+     `(?g:A->B. P1 g /\ P2 g /\ P3 g) ==> (?g. P1 g /\ P2 g)`))] THEN
   MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
    [REWRITE_TAC[module_localization_map] THEN
     ASM_SIMP_TAC[MODULE_HOMOMORPHISM_RESTRICTION; MODULE_MODULE_LOCALIZATION];

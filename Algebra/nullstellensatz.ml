@@ -16,7 +16,7 @@
 (* intersection of the maximal ideals containing it                          *)
 (* (RADICAL_EQ_INTERS_MAXIMAL_IDEALS_FINITE_TYPE); for an algebraically      *)
 (* closed field k and a finite set s of variables, every maximal ideal of    *)
-(* poly_ring k s is the ideal of a point (WEAK_NULLSTELLENSATZ_POINT), and   *)
+(* poly_ring k s is the ideal of a point (WEAK_NULLSTELLENSATZ), and         *)
 (* I(V(j)) is the radical of j (STRONG_NULLSTELLENSATZ).                     *)
 (* ========================================================================= *)
 
@@ -72,8 +72,8 @@ let NAGATA_INTEGRAL_ELEMENT = prove
       EXPAND_TAC "t" THEN SMT_TAC[RING_0; SUBRING_GENERATED];
       EXPAND_TAC "t" THEN MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
       ASM_SIMP_TAC[IN_UNION] THEN DISJ1_TAC THEN MATCH_MP_TAC FUN_IN_IMAGE THEN
-      REWRITE_TAC[IN_NUMSEG] THEN
-      RULE_ASSUM_TAC(REWRITE_RULE[IN_NUMSEG]) THEN ASM_ARITH_TAC];
+      UNDISCH_TAC `(i:num) IN 1..n` THEN REWRITE_TAC[IN_NUMSEG] THEN
+      ASM_ARITH_TAC];
     ALL_TAC] THEN
   SUBGOAL_THEN `!c. c IN ring_carrier k ==> (h:A->B) c IN ring_carrier t`
   ASSUME_TAC THENL
@@ -94,26 +94,19 @@ let NAGATA_INTEGRAL_ELEMENT = prove
     ALL_TAC] THEN
   (* The support of f and the maximal weight monomial *)
   SUBGOAL_THEN
-   `!m. ~((f:(num->num)->A) m = ring_0 k)
-        ==> FINITE(monomial_vars m) /\ monomial_vars m SUBSET 1..n`
-  (LABEL_TAC "supp") THENL
-   [FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [IN_POLY_RING_CARRIER] o
-     check (is_binary "IN" o concl)) THEN
-    REWRITE_TAC[ring_polynomial; ring_powerseries; poly_vars; INFINITE] THEN
-    REWRITE_TAC[UNIONS_SUBSET; FORALL_IN_GSPEC] THEN MESON_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `FINITE {m | ~((f:(num->num)->A) m = ring_0 k)} /\
-    (!m. f m IN ring_carrier k)`
-  STRIP_ASSUME_TAC THENL
+   `(!m. ~((f:(num->num)->A) m = ring_0 k)
+         ==> FINITE(monomial_vars m) /\ monomial_vars m SUBSET 1..n) /\
+    FINITE {m | ~(f m = ring_0 k)} /\ (!m. f m IN ring_carrier k)`
+  (CONJUNCTS_THEN2 (LABEL_TAC "supp") STRIP_ASSUME_TAC) THENL
    [UNDISCH_TAC `(f:(num->num)->A) IN ring_carrier(poly_ring k (1..n))` THEN
-    SIMP_TAC[IN_POLY_RING_CARRIER; ring_polynomial; ring_powerseries];
+    REWRITE_TAC[IN_POLY_RING_CARRIER; ring_polynomial; ring_powerseries;
+                poly_vars; INFINITE; UNIONS_SUBSET; FORALL_IN_GSPEC] THEN
+    MESON_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN `?m. ~((f:(num->num)->A) m = ring_0 k)` ASSUME_TAC THENL
    [UNDISCH_TAC `~(f = ring_0(poly_ring k (1..n)):(num->num)->A)` THEN
     REWRITE_TAC[POLY_RING_CLAUSES; poly_0; poly_const; FUN_EQ_THM] THEN
-    REWRITE_TAC[COND_ID] THEN
-    MESON_TAC[];
+    REWRITE_TAC[COND_ID] THEN MESON_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `?a. ~((f:(num->num)->A) a = ring_0 k) /\
@@ -122,16 +115,13 @@ let NAGATA_INTEGRAL_ELEMENT = prove
                 nsum(1..n) (\i. e EXP (i - 1) * a i)`
   STRIP_ASSUME_TAC THENL
    [MP_TAC(ISPEC
+     `\W. ?m. ~((f:(num->num)->A) m = ring_0 k) /\
+              W = nsum(1..n) (\i. e EXP (i - 1) * m i)` num_MAX) THEN
+    MP_TAC(ISPEC
      `IMAGE (\m. nsum(1..n) (\i. e EXP (i - 1) * m i))
             {m | ~((f:(num->num)->A) m = ring_0 k)}` num_FINITE) THEN
     ASM_SIMP_TAC[FINITE_IMAGE; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-    DISCH_THEN(X_CHOOSE_TAC `M:num`) THEN
-    MP_TAC(ISPEC
-     `\W. ?m. ~((f:(num->num)->A) m = ring_0 k) /\
-              W = nsum(1..n) (\i. e EXP (i - 1) * m i)` num_MAX) THEN
-    DISCH_THEN(MP_TAC o fst o EQ_IMP_RULE) THEN REWRITE_TAC[] THEN
-    ANTS_TAC THENL [ASM_SMT_TAC[]; ALL_TAC] THEN
-    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN MESON_TAC[];
+    ASM_SMT_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN `~(e = 0)` ASSUME_TAC THENL
    [ASM_MESON_TAC[LT; NOT_LT; LE_0]; ALL_TAC] THEN
@@ -142,7 +132,7 @@ let NAGATA_INTEGRAL_ELEMENT = prove
   ASSUME_TAC THENL
    [X_GEN_TAC `m:num->num` THEN STRIP_TAC THEN
     ASM_SIMP_TAC[LT_LE] THEN DISCH_TAC THEN
-    UNDISCH_TAC `~(m:num->num = a)` THEN REWRITE_TAC[] THEN
+    UNDISCH_TAC `~(m:num->num = a)` THEN
     REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `i:num` THEN
     ASM_CASES_TAC `i IN 1..n` THENL
      [MP_TAC(SPECL [`e:num`; `n:num`; `m:num->num`; `a:num->num`]
@@ -175,12 +165,9 @@ let NAGATA_INTEGRAL_ELEMENT = prove
       ANTS_TAC THENL [ASM_SMT_TAC[IN_POLY_RING_CARRIER]; SIMP_TAC[]];
       MP_TAC(ISPECL [`k:A ring`; `s:B ring`; `1..n`; `h:A->B`; `x:num->B`]
         RING_HOMOMORPHISM_POLY_EXTEND) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_TAC THEN
-      FIRST_ASSUM(fun th -> W(MP_TAC o PART_MATCH (lhand o rand)
-        (MATCH_MP RING_HOMOMORPHISM_MUL th) o lhand o snd)) THEN
-      ASM_SIMP_TAC[POLY_CONST] THEN DISCH_THEN SUBST1_TAC THEN
-      MATCH_MP_TAC RING_MUL_RZERO THEN
-      ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER; POLY_CONST]];
+      ASM_REWRITE_TAC[] THEN
+      ASM_SMT_TAC[RING_HOMOMORPHISM_MUL; RING_HOMOMORPHISM_IN_CARRIER;
+                  POLY_CONST; RING_MUL_RZERO]];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!m. (g:(num->num)->A) m = ring_0 k <=> f m = ring_0 k`
@@ -793,9 +780,11 @@ let RADICAL_EQ_INTERS_MAXIMAL_IDEALS_FINITE_TYPE = prove
 (* all v in s gives the point RESTRICTION s a. Only the members of j in the  *)
 (* carrier of poly_ring k s restrict the variety, and only the members of    *)
 (* pts that are points of k^s restrict the vanishing ideal. Both maps are    *)
-(* antitone, a set P of points lies in V(I(P)) and a set J of polynomials in *)
-(* I(V(J)), I(P) is an ideal, and V(J) is the variety of the ideal that J    *)
-(* generates.                                                                *)
+(* antitone, and a set P of points of k^s lies in V(J) for a set J of        *)
+(* polynomials of k[s] exactly when J lies in I(P)                           *)
+(* (RING_VARIETY_VANISHING_IDEAL_GALOIS); in particular P lies in V(I(P))    *)
+(* and J in I(V(J)). I(P) is an ideal, and V(J) is the variety of the ideal  *)
+(* that J generates.                                                         *)
 (* ------------------------------------------------------------------------- *)
 
 let ring_variety = new_definition
@@ -843,6 +832,15 @@ let RING_VANISHING_IDEAL_ANTIMONO = prove
         pts SUBSET pts'
         ==> ring_vanishing_ideal k s pts' SUBSET ring_vanishing_ideal k s pts`,
   REWRITE_TAC[SUBSET; ring_vanishing_ideal; IN_ELIM_THM] THEN MESON_TAC[]);;
+
+let RING_VARIETY_VANISHING_IDEAL_GALOIS = prove
+ (`!(k:A ring) (s:V->bool) pts j.
+        pts SUBSET cartesian_product s (\v. ring_carrier k) /\
+        j SUBSET ring_carrier(poly_ring k s)
+        ==> (pts SUBSET ring_variety k s j <=>
+             j SUBSET ring_vanishing_ideal k s pts)`,
+  REWRITE_TAC[SUBSET; ring_variety; ring_vanishing_ideal; IN_ELIM_THM] THEN
+  MESON_TAC[]);;
 
 let SUBSET_RING_VARIETY_RING_VANISHING_IDEAL = prove
  (`!(k:A ring) (s:V->bool) pts.
@@ -909,21 +907,20 @@ let RESTRICTION_IN_RING_VARIETY = prove
 (* k[s]/m is finite, so algebraic, over k, hence equal to k; so each X_v is  *)
 (* congruent modulo m to a constant a v, and m contains, hence is, the       *)
 (* maximal ideal of the point a (MAXIMAL_IDEAL_POLY_POINT of                 *)
-(* Library/ringtheory.ml). The point is given first by its coordinates       *)
-(* (WEAK_NULLSTELLENSATZ) and then as a point of k^s                         *)
-(* (WEAK_NULLSTELLENSATZ_POINT). So the maximal ideals of k[s] are the       *)
-(* ideals generated by the X_v - a v for the points a, the variety of a      *)
-(* proper ideal is not empty, and a set of polynomials without a common zero *)
-(* generates the unit ideal.                                                 *)
+(* Library/ringtheory.ml). The theorem gives the point as a member of k^s,   *)
+(* the point RESTRICTION s a (WEAK_NULLSTELLENSATZ). So the maximal ideals   *)
+(* of k[s] are the ideals generated by the X_v - a v for the points a, the   *)
+(* variety of a proper ideal is not empty, and a set of polynomials without  *)
+(* a common zero generates the unit ideal.                                   *)
 (* ------------------------------------------------------------------------- *)
 
 let WEAK_NULLSTELLENSATZ = prove
  (`!(k:A ring) (s:V->bool) j.
         algebraically_closed_field k /\ FINITE s /\
         maximal_ideal (poly_ring k s) j
-        ==> ?a. (!v. v IN s ==> a v IN ring_carrier k) /\
+        ==> ?x. x IN cartesian_product s (\v. ring_carrier k) /\
                 !p. p IN ring_carrier (poly_ring k s)
-                    ==> (p IN j <=> poly_evaluate k p a = ring_0 k)`,
+                    ==> (p IN j <=> poly_evaluate k p x = ring_0 k)`,
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP ALGEBRAICALLY_CLOSED_FIELD_IMP_FIELD) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP MAXIMAL_IMP_RING_IDEAL) THEN
@@ -982,7 +979,9 @@ let WEAK_NULLSTELLENSATZ = prove
     ALL_TAC] THEN
   GEN_REWRITE_TAC (LAND_CONV o BINDER_CONV) [RIGHT_IMP_EXISTS_THM] THEN
   REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM] THEN
-  X_GEN_TAC `a:V->A` THEN DISCH_TAC THEN EXISTS_TAC `a:V->A` THEN
+  X_GEN_TAC `a:V->A` THEN DISCH_TAC THEN
+  EXISTS_TAC `RESTRICTION s (a:V->A)` THEN
+  SIMP_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT; POLY_EVALUATE_RESTRICTION] THEN
   CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
   SUBGOAL_THEN
    `{p | p IN ring_carrier(poly_ring k s) /\
@@ -1008,19 +1007,6 @@ let WEAK_NULLSTELLENSATZ = prove
     ASM_SIMP_TAC[POLY_VAR; POLY_CONST; POLY_RING_CLAUSES];
     ASM_MESON_TAC[maximal_ideal; PSUBSET; MAXIMAL_IMP_PROPER_IDEAL]]);;
 
-let WEAK_NULLSTELLENSATZ_POINT = prove
- (`!(k:A ring) (s:V->bool) j.
-        algebraically_closed_field k /\ FINITE s /\
-        maximal_ideal (poly_ring k s) j
-        ==> ?x. x IN cartesian_product s (\v. ring_carrier k) /\
-                !p. p IN ring_carrier (poly_ring k s)
-                    ==> (p IN j <=> poly_evaluate k p x = ring_0 k)`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(X_CHOOSE_THEN `a:V->A` STRIP_ASSUME_TAC o
-    MATCH_MP WEAK_NULLSTELLENSATZ) THEN
-  EXISTS_TAC `RESTRICTION s (a:V->A)` THEN
-  ASM_SIMP_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT; POLY_EVALUATE_RESTRICTION]);;
-
 let MAXIMAL_IDEAL_POLY_RING_ALGEBRAICALLY_CLOSED = prove
  (`!(k:A ring) (s:V->bool) j.
         algebraically_closed_field k /\ FINITE s
@@ -1035,7 +1021,7 @@ let MAXIMAL_IDEAL_POLY_RING_ALGEBRAICALLY_CLOSED = prove
    [DISCH_TAC THEN
     MP_TAC(ISPECL [`k:A ring`; `s:V->bool`; `j:((V->num)->A)->bool`]
       WEAK_NULLSTELLENSATZ) THEN
-    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
+    ASM_REWRITE_TAC[IN_CARTESIAN_PRODUCT] THEN MATCH_MP_TAC MONO_EXISTS THEN
     X_GEN_TAC `a:V->A` THEN STRIP_TAC THEN
     ASM_SIMP_TAC[IDEAL_GENERATED_POLY_POINT] THEN
     REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN
@@ -1055,7 +1041,7 @@ let RING_VARIETY_EQ_EMPTY = prove
     ASM_REWRITE_TAC[PROPER_IDEAL_ALT] THEN
     DISCH_THEN(X_CHOOSE_THEN `m:((V->num)->A)->bool` STRIP_ASSUME_TAC) THEN
     MP_TAC(ISPECL [`k:A ring`; `s:V->bool`; `m:((V->num)->A)->bool`]
-      WEAK_NULLSTELLENSATZ_POINT) THEN
+      WEAK_NULLSTELLENSATZ) THEN
     ASM_REWRITE_TAC[] THEN
     DISCH_THEN(X_CHOOSE_THEN `a:V->A` STRIP_ASSUME_TAC) THEN
     UNDISCH_TAC `ring_variety k s (j:((V->num)->A)->bool) = {}` THEN
@@ -1106,7 +1092,7 @@ let STRONG_NULLSTELLENSATZ = prove
   ASM_REWRITE_TAC[] THEN EQ_TAC THEN DISCH_TAC THENL
    [X_GEN_TAC `m:((V->num)->A)->bool` THEN STRIP_TAC THEN
     MP_TAC(ISPECL [`k:A ring`; `s:V->bool`; `m:((V->num)->A)->bool`]
-      WEAK_NULLSTELLENSATZ_POINT) THEN
+      WEAK_NULLSTELLENSATZ) THEN
     ASM_REWRITE_TAC[] THEN
     DISCH_THEN(X_CHOOSE_THEN `a:V->A` STRIP_ASSUME_TAC) THEN
     ASM_SIMP_TAC[] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN

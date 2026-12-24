@@ -102,13 +102,12 @@
 (* divides every polynomial over r vanishing at it                           *)
 (* (INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES); a monic factor over a     *)
 (* field of fractions of r of a monic polynomial over r comes from a monic   *)
-(* polynomial over r (INTEGRALLY_CLOSED_MONIC_FACTOR_GEN, and                *)
-(* INTEGRALLY_CLOSED_MONIC_FACTOR for fraction_ring r), and a monic          *)
+(* polynomial over r (INTEGRALLY_CLOSED_MONIC_FACTOR), and a monic           *)
 (* polynomial over r whose image under a homomorphism into a field is        *)
 (* irreducible is irreducible over every field of fractions of r             *)
-(* (INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN, and                         *)
-(* INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION for fraction_ring r). For k a     *)
-(* field of fractions of r and any homomorphism from k to a ring l, an       *)
+(* (INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION); fraction_ring r is one such    *)
+(* field (FIELD_OF_FRACTIONS_FRACTION_RING of Library/ringtheory.ml). For k  *)
+(* a field of fractions of r and any homomorphism from k to a ring l, an     *)
 (* element of l integral over k has a multiple by a nonzero element of r     *)
 (* that is integral over r (INTEGRAL_ELEMENT_DENOMINATOR, by scaling a monic *)
 (* relation: INTEGRAL_ELEMENT_SCALE); in particular an element algebraic     *)
@@ -3133,29 +3132,28 @@ let INTEGRAL_CLOSURE_UNIT_NORM = prove
 
 (* ------------------------------------------------------------------------- *)
 (* Monic factors and the reduction criterion for integrally closed domains.  *)
-(* Let r be integrally closed with a field of fractions K along j. If a      *)
+(* Let r be integrally closed with a field of fractions K along j, for       *)
+(* instance K = fraction_ring r (FIELD_OF_FRACTIONS_FRACTION_RING). If a     *)
 (* monic a IN K[x] divides j o f for a monic f over r, the coefficients of a *)
 (* are integral over r (INTEGRAL_ELEMENT_MONIC_DIVISOR), hence in j(r), and  *)
 (* a = j o b for a monic b over r (POLY_RING_MONOMORPHIC_PREIMAGE): the      *)
-(* lemma of Gauss for monic polynomials, INTEGRALLY_CLOSED_MONIC_FACTOR_GEN, *)
-(* with INTEGRALLY_CLOSED_MONIC_FACTOR for K = fraction_ring r. If moreover  *)
-(* h o f is irreducible over a field k for some h : r -> k, then j o f is    *)
-(* irreducible (INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN, and             *)
-(* INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION for K = fraction_ring r): the     *)
+(* lemma of Gauss for monic polynomials, INTEGRALLY_CLOSED_MONIC_FACTOR. If  *)
+(* moreover h o f is irreducible over a field k for some h : r -> k, then    *)
+(* j o f is irreducible (INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION): the       *)
 (* monic associate of a divisor of j o f is j o d0 for a monic d0 over r,    *)
 (* and d0 divides f (MONIC_DIVIDES_MONOMORPHIC_IMAGE), so h o d0 divides the *)
 (* irreducible h o f. Either d0 has degree 0 and the divisor is a unit, or   *)
 (* d0 = f and j o f divides the divisor.                                     *)
 (* ------------------------------------------------------------------------- *)
 
-let INTEGRALLY_CLOSED_MONIC_FACTOR_GEN = prove
+let INTEGRALLY_CLOSED_MONIC_FACTOR = prove
  (`!(r:A ring) (k:B ring) j f a.
         integrally_closed r /\ field_of_fractions (r,k) j /\
-        f IN ring_carrier(poly_ring r (:1)) /\ monic r f /\
-        a IN ring_carrier(poly_ring k (:1)) /\ monic k a /\
+        f IN ring_carrier(poly_ring r (:1)) /\ monic r f /\ monic k a /\
         ring_divides (poly_ring k (:1)) a (j o f)
         ==> ?b. b IN ring_carrier(poly_ring r (:1)) /\ monic r b /\ j o b = a`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o MATCH_MP RING_DIVIDES_IN_CARRIER) THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o
     MATCH_MP FIELD_OF_FRACTIONS_IMP_MONOMORPHISM) THEN
   MP_TAC(ISPECL [`j:A->B`; `r:A ring`; `k:B ring`; `(:1)`; `a:(1->num)->B`]
@@ -3173,22 +3171,7 @@ let INTEGRALLY_CLOSED_MONIC_FACTOR_GEN = prove
     ASM_MESON_TAC[RING_MONOMORPHISM_INJECTIVE_EQ; RING_HOMOMORPHISM_1;
                   COEFF_IN_CARRIER_ALT; RING_1]]);;
 
-let INTEGRALLY_CLOSED_MONIC_FACTOR = prove
- (`!(r:A ring) f a.
-        integrally_closed r /\
-        f IN ring_carrier(poly_ring r (:1)) /\ monic r f /\
-        a IN ring_carrier(poly_ring (fraction_ring r) (:1)) /\
-        monic (fraction_ring r) a /\
-        ring_divides (poly_ring (fraction_ring r) (:1)) a
-         (ring_fractionate r {x | ring_regular r x} o f)
-        ==> ?b. b IN ring_carrier(poly_ring r (:1)) /\ monic r b /\
-                ring_fractionate r {x | ring_regular r x} o b = a`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC INTEGRALLY_CLOSED_MONIC_FACTOR_GEN THEN
-  MAP_EVERY EXISTS_TAC [`fraction_ring(r:A ring)`; `f:(1->num)->A`] THEN
-  ASM_REWRITE_TAC[FIELD_OF_FRACTIONS_FRACTION_RING] THEN
-  ASM_MESON_TAC[integrally_closed]);;
-
-let INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN = prove
+let INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION = prove
  (`!(r:A ring) (l:C ring) j (k:B ring) h f.
         integrally_closed r /\ field_of_fractions (r,l) j /\
         field k /\ ring_homomorphism(r,k) h /\
@@ -3234,7 +3217,7 @@ let INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN = prove
    [ASM_MESON_TAC[RING_DIVIDES_IN_CARRIER];
     DISCH_THEN(X_CHOOSE_THEN `d':(1->num)->C` STRIP_ASSUME_TAC)] THEN
   MP_TAC(ISPECL [`r:A ring`; `l:C ring`; `j:A->C`; `f:(1->num)->A`;
-                 `d':(1->num)->C`] INTEGRALLY_CLOSED_MONIC_FACTOR_GEN) THEN
+                 `d':(1->num)->C`] INTEGRALLY_CLOSED_MONIC_FACTOR) THEN
   ASM_REWRITE_TAC[] THEN
   ANTS_TAC THENL [ASM_MESON_TAC[RING_DIVIDES_TRANS]; ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_THEN `d0:(1->num)->A` (CONJUNCTS_THEN2 ASSUME_TAC
@@ -3271,19 +3254,6 @@ let INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN = prove
       ASM_MESON_TAC[MONIC_POLY_0];
       ASM_REWRITE_TAC[]]]);;
 
-let INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION = prove
- (`!(r:A ring) (k:B ring) h f.
-        integrally_closed r /\ field k /\ ring_homomorphism(r,k) h /\
-        f IN ring_carrier(poly_ring r (:1)) /\ monic r f /\
-        ring_irreducible (poly_ring k (:1)) (h o f)
-        ==> ring_irreducible (poly_ring (fraction_ring r) (:1))
-              (ring_fractionate r {x | ring_regular r x} o f)`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN THEN
-  MAP_EVERY EXISTS_TAC [`r:A ring`; `k:B ring`; `h:A->B`] THEN
-  ASM_REWRITE_TAC[FIELD_OF_FRACTIONS_FRACTION_RING] THEN
-  ASM_MESON_TAC[integrally_closed]);;
-
 (* ------------------------------------------------------------------------- *)
 (* The minimal polynomial over an integrally closed domain: for r integrally *)
 (* closed, s a domain containing r and x in s integral over r, the minimal   *)
@@ -3292,8 +3262,8 @@ let INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION = prove
 (* over r vanishing at x. Route: the fraction field K of r maps into that of *)
 (* s (FRACTION_FIELD_MAP), and the minimal polynomial of x over K divides    *)
 (* the image j o q of a monic relation q of x, so it is j o f for a monic f  *)
-(* over r (INTEGRALLY_CLOSED_MONIC_FACTOR_GEN). It also divides j o g for    *)
-(* every g over r vanishing at x, and then f divides g                       *)
+(* over r (INTEGRALLY_CLOSED_MONIC_FACTOR). It also divides j o g for every  *)
+(* g over r vanishing at x, and then f divides g                             *)
 (* (MONIC_DIVIDES_MONOMORPHIC_IMAGE).                                        *)
 (* ------------------------------------------------------------------------- *)
 
@@ -3404,7 +3374,7 @@ let INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES = prove
   MP_TAC(ISPECL
    [`r:A ring`; `fraction_ring r:(A#A->bool)ring`; `j:A->A#A->bool`;
     `q:(1->num)->A`; `f0:(1->num)->A#A->bool`]
-   INTEGRALLY_CLOSED_MONIC_FACTOR_GEN) THEN
+   INTEGRALLY_CLOSED_MONIC_FACTOR) THEN
   ASM_SIMP_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
   X_GEN_TAC `f:(1->num)->A` THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC

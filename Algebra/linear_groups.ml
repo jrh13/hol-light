@@ -885,8 +885,6 @@ let RING_MATRIX_COLUMN_BEZOUT = prove
                      ==> x l IN ring_carrier r) /\
                 ring_sum r (k+1..dimindex(:N))
                   (\l. ring_mul r (x l) (m$l$(k+1))) = ring_1 r`,
-  let SUM_SIMP_TAC = CONV_TAC o SIMPLIFY_CONV
-   (ss_of_congs [SPEC_ALL RING_SUM_NUMSEG_CONG] (basic_ss [])) in
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`] RING_MATRIX_MUL_LINV) THEN
   ASM_REWRITE_TAC[] THEN
@@ -902,10 +900,10 @@ let RING_MATRIX_COLUMN_BEZOUT = prove
     SUBGOAL_THEN `j <= dimindex(:N) /\ ~(k + 1 = j)` STRIP_ASSUME_TAC THENL
      [ASM_ARITH_TAC; ALL_TAC] THEN
     REMOVE_THEN "inv" (MP_TAC o AP_TERM `\x:A^N^N. x$(k+1)$j`) THEN
-    ASM SUM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT; RING_MATRIX_1_COMPONENT;
-                     ISPECL [`b:bool`; `ring_mul (r:A ring) z`] COND_RAND;
-                     RING_MUL_RID; RING_MUL_RZERO; RING_SUM_DELTA_GEN;
-                     IN_NUMSEG];
+    ASM RING_SUM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT; RING_MATRIX_1_COMPONENT;
+                          ISPECL [`b:bool`; `ring_mul (r:A ring) z`] COND_RAND;
+                          RING_MUL_RID; RING_MUL_RZERO; RING_SUM_DELTA_GEN;
+                          IN_NUMSEG];
     ALL_TAC] THEN
   EXISTS_TAC `\l. (n:A^N^N)$(k+1)$l` THEN BETA_TAC THEN CONJ_TAC THENL
    [X_GEN_TAC `l:num` THEN STRIP_TAC THEN FIRST_ASSUM MATCH_MP_TAC THEN
@@ -1590,7 +1588,7 @@ let SPECIAL_LINEAR_GROUP_LINES_STANDARD_PAIR = prove
                GSYM RING_MATRIX_VECTOR_MUL_ASSOC] THEN
   CONV_TAC SYM_CONV THEN USE_THEN "line" MATCH_MP_TAC THEN
   ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL; RING_MATRIX_VECTOR_MUL_BASIS; LE_REFL;
-               DIMINDEX_GE_1; ARITH_RULE `2 <= k ==> 1 <= k`] THEN
+               DIMINDEX_GE_1] THEN
   MATCH_MP_TAC RING_MATRIX_VECTOR_MUL_NONZERO THEN
   ASM_REWRITE_TAC[RING_UNIT_1; RING_VECTOR_BASIS] THEN
   DISCH_THEN(MP_TAC o AP_TERM `\x:A^N. x$1`) THEN
@@ -1796,8 +1794,6 @@ let E1_TRANSVECTION_SUBGROUP_ENTRIES = prove
         (!v. ring_vector r v
              ==> !i. 2 <= i /\ i <= dimindex(:N)
                      ==> (ring_matrix_vector_mul r m v)$i = v$i)`,
-  let SUM_SIMP_TAC = CONV_TAC o SIMPLIFY_CONV
-   (ss_of_congs [SPEC_ALL RING_SUM_NUMSEG_CONG] (basic_ss [])) in
   REPEAT GEN_TAC THEN
   ASM_CASES_TAC `(m:A^N^N) IN group_carrier(special_linear_group r)` THEN
   ASM_REWRITE_TAC[] THEN GEN_REWRITE_TAC I [EQ_SYM_EQ] THEN
@@ -1823,11 +1819,11 @@ let E1_TRANSVECTION_SUBGROUP_ENTRIES = prove
       ALL_TAC] THEN
     X_GEN_TAC `v:A^N` THEN REWRITE_TAC[ring_vector] THEN DISCH_TAC THEN
     X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-    ASM SUM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_COMPONENT;
-                     ARITH_RULE `2 <= i ==> 1 <= i`;
-                     ISPECL [`b:bool`; `ring_mul (r:A ring)`] COND_RAND;
-                     COND_RATOR; RING_MUL_LID; RING_MUL_LZERO;
-                     RING_SUM_DELTA_GEN; IN_NUMSEG]]);;
+    ASM RING_SUM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_COMPONENT;
+                          ARITH_RULE `2 <= i ==> 1 <= i`;
+                          ISPECL [`b:bool`; `ring_mul (r:A ring)`] COND_RAND;
+                          COND_RATOR; RING_MUL_LID; RING_MUL_LZERO;
+                          RING_SUM_DELTA_GEN; IN_NUMSEG]]);;
 
 let E1_TRANSVECTION_SUBGROUP_OF_SPECIAL_LINEAR_GROUP = prove
  (`!r:A ring.
@@ -1910,8 +1906,6 @@ let E1_TRANSVECTION_SUBGROUP_ABELIAN = prove
             if p = 1 then
               (if q = 1 then ring_1 r else ring_add r (y$1$q) (x$1$q))
             else if p = q then ring_1 r else ring_0 r`,
-    let SUM_SIMP_TAC = CONV_TAC o SIMPLIFY_CONV
-     (ss_of_congs [SPEC_ALL RING_SUM_NUMSEG_CONG] (basic_ss [])) in
     REWRITE_TAC[IN_SPECIAL_LINEAR_GROUP; IN_ELIM_THM; ring_matrix] THEN
     REPEAT GEN_TAC THEN STRIP_TAC THEN
     ASM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT] THEN
@@ -1920,17 +1914,17 @@ let E1_TRANSVECTION_SUBGROUP_ABELIAN = prove
         lhand o snd) THEN
       ASM_SIMP_TAC[DIMINDEX_GE_1; LE_REFL; RING_MUL; RING_MUL_LID; ARITH] THEN
       DISCH_THEN SUBST1_TAC THEN
-      ASM SUM_SIMP_TAC[ARITH_RULE `2 <= l ==> 1 <= l`; LE_REFL;
-                       DIMINDEX_GE_1; RING_MUL_RID; RING_MUL_RZERO;
-                       ISPECL [`b:bool`; `ring_mul (r:A ring) z`] COND_RAND;
-                       RING_SUM_DELTA_GEN; IN_NUMSEG] THEN
+      ASM RING_SUM_SIMP_TAC
+       [ARITH_RULE `2 <= l ==> 1 <= l`; LE_REFL; DIMINDEX_GE_1; RING_MUL_RID;
+        RING_MUL_RZERO; ISPECL [`b:bool`; `ring_mul (r:A ring) z`] COND_RAND;
+        RING_SUM_DELTA_GEN; IN_NUMSEG] THEN
       ASM_CASES_TAC `q = 1` THEN
       ASM_SIMP_TAC[ARITH; RING_ADD_RZERO; RING_1; LE_REFL; DIMINDEX_GE_1;
                    ARITH_RULE `1 <= q /\ ~(q = 1) ==> 2 <= q`];
       SUBGOAL_THEN `2 <= p` ASSUME_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-      ASM SUM_SIMP_TAC[ISPECL [`b:bool`; `ring_mul (r:A ring)`] COND_RAND;
-                       COND_RATOR; RING_MUL_LID; RING_MUL_LZERO;
-                       RING_SUM_DELTA_GEN; IN_NUMSEG]]) in
+      ASM RING_SUM_SIMP_TAC[ISPECL [`b:bool`; `ring_mul (r:A ring)`] COND_RAND;
+                            COND_RATOR; RING_MUL_LID; RING_MUL_LZERO;
+                            RING_SUM_DELTA_GEN; IN_NUMSEG]]) in
   REPEAT STRIP_TAC THEN SIMP_TAC[CART_EQ] THEN
   X_GEN_TAC `p:num` THEN STRIP_TAC THEN X_GEN_TAC `q:num` THEN STRIP_TAC THEN
   ASM_SIMP_TAC[lemma] THEN
@@ -2024,8 +2018,7 @@ let E1_TRANSVECTION_SUBGROUP_NORMAL = prove
                         (ring_matrix_vector_mul r g x)$i`
   ASSUME_TAC THENL
    [X_GEN_TAC `x:A^N` THEN DISCH_TAC THEN X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_COMPONENT;
-                 ARITH_RULE `2 <= i ==> 1 <= i`] THEN
+    GEN_REWRITE_TAC BINOP_CONV [RING_MATRIX_VECTOR_MUL_COMPONENT] THEN
     MATCH_MP_TAC RING_SUM_EQ THEN REWRITE_TAC[IN_NUMSEG] THEN
     X_GEN_TAC `j:num` THEN STRIP_TAC THEN ASM_CASES_TAC `j = 1` THENL
      [FIRST_X_ASSUM SUBST_ALL_TAC THEN

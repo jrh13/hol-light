@@ -309,18 +309,32 @@ let NOT_SOLVABLE_SYMMETRIC_GROUP = prove
     MP_TAC(ISPECL [`x:A`; `y:A`; `z:A`] THREE_CYCLE_NOT_I) THEN
     ASM_MESON_TAC[THREE_CYCLE_NOT_I]]);;
 
-(* S_n is solvable for n <= 4, so exactly then: for n <= 3 by the order of   *)
-(* the group, and for n = 4 because the even permutations form a normal      *)
+(* The symmetric group of a set s is solvable exactly when s is finite with  *)
+(* at most 4 elements. Otherwise s has a subset t of 5 elements, and the     *)
+(* permutations of t are permutations of s, so the unsolvable symmetric      *)
+(* group of t embeds in that of s. S_n is solvable for n <= 3 by the order   *)
+(* of the group, and for n = 4 because the even permutations form a normal   *)
 (* subgroup of order 12 whose quotient has order 2.                          *)
 
 let SOLVABLE_SYMMETRIC_GROUP = prove
  (`!s:A->bool.
-        FINITE s ==> (solvable_group(symmetric_group s) <=> CARD s <= 4)`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [ASM_MESON_TAC[NOT_SOLVABLE_SYMMETRIC_GROUP;
-                  ARITH_RULE `n <= 4 \/ 5 <= n`];
-    DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP (ARITH_RULE
-     `n <= 4 ==> n <= 2 \/ n = 3 \/ n = 4`))] THENL
+        solvable_group(symmetric_group s) <=> FINITE s /\ CARD s <= 4`,
+  GEN_TAC THEN EQ_TAC THENL
+   [ONCE_REWRITE_TAC[GSYM CONTRAPOS_THM] THEN
+    REWRITE_TAC[TAUT `~(p /\ q) <=> p ==> ~q`;
+                ARITH_RULE `~(n <= 4) <=> 5 <= n`] THEN
+    DISCH_THEN(X_CHOOSE_THEN `t:A->bool` STRIP_ASSUME_TAC o
+      REWRITE_RULE[HAS_SIZE] o MATCH_MP CHOOSE_SUBSET_STRONG) THEN
+    DISCH_TAC THEN MP_TAC(ISPEC `t:A->bool` NOT_SOLVABLE_SYMMETRIC_GROUP) THEN
+    ASM_REWRITE_TAC[LE_REFL] THEN
+    MATCH_MP_TAC(ISPECL
+     [`symmetric_group(t:A->bool)`; `symmetric_group(s:A->bool)`;
+      `\p:A->A. p`] SOLVABLE_GROUP_MONOMORPHIC_PREIMAGE) THEN
+    ASM_REWRITE_TAC[group_monomorphism; GROUP_HOMOMORPHISM; SYMMETRIC_GROUP;
+                    SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
+    ASM_MESON_TAC[PERMUTES_SUBSET];
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (STRIP_ASSUME_TAC o MATCH_MP
+     (ARITH_RULE `n <= 4 ==> n <= 2 \/ n = 3 \/ n = 4`)))] THENL
    [MATCH_MP_TAC FINITE_PGROUP_IMP_SOLVABLE_GROUP THEN EXISTS_TAC `2` THEN
     ASM_SIMP_TAC[FINITE_AND_PGROUP_SING; PRIME_2; HAS_SIZE;
                  FINITE_SYMMETRIC_GROUP; CARD_SYMMETRIC_GROUP] THEN

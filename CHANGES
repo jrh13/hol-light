@@ -8,53 +8,59 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
-Wed 23rd Dec 2026       Algebra/*, Library/ringtheory.ml,
+Thu 24th Dec 2026       Algebra/*, Library/ringtheory.ml,
                         Library/grouptheory.ml, Library/galois.ml,
                         Library/ring_det.ml, Library/ring_groups.ml,
                         Library/fieldtheory.ml,
                         Library/symmetric_group.ml,
-                        Library/pocklington.ml, ANT/integral.ml,
+                        Library/pocklington.ml, Library/card.ml,
+                        ANT/integral.ml, ANT/integral_primes.ml,
                         ANT/ideal_arith.ml, ANT/hensel.ml,
-                        ANT/dedekind_extension.ml,
+                        ANT/dedekind_extension.ml, Baker/intpoly.ml,
+                        Baker/sharp_aux.ml,
                         Multivariate/real_modules.ml,
                         Multivariate/complex_algebra.ml,
                         Multivariate/multivariate_database.ml,
                         Multivariate/complex_database.ml
 
 Made the proofs of the algebra material of the next two entries shorter,
-following a review of it, and added theorems that the review missed;
-produced by Claude. Nothing that existed is renamed or removed. Fourteen
-theorems of Algebra lose a hypothesis that was not needed, one theorem of
-ANT moves to an earlier file, and Multivariate/complex_algebra.ml no longer
-leaves the complex numbers as the default reading of the arithmetic
-symbols: these three changes are described at the end of this entry.
-Nothing else is restated, and the other files change the state of the
-parser exactly as they did. About 1,050 theorems have a new proof, and with
-their statements they take 43,000 lines where they took 80,400: the new
-proofs apply a lemma of the library where the old proof derived it again,
-apply an earlier theorem where the old proof repeated its proof, take the
-general theorem where the old proof made a detour, or abbreviate a term
-that was written out many times. 193 theorems are added, 160 in Algebra and
-33 in the files of Library and ANT: lemmas that the new proofs use, and
-seventeen for statements that the review missed, among them
-FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN (a finitely generated module over
-an Artinian ring has finite length), ARTIN_REES_RING (the lemma of Artin
-and Rees for two ideals), ISOMORPHIC_FINITE_FREE_MODULES (finite free
-modules over a nontrivial ring are isomorphic iff they have the same
-dimension), PID_SUBMODULE_FINITE_FREE_MODULE,
+following two reviews of it, added theorems that the reviews missed, and
+changed the interface where they asked for it; produced by Claude. About
+1,100 theorems have a new proof, and with their statements they take 45,200
+lines where they took 82,200: the new proofs apply a lemma of the library
+where the old proof derived it again, apply an earlier theorem where the
+old proof repeated its proof, take the general theorem where the old proof
+made a detour, or abbreviate a term that was written out many times. 178
+theorems are added, 146 in Algebra and 32 in the files of Library and ANT:
+lemmas that the new proofs use, and twenty for statements that the reviews
+missed, among them FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN (over an
+Artinian ring a module has finite length iff it is finitely generated),
+ARTIN_REES_RING (the lemma of Artin and Rees for two ideals),
+ISOMORPHIC_FINITE_FREE_MODULES (finite free modules are isomorphic iff they
+have the same dimension), PID_SUBMODULE_FINITE_FREE_MODULE,
 FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE (the structure theorem
 for modules over a principal ideal domain, at the integers),
-IN_GENERAL_LINEAR_GROUP_FIELD, HOM_MODULE_SHORT_EXACT_EXTEND and
+IN_GENERAL_LINEAR_GROUP_FIELD, HOM_MODULE_SHORT_EXACT_EXTEND (Hom(-,N)
+keeps a short exact sequence exact iff every homomorphism of the first
+module into N extends), RING_VARIETY_VANISHING_IDEAL_GALOIS (the Galois
+connection between varieties and vanishing ideals) and
 MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD (for a finite Galois extension the
-maximal abelian subfield is the fixed field of the derived subgroup). The
-twenty-six files of Algebra now have 87,900 lines and about 2,910 theorems,
+maximal abelian subfield is the fixed field of the derived subgroup). In
+the interface, 76 theorems that existed are restated (most lose a
+hypothesis that was not needed, twenty take a more general or a stronger
+statement), three are renamed, five names are gone for a theorem that says
+the same or more, two theorems move to an earlier file, and
+Multivariate/complex_algebra.ml no longer leaves the complex numbers as the
+default reading of the arithmetic symbols: all this is described at the end
+of this entry. Nothing else that existed is renamed, restated or removed,
+and the other files change the state of the parser exactly as they did. The
+twenty-six files of Algebra now have 87,300 lines and about 2,890 theorems,
 and loadt "Algebra/make.ml" takes about 6 and a quarter minutes of CPU
 time; the proof that loses most, ARTIN_REES, takes 0.3 seconds more. The
-section on power series of Library/ringtheory.ml now has 109 theorems, and
-the general lemmas added to the existing files are 224. No other file of
-the distribution binds one of the new names, and the lists
+section on power series of Library/ringtheory.ml now has 109 theorems. No
+other file of the distribution binds one of the new names, and the lists
 Multivariate/multivariate_database.ml and Multivariate/complex_database.ml
-have the five new names of Library/grouptheory.ml.
+are those of the sessions that load the new files.
 
 The new theorems:
 
@@ -67,38 +73,42 @@ The new theorems:
   POWSER_COMPOSE_SUBRING_GENERATED, POWSER_COMPOSE_LINV_RINV.
 
   Library/grouptheory.ml: SUBGROUP_GENERATED_SUM_GROUP_INJECTIONS,
-  GROUP_DISCRETE_LOG_ISOMORPHISM_GEN, GROUP_EXACTNESS_ELEMENTWISE,
-  SUBGROUP_EXACT_SEQUENCE_EQ, GROUP_SUM_LEFT_COSETS_LEFT_MUL.
+  GROUP_EXACTNESS_ELEMENTWISE, SUBGROUP_EXACT_SEQUENCE_EQ,
+  GROUP_SUM_LEFT_COSETS_LEFT_MUL.
 
   Library/ring_groups.ml: CARD_UNIT_GROUP_FIELD.
 
-  Library/ring_det.ml: FUNCTIONS_INDEPENDENT_SPAN_GEN,
-  FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE, RING_CHARPOLY_0.
+  Library/ring_det.ml: FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE,
+  RING_CHARPOLY_0.
 
-  ANT/ideal_arith.ml: MAXIMAL_IDEALS_COMAXIMAL, FINITELY_GENERATED_IDEAL_POW.
+  ANT/ideal_arith.ml: MAXIMAL_IDEALS_COMAXIMAL,
+  FINITELY_GENERATED_IDEAL_POW.
 
-  ANT/integral.ml: INTEGRAL_ELEMENT_SCALE,
-  INTEGRALLY_CLOSED_MONIC_FACTOR_GEN,
-  INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION_GEN.
+  ANT/integral.ml: INTEGRAL_ELEMENT_SCALE.
+
+  ANT/integral_primes.ml: INTEGRAL_EXTENSION_KERNEL_PSUBSET.
 
   Library/galois.ml: GALOIS_GROUP_NONTRIVIAL,
   FINITE_GALOIS_SUBFIELDS_FINITE_EXTENSION, FINITE_GALOIS_SUBFIELDS_ABELIAN,
   MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD.
 
-  Algebra/modules.ml: MODULE_RING_PRODUCT_SMUL_EQ_ID, SUBMODULE_OF_MODULE_ON,
-  MODULE_MONOMORPHISM_SQUARE, MODULE_MONOMORPHISM_EQ,
-  MODULE_EPIMORPHISM_ISOMORPHISM_FACTOR, ISOMORPHIC_MODULE_CONG,
-  MODULE_ISOMORPHISM_QUOTIENT_MAP, MODULE_MONOMORPHISM_PROD_MODULE_PAIRED,
+  Library/card.ml: CARD_EQ_CARTESIAN_PRODUCT_SING,
+  HAS_SIZE_CARTESIAN_PRODUCT.
+
+  Algebra/modules.ml: MODULE_RING_PRODUCT_SMUL_EQ_ID,
+  SUBMODULE_OF_MODULE_ON, MODULE_MONOMORPHISM_SQUARE,
+  MODULE_MONOMORPHISM_EQ, MODULE_EPIMORPHISM_ISOMORPHISM_FACTOR,
+  ISOMORPHIC_MODULE_CONG, MODULE_ISOMORPHISM_QUOTIENT_MAP,
+  MODULE_MONOMORPHISM_PROD_MODULE_PAIRED,
   MODULE_BILINEAR_EPIMORPHISM_FACTOR, MODULE_EXACTNESS_EPIMORPHISM_ZERO,
   MODULE_EXACTNESS_ELEMENTWISE,
   SHORT_EXACT_MODULE_SEQUENCE_QUOTIENT_IMAGE_SMUL,
-  MODULE_IMAGE_KERNEL_ISOMORPHISMS, MODULE_EXACTNESS_ISOMORPHISMS,
+  MODULE_IMAGE_KERNEL_LADDER, MODULE_EXACTNESS_LADDER,
   MODULE_EXACTNESS_TRANSPORT, MODULE_SPAN_IMAGE_FREE_MODULE,
   MODULE_SPAN_ZMODULE, FINITELY_GENERATED_MODULE_ZMODULE,
   FINITELY_GENERATED_PROD_MODULE, FINITELY_GENERATED_SUM_MODULE,
   MODULE_ISOMORPHISM_QUOTIENT_RING_ALGEBRA_MODULE,
   MODULE_SPAN_QUOTIENT_MODULE_EQ_CARRIER,
-  MODULE_INDEPENDENT_IMAGE_INJECTIVE_FINITE_SUPPORT,
   MODULE_HOMOMORPHISM_GROUP_SUM_SMUL_IMAGE, IN_HOM_MODULE,
   HOM_MODULE_SUBSET_EXTENSIONAL, HOM_MODULE_PRECOMPOSE_ISOMORPHISM,
   HOM_MODULE_LEFT_EXACT_CONTRAVARIANT, HOM_MODULE_SHORT_EXACT_EXTEND,
@@ -106,7 +116,8 @@ The new theorems:
   MODULE_HOMOMORPHISM_RESTRICT_SCALARS_EPIMORPHISM, MODULE_MOD_IDEAL_ALT.
 
   Algebra/vectorspaces.ml: MODULE_INDEPENDENT_SING,
-  FREE_MODULE_MAP_NATURALITY, MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE,
+  FREE_MODULE_MAP_NATURALITY, MODULE_HOMOMORPHISMS_EQ_FROM_FREE_MODULE_MAP,
+  MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE,
   ISOMORPHIC_FINITE_FREE_MODULES, MODULE_DIMENSION_EQ_0,
   MODULE_SPANNING_CARD_LE_DIMENSION.
 
@@ -115,7 +126,8 @@ The new theorems:
   TENSOR_MODULE_MAP_KERNEL_SUBSET_GEN, TENSOR_MODULE_MAP_SWAP_IMAGE_KERNEL,
   MODULE_HOMOMORPHISM_INTO_RESTRICT_LEFT_TENSOR_MODULE,
   LEFT_TENSOR_MODULE_LIFT, BASE_CHANGE_MODULE_ACTION_GEN,
-  BASE_CHANGE_UNIT_IN_CARRIER, BASE_CHANGE_LIFT_GEN, BASE_CHANGE_LIFT_EXISTS,
+  BASE_CHANGE_UNIT_IN_CARRIER, BASE_CHANGE_LIFT_GEN,
+  BASE_CHANGE_LIFT_EXISTS,
   MODULE_HOMOMORPHISMS_EQ_FROM_BASE_CHANGE_MODULE_GEN,
   MODULE_ISOMORPHISMS_BASE_CHANGE_FREE_MODULE,
   MODULE_BILINEAR_BASE_CHANGE_LIFT.
@@ -163,7 +175,6 @@ The new theorems:
   MODULE_LENGTH_QUOTIENT_MODULE_SUBSET,
   ARTINIAN_QUOTIENT_RING_PRIME_IMP_MAXIMAL,
   ARTINIAN_RING_MAXIMAL_PRODUCT_NILRADICAL,
-  ARTINIAN_RING_PRODUCT_LOCAL_RINGS,
   FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN.
 
   Algebra/algebras.ml: ALGEBRA_HOMOMORPHISM_IMP_RING_HOMOMORPHISMS,
@@ -171,20 +182,13 @@ The new theorems:
 
   Algebra/kahler.ml: DERIVATION_SUM, TENSOR_RING_DERIVATION_EXISTS,
   DERIVATIONS_EQ_FROM_TENSOR_RING, KAHLER_D_IN_CARRIER,
-  KAHLER_MODULE_UNIQUE_ALT, KAHLER_LIFT_EPIMORPHISM, KAHLER_LIFT_KERNEL_SPAN,
-  KAHLER_MODULE_QUOTIENT_RING_UNIVERSAL, MODULE_SPAN_BASE_CHANGE_KAHLER_D,
-  BASE_CHANGE_KAHLER_MODULE_UNIVERSAL.
+  KAHLER_MODULE_UNIQUE_ALT, KAHLER_LIFT_EPIMORPHISM,
+  KAHLER_LIFT_KERNEL_SPAN, KAHLER_MODULE_QUOTIENT_RING_UNIVERSAL,
+  MODULE_SPAN_BASE_CHANGE_KAHLER_D, BASE_CHANGE_KAHLER_MODULE_UNIVERSAL.
 
   Algebra/ring_completion.ml: COMPATIBLE_SEQUENCE_IDEAL_POW,
-  ADICALLY_COMPLETE_IDEMPOTENT_LIFT_UNIQUE, ADIC_COMPLETION_RING_UNIT_EQ,
-  ADIC_COMPLETION_RING_UNIT_COMPONENT_1,
-  ADIC_COMPLETION_KERNEL_SUBSET_IDEAL_POW_GEN,
-  IDEAL_POW_ADIC_COMPLETION_RING_GEN, ADIC_COMPLETION_RING_IDEAL_GEN,
-  ADIC_COMPLETION_RING_MAP_APPROX_GEN,
-  ADICALLY_COMPLETE_ADIC_COMPLETION_RING_GEN,
-  ADIC_COMPLETION_IDEAL_SUBSET_JACOBSON_RADICAL_GEN,
-  LOCAL_RING_ADIC_COMPLETION_RING, LOCAL_ADIC_COMPLETION_RING_GEN,
-  ADIC_COMPLETION_RING_PRINCIPAL_KERNEL_GEN.
+  ADICALLY_COMPLETE_IDEMPOTENT_LIFT_UNIQUE,
+  ADIC_COMPLETION_RING_UNIT_COMPONENT_1, LOCAL_RING_ADIC_COMPLETION_RING.
 
   Algebra/completion.ml: ARTIN_REES_RING,
   KRULL_INTERSECTION_JACOBSON_SUBMODULE, ADIC_COMPLETION_SCALAR_GROUP_SUM,
@@ -192,7 +196,6 @@ The new theorems:
 
   Algebra/group_modules.ml: MODULE_HOMOMORPHISM_COINDUCED_PROJECTION,
   GROUP_COINDUCED_PRODUCT_MODULE_ISOMORPHISM,
-  GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY_GEN,
   GROUP_COINDUCED_COINDUCED_ISOMORPHISMS.
 
   Algebra/group_cohomology.ml: GROUP_COBOUNDARY_EQ_ID,
@@ -207,71 +210,196 @@ The new theorems:
   GROUP_COMPATIBLE_COHOMOLOGY_MAP_TRIVIAL_HOMOMORPHISM,
   GROUP_DIMENSION_SHIFT_COPY, GROUP_COCYCLES_SHAPIRO,
   SEQUENCE_HEAD_TAIL_INJECTIVE, SEQUENCE_HEAD_INJECTIVE,
-  GROUP_INVARIANTS_SHORT_EXACT_GEN, GROUP_CONJUGATION_COMPATIBLE_SUBGROUPS,
-  GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION_ALT.
+  GROUP_CONJUGATION_COMPATIBLE_SUBGROUPS.
 
   Algebra/cup_products.ml: GROUP_CUP_COCHAIN_ID,
   GROUP_COBOUNDARY_CUP_COCHAIN_COCYCLE.
 
   Algebra/tate_cohomology.ml: SUBMODULE_GROUP_TATE_COHOMOLOGY_0,
-  SUBMODULE_GROUP_TATE_COHOMOLOGY_MINUS1, CARD_EQ_CARTESIAN_PRODUCT_SING,
-  HAS_SIZE_CARTESIAN_PRODUCT.
+  SUBMODULE_GROUP_TATE_COHOMOLOGY_MINUS1.
 
-Fourteen theorems of Algebra lose a hypothesis that their proofs do not
-use. The other hypotheses, the variables and their order stay as they are,
-except in the last two:
+  Algebra/nullstellensatz.ml: RING_VARIETY_VANISHING_IDEAL_GALOIS.
 
-  MODULE_BASIS_SUBMODULE: module r (V,e).
-  MODULE_IDEAL_PRODUCT_SPAN_REPRESENTATION: FINITE b.
-  DUAL_MODULE_MAP: module r N.
-  PID_MODULE_RANK_UNIQUE: PID r, which becomes integral_domain r.
-  MODULE_BILINEAR_TENSOR_MODULE_EQ: module r M /\ module r N.
-  TENSOR_MODULE_MAP_ID, SEMILINEAR_TENSOR_MAP_ID: module r M /\ module r N.
-  BASE_CHANGE_MAP_ID, SEMILINEAR_BASE_CHANGE_MAP_ID:
-  ring_homomorphism(r,s) h /\ module r M.
-  GROUP_MODULE_HOMOMORPHISM_INVERSE: group_module r G N act'.
-  GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE,
-  GROUP_MODULE_ISOMORPHISM_PERMUTATION_SING: group_module r G M act.
-  GROUP_MODULE_RELATIVE_NORM_RESTRICTION, GROUP_COHOMOLOGY_0_CLASS:
-  group_module r G M act, and with it the variable r.
+76 theorems that existed before this entry are restated. Where nothing
+else is said the other hypotheses, the variables and their order stay.
 
-A proof that rewrites or simplifies with one of them, or leaves its
+Hypotheses that were not needed are gone from:
+
+  Algebra/modules.ml: MODULE_BASIS_SUBMODULE (module r (V,e)),
+  MODULE_IDEAL_PRODUCT_SPAN_REPRESENTATION (FINITE b), DUAL_MODULE_MAP
+  (module r N), SHORT_EXACT_MODULE_SEQUENCE_ISOMORPHISMS (the second of its
+  two inverse equations, f2(h2 y) = y).
+
+  Algebra/vectorspaces.ml: MODULE_SPAN_EXCHANGE (x IN group_carrier G); the
+  premise that the spanning or generating set lies in the carrier in
+  MODULE_SPANNING_CONTAINS_BASIS, MODULE_SPANNING_CARD_GE_DIMENSION,
+  MODULE_INDEPENDENT_LE_SPAN, MODULE_INDEPENDENT_CARD_SPANNING,
+  MODULE_SPAN_CONTAINS_BASIS and SUBMODULE_SPANNING_CARD_GE_DIMENSION;
+  MODULE_HOMOMORPHISM_FREE_MODULE_BASE_CHANGE (FINITE l).
+
+  Algebra/pidmodules.ml: PID_MODULE_RANK_UNIQUE (PID r, which becomes
+  integral_domain r), PID_INDEPENDENT_LE_SPAN (c SUBSET group_carrier G).
+
+  Algebra/tensor.ml: MODULE_BILINEAR_TENSOR_MODULE_EQ,
+  MODULE_BILINEAR_TENSOR_MODULE_ASSOC, TENSOR_MODULE_MAP_ID and
+  SEMILINEAR_TENSOR_MAP_ID (module r M /\ module r N), BASE_CHANGE_MAP_ID
+  and SEMILINEAR_BASE_CHANGE_MAP_ID (ring_homomorphism(r,s) h /\
+  module r M), SEMILINEAR_TENSOR_MAP_UNIQUE (its first seven hypotheses),
+  and the first clause of PURE_TENSOR_BILINEAR and PURE_TENSOR_BILINEAR_GEN
+  (a pure tensor is in the carrier for all x and y).
+
+  Algebra/matrix_groups.ml: the component rules hold at every pair of
+  indices, without bounds: RING_MATRIX_0_COMPONENT,
+  RING_MATRIX_ADD_COMPONENT, RING_MATRIX_NEG_COMPONENT,
+  RING_MATRIX_SUB_COMPONENT, RING_MATRIX_CMUL_COMPONENT,
+  RING_MATRIX_MAP_COMPONENT, RING_MATRIX_TRANSP_COMPONENT,
+  RING_MATRIX_MUL_COMPONENT, RING_MATRIX_VECTOR_MUL_COMPONENT,
+  RING_VECTOR_0_COMPONENT, RING_VECTOR_ADD_COMPONENT,
+  RING_VECTOR_NEG_COMPONENT, RING_VECTOR_SUB_COMPONENT,
+  RING_VECTOR_CMUL_COMPONENT and RING_VECTOR_GROUP_SUM_COMPONENT.
+  RING_VECTOR_MATRIX_COLUMN, RING_MATRIX_VECTOR_MUL_BASIS,
+  RING_MATRIX_MUL_SINGLE, RING_MATRIX_MUL_TRANSVECTION and
+  RING_MATRIX_MUL_DIAGONAL lose the bounds on the index that the right-hand
+  side does not test.
+
+  Algebra/group_modules.ml: GROUP_MODULE_HOMOMORPHISM_INVERSE
+  (group_module r G N act'), GROUP_MODULE_ISOMORPHISM_PERMUTATION_MODULE and
+  GROUP_MODULE_ISOMORPHISM_PERMUTATION_SING (group_module r G M act),
+  GROUP_MODULE_RELATIVE_NORM_RESTRICTION (group_module r G M act, and with
+  it the variable r), GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_POSTCOMPOSE
+  (group_module r G N actN), GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE
+  (group_module r G V actV and group_module r G M actM),
+  GROUP_MODULE_HOM_MODULE_SHORT_EXACT_DIVISIBLE
+  (group_module integer_ring D X actX).
+
+  Algebra/group_cohomology.ml: GROUP_COHOMOLOGY_0_CLASS
+  (group_module r G M act, and with it the variable r),
+  GROUP_COHOMOLOGY_MAP_0 (group_module r G N act').
+
+  Algebra/cup_products.ml: GROUP_CUP_COCHAIN_ASSOC (the pairing of M1 and
+  M2 into P12, and with it the variables P12, act1 and a12).
+
+  Library/grouptheory.ml: GROUP_SUM_HOMOMORPHIC_IMAGE (abelian_group G /\
+  abelian_group H), GROUP_DISCRETE_LOG_ISOMORPHISM
+  (subgroup_generated G {s} = G).
+
+  ANT/integral_primes.ml: INTEGRAL_EXTENSION_PRIME_NONZERO
+  (ring_monomorphism(r,s) f).
+
+A proof that rewrites or simplifies with one of these, or leaves its
 hypotheses to ASM_REWRITE_TAC or ASM_SIMP_TAC, needs no change. A proof
-that applies one of them by MATCH_MP_TAC or ANTS_TAC and then proves the
-hypotheses one by one has a goal fewer (two for the theorems that lose
-two). A proof that has PID r and applies PID_MODULE_RANK_UNIQUE adds
-PID_IMP_INTEGRAL_DOMAIN to the theorems that prove the hypotheses. The four
-theorems on identity maps had their hypotheses in front of a second
-quantifier and are now of the form
+that applies one by MATCH_MP_TAC or ANTS_TAC and then proves the hypotheses
+one by one has a goal fewer for each hypothesis that is gone. A proof that
+has PID r and applies PID_MODULE_RANK_UNIQUE adds PID_IMP_INTEGRAL_DOMAIN to
+the theorems that prove the hypotheses. Where a theorem has no hypothesis
+left (the component rules, and the first clause of PURE_TENSOR_BILINEAR)
+or had its hypotheses in front of a second quantifier (the four theorems
+on identity maps, which are now of the form
 
   |- !r (M:B group#(A->B->B)) (N:C group#(A->C->C)) z.
           z IN group_carrier(FST(tensor_module r (M,N)))
           ==> tensor_module_map r (M,N) (M,N) (\x. x) (\y. y) z = z
 
-They rewrite under SIMP_TAC as before, but MATCH_MP_TAC does not apply them
-to a goal that begins with the quantifier of z: MATCH_ACCEPT_TAC does. In
-GROUP_MODULE_RELATIVE_NORM_RESTRICTION and GROUP_COHOMOLOGY_0_CLASS the
-ring r occurred in the dropped hypothesis alone, so it is no longer a
-variable of the theorem, as in
+), MATCH_MP_TAC no longer applies it: use MATCH_ACCEPT_TAC, or the theorem
+as a rewrite. Where a variable has left the prefix an instantiation list
+loses that term, and after MATCH_MP_TAC there is nothing to give for it by
+EXISTS_TAC.
 
-  |- !G (M:B group#(A->B->B)) (act:K->B->B) x.
-          x IN group_invariants G M act
-          ==> group_cohomology_class G M act 0 (\t:num->K. x) = {\t. x}
+These take a more general or a stronger statement:
 
-An instantiation list for one of these two loses its first term, and after
-MATCH_MP_TAC there is no r to give by EXISTS_TAC.
+  Algebra/ring_completion.ml: ADIC_COMPLETION_KERNEL_SUBSET_IDEAL_POW,
+  IDEAL_POW_ADIC_COMPLETION_RING, ADIC_COMPLETION_RING_IDEAL,
+  ADIC_COMPLETION_RING_MAP_APPROX, ADICALLY_COMPLETE_ADIC_COMPLETION_RING
+  and ADIC_COMPLETION_IDEAL_SUBSET_JACOBSON_RADICAL have
+  finitely_generated_ideal r j where they had noetherian_ring r /\
+  ring_ideal r j, and LOCAL_ADIC_COMPLETION_RING has
+  finitely_generated_ideal r m /\ maximal_ideal r m. Every proof that
+  applies one of these has to supply the new hypothesis: over a Noetherian
+  ring by the definition noetherian_ring (as a rewrite of the hypothesis,
+  or given to what proves the hypotheses), and for ideal_generated r s
+  with s finite by FINITELY_GENERATED_IDEAL_GENERATED.
+  ADIC_COMPLETION_RING_PRINCIPAL_KERNEL has t IN ring_carrier r for
+  ring_regular r t. ADIC_COMPLETION_RING_UNIT is an equivalence: an element
+  of the completion is a unit iff all its components are.
 
-Four theorems that existed before take their proofs from the new lemmas,
-with the same statements. GROUP_SUM_HOMOMORPHIC_IMAGE
-(Library/grouptheory.ml) is an instance of GROUP_SUM_HOMOMORPHIC_IMAGE_GEN,
-which now stands before it. FIELD_OF_FRACTIONS_BASE_EXTENSION
-(Library/galois.ml) uses FIELD_OF_FRACTIONS_FRACTION_RING_ISOMORPHISM.
+  Algebra/modules.ml: in MODULE_INDEPENDENT_IMAGE_INJECTIVE the hypothesis
+  on the families of coefficients speaks of those with finite support (as
+  it stood, the theorem said nothing for an infinite index set).
+
+  Algebra/localization.ml: MODULE_LOCALIZATION_UNIVERSAL has a third
+  conjunct under its existential quantifier, the uniqueness of the
+  extension on the carrier, as TENSOR_MODULE_UNIVERSAL has.
+
+  Algebra/artinian.ml: ARTINIAN_RING_STRUCTURE gives ~(k = 0) and the map
+  that is the isomorphism onto the product of the quotients by the powers
+  of the maximal ideals.
+
+  Algebra/nullstellensatz.ml: WEAK_NULLSTELLENSATZ gives a point of
+  cartesian_product s (\v. ring_carrier k).
+
+  Algebra/group_modules.ml: GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY gives the
+  copy of the dimension shift in any type C into which K->B embeds.
+
+  Algebra/group_cohomology.ml: GROUP_INVARIANTS_SHORT_EXACT is the statement
+  for the invariants of G itself (no subgroup N, no normality); the second
+  conjunct of GROUP_COHOMOLOGY_RESTRICTION_CONJUGATION is the equation
+  between the two restrictions.
+
+  ANT/integral.ml: INTEGRALLY_CLOSED_MONIC_FACTOR and
+  INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION hold for any field of fractions k
+  of r with its embedding j (two more variables; the old statements are
+  the instance fraction_ring r, by FIELD_OF_FRACTIONS_FRACTION_RING), and
+  the first is without the membership of a in the polynomial ring.
+
+  Library/ring_det.ml: FUNCTIONS_INDEPENDENT_SPAN takes the independent
+  functions over any finite index set u with CARD t <= CARD u.
+
+  Library/symmetric_group.ml: SOLVABLE_SYMMETRIC_GROUP is
+  !s. solvable_group(symmetric_group s) <=> FINITE s /\ CARD s <= 4.
+
+Three theorems are renamed, since their _GEN did not mean the form with a
+module variable: TENSOR_RING_SUBRING_GENERATED_GEN is
+TENSOR_RING_SUBRING_GENERATED_GENERATORS, GROUP_PERIODIC_HOMOLOGY_MAP_GEN is
+GROUP_PERIODIC_HOMOLOGY_MAP_ADDITIVE_MODULO_IMAGE, and
+MODULE_MINIMAL_POLYNOMIAL_GEN is MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR.
+
+Five names are gone, each for a theorem that says the same or more:
+GROUP_SUM_HOMOMORPHIC_IMAGE_GEN (GROUP_SUM_HOMOMORPHIC_IMAGE has its
+statement), FUNCTIONS_INDEPENDENT_MONOMORPHIC_IMAGE
+(FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE: the same variables and conclusion,
+for a homomorphism and without field r'),
+PURE_TENSOR_IN_CARRIER_ALGEBRA_MODULE (PURE_TENSOR_IN_CARRIER),
+KRULL_INTERSECTION_LOCAL_SUBMODULE (KRULL_INTERSECTION_JACOBSON_SUBMODULE,
+with PROPER_IMP_RING_IDEAL, JACOBSON_RADICAL_LOCAL_RING and
+PROPER_IDEAL_SUBSET_NONUNITS for its hypotheses) and
+WEAK_NULLSTELLENSATZ_POINT (WEAK_NULLSTELLENSATZ has its statement).
+
+Two theorems move to an earlier file, so that every session that had them
+has them. INTEGRAL_ELEMENT_DENOMINATOR moves from ANT/dedekind_extension.ml
+to ANT/integral.ml, where it is proved from INTEGRAL_ELEMENT_SCALE.
+CARD_CARTESIAN_PRODUCT stood with the same statement and two proofs in
+Algebra/tate_cohomology.ml and in Baker/intpoly.ml; it is now once in
+Library/card.ml, with CARD_EQ_CARTESIAN_PRODUCT_SING and
+HAS_SIZE_CARTESIAN_PRODUCT.
+
+Two theorems that existed before take their proofs from the new lemmas,
+with the same statements: FIELD_OF_FRACTIONS_BASE_EXTENSION
+(Library/galois.ml) uses FIELD_OF_FRACTIONS_FRACTION_RING_ISOMORPHISM, and
 CHINESE_REMAINDER_PRODUCT_RING (ANT/ideal_arith.ml) follows from
 RING_KERNEL_PRODUCT_QUOTIENT_RING and
-RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING, which now stand before it. And
-INTEGRAL_ELEMENT_DENOMINATOR is proved from INTEGRAL_ELEMENT_SCALE, for
-which it has moved from ANT/dedekind_extension.ml to ANT/integral.ml; the
-first file loads the second, so every session that had the theorem has it.
+RING_EPIMORPHISM_PRODUCT_QUOTIENT_RING, which now stand before it.
+
+In the ML code of Algebra, MODULE_VAR_RULE and MODULE_PAIR_RULE failed on a
+theorem with hypotheses in which one of the names that they choose, or one
+of the bound names of the theorem, is free; they now choose and open the
+quantifiers with variants and keep the hypotheses as they are. On theorems
+without hypotheses they give what they gave. MODULE_LOCALEQUIV_EQ_TAC takes
+the ring from the assumption on the multiplicative system and works for a
+ring of any name and type. Three ML values are new: MODULE_LAWS (the part
+that MODULE_ASM_SIMP_TAC and GEN_MODULE_DEEP_ASM_SIMP_TAC share),
+RING_SUM_SIMP_TAC (simplification with the congruence RING_SUM_NUMSEG_CONG,
+which is not added to the basic congruences) and INDEX_INRANGE_TAC (for the
+component rules).
 
 Multivariate/complex_algebra.ml called prioritize_complex() at its head and
 left the state so. A session that loaded it without

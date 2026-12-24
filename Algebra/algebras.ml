@@ -1645,19 +1645,6 @@ let tensor_ring_mul = new_definition
                    (algebra_module (r,s) h,algebra_module (r,t) k)
                    (ring_mul s a) (ring_mul t b) w) z`;;
 
-let PURE_TENSOR_IN_CARRIER_ALGEBRA_MODULE = prove
- (`!r s t (h:A->B) (k:A->C) x y.
-        ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
-        x IN ring_carrier s /\ y IN ring_carrier t
-        ==> pure_tensor r (algebra_module (r,s) h,algebra_module (r,t) k) x y
-            IN group_carrier(FST(tensor_module r
-                 (algebra_module (r,s) h,algebra_module (r,t) k)))`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `algebra_module (r:A ring,s:B ring) h`;
-                 `algebra_module (r:A ring,t:C ring) k`]
-                PURE_TENSOR_BILINEAR_GEN) THEN
-  ASM_SIMP_TAC[MODULE_ALGEBRA_MODULE; ALGEBRA_MODULE; RING_ADDITIVE_GROUP]);;
-
 let TENSOR_MODULE_MAP_RING_MUL = prove
  (`!r s t (h:A->B) (k:A->C) a b.
         ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
@@ -1796,7 +1783,7 @@ let TENSOR_RING_MUL_TENSOR = prove
                 MODULE_BILINEAR_TENSOR_RING_MUL) THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`;
                  `x:B`; `y:C`] TENSOR_MODULE_MAP_RING_MUL) THEN
-  ASM_SIMP_TAC[PURE_TENSOR_IN_CARRIER_ALGEBRA_MODULE]);;
+  ASM_SIMP_TAC[PURE_TENSOR_IN_CARRIER]);;
 
 let TENSOR_RING_MUL_SYM = prove
  (`!r s t (h:A->B) (k:A->C) z w.
@@ -1840,7 +1827,8 @@ let TENSOR_RING_MUL_LID = prove
   REPEAT STRIP_TAC THEN
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`]
                 MODULE_BILINEAR_TENSOR_RING_MUL) THEN
-  ASM_REWRITE_TAC[module_bilinear] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(STRIP_ASSUME_TAC o REWRITE_RULE[module_bilinear] o CONJUNCT1) THEN
   UNDISCH_TAC
    `(w:(B#C->A)->bool) IN group_carrier(FST(tensor_module r
       (algebra_module (r:A ring,s:B ring) (h:A->B),
@@ -1849,8 +1837,8 @@ let TENSOR_RING_MUL_LID = prove
   MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN THEN
   EXISTS_TAC `tensor_module r (algebra_module (r:A ring,s:B ring) h,
                                algebra_module (r:A ring,t:C ring) k)` THEN
-  ASM_SIMP_TAC[MODULE_TENSOR_MODULE; MODULE_HOMOMORPHISM_ID; RING_1;
-               PURE_TENSOR_IN_CARRIER_ALGEBRA_MODULE; ETA_AX] THEN
+  ASM_SIMP_TAC[MODULE_TENSOR_MODULE; MODULE_HOMOMORPHISM_ID;
+               PURE_TENSOR_IN_CARRIER; ETA_AX] THEN
   REWRITE_TAC[ALGEBRA_MODULE; RING_ADDITIVE_GROUP] THEN
   ASM_SIMP_TAC[TENSOR_RING_MUL_TENSOR; RING_1; RING_MUL_LID]);;
 
@@ -1932,7 +1920,7 @@ let TENSOR_RING = prove
                CONJUNCT1) THEN
     REPEAT CONJ_TAC THENL
      [REWRITE_TAC[GROUP_ID];
-      ASM_SIMP_TAC[RING_1; PURE_TENSOR_IN_CARRIER_ALGEBRA_MODULE];
+      REWRITE_TAC[PURE_TENSOR_IN_CARRIER];
       SIMP_TAC[GROUP_INV];
       SIMP_TAC[GROUP_MUL];
       ASM_SIMP_TAC[];
@@ -1965,10 +1953,10 @@ let TENSOR_RING = prove
 (* and these are determined by their values on the pure tensors              *)
 (* (MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_RING). The images under inl and inr  *)
 (* of sets that generate s and t as rings generate s (x) t                   *)
-(* (TENSOR_RING_SUBRING_GENERATED_GEN), so two ring homomorphisms out of     *)
-(* s (x) t that agree on the images of inl and inr agree, and algebra maps   *)
-(* f: s -> w and g: t -> w into one r-algebra factor through s (x) t, by     *)
-(* x (x) y |-> f x * g y (TENSOR_RING_UNIVERSAL).                            *)
+(* (TENSOR_RING_SUBRING_GENERATED_GENERATORS), so two ring homomorphisms out *)
+(* of s (x) t that agree on the images of inl and inr agree, and algebra     *)
+(* maps f: s -> w and g: t -> w into one r-algebra factor through s (x) t,   *)
+(* by x (x) y |-> f x * g y (TENSOR_RING_UNIVERSAL).                         *)
 (* ------------------------------------------------------------------------- *)
 
 let tensor_ring_inl = new_definition
@@ -2116,19 +2104,17 @@ let RING_HOMOMORPHISM_TENSOR_RING_INR = prove
 
 let TENSOR_RING_INL = prove
  (`!r s t (h:A->B) (k:A->C) x.
-        ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
-        x IN ring_carrier s
+        ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k
         ==> tensor_ring_inl (r,s,t) (h,k) x IN
             ring_carrier(tensor_ring (r,s,t) (h,k))`,
-  MESON_TAC[RING_HOMOMORPHISM_TENSOR_RING_INL; RING_HOMOMORPHISM_IN_CARRIER]);;
+  SIMP_TAC[TENSOR_RING; tensor_ring_inl; PURE_TENSOR_IN_CARRIER]);;
 
 let TENSOR_RING_INR = prove
  (`!r s t (h:A->B) (k:A->C) y.
-        ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
-        y IN ring_carrier t
+        ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k
         ==> tensor_ring_inr (r,s,t) (h,k) y IN
             ring_carrier(tensor_ring (r,s,t) (h,k))`,
-  MESON_TAC[RING_HOMOMORPHISM_TENSOR_RING_INR; RING_HOMOMORPHISM_IN_CARRIER]);;
+  SIMP_TAC[TENSOR_RING; tensor_ring_inr; PURE_TENSOR_IN_CARRIER]);;
 
 let RING_HOMOMORPHISM_TENSOR_RING_STRUCTURE = prove
  (`!r s t (h:A->B) (k:A->C).
@@ -2387,7 +2373,7 @@ let TENSOR_RING_SUBRING_GENERATED = prove
   REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; ALGEBRA_MODULE] THEN
   ASM_SIMP_TAC[]);;
 
-let TENSOR_RING_SUBRING_GENERATED_GEN = prove
+let TENSOR_RING_SUBRING_GENERATED_GENERATORS = prove
  (`!r s t (h:A->B) (k:A->C) b c.
         ring_homomorphism(r,s) h /\ ring_homomorphism(r,t) k /\
         subring_generated s b = s /\ subring_generated t c = t
@@ -3581,8 +3567,7 @@ let MODULE_ISOMORPHISM_BASE_CHANGE_TENSOR_RING = prove
   MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN THEN
   EXISTS_TAC `tensor_module r (algebra_module (r:A ring,s:B ring) h,
                                algebra_module (r:A ring,t:C ring) k)` THEN
-  ASM_SIMP_TAC[MODULE_TENSOR_MODULE; PURE_TENSOR_IN_CARRIER_ALGEBRA_MODULE;
-               RING_1; ETA_AX] THEN
+  ASM_SIMP_TAC[MODULE_TENSOR_MODULE; PURE_TENSOR_IN_CARRIER; ETA_AX] THEN
   REWRITE_TAC[ALGEBRA_MODULE; RING_ADDITIVE_GROUP] THEN
   ASM_SIMP_TAC[TENSOR_RING_MUL_TENSOR; RING_1; RING_MUL_LID]);;
 
@@ -3628,7 +3613,7 @@ let FINITE_TYPE_ALGEBRA_BASE_CHANGE = prove
   MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `t:C ring`; `h:A->B`; `k:A->C`;
                  `ring_carrier s:B->bool`;
                  `IMAGE (k:A->C) (ring_carrier r) UNION c`]
-    TENSOR_RING_SUBRING_GENERATED_GEN) THEN
+    TENSOR_RING_SUBRING_GENERATED_GENERATORS) THEN
   ASM_REWRITE_TAC[SUBRING_GENERATED_RING_CARRIER] THEN
   DISCH_THEN(fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
   AP_TERM_TAC THEN REWRITE_TAC[IMAGE_UNION; GSYM IMAGE_o] THEN

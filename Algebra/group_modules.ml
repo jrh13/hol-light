@@ -1240,7 +1240,6 @@ let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_POSTCOMPOSE = prove
  (`!r G (V:C group#(A->C->C)) (actV:K->C->C) (M:B group#(A->B->B))
        (N:D group#(A->D->D)) actM actN u.
         group_module r G V actV /\ group_module r G M actM /\
-        group_module r G N actN /\
         group_module_homomorphism r G (M,N) (actM,actN) u
         ==> group_module_homomorphism r G
              (hom_module r (V,M),hom_module r (V,N))
@@ -1249,9 +1248,6 @@ let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_POSTCOMPOSE = prove
              (\f. RESTRICTION (group_carrier(FST V)) (u o f))`,
   REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
   STRIP_TAC THEN
-  EVERY_ASSUM(fun th ->
-    try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
-    with Failure _ -> ALL_TAC) THEN
   REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION)) THEN
   CONJ_TAC THENL
    [ASM_SIMP_TAC[MODULE_VAR_RULE HOM_MODULE_POSTCOMPOSE]; ALL_TAC] THEN
@@ -1262,8 +1258,7 @@ let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_POSTCOMPOSE = prove
 let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE = prove
  (`!r G (V:C group#(A->C->C)) (W:D group#(A->D->D)) (actV:K->C->C) actW
        (M:B group#(A->B->B)) actM u.
-        group_module r G V actV /\ group_module r G W actW /\
-        group_module r G M actM /\
+        group_module r G W actW /\
         group_module_homomorphism r G (W,V) (actW,actV) u
         ==> group_module_homomorphism r G
              (hom_module r (V,M),hom_module r (W,M))
@@ -1272,10 +1267,7 @@ let GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE = prove
              (\f. RESTRICTION (group_carrier(FST W)) (f o u))`,
   REPEAT GEN_TAC THEN REWRITE_TAC[group_module_homomorphism] THEN
   STRIP_TAC THEN
-  EVERY_ASSUM(fun th ->
-    try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
-    with Failure _ -> ALL_TAC) THEN
-  REPEAT(FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION)) THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o MATCH_MP GROUP_MODULE_ACTION) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
   CONJ_TAC THENL
    [ASM_SIMP_TAC[MODULE_VAR_RULE HOM_MODULE_PRECOMPOSE]; ALL_TAC] THEN
@@ -1421,7 +1413,6 @@ let GROUP_MODULE_HOM_MODULE_SHORT_EXACT_DIVISIBLE = prove
     (j:E->Q) (q:Q->Y).
         group_module integer_ring D R actR /\
         group_module integer_ring D P actP /\
-        group_module integer_ring D X actX /\
         group_module integer_ring D C actC /\
         group_module_homomorphism integer_ring D (R,P) (actR,actP) j /\
         group_module_homomorphism integer_ring D (P,X) (actP,actX) q /\
@@ -1446,7 +1437,7 @@ let GROUP_MODULE_HOM_MODULE_SHORT_EXACT_DIVISIBLE = prove
   EVERY_ASSUM(fun th -> try ASSUME_TAC(MATCH_MP GROUP_MODULE_IMP_MODULE th)
                         with Failure _ -> ALL_TAC) THEN
   ASM_SIMP_TAC[GROUP_MODULE_HOMOMORPHISM_HOM_MODULE_PRECOMPOSE] THEN
-  MATCH_MP_TAC HOM_MODULE_SHORT_EXACT_EXTEND THEN ASM_REWRITE_TAC[] THEN
+  ASM_SIMP_TAC[HOM_MODULE_SHORT_EXACT_EXTEND] THEN
   X_GEN_TAC `k:E->B` THEN DISCH_TAC THEN
   MATCH_MP_TAC(MODULE_VAR_RULE
     MODULE_HOMOMORPHISM_EXTEND_DIVISIBLE_INJECTIVE) THEN
@@ -3442,8 +3433,9 @@ let GROUP_COINDUCED_TRACE = prove
 (* that for every module C the modules of homomorphisms into C form a short  *)
 (* exact sequence Hom(M_1,C) -> Hom(Coind M,C) -> Hom(M,C). The dimension    *)
 (* shift of a module with carrier type B has the carrier type (K->B)->bool;  *)
-(* when K->B embeds in B it has an isomorphic copy with carrier type B       *)
-(* again, so that an induction on the degree can stay in one type.           *)
+(* when K->B embeds in a type C it has an isomorphic copy with carrier type  *)
+(* C, so that the modules of an induction on the degree by dimension         *)
+(* shifting can stay in one type.                                            *)
 (* ------------------------------------------------------------------------- *)
 
 let group_dimension_shift = new_definition
@@ -3517,47 +3509,6 @@ let GROUP_DIMENSION_SHIFT_SHORT_EXACT = prove
   STRIP_TAC THEN ASM_REWRITE_TAC[]);;
 
 let GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY = prove
- (`!r G (M:B group#(A->B->B)) (act:K->B->B) (i:(K->B)->B).
-        group_module r G M act /\ (!f g. i f = i g ==> f = g)
-        ==> ?(N:B group#(A->B->B)) act' j.
-                group_module r G N act' /\
-                group_module_homomorphism r G
-                 (group_dimension_shift G M act,N)
-                 (group_dimension_shift_action G M act,act') j /\
-                module_isomorphism r (group_dimension_shift G M act,N) j`,
-  REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC ASSUME_TAC) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:K group`; `M:B group#(A->B->B)`;
-                 `act:K->B->B`] GROUP_DIMENSION_SHIFT_SHORT_EXACT) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(fun th ->
-    ASSUME_TAC(el 1 (CONJUNCTS th)) THEN MP_TAC(el 4 (CONJUNCTS th))) THEN
-  REWRITE_TAC[short_exact_module_sequence; MODULE_EPIMORPHISM;
-              group_image] THEN
-  DISCH_THEN(MP_TAC o CONJUNCT2 o CONJUNCT2 o CONJUNCT2) THEN
-  GEN_REWRITE_TAC LAND_CONV [EXTENSION] THEN
-  REWRITE_TAC[IN_IMAGE] THEN DISCH_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `G:K group`;
-    `group_dimension_shift G (M:B group#(A->B->B)) (act:K->B->B)`;
-    `group_dimension_shift_action G (M:B group#(A->B->B)) (act:K->B->B)`;
-    `\z. (i:(K->B)->B)
-          (@f. f IN group_carrier(FST(group_coinduced G {group_id G}
-                                       (M:B group#(A->B->B)) (\g:K x:B. x))) /\
-               group_dimension_shift_projection G M (act:K->B->B) f = z)`]
-   GROUP_MODULE_ISOMORPHIC_COPY) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[]; MESON_TAC[]] THEN
-  MAP_EVERY X_GEN_TAC [`z1:(K->B)->bool`; `z2:(K->B)->bool`] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-   (fun th -> FIRST_ASSUM(fun inj -> MP_TAC(MATCH_MP inj th))))) THEN
-  FIRST_X_ASSUM(fun th ->
-    MP_TAC(SPEC `z2:(K->B)->bool` th) THEN
-    MP_TAC(SPEC `z1:(K->B)->bool` th)) THEN
-  ASM_REWRITE_TAC[] THEN MESON_TAC[]);;
-
-(* The same with the copy in any type C that K->B embeds into                *)
-(* (GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY is the case C = B): this is what   *)
-(* keeps the modules of an induction by dimension shifting in one type.      *)
-let GROUP_DIMENSION_SHIFT_ISOMORPHIC_COPY_GEN = prove
  (`!r G (M:B group#(A->B->B)) (act:K->B->B) (i:(K->B)->C).
         group_module r G M act /\ (!f g. i f = i g ==> f = g)
         ==> ?(N:C group#(A->C->C)) act' j.
@@ -3889,7 +3840,16 @@ let GROUP_COINDUCED_INFLATION_ISOMORPHISM = prove
 let GROUP_COINDUCED_COINDUCED_ISOMORPHISMS = prove
  (`!r G h (M:B group#(A->B->B)).
         h subgroup_of G /\ module r M
-        ==> group_module_homomorphism r G
+        ==> module_isomorphisms r
+             (group_coinduced G h
+               (group_coinduced (subgroup_generated G h)
+                  {group_id(subgroup_generated G h)} M (\g:K x:B. x))
+               (group_coinduced_action (subgroup_generated G h)),
+              group_coinduced G {group_id G} M (\g:K x:B. x))
+             ((\ff. RESTRICTION (group_carrier G) (\x. ff x (group_id G))),
+              (\w. RESTRICTION (group_carrier G)
+                    (\x. RESTRICTION h (\z. w(group_mul G z x))))) /\
+            group_module_homomorphism r G
              (group_coinduced G h
                (group_coinduced (subgroup_generated G h)
                   {group_id(subgroup_generated G h)} M (\g:K x:B. x))
@@ -3905,22 +3865,11 @@ let GROUP_COINDUCED_COINDUCED_ISOMORPHISMS = prove
                (group_coinduced_action (subgroup_generated G h)))
              (group_coinduced_action G,group_coinduced_action G)
              (\w. RESTRICTION (group_carrier G)
-                   (\x. RESTRICTION h (\z. w(group_mul G z x)))) /\
-            (!ff. ff IN group_carrier(FST(group_coinduced G h
-                    (group_coinduced (subgroup_generated G h)
-                       {group_id(subgroup_generated G h)} M (\g:K x:B. x))
-                    (group_coinduced_action (subgroup_generated G h))))
-                  ==> RESTRICTION (group_carrier G)
-                       (\x. RESTRICTION h (\z.
-                          RESTRICTION (group_carrier G)
-                           (\x. ff x (group_id G)) (group_mul G z x))) = ff) /\
-            (!w. w IN group_carrier(FST(group_coinduced G {group_id G} M
-                                          (\g:K x:B. x)))
-                 ==> RESTRICTION (group_carrier G)
-                      (\x. RESTRICTION (group_carrier G)
-                            (\x. RESTRICTION h (\z. w(group_mul G z x))) x
-                            (group_id G)) = w)`,
+                   (\x. RESTRICTION h (\z. w(group_mul G z x))))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REWRITE_TAC[module_isomorphisms; group_module_homomorphism] THEN
+  MATCH_MP_TAC(TAUT
+   `(a /\ p) /\ (b /\ q) /\ c ==> (a /\ b /\ c) /\ (a /\ p) /\ (b /\ q)`) THEN
   MP_TAC(ISPECL [`r:A ring`; `subgroup_generated G (h:K->bool)`;
                  `M:B group#(A->B->B)`] GROUP_COINDUCED_TRIVIAL_SUBGROUP) THEN
   ASM_REWRITE_TAC[CONJUNCT2 SUBGROUP_GENERATED] THEN
@@ -3952,9 +3901,9 @@ let GROUP_COINDUCED_COINDUCED_ISOMORPHISMS = prove
                  `\g:K x:B. x`; `{group_id G:K}`] GROUP_COINDUCED) THEN
   ASM_SIMP_TAC[TRIVIAL_SUBGROUP_OF; GROUP_MODULE_TRIVIAL; IN_SING] THEN
   STRIP_TAC THEN
-  ASM_REWRITE_TAC[group_module_homomorphism; module_homomorphism;
-                  GROUP_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
-                  IN_CARTESIAN_PRODUCT; group_coinduced_action] THEN
+  ASM_REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
+                  FORALL_IN_IMAGE; IN_ELIM_THM; IN_CARTESIAN_PRODUCT;
+                  group_coinduced_action] THEN
   SUBGOAL_THEN `(h:K->bool) SUBSET group_carrier G` ASSUME_TAC THENL
    [ASM_SIMP_TAC[SUBGROUP_OF_IMP_SUBSET]; ALL_TAC] THEN
   SUBGOAL_THEN `group_id G IN (h:K->bool)` ASSUME_TAC THENL

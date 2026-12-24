@@ -3574,7 +3574,7 @@ let GROUP_PRODUCT_HOMOMORPHIC_IMAGE = prove
     ASM_SIMP_TAC[SUBSET_RESTRICT; IN_ELIM_THM; o_THM] THEN
     ASM_MESON_TAC[]]);;
 
-let GROUP_SUM_HOMOMORPHIC_IMAGE_GEN = prove
+let GROUP_SUM_HOMOMORPHIC_IMAGE = prove
  (`!G H (f:A->B) k (g:K->A).
         group_homomorphism(G,H) f /\
         FINITE {i | i IN k /\ ~(g i = group_id G)} /\
@@ -3583,15 +3583,6 @@ let GROUP_SUM_HOMOMORPHIC_IMAGE_GEN = prove
   REPEAT STRIP_TAC THEN REWRITE_TAC[group_sum] THEN
   MATCH_MP_TAC GROUP_PRODUCT_HOMOMORPHIC_IMAGE THEN ASM_REWRITE_TAC[] THEN
   CONV_TAC SELECT_CONV THEN REWRITE_TAC[WO]);;
-
-let GROUP_SUM_HOMOMORPHIC_IMAGE = prove
- (`!G H (f:A->B) k (g:K->A).
-        abelian_group G /\ abelian_group H /\ group_homomorphism(G,H) f /\
-        FINITE {i | i IN k /\ ~(g i = group_id G)} /\
-        (!i. i IN k ==> g i IN group_carrier G)
-        ==> f(group_sum G k g) = group_sum H k (f o g)`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE_GEN THEN
-  ASM_REWRITE_TAC[]);;
 
 let GROUP_MONOMORPHISM_EQ = prove
  (`!G H (f:A->B) f'.
@@ -14342,7 +14333,7 @@ let GROUP_DISCRETE_LOG = prove
                  IN_ELIM_THM; GSYM GROUP_POW_ADD; MOD_LT_EQ; CONG;
                  MOD_MOD_REFL; MOD_ADD_MOD]]);;
 
-let GROUP_DISCRETE_LOG_ISOMORPHISM_GEN = prove
+let GROUP_DISCRETE_LOG_ISOMORPHISM = prove
  (`!G H (f:A->B) s g.
         group_isomorphism(G,H) f /\ FINITE(group_carrier G) /\
         s IN group_carrier G /\ g IN group_carrier G
@@ -14359,14 +14350,6 @@ let GROUP_DISCRETE_LOG_ISOMORPHISM_GEN = prove
     ONCE_REWRITE_TAC[CARD_EQ_SYM] THEN
     MATCH_MP_TAC ISOMORPHIC_GROUP_CARD_EQ THEN
     REWRITE_TAC[isomorphic_group] THEN ASM_MESON_TAC[]]);;
-
-let GROUP_DISCRETE_LOG_ISOMORPHISM = prove
- (`!G H (f:A->B) s g.
-        group_isomorphism(G,H) f /\ FINITE(group_carrier G) /\
-        s IN group_carrier G /\ subgroup_generated G {s} = G /\
-        g IN group_carrier G
-        ==> group_discrete_log H (f s) (f g) = group_discrete_log G s g`,
-  MESON_TAC[GROUP_DISCRETE_LOG_ISOMORPHISM_GEN]);;
 
 (* ------------------------------------------------------------------------- *)
 (* p-groups, Sylow's theorems, Cauchy's theorem etc.                         *)
@@ -19691,7 +19674,7 @@ let GROUP_EXACTNESS_ELEMENTWISE = prove
 
 let SUBGROUP_EXACT_SEQUENCE_EQ = prove
  (`!G G' G'' (f:A->B) (g:B->C) s t.
-        group_homomorphism(G,G') f /\ group_homomorphism(G',G'') g /\
+        group_homomorphism(G',G'') g /\
         group_image (G,G') f = group_kernel (G',G'') g /\
         s subgroup_of G' /\ t subgroup_of G' /\ s SUBSET t /\
         {x | x IN group_carrier G /\ f x IN s} =

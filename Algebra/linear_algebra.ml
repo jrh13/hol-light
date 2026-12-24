@@ -2459,9 +2459,7 @@ let MODULE_TRACE_ISOMORPHISM = prove
         module_homomorphism r (M,M) f /\ module_isomorphism r (M,N) h /\
         (!x. x IN group_carrier(FST M) ==> g(h x) = h(f x))
         ==> module_trace r N g = module_trace r M f`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPEC_ALL MODULE_TRACE_DET_CHARPOLY_ISOMORPHISM) THEN
-  ASM_SIMP_TAC[]);;
+  MESON_TAC[MODULE_TRACE_DET_CHARPOLY_ISOMORPHISM]);;
 
 let MODULE_DET_ISOMORPHISM = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f g h.
@@ -2469,9 +2467,7 @@ let MODULE_DET_ISOMORPHISM = prove
         module_homomorphism r (M,M) f /\ module_isomorphism r (M,N) h /\
         (!x. x IN group_carrier(FST M) ==> g(h x) = h(f x))
         ==> module_det r N g = module_det r M f`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPEC_ALL MODULE_TRACE_DET_CHARPOLY_ISOMORPHISM) THEN
-  ASM_SIMP_TAC[]);;
+  MESON_TAC[MODULE_TRACE_DET_CHARPOLY_ISOMORPHISM]);;
 
 let MODULE_CHARPOLY_ISOMORPHISM = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f g h.
@@ -2479,9 +2475,7 @@ let MODULE_CHARPOLY_ISOMORPHISM = prove
         module_homomorphism r (M,M) f /\ module_isomorphism r (M,N) h /\
         (!x. x IN group_carrier(FST M) ==> g(h x) = h(f x))
         ==> module_charpoly r N g = module_charpoly r M f`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(SPEC_ALL MODULE_TRACE_DET_CHARPOLY_ISOMORPHISM) THEN
-  ASM_SIMP_TAC[]);;
+  MESON_TAC[MODULE_TRACE_DET_CHARPOLY_ISOMORPHISM]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Endomorphisms of a free module free_module r s on a finite set, by their  *)
@@ -3267,12 +3261,10 @@ let RATIONAL_CANONICAL_FORM = prove
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_IMP_INTEGRAL_DOMAIN) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_POLY_RING) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    MODULE_TORSION_ENDOMORPHISM_POLY_MODULE) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    FINITELY_GENERATED_ENDOMORPHISM_POLY_MODULE) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    MODULE_ENDOMORPHISM_POLY_MODULE) THEN
+  MAP_EVERY (MP_TAC o ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`])
+   [MODULE_TORSION_ENDOMORPHISM_POLY_MODULE;
+    FINITELY_GENERATED_ENDOMORPHISM_POLY_MODULE;
+    MODULE_ENDOMORPHISM_POLY_MODULE] THEN
   ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING] THEN
   REWRITE_TAC[ENDOMORPHISM_POLY_MODULE] THEN
   ABBREV_TAC
@@ -3287,18 +3279,13 @@ let RATIONAL_CANONICAL_FORM = prove
   DISCH_THEN(X_CHOOSE_THEN `n:num` (X_CHOOSE_THEN `s:num`
    (X_CHOOSE_THEN `d:num->(1->num)->A` (CONJUNCTS_THEN2 ASSUME_TAC
      (CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[TAUT
-       `a /\ b /\ c /\ d /\ e /\ i ==> g <=>
-        i ==> a /\ b /\ c /\ d /\ e ==> g`]
+       `a /\ b /\ c /\ d /\ i ==> g <=>
+        i ==> a /\ b /\ c /\ d ==> g`]
       MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE))))))) THEN
   ASM_SIMP_TAC[INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING; FINITE_NUMSEG;
                MODULE_SUM_MODULE; MODULE_QUOTIENT_RING_MODULE;
                RING_IDEAL_IDEAL_GENERATED] THEN
-  ANTS_TAC THENL
-   [MATCH_MP_TAC MODULE_TORSION_SUM_MODULE THEN
-    ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG; MODULE_QUOTIENT_RING_MODULE;
-                 RING_IDEAL_IDEAL_GENERATED; MODULE_TORSION_QUOTIENT_RING;
-                 INTEGRAL_DOMAIN_REGULAR];
-    DISCH_THEN(LABEL_TAC "iso" o CONJUNCT2)] THEN
+  DISCH_THEN(LABEL_TAC "iso" o CONJUNCT2) THEN
   SUBGOAL_THEN
    `?d':num->(1->num)->A.
       !i. 1 <= i /\ i <= s
@@ -3544,10 +3531,10 @@ let RING_MATRIX_SIMILAR_INVARIANT_FACTORS = prove
 (* The minimal polynomial of an endomorphism h of a module: the monic        *)
 (* generator of the annihilator of the r[X]-module of h, and poly_0 r if     *)
 (* there is none. Over a field it always generates the annihilator           *)
-(* (MODULE_MINIMAL_POLYNOMIAL_GEN), and it is poly_0 exactly when only the   *)
-(* zero polynomial kills the module; for a finitely generated module it is   *)
-(* monic (MODULE_MINIMAL_POLYNOMIAL), as the module is torsion. A polynomial *)
-(* kills the module iff the minimal polynomial divides it.                   *)
+(* (MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR), and it is poly_0 exactly when    *)
+(* only the zero polynomial kills the module; for a finitely generated       *)
+(* module it is monic (MODULE_MINIMAL_POLYNOMIAL), as the module is torsion. *)
+(* A polynomial kills the module iff the minimal polynomial divides it.      *)
 (* ------------------------------------------------------------------------- *)
 
 let module_minimal_polynomial = new_definition
@@ -3573,7 +3560,7 @@ let MODULE_MINIMAL_POLYNOMIAL_IN_CARRIER = prove
     MP_TAC(ISPEC `poly_ring (r:A ring) (:1)` RING_0) THEN
     REWRITE_TAC[POLY_RING_CLAUSES]]);;
 
-let MODULE_MINIMAL_POLYNOMIAL_GEN = prove
+let MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR = prove
  (`!f (M:B group#(A->B->B)) h.
         field f /\ module f M /\ module_homomorphism f (M,M) h
         ==> module_minimal_polynomial f M h IN
@@ -3628,19 +3615,17 @@ let MODULE_MINIMAL_POLYNOMIAL = prove
   MAP_EVERY X_GEN_TAC [`f:A ring`; `G:B group`; `e:A->B->B`; `h:B->B`] THEN
   STRIP_TAC THEN
   MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    MODULE_MINIMAL_POLYNOMIAL_GEN) THEN
+    MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR) THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC(TAUT
    `(d /\ z ==> F) ==> c /\ (m \/ z) /\ d ==> c /\ m /\ d`) THEN
   DISCH_THEN(CONJUNCTS_THEN2 MP_TAC SUBST1_TAC) THEN
   SUBGOAL_THEN `poly_0 f = ring_0(poly_ring (f:A ring) (:1))` SUBST1_TAC THENL
    [REWRITE_TAC[POLY_RING_CLAUSES]; REWRITE_TAC[IDEAL_GENERATED_0]] THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_POLY_RING) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    MODULE_TORSION_ENDOMORPHISM_POLY_MODULE) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    FINITELY_GENERATED_ENDOMORPHISM_POLY_MODULE) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    MODULE_ENDOMORPHISM_POLY_MODULE) THEN
+  MAP_EVERY (MP_TAC o ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`])
+   [MODULE_TORSION_ENDOMORPHISM_POLY_MODULE;
+    FINITELY_GENERATED_ENDOMORPHISM_POLY_MODULE;
+    MODULE_ENDOMORPHISM_POLY_MODULE] THEN
   ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING] THEN
   REWRITE_TAC[ENDOMORPHISM_POLY_MODULE] THEN
   ABBREV_TAC
@@ -3668,7 +3653,7 @@ let MODULE_MINIMAL_POLYNOMIAL_DIVIDES = prove
                      group_id(FST M))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN GEN_REWRITE_TAC I [EQ_SYM_EQ] THEN
   MP_TAC(ISPECL [`f:A ring`; `M:B group#(A->B->B)`; `h:B->B`]
-    MODULE_MINIMAL_POLYNOMIAL_GEN) THEN
+    MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR) THEN
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT2)) THEN
   ASM_SIMP_TAC[GSYM IN_IDEAL_GENERATED_SING_EQ] THEN
@@ -3694,7 +3679,7 @@ let MODULE_MINIMAL_POLYNOMIAL_UNIQUE = prove
         ==> module_minimal_polynomial f M h = p`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`f:A ring`; `M:B group#(A->B->B)`; `h:B->B`]
-    MODULE_MINIMAL_POLYNOMIAL_GEN) THEN
+    MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR) THEN
   ASM_REWRITE_TAC[] THEN
   ABBREV_TAC
    `m = module_minimal_polynomial f (M:B group#(A->B->B)) h` THEN
@@ -3895,8 +3880,8 @@ let MODULE_MINIMAL_POLYNOMIAL_ALGEBRA_MODULE_MUL = prove
        [ASM_REWRITE_TAC[module_annihilator; IN_ELIM_THM];
         ASM_MESON_TAC[IDEAL_GENERATED_SUBSET; SUBSET]]];
     ASM_REWRITE_TAC[minimal_polynomial] THEN
-    MP_TAC(ISPECL [`k:A ring`; `M:B group#(A->B->B)`;
-                   `ring_mul (l:B ring) x`] MODULE_MINIMAL_POLYNOMIAL_GEN) THEN
+    MP_TAC(ISPECL [`k:A ring`; `M:B group#(A->B->B)`; `ring_mul (l:B ring) x`]
+      MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR) THEN
     ASM_REWRITE_TAC[] THEN
     ABBREV_TAC
      `m = module_minimal_polynomial k (M:B group#(A->B->B))
@@ -4028,7 +4013,7 @@ let MODULE_MINIMAL_POLYNOMIAL_SUM_QUOTIENT = prove
                      (module_minimal_polynomial f M h)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   MP_TAC(ISPECL [`f:A ring`; `M:B group#(A->B->B)`; `h:B->B`]
-    MODULE_MINIMAL_POLYNOMIAL_GEN) THEN
+    MODULE_MINIMAL_POLYNOMIAL_ANNIHILATOR) THEN
   ASM_REWRITE_TAC[] THEN
   FIRST_ASSUM(SUBST1_TAC o MATCH_MP ISOMORPHIC_MODULE_ANNIHILATOR) THEN
   REWRITE_TAC[MODULE_ANNIHILATOR_SUM_MODULE] THEN
@@ -4113,12 +4098,10 @@ let JORDAN_FORM = prove
       ASM_SIMP_TAC[FINITE_NUMSEG; SING_SUBSET; IN_NUMSEG; RING_PRODUCT_SING;
                    RING_POW; POLY_X_MINUS_A_IN_CARRIER]];
     DISCH_TAC] THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    MODULE_TORSION_ENDOMORPHISM_POLY_MODULE) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    FINITELY_GENERATED_ENDOMORPHISM_POLY_MODULE) THEN
-  MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
-    MODULE_ENDOMORPHISM_POLY_MODULE) THEN
+  MAP_EVERY (MP_TAC o ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`])
+   [MODULE_TORSION_ENDOMORPHISM_POLY_MODULE;
+    FINITELY_GENERATED_ENDOMORPHISM_POLY_MODULE;
+    MODULE_ENDOMORPHISM_POLY_MODULE] THEN
   ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING] THEN
   MP_TAC(ISPECL [`f:A ring`; `(G:B group,(e:A->B->B))`; `h:B->B`]
     MODULE_MINIMAL_POLYNOMIAL_SUM_QUOTIENT) THEN
@@ -4135,8 +4118,8 @@ let JORDAN_FORM = prove
   DISCH_THEN(X_CHOOSE_THEN `n:num` (X_CHOOSE_THEN `m:num`
    (X_CHOOSE_THEN `p:num->(1->num)->A` (X_CHOOSE_THEN `k:num->num`
      (CONJUNCTS_THEN2 ASSUME_TAC (MP_TAC o MATCH_MP (ONCE_REWRITE_RULE[TAUT
-       `a /\ b /\ c /\ d /\ e /\ i ==> g <=>
-        i ==> a /\ b /\ c /\ d /\ e ==> g`]
+       `a /\ b /\ c /\ d /\ i ==> g <=>
+        i ==> a /\ b /\ c /\ d ==> g`]
       MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE))))))) THEN
   SUBGOAL_THEN
    `!j. 1 <= j /\ j <= m
@@ -4151,12 +4134,7 @@ let JORDAN_FORM = prove
   ASM_SIMP_TAC[INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING; FINITE_NUMSEG;
                MODULE_SUM_MODULE; MODULE_QUOTIENT_RING_MODULE;
                RING_IDEAL_IDEAL_GENERATED] THEN
-  ANTS_TAC THENL
-   [MATCH_MP_TAC MODULE_TORSION_SUM_MODULE THEN
-    ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG; MODULE_QUOTIENT_RING_MODULE;
-                 RING_IDEAL_IDEAL_GENERATED; MODULE_TORSION_QUOTIENT_RING;
-                 INTEGRAL_DOMAIN_REGULAR];
-    DISCH_THEN(LABEL_TAC "iso" o CONJUNCT2)] THEN
+  DISCH_THEN(LABEL_TAC "iso" o CONJUNCT2) THEN
   SUBGOAL_THEN
    `!j. 1 <= j /\ j <= m ==> poly_deg f ((p:num->(1->num)->A) j) = 1`
   ASSUME_TAC THENL
@@ -5291,7 +5269,7 @@ let ISOMORPHIC_ENDOMORPHISM_POLY_MODULE_RING_MATRIX = prove
     FIRST_X_ASSUM(MP_TAC o SPEC `j:num`) THEN
     ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
     MATCH_MP_TAC GROUP_SUM_EQ THEN
-    ASM_SIMP_TAC[IN_NUMSEG; RING_MATRIX_VECTOR_MUL_BASIS]]);;
+    ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS]]);;
 
 let RING_MATRIX_SIMILAR_ENDOMORPHISM_POLY_MODULE = prove
  (`!r (A:A^N^N) B.

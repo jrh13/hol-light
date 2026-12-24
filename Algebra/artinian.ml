@@ -385,10 +385,7 @@ let MODULE_LENGTH_LE = prove
  (`!r (M:B group#(A->B->B)) N.
         module r M /\ (!c n. submodule_chain r M c n ==> n <= N)
         ==> finite_length_module r M /\ module_length r M <= N`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN `finite_length_module r (M:B group#(A->B->B))` ASSUME_TAC THENL
-   [REWRITE_TAC[finite_length_module] THEN ASM_MESON_TAC[];
-    ASM_MESON_TAC[MODULE_LENGTH]]);;
+  MESON_TAC[finite_length_module; MODULE_LENGTH]);;
 
 let MODULE_LENGTH_UNIQUE = prove
  (`!r (M:B group#(A->B->B)) c n.
@@ -2409,7 +2406,7 @@ let ARTINIAN_RING_REDUCED_IDEMPOTENT_MAXIMAL = prove
 (* RING_ISOMORPHISM_PRODUCT_QUOTIENT_RING of ANT/ideal_arith.ml, which gives *)
 (* the explicit map                                                          *)
 (* x |-> RESTRICTION {m | maximal_ideal r m} (\m. ring_coset r (m^k) x)      *)
-(* (ARTINIAN_RING_PRODUCT_LOCAL_RINGS), and r/m^k is local by                *)
+(* (ARTINIAN_RING_STRUCTURE), and r/m^k is local by                          *)
 (* LOCAL_QUOTIENT_RING_MAXIMAL_RADICAL of Library/ringtheory.ml. The factors *)
 (* of a finite product of local rings are determined by the ring up to       *)
 (* isomorphism (PRODUCT_LOCAL_RINGS_ISOMORPHIC of Library/ringtheory.ml). A  *)
@@ -2419,10 +2416,11 @@ let ARTINIAN_RING_REDUCED_IDEMPOTENT_MAXIMAL = prove
 (* (ARTINIAN_RING_REDUCED_PRODUCT_FIELDS).                                   *)
 (* ------------------------------------------------------------------------- *)
 
-let ARTINIAN_RING_PRODUCT_LOCAL_RINGS = prove
+let ARTINIAN_RING_STRUCTURE = prove
  (`!r:A ring.
         artinian_ring r
         ==> ?k. ~(k = 0) /\
+                FINITE {m | maximal_ideal r m} /\
                 ring_isomorphism
                  (r,product_ring {m | maximal_ideal r m}
                                  (\m. quotient_ring r (ideal_pow r m k)))
@@ -2462,22 +2460,6 @@ let ARTINIAN_RING_PRODUCT_LOCAL_RINGS = prove
     ASM_SIMP_TAC[MAXIMAL_IDEAL_IMP_SUBSET; ARITH_RULE `k <= SUC k`];
     REWRITE_TAC[SING_SUBSET] THEN MATCH_MP_TAC IN_RING_IDEAL_0 THEN
     REWRITE_TAC[RING_IDEAL_IDEAL_PRODUCT]]);;
-
-let ARTINIAN_RING_STRUCTURE = prove
- (`!r:A ring.
-        artinian_ring r
-        ==> ?k. FINITE {m | maximal_ideal r m} /\
-                r isomorphic_ring
-                product_ring {m | maximal_ideal r m}
-                             (\m. quotient_ring r (ideal_pow r m k)) /\
-                !m. maximal_ideal r m
-                    ==> local_ring(quotient_ring r (ideal_pow r m k)) /\
-                        artinian_ring(quotient_ring r (ideal_pow r m k))`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(X_CHOOSE_THEN `k:num` STRIP_ASSUME_TAC o
-    MATCH_MP ARTINIAN_RING_PRODUCT_LOCAL_RINGS) THEN
-  EXISTS_TAC `k:num` THEN ASM_SIMP_TAC[ARTINIAN_RING_FINITE_MAXIMAL] THEN
-  REWRITE_TAC[isomorphic_ring] THEN ASM_MESON_TAC[]);;
 
 let ARTINIAN_RING_REDUCED_PRODUCT_FIELDS = prove
  (`!r:A ring.
@@ -2614,14 +2596,14 @@ let NOETHERIAN_EQ_ARTINIAN_RING_MAXIMAL_PRODUCT_ZERO = prove
 (* contains a product of prime ideals (NOETHERIAN_PRIME_PRODUCT_SUBSET of    *)
 (* ANT/ideal_arith.ml), so both directions follow from the last section. So  *)
 (* Artinian rings are Noetherian and of finite length as modules over        *)
-(* themselves, every finitely generated module over an Artinian ring has     *)
-(* finite length (FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN), and a product  *)
-(* of rings is Artinian iff its factors are and all but finitely many of     *)
-(* them are trivial. The quotient ring r/j is Artinian iff the r-module r/j  *)
-(* has finite length, and it is Artinian when r is Noetherian and every      *)
-(* prime containing j is maximal. Over a domain that is not a field, every   *)
-(* module of finite length is torsion; over a principal ideal domain, r/(d)  *)
-(* has finite length for every nonzero d.                                    *)
+(* themselves, a module over an Artinian ring has finite length iff it is    *)
+(* finitely generated (FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN), and a     *)
+(* product of rings is Artinian iff its factors are and all but finitely     *)
+(* many of them are trivial. The quotient ring r/j is Artinian iff the       *)
+(* r-module r/j has finite length, and it is Artinian when r is Noetherian   *)
+(* and every prime containing j is maximal. Over a domain that is not a      *)
+(* field, every module of finite length is torsion; over a principal ideal   *)
+(* domain, r/(d) has finite length for every nonzero d.                      *)
 (* ------------------------------------------------------------------------- *)
 
 let AKIZUKI_HOPKINS = prove
@@ -2704,9 +2686,12 @@ let ARTINIAN_RING_EQ_FINITE_LENGTH = prove
 
 let FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN = prove
  (`!r (M:B group#(A->B->B)).
-        artinian_ring r /\ module r M /\ finitely_generated_module r M
-        ==> finite_length_module r M`,
-  REPEAT STRIP_TAC THEN
+        artinian_ring r /\ module r M
+        ==> (finite_length_module r M <=> finitely_generated_module r M)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [ASM_MESON_TAC[FINITE_LENGTH_IMP_NOETHERIAN_ARTINIAN;
+                  NOETHERIAN_IMP_FINITELY_GENERATED_MODULE];
+    DISCH_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`]
     FINITELY_GENERATED_MODULE_EPIMORPHISM_FREE_NUMSEG) THEN
   ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN

@@ -122,7 +122,7 @@ let DERIVATION_SUM = prove
         ==> D(ring_sum s k f) = group_sum (FST M) k (\i. D(f i))`,
   REPEAT STRIP_TAC THEN
   ASM_SIMP_TAC[GSYM GROUP_SUM_RING_ADDITIVE_GROUP; GSYM o_DEF] THEN
-  MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE_GEN THEN
+  MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE THEN
   ASM_SIMP_TAC[FINITE_RESTRICT; RING_ADDITIVE_GROUP] THEN
   ASM_MESON_TAC[DERIVATION_IMP_GROUP_HOMOMORPHISM]);;
 
@@ -1661,9 +1661,9 @@ let DERIVATION_KAHLER_D = prove
 (* The values of d lie in Omega.                                             *)
 let KAHLER_D_IN_CARRIER = prove
  (`!r s (h:A->B) x.
-        x IN ring_carrier s
-        ==> kahler_d (r,s) h x IN group_carrier(FST(kahler_module (r,s) h))`,
-  REWRITE_TAC[MATCH_MP DERIVATION_IN_CARRIER (SPEC_ALL DERIVATION_KAHLER_D)]);;
+        kahler_d (r,s) h x IN group_carrier(FST(kahler_module (r,s) h))`,
+  SIMP_TAC[CARRIER_KAHLER_MODULE; kahler_d; FUN_IN_IMAGE;
+           FREE_MODULE_BASIS_IN_FREE_MODULE]);;
 
 let KAHLER_D_NOT_IN_CARRIER = prove
  (`!r s (h:A->B) x.
@@ -3032,7 +3032,8 @@ let KAHLER_MODULE_LOCALIZATION = prove
    [TAUT `p /\ q /\ r /\ s ==> t <=> s ==> p /\ q /\ r ==> t`]
    MODULE_LOCALIZATION_UNIVERSAL)) ASSUME_TAC) THEN
   ASM_REWRITE_TAC[MODULE_KAHLER_MODULE] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN STRIP_TAC THEN
+  MATCH_MP_TAC MONO_EXISTS THEN GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o CONJUNCT1)) THEN
   ASM_SIMP_TAC[KAHLER_D_IN_CARRIER] THEN
   MP_TAC(ISPECL
    [`r:A ring`; `s:B ring`; `h:A->B`; `S:B->bool`;

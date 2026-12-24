@@ -23,8 +23,9 @@
 (* a goal about variables into one about pairs.                              *)
 (*                                                                           *)
 (* MODULE_ASM_SIMP_TAC simplifies with the laws of each module r M among the *)
-(* assumptions (MODULE_DEEP_ASM_SIMP_TAC with side conditions simplified to  *)
-(* a greater depth), MODULE_NORM_TAC normalizes identities in a module, and  *)
+(* assumptions, which MODULE_LAWS gives for one of them                      *)
+(* (MODULE_DEEP_ASM_SIMP_TAC with side conditions simplified to a greater    *)
+(* depth), MODULE_NORM_TAC normalizes identities in a module, and            *)
 (* ISOMORPHIC_MODULE_TRANS_TAC is TRANS_TAC for isomorphic_module.           *)
 (*                                                                           *)
 (* Contents: submodules, spans and quotient modules; homomorphisms and the   *)
@@ -166,7 +167,10 @@ let MODULE_EQ = prove
 (* module that is universally quantified at the front of th by a pair        *)
 (* ((G,e), (G',e'), ...) and reduces FST (G,e) and SND (G,e). In both, a new *)
 (* variable stands in the quantifier prefix where the variable it replaces   *)
-(* stood, and the other variables keep their order.                          *)
+(* stood, and the other variables keep their order. The hypotheses of th are *)
+(* kept as they are: a variable of the prefix that is also free in th is     *)
+(* renamed, and the new variables avoid the names of the variables that are  *)
+(* free in the hypotheses.                                                   *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_VAR_RULE,MODULE_PAIR_RULE =
@@ -177,8 +181,14 @@ let MODULE_VAR_RULE,MODULE_PAIR_RULE =
         b1 = b && b2 = b
     | _ -> false in
   let names_of tms = map (fst o dest_var) tms in
+  let rec open_prefix avoid th =
+    if not(is_forall(concl th)) then [],th else
+    let v = variant avoid (bndvar(rand(concl th))) in
+    let vs,th' = open_prefix (v::avoid) (SPEC v th) in
+    v::vs,th' in
   let var_rule th =
-    let avs,bod = strip_forall(concl th) in
+    let avs,oth = open_prefix (thm_frees th) th in
+    let bod = concl oth in
     let is_module_pair tm =
       is_pair tm && is_module_type(type_of tm) &&
       (let g,e = dest_pair tm in mem g avs && mem e avs) &&
@@ -210,14 +220,15 @@ let MODULE_VAR_RULE,MODULE_PAIR_RULE =
           let n = fresh used 0 in
           mk_var(n,type_of p)::variables_for (n::used) rest in
     let ms = variables_for
-              (names_of(subtract (variables(concl th)) olds)) pairs in
+              (names_of(subtract (union avs (variables bod)) olds @
+                        freesl(hyp th))) pairs in
     let th' =
       PURE_REWRITE_RULE[PAIR]
        (INST (flat(map2 (fun p m ->
                 let g,e = dest_pair p in
                 [mk_icomb(`FST:X#Y->X`,m),g; mk_icomb(`SND:X#Y->Y`,m),e])
               pairs ms))
-             (SPECL avs th)) in
+             oth) in
     let rec prefix vs =
       match vs with
         [] -> []
@@ -230,7 +241,7 @@ let MODULE_VAR_RULE,MODULE_PAIR_RULE =
           with Failure _ -> v::prefix rest in
     GENL (prefix avs) th'
   and pair_rule th =
-    let avs = fst(strip_forall(concl th)) in
+    let avs,oth = open_prefix (thm_frees th) th in
     let ms = filter (is_module_type o type_of) avs in
     if ms = [] then th else
     let rec fresh used s =
@@ -244,10 +255,12 @@ let MODULE_VAR_RULE,MODULE_PAIR_RULE =
           let tys = snd(dest_type(type_of m)) in
           (mk_var("G"^s,el 0 tys),mk_var("e"^s,el 1 tys))::
           pairs_for (("G"^s)::("e"^s)::used) rest in
-    let ges = pairs_for (names_of(subtract (variables(concl th)) ms)) ms in
+    let ges = pairs_for
+               (names_of(subtract (union avs (variables(concl oth))) ms @
+                         freesl(hyp th))) ms in
     let th' =
       PURE_REWRITE_RULE[FST; SND]
-       (INST (map2 (fun m (g,e) -> mk_pair(g,e),m) ms ges) (SPECL avs th)) in
+       (INST (map2 (fun m (g,e) -> mk_pair(g,e),m) ms ges) oth) in
     GENL (flat(map (fun v -> try let g,e = assoc v (zip ms ges) in [g; e]
                              with Failure _ -> [v]) avs)) th' in
   var_rule,pair_rule;;
@@ -772,15 +785,17 @@ let MODULE_INTEGER_RING_RING_MODULE_INTEGER_MOD_RING = prove
 
 (* ------------------------------------------------------------------------- *)
 (* Simplification with the laws of the modules in the assumptions.           *)
-(* MODULE_ASM_SIMP_TAC ths is ASM_SIMP_TAC with the basic lemmas             *)
-(* instantiated to each assumption module r M, so that it also serves goals  *)
-(* that involve more than one module. Here M may be an explicit pair (G,e),  *)
-(* a variable or any other term: the lemmas are instantiated with FST M and  *)
-(* SND M, which are reduced when M is a pair. The instances are              *)
-(* beta-reduced, since constructed modules have lambda-terms as e.           *)
+(* MODULE_LAWS th is the list of the basic lemmas instantiated to a theorem  *)
+(* th of the form module r M, and the empty list for any other theorem.      *)
+(* Here M may be an explicit pair (G,e), a variable or any other term: the   *)
+(* lemmas are instantiated with FST M and SND M, which are reduced when M is *)
+(* a pair. The instances are beta-reduced, since constructed modules have    *)
+(* lambda-terms as e. MODULE_ASM_SIMP_TAC ths is ASM_SIMP_TAC with these     *)
+(* instances for each assumption, so that it also serves goals that involve  *)
+(* more than one module.                                                     *)
 (* ------------------------------------------------------------------------- *)
 
-let MODULE_ASM_SIMP_TAC =
+let MODULE_LAWS =
   let rules =
    [MODULE_SMUL; MODULE_SMUL_MUL; MODULE_ADD_SMUL; MODULE_MUL_SMUL;
     MODULE_1_SMUL; MODULE_0_SMUL; MODULE_SMUL_ID; MODULE_NEG_SMUL;
@@ -796,11 +811,10 @@ let MODULE_ASM_SIMP_TAC =
     BETA_RULE(PURE_REWRITE_RULE[FST; SND]
      (MP (ISPECL [r; fm; sm] rule)
          (GEN_REWRITE_RULE RAND_CONV [GSYM PAIR] th))) in
-  fun ths ->
-    ASSUM_LIST(fun asl ->
-      let masl = filter is_module asl in
-      ASM_SIMP_TAC(ths @ flat(map (fun th ->
-        mapfilter (inst th) rules) masl)));;
+  fun th -> if is_module th then mapfilter (inst th) rules else [];;
+
+let MODULE_ASM_SIMP_TAC ths =
+  ASSUM_LIST(fun asl -> ASM_SIMP_TAC(ths @ flat(map MODULE_LAWS asl)));;
 
 (* ------------------------------------------------------------------------- *)
 (* Normalization of identities in a module. MODULE_NORM_TAC ths simplifies   *)
@@ -867,28 +881,12 @@ let MODULE_PLAIN_DEEP_ASM_SIMP_TAC ths =
 (* for rules stated for a module M rather than a pair (G,e).                 *)
 (* ------------------------------------------------------------------------- *)
 
-let GEN_MODULE_DEEP_ASM_SIMP_TAC =
-  let mrules =
-   [MODULE_SMUL; MODULE_SMUL_MUL; MODULE_ADD_SMUL; MODULE_MUL_SMUL;
-    MODULE_1_SMUL; MODULE_0_SMUL; MODULE_SMUL_ID; MODULE_NEG_SMUL;
-    MODULE_SMUL_INV; MODULE_SUB_SMUL; MODULE_SMUL_DIV; MODULE_SMUL_POW;
-    MODULE_SMUL_ZPOW; MODULE_OF_NUM_SMUL; MODULE_OF_INT_SMUL] in
-  let is_module th =
-    try let c,args = strip_comb(concl th) in
-        fst(dest_const c) = "module" && length args = 2
-    with Failure _ -> false in
-  let inst th rule =
-    let r = rand(rator(concl th)) and m = rand(concl th) in
-    let fm = mk_icomb(`FST:X#Y->X`,m) and sm = mk_icomb(`SND:X#Y->Y`,m) in
-    BETA_RULE(PURE_REWRITE_RULE[FST; SND]
-     (MP (ISPECL [r; fm; sm] rule)
-         (GEN_REWRITE_RULE RAND_CONV [GSYM PAIR] th))) in
-  fun rules ths ->
-    ASSUM_LIST(fun asl ->
-      MODULE_PLAIN_DEEP_ASM_SIMP_TAC(ths @ flat(map (fun th ->
-        (if is_module th then mapfilter (inst th) mrules else []) @
-        mapfilter (REWRITE_RULE[FST; SND] o BETA_RULE o C MATCH_MP th)
-                  rules) asl)));;
+let GEN_MODULE_DEEP_ASM_SIMP_TAC rules ths =
+  ASSUM_LIST(fun asl ->
+    MODULE_PLAIN_DEEP_ASM_SIMP_TAC(ths @ flat(map (fun th ->
+      MODULE_LAWS th @
+      mapfilter (REWRITE_RULE[FST; SND] o BETA_RULE o C MATCH_MP th)
+                rules) asl)));;
 
 let MODULE_DEEP_ASM_SIMP_TAC = GEN_MODULE_DEEP_ASM_SIMP_TAC [];;
 
@@ -5705,14 +5703,9 @@ let MODULE_EXACTNESS_ELEMENTWISE = prove
         (!x. x IN group_carrier(FST M) ==> g(f x) = group_id(FST P)) /\
         (!y. y IN group_carrier(FST N) /\ g y = group_id(FST P)
              ==> ?x. x IN group_carrier(FST M) /\ f x = y)`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[module_exactness] THEN
-  REPEAT(MATCH_MP_TAC(TAUT
-   `(p ==> (q <=> q')) ==> (p /\ q <=> p /\ q')`) THEN DISCH_TAC) THEN
-  MP_TAC(ISPECL [`FST(M:B group#(A->B->B))`; `FST(N:C group#(A->C->C))`;
-                 `FST(P:D group#(A->D->D))`; `f:B->C`; `g:C->D`]
-    GROUP_EXACTNESS_ELEMENTWISE) THEN
-  ASM_SIMP_TAC[group_exactness;
-               MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN]);;
+  REWRITE_TAC[MODULE_VAR_RULE MODULE_EXACTNESS;
+              GROUP_EXACTNESS_ELEMENTWISE] THEN
+  MESON_TAC[MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN]);;
 
 let SHORT_EXACT_MODULE_SEQUENCE_QUOTIENT = prove
  (`!r G (e:A->B->B) G' (e':A->C->C) G'' (e'':A->D->D) f g.
@@ -5844,7 +5837,8 @@ let SHORT_EXACT_MODULE_SEQUENCE_TRIVIALITY = prove
 
 (* A short exact sequence stays one when its three modules are replaced by   *)
 (* isomorphic ones: here by isomorphisms h1 into the first module, f2 with   *)
-(* the inverse h2 on the second, and f3 out of the third.                    *)
+(* the inverse h2 on the second, and f3 out of the third. For h2 to be the   *)
+(* inverse it is enough that it is an isomorphism with h2 (f2 x) = x.        *)
 let SHORT_EXACT_MODULE_SEQUENCE_ISOMORPHISMS = prove
  (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
     u v (N1:E group#(A->E->E)) (N2:L group#(A->L->L))
@@ -5854,7 +5848,6 @@ let SHORT_EXACT_MODULE_SEQUENCE_ISOMORPHISMS = prove
         module_isomorphism r (M2,N2) f2 /\
         module_isomorphism r (N2,M2) h2 /\
         (!x. x IN group_carrier(FST M2) ==> h2(f2 x) = x) /\
-        (!y. y IN group_carrier(FST N2) ==> f2(h2 y) = y) /\
         module_isomorphism r (M3,N3) f3
         ==> short_exact_module_sequence r (N1,N2,N3)
               (f2 o u o h1,f3 o v o h2)`,
@@ -5880,17 +5873,18 @@ let SHORT_EXACT_MODULE_SEQUENCE_ISOMORPHISMS = prove
     MATCH_MP MODULE_ISOMORPHISM_IMP_GROUP_ISOMORPHISM)) THEN
   ASM_REWRITE_TAC[] THEN ASM SET_TAC[]);;
 
-(* A commutative ladder of isomorphisms a, b, c from M1 -> M2 -> M3 (f, g)  *)
-(* to N1 -> N2 -> N3 (f', g') carries the image of f onto the image of f'   *)
-(* and the kernel of g onto the kernel of g'.                               *)
-let MODULE_IMAGE_KERNEL_ISOMORPHISMS = prove
+(* A commutative ladder from M1 -> M2 -> M3 (f, g) to N1 -> N2 -> N3         *)
+(* (f', g') whose vertical maps a and b are epimorphisms and c is a          *)
+(* monomorphism carries the image of f onto the image of f' and the kernel   *)
+(* of g onto the kernel of g'.                                               *)
+let MODULE_IMAGE_KERNEL_LADDER = prove
  (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
      (N1:E group#(A->E->E)) (N2:F group#(A->F->F)) (N3:G group#(A->G->G))
      f g f' g' a b c.
         module_homomorphism r (M2,M3) g /\
-        module_isomorphism r (M1,N1) a /\
-        module_isomorphism r (M2,N2) b /\
-        module_isomorphism r (M3,N3) c /\
+        module_epimorphism r (M1,N1) a /\
+        module_epimorphism r (M2,N2) b /\
+        module_monomorphism r (M3,N3) c /\
         (!x. x IN group_carrier(FST M1) ==> f'(a x) = b(f x)) /\
         (!y. y IN group_carrier(FST M2) ==> g'(b y) = c(g y))
         ==> group_image (FST N1,FST N2) f' =
@@ -5901,26 +5895,25 @@ let MODULE_IMAGE_KERNEL_ISOMORPHISMS = prove
   DISCH_THEN(CONJUNCTS_THEN2
    (ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) MP_TAC) THEN
   REPLICATE_TAC 2 (DISCH_THEN(CONJUNCTS_THEN2
-   (SUBST1_TAC o SYM o CONJUNCT1 o CONJUNCT2 o
-    REWRITE_RULE[GROUP_ISOMORPHISM] o
-    MATCH_MP MODULE_ISOMORPHISM_IMP_GROUP_ISOMORPHISM) MP_TAC)) THEN
+   (SUBST1_TAC o SYM o CONJUNCT2 o
+    REWRITE_RULE[MODULE_EPIMORPHISM_SURJECTIVE]) MP_TAC)) THEN
   DISCH_THEN(CONJUNCTS_THEN2
    (STRIP_ASSUME_TAC o
-    REWRITE_RULE[module_monomorphism; GROUP_MONOMORPHISM_ALT] o
-    MATCH_MP MODULE_ISOMORPHISM_IMP_MONOMORPHISM) STRIP_ASSUME_TAC) THEN
+    REWRITE_RULE[module_monomorphism; GROUP_MONOMORPHISM_ALT])
+   STRIP_ASSUME_TAC) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID) THEN
   CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
   REWRITE_TAC[EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN ASM_MESON_TAC[]);;
 
 (* So such a ladder carries an exact pair (f,g) to an exact pair (f',g').    *)
-let MODULE_EXACTNESS_ISOMORPHISMS = prove
+let MODULE_EXACTNESS_LADDER = prove
  (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
      (N1:E group#(A->E->E)) (N2:F group#(A->F->F)) (N3:G group#(A->G->G))
      f g f' g' a b c.
         module_exactness r (M1,M2,M3) (f,g) /\
-        module_isomorphism r (M1,N1) a /\
-        module_isomorphism r (M2,N2) b /\
-        module_isomorphism r (M3,N3) c /\
+        module_epimorphism r (M1,N1) a /\
+        module_epimorphism r (M2,N2) b /\
+        module_monomorphism r (M3,N3) c /\
         module_homomorphism r (N1,N2) f' /\
         module_homomorphism r (N2,N3) g' /\
         (!x. x IN group_carrier(FST M1) ==> f'(a x) = b(f x)) /\
@@ -5931,7 +5924,7 @@ let MODULE_EXACTNESS_ISOMORPHISMS = prove
    [`r:A ring`; `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`;
     `M3:D group#(A->D->D)`; `N1:E group#(A->E->E)`; `N2:F group#(A->F->F)`;
     `N3:G group#(A->G->G)`; `f:B->C`; `g:C->D`; `f':E->F`; `g':F->G`;
-    `a:B->E`; `b:C->F`; `c:D->G`] MODULE_IMAGE_KERNEL_ISOMORPHISMS) THEN
+    `a:B->E`; `b:C->F`; `c:D->G`] MODULE_IMAGE_KERNEL_LADDER) THEN
   ASM_SIMP_TAC[]);;
 
 (* The scalars of integer_mod_ring n are integers, so what is a              *)
@@ -6129,52 +6122,21 @@ let MODULE_EXACTNESS_TRANSPORT = prove
         (!y. y IN group_carrier(FST M2) ==> g'(b y) = c(g y))
         ==> module_monomorphism r (N1,N2) f' /\
             module_exactness r (N1,N2,N3) (f',g')`,
-  let lemma = prove
-   (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f.
-          module_homomorphism r (M,N) f
-          ==> (!x. x IN group_carrier(FST M)
-                   ==> f x IN group_carrier(FST N)) /\
-              f(group_id(FST M)) = group_id(FST N)`,
-    SIMP_TAC[module_homomorphism; group_homomorphism; SUBSET;
-             FORALL_IN_IMAGE]) in
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_MONOMORPHISM) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_EPIMORPHISM) THEN
-  ASM_REWRITE_TAC[MODULE_MONOMORPHISM_ALT; module_exactness] THEN
-  RULE_ASSUM_TAC(REWRITE_RULE
-   [MODULE_MONOMORPHISM_ALT; MODULE_EPIMORPHISM_SURJECTIVE; module_exactness;
-    group_image; group_kernel; EXTENSION; IN_IMAGE; IN_ELIM_THM]) THEN
-  REPEAT(FIRST_X_ASSUM(CONJUNCTS_THEN ASSUME_TAC)) THEN
-  ASSUM_LIST(MAP_EVERY STRIP_ASSUME_TAC o mapfilter (MATCH_MP lemma)) THEN
-  REWRITE_TAC[group_image; group_kernel; EXTENSION; IN_IMAGE; IN_ELIM_THM] THEN
-  SUBGOAL_THEN
-   `!x'. x' IN group_carrier(FST(N1:E group#(A->E->E)))
-         ==> ?x. x IN group_carrier(FST(M1:B group#(A->B->B))) /\
-                 x' = (a:B->E) x /\ (f':E->F) x' = (b:C->F)((f:B->C) x)`
-  ASSUME_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  REPEAT GEN_TAC THEN INTRO_TAC "f ex a b c f' g' sq1 sq2" THEN
   CONJ_TAC THENL
-   [X_GEN_TAC `x':E` THEN STRIP_TAC THEN
-    FIRST_X_ASSUM(X_CHOOSE_THEN `x:B` STRIP_ASSUME_TAC o C MATCH_MP
-     (ASSUME `x' IN group_carrier(FST(N1:E group#(A->E->E)))`)) THEN
-    SUBGOAL_THEN `(f:B->C) x = group_id(FST(M2:C group#(A->C->C)))`
-    ASSUME_TAC THENL [ASM_MESON_TAC[]; ASM_MESON_TAC[]];
-    X_GEN_TAC `y':F` THEN EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `x':E` (CONJUNCTS_THEN2 SUBST1_TAC MP_TAC)) THEN
-      DISCH_THEN(fun th -> FIRST_X_ASSUM(X_CHOOSE_THEN `x:B`
-        STRIP_ASSUME_TAC o C MATCH_MP th)) THEN
-      SUBGOAL_THEN `(g:C->D)((f:B->C) x) = group_id(FST(M3:D group#(A->D->D)))`
-      ASSUME_TAC THENL [ASM_MESON_TAC[]; ASM_SIMP_TAC[]];
-      STRIP_TAC THEN
-      SUBGOAL_THEN
-       `?y. y IN group_carrier(FST(M2:C group#(A->C->C))) /\ y' = (b:C->F) y`
-      (X_CHOOSE_THEN `y:C` STRIP_ASSUME_TAC) THENL
-       [ASM_MESON_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN `(g:C->D) y = group_id(FST(M3:D group#(A->D->D)))`
-      ASSUME_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN
-       `?x. x IN group_carrier(FST(M1:B group#(A->B->B))) /\ y = (f:B->C) x`
-      (X_CHOOSE_THEN `x:B` STRIP_ASSUME_TAC) THENL
-       [ASM_MESON_TAC[]; ASM_MESON_TAC[]]]]);;
+   [ASM_REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN
+    USE_THEN "a" (SUBST1_TAC o SYM o CONJUNCT2 o
+      REWRITE_RULE[MODULE_EPIMORPHISM_SURJECTIVE]) THEN
+    REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_IMAGE] THEN
+    ASM_SIMP_TAC[] THEN
+    USE_THEN "b" (MP_TAC o MATCH_MP MODULE_ISOMORPHISM_IMP_MONOMORPHISM) THEN
+    USE_THEN "f" MP_TAC THEN REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN
+    MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER];
+    MATCH_MP_TAC MODULE_EXACTNESS_LADDER THEN
+    MAP_EVERY EXISTS_TAC
+     [`M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`; `M3:D group#(A->D->D)`;
+      `f:B->C`; `g:C->D`; `a:B->E`; `b:C->F`; `c:D->G`] THEN
+    ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_EPIMORPHISM]]);;
 
 (* The splitting lemma: if the epimorphism g of a short exact sequence has a *)
 (* section g', the middle module is the product of the outer ones, by the    *)
@@ -7181,7 +7143,7 @@ let GROUP_SUM_QUOTIENT_RING_MODULE = prove
   REWRITE_TAC[quotient_module; FST_RING_MODULE] THEN
   ASM_SIMP_TAC[GSYM GROUP_SUM_RING_ADDITIVE_GROUP] THEN
   CONV_TAC SYM_CONV THEN REWRITE_TAC[GSYM o_DEF] THEN
-  MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE_GEN THEN
+  MATCH_MP_TAC GROUP_SUM_HOMOMORPHIC_IMAGE THEN
   ASM_SIMP_TAC[FINITE_RESTRICT; RING_ADDITIVE_GROUP] THEN
   MATCH_MP_TAC GROUP_HOMOMORPHISM_RIGHT_COSET THEN
   ASM_SIMP_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP; ABELIAN_RING_ADDITIVE_GROUP;
@@ -7924,8 +7886,9 @@ let MODULE_INDEPENDENT_UNION = prove
 
 (* The image of an injective family f on k is independent if the sum over k  *)
 (* of the c i times f i, for c of finite support, is zero only when every    *)
-(* c i is.                                                                   *)
-let MODULE_INDEPENDENT_IMAGE_INJECTIVE_FINITE_SUPPORT = prove
+(* c i is. (A sum over a family of infinite support is zero by convention,   *)
+(* which says nothing about the family.)                                     *)
+let MODULE_INDEPENDENT_IMAGE_INJECTIVE = prove
  (`!r G (e:A->B->B) k (f:K->B).
         module r (G,e) /\
         (!i. i IN k ==> f i IN group_carrier G) /\
@@ -7964,21 +7927,6 @@ let MODULE_INDEPENDENT_IMAGE_INJECTIVE_FINITE_SUPPORT = prove
       X_GEN_TAC `i:K` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
       COND_CASES_TAC THEN MODULE_ASM_SIMP_TAC[];
       AP_THM_TAC THEN AP_TERM_TAC THEN ASM SET_TAC[]]]);;
-
-(* The same with the hypothesis for all families c: as a sum over a family   *)
-(* of infinite support is zero by convention, this is of use for finite k.   *)
-let MODULE_INDEPENDENT_IMAGE_INJECTIVE = prove
- (`!r G (e:A->B->B) k (f:K->B).
-        module r (G,e) /\
-        (!i. i IN k ==> f i IN group_carrier G) /\
-        (!i j. i IN k /\ j IN k /\ f i = f j ==> i = j) /\
-        (!c. (!i. i IN k ==> c i IN ring_carrier r) /\
-             group_sum G k (\i. e (c i) (f i)) = group_id G
-             ==> !i. i IN k ==> c i = ring_0 r)
-        ==> module_independent r (G,e) (IMAGE f k)`,
-  REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC MODULE_INDEPENDENT_IMAGE_INJECTIVE_FINITE_SUPPORT THEN
-  ASM_MESON_TAC[]);;
 
 (* Over an integral domain, a finite set g has an independent subset s such  *)
 (* that one nonzero scalar d takes the span of g into the span of s.         *)
@@ -8076,7 +8024,7 @@ let MODULE_HOMOMORPHISM_GROUP_SUM_SMUL_IMAGE = prove
   MP_TAC(ISPECL
    [`G:B group`; `subgroup_generated G' (h:C->bool)`; `f:B->C`; `t:B->bool`;
     `\x:B. (e:A->B->B) (c x) x`]
-   GROUP_SUM_HOMOMORPHIC_IMAGE_GEN) THEN
+   GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
   MODULE_ASM_SIMP_TAC[FINITE_RESTRICT] THEN DISCH_THEN(K ALL_TAC) THEN
   W(MP_TAC o PART_MATCH (lhand o rand) GROUP_SUM_IMAGE o lhand o snd) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
@@ -9657,22 +9605,21 @@ let HOM_MODULE_LEFT_EXACT_CONTRAVARIANT = prove
     ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
                  RESTRICTION_UNIQUE; ext; RESTRICTION; o_THM]]);;
 
-(* Hom(-,N) keeps a short exact sequence if homomorphisms extend along u.    *)
+(* Hom(-,N) keeps a short exact sequence exactly when the homomorphisms into *)
+(* N extend along u.                                                         *)
 let HOM_MODULE_SHORT_EXACT_EXTEND = prove
  (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
      (N:E group#(A->E->E)) u v.
         module r M1 /\ module r M2 /\ module r N /\
-        short_exact_module_sequence r (M1,M2,M3) (u,v) /\
-        (!h. module_homomorphism r (M1,N) h
-             ==> ?g. module_homomorphism r (M2,N) g /\
-                     !x. x IN group_carrier(FST M1) ==> g(u x) = h x)
-        ==> short_exact_module_sequence r
-             (hom_module r (M3,N),hom_module r (M2,N),hom_module r (M1,N))
-             ((\f. RESTRICTION (group_carrier(FST M2)) (f o v)),
-              (\f. RESTRICTION (group_carrier(FST M1)) (f o u)))`,
-  REPEAT GEN_TAC THEN
-  REPLICATE_TAC 3 (DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "ext")) THEN
+        short_exact_module_sequence r (M1,M2,M3) (u,v)
+        ==> (short_exact_module_sequence r
+              (hom_module r (M3,N),hom_module r (M2,N),hom_module r (M1,N))
+              ((\f. RESTRICTION (group_carrier(FST M2)) (f o v)),
+               (\f. RESTRICTION (group_carrier(FST M1)) (f o u))) <=>
+             !h. module_homomorphism r (M1,N) h
+                 ==> ?g. module_homomorphism r (M2,N) g /\
+                         !x. x IN group_carrier(FST M1) ==> g(u x) = h x)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_ASSUM(STRIP_ASSUME_TAC o
     GEN_REWRITE_RULE I [short_exact_module_sequence]) THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
@@ -9681,28 +9628,29 @@ let HOM_MODULE_SHORT_EXACT_EXTEND = prove
    [`r:A ring`; `M1:B group#(A->B->B)`; `M2:C group#(A->C->C)`;
     `M3:D group#(A->D->D)`; `N:E group#(A->E->E)`; `u:B->C`; `v:C->D`]
    HOM_MODULE_LEFT_EXACT_CONTRAVARIANT) THEN
-  ASM_REWRITE_TAC[short_exact_module_sequence] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "exact")) THEN
-  USE_THEN "exact" (LABEL_TAC "res" o CONJUNCT1 o CONJUNCT2 o
-    GEN_REWRITE_RULE I [module_exactness]) THEN
-  ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
-    USE_THEN "res" (MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-    REWRITE_TAC[];
-    REWRITE_TAC[SUBSET] THEN X_GEN_TAC `h:B->E` THEN
-    ASM_SIMP_TAC[IN_HOM_MODULE; IN_IMAGE] THEN STRIP_TAC THEN
-    REMOVE_THEN "ext" (MP_TAC o SPEC `h:B->E`) THEN ASM_REWRITE_TAC[] THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(STRIP_ASSUME_TAC o REWRITE_RULE[module_exactness]) THEN
+  ASM_SIMP_TAC[short_exact_module_sequence; module_exactness;
+               module_epimorphism; GROUP_EPIMORPHISM_ALT; SUBSET;
+               MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN] THEN
+  ASM_SIMP_TAC[group_image; IN_IMAGE; IN_HOM_MODULE] THEN
+  EQ_TAC THEN
+  DISCH_THEN(fun th -> X_GEN_TAC `h:B->E` THEN STRIP_TAC THEN MP_TAC th) THENL
+   [DISCH_THEN(MP_TAC o SPEC
+     `RESTRICTION (group_carrier(FST(M1:B group#(A->B->B)))) (h:B->E)`) THEN
+    ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL; MODULE_HOMOMORPHISM_RESTRICTION;
+                 RESTRICTION_EXTENSION; o_THM] THEN
+    MESON_TAC[];
+    DISCH_THEN(MP_TAC o SPEC `h:B->E`) THEN ASM_REWRITE_TAC[] THEN
     DISCH_THEN(X_CHOOSE_THEN `g:C->E` STRIP_ASSUME_TAC) THEN
     EXISTS_TAC
      `RESTRICTION (group_carrier(FST(M2:C group#(A->C->C)))) (g:C->E)` THEN
-    REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
-    ASM_SIMP_TAC[MODULE_HOMOMORPHISM_RESTRICTION] THEN
+    ASM_SIMP_TAC[RESTRICTION_IN_EXTENSIONAL;
+                 MODULE_HOMOMORPHISM_RESTRICTION] THEN
     MATCH_MP_TAC EXTENSIONAL_EQ THEN
     EXISTS_TAC `group_carrier(FST(M1:B group#(A->B->B)))` THEN
     ASM_REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN
-    X_GEN_TAC `x:B` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RESTRICTION; o_THM]]);;
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN ASM_SIMP_TAC[RESTRICTION; o_THM]]);;
 
 (* Hom(-,N) takes a short exact sequence whose monomorphism u has a          *)
 (* retraction u' to a short exact sequence: a homomorphism h on the first    *)
@@ -9731,7 +9679,7 @@ let HOM_MODULE_SHORT_EXACT_SPLIT = prove
     ASM_REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
     DISCH_THEN MATCH_MP_TAC THEN ASM SET_TAC[];
     ALL_TAC] THEN
-  MATCH_MP_TAC HOM_MODULE_SHORT_EXACT_EXTEND THEN ASM_REWRITE_TAC[] THEN
+  ASM_SIMP_TAC[HOM_MODULE_SHORT_EXACT_EXTEND] THEN
   X_GEN_TAC `h:B->E` THEN DISCH_TAC THEN
   EXISTS_TAC `(h:B->E) o (u':C->B)` THEN
   ASM_SIMP_TAC[o_THM] THEN MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE THEN
@@ -9935,7 +9883,7 @@ let DUAL_MODULE_GROUP_SUM_APPLY = prove
    [`FST(dual_module r (M:B group#(A->B->B)))`;
     `ring_additive_group (r:A ring)`; `\g:B->A. g x`; `tt:K->bool`;
     `\t:K. SND(dual_module r (M:B group#(A->B->B))) (c t) (f t)`]
-   GROUP_SUM_HOMOMORPHIC_IMAGE_GEN) THEN
+   GROUP_SUM_HOMOMORPHIC_IMAGE) THEN
   MODULE_ASM_SIMP_TAC[FINITE_RESTRICT; o_DEF; GROUP_SUM_RING_ADDITIVE_GROUP;
                       DUAL_MODULE_APPLY]);;
 
@@ -12903,7 +12851,7 @@ let MODULE_BASIS_RESTRICT_SCALARS = prove
                   IN_ELIM_THM] THEN
       MESON_TAC[];
       ALL_TAC] THEN
-    MATCH_MP_TAC MODULE_INDEPENDENT_IMAGE_INJECTIVE_FINITE_SUPPORT THEN
+    MATCH_MP_TAC MODULE_INDEPENDENT_IMAGE_INJECTIVE THEN
     REWRITE_TAC[FORALL_PAIR_THM; IN_CROSS; PAIR_EQ] THEN
     REPEAT CONJ_TAC THENL
      [MATCH_MP_TAC MODULE_RESTRICT_SCALARS THEN EXISTS_TAC `s:C ring` THEN

@@ -227,8 +227,9 @@ let MODULE_BILINEAR_RELATIONS_KERNEL = prove
 (* basis vectors, and the pure tensor pure_tensor r (M,N) x y is the coset   *)
 (* of the basis vector at (x,y). So an element of a tensor product of        *)
 (* modules with elements in B and C is a set of functions B#C->A. The tensor *)
-(* product is a module, and the pure tensors of elements of M and N lie in   *)
-(* it, for all pairs M and N (MODULE_TENSOR_MODULE, PURE_TENSOR_IN_CARRIER). *)
+(* product is a module for all pairs M and N (MODULE_TENSOR_MODULE), and     *)
+(* pure_tensor r (M,N) x y lies in it for all x and y                        *)
+(* (PURE_TENSOR_IN_CARRIER).                                                 *)
 (* ------------------------------------------------------------------------- *)
 
 let tensor_relations = new_definition
@@ -314,37 +315,20 @@ let SUBMODULE_TENSOR_RELATIONS = prove
  (`!r G (e:A->B->B) H (f:A->C->C).
         submodule r (free_module r (group_carrier G CROSS group_carrier H))
                   (tensor_relations r ((G,e),(H,f)))`,
-  REPEAT GEN_TAC THEN REWRITE_TAC[tensor_relations] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `free_module (r:A ring)
-          (group_carrier(G:B group) CROSS group_carrier(H:C group))`]
-   SUBMODULE_MODULE_SPAN) THEN
-  REWRITE_TAC[PAIR; MODULE_FREE_MODULE] THEN SIMP_TAC[]);;
+  SIMP_TAC[tensor_relations; SUBMODULE_MODULE_SPAN; MODULE_FREE_MODULE]);;
 
 let NORMAL_SUBGROUP_TENSOR_RELATIONS = prove
  (`!r G (e:A->B->B) H (f:A->C->C).
         tensor_relations r ((G,e),(H,f)) normal_subgroup_of
         FST(free_module r (group_carrier G CROSS group_carrier H))`,
-  REPEAT GEN_TAC THEN
-  MATCH_MP_TAC(MODULE_VAR_RULE SUBMODULE_IMP_NORMAL_SUBGROUP) THEN
-  EXISTS_TAC `r:A ring` THEN
-  REWRITE_TAC[MODULE_FREE_MODULE; SUBMODULE_TENSOR_RELATIONS]);;
+  MESON_TAC[MODULE_VAR_RULE SUBMODULE_IMP_NORMAL_SUBGROUP;
+            MODULE_FREE_MODULE; SUBMODULE_TENSOR_RELATIONS]);;
 
 let MODULE_TENSOR_MODULE = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)).
         module r (tensor_module r (M,N))`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`; `f:A->C->C`] THEN
-  REWRITE_TAC[tensor_module] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `free_module (r:A ring)
-          (group_carrier(G:B group) CROSS group_carrier(H:C group))`;
-    `tensor_relations r ((G:B group,e:A->B->B),(H:C group,f:A->C->C))`]
-   MODULE_QUOTIENT_MODULE) THEN
-  REWRITE_TAC[PAIR; MODULE_FREE_MODULE; SUBMODULE_TENSOR_RELATIONS]);;
+  SIMP_TAC[FORALL_PAIR_THM; TENSOR_MODULE_PAIR; MODULE_QUOTIENT_MODULE;
+           MODULE_FREE_MODULE; SUBMODULE_TENSOR_RELATIONS]);;
 
 let CARRIER_TENSOR_MODULE = prove
  (`!r G (e:A->B->B) H (f:A->C->C).
@@ -360,13 +344,9 @@ let CARRIER_TENSOR_MODULE = prove
 
 let PURE_TENSOR_IN_CARRIER = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) x y.
-        x IN group_carrier(FST M) /\ y IN group_carrier(FST N)
-        ==> pure_tensor r (M,N) x y IN
-            group_carrier(FST(tensor_module r (M,N)))`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; CARRIER_TENSOR_MODULE;
-              PURE_TENSOR_PAIR] THEN
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC FUN_IN_IMAGE THEN
-  REWRITE_TAC[FREE_MODULE_BASIS_IN_FREE_MODULE]);;
+        pure_tensor r (M,N) x y IN group_carrier(FST(tensor_module r (M,N)))`,
+  SIMP_TAC[FORALL_PAIR_THM; CARRIER_TENSOR_MODULE; PURE_TENSOR_PAIR;
+           FUN_IN_IMAGE; FREE_MODULE_BASIS_IN_FREE_MODULE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Pure tensors. The map (x,y) |-> x (x) y is bilinear                       *)
@@ -401,9 +381,8 @@ let MODULE_BILINEAR_PURE_TENSOR = prove
 let PURE_TENSOR_BILINEAR = prove
  (`!r G (e:A->B->B) H (f:A->C->C).
         module r (G,e) /\ module r (H,f)
-        ==> (!x y. x IN group_carrier G /\ y IN group_carrier H
-                   ==> pure_tensor r ((G,e),(H,f)) x y IN
-                       group_carrier(FST(tensor_module r ((G,e),(H,f))))) /\
+        ==> (!x y. pure_tensor r ((G,e),(H,f)) x y IN
+                   group_carrier(FST(tensor_module r ((G,e),(H,f))))) /\
             (!x x' y.
                 x IN group_carrier G /\ x' IN group_carrier G /\
                 y IN group_carrier H
@@ -437,15 +416,15 @@ let PURE_TENSOR_BILINEAR = prove
     `SND(tensor_module r ((G:B group,e:A->B->B),(H:C group,f:A->C->C)))`;
     `pure_tensor r ((G:B group,e:A->B->B),(H:C group,f:A->C->C))`]
    MODULE_BILINEAR) THEN
-  REWRITE_TAC[PAIR] THEN DISCH_THEN(fun th -> REWRITE_TAC[GSYM th]) THEN
+  REWRITE_TAC[PAIR; PURE_TENSOR_IN_CARRIER] THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[GSYM th; PURE_TENSOR_IN_CARRIER]) THEN
   MATCH_MP_TAC MODULE_BILINEAR_PURE_TENSOR THEN ASM_REWRITE_TAC[]);;
 
 let PURE_TENSOR_BILINEAR_GEN = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)).
         module r M /\ module r N
-        ==> (!x y. x IN group_carrier(FST M) /\ y IN group_carrier(FST N)
-                   ==> pure_tensor r (M,N) x y IN
-                       group_carrier(FST(tensor_module r (M,N)))) /\
+        ==> (!x y. pure_tensor r (M,N) x y IN
+                   group_carrier(FST(tensor_module r (M,N)))) /\
             (!x x' y.
                 x IN group_carrier(FST M) /\ x' IN group_carrier(FST M) /\
                 y IN group_carrier(FST N)
@@ -691,7 +670,7 @@ let MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN = prove
 let MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_TENSOR_MODULE = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) (P:D group#(A->D->D))
      (Q:E group#(A->E->E)) f g.
-        module r M /\ module r N /\ module r P /\
+        module r P /\
         module_homomorphism r
          (tensor_module r (tensor_module r (M,N),P),Q) f /\
         module_homomorphism r
@@ -825,7 +804,7 @@ let MODULE_SPAN_PURE_TENSOR_SPANNING = prove
     REWRITE_TAC[SUBSET; IN_INTER; IMP_CONJ_ALT; FORALL_IN_IMAGE] THEN
     EXPAND_TAC "S" THEN REPEAT STRIP_TAC THEN
     MATCH_MP_TAC MODULE_SPAN_INC_GEN THEN
-    ASM_SIMP_TAC[PURE_TENSOR_IN_CARRIER] THEN ASM SET_TAC[];
+    REWRITE_TAC[PURE_TENSOR_IN_CARRIER] THEN ASM SET_TAC[];
     DISCH_THEN(ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE])] THEN
   SUBGOAL_THEN
    `!y. y IN group_carrier(FST N)
@@ -1695,7 +1674,6 @@ let MODULE_BILINEAR_TENSOR_MODULE_EQ = prove
 
 let MODULE_BILINEAR_TENSOR_MODULE_ASSOC = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) m.
-        module r M /\ module r N /\
         module_bilinear r
          (tensor_module r (M,N),tensor_module r (M,N),tensor_module r (M,N))
          m /\
@@ -2088,8 +2066,8 @@ let MODULE_ISOMORPHISM_TENSOR_FREE_MODULE = prove
                         free_module r (l:L->bool))
           (free_module_basis r k (FST q)) (free_module_basis r l (SND q))`]
    (MODULE_VAR_RULE FREE_MODULE_UNIVERSAL)) THEN
-  REWRITE_TAC[MODULE_TENSOR_MODULE; FORALL_PAIR_THM; IN_CROSS] THEN
-  SIMP_TAC[PURE_TENSOR_IN_CARRIER; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
+  REWRITE_TAC[MODULE_TENSOR_MODULE; FORALL_PAIR_THM; IN_CROSS;
+              PURE_TENSOR_IN_CARRIER] THEN
   DISCH_THEN(X_CHOOSE_THEN `s:(K#L->A)->((K->A)#(L->A)->A)->bool`
    (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))) THEN
   MATCH_MP_TAC MODULE_ISOMORPHISMS_IMP_ISOMORPHISM THEN
@@ -2399,8 +2377,7 @@ let MODULE_ISOMORPHISM_TENSOR_FREE_MODULE_SUM_MODULE = prove
       ASM_SIMP_TAC[RESTRICTION] THEN COND_CASES_TAC THEN
       ASM_SIMP_TAC[PURE_TENSOR_ZERO_GEN; MODULE_FREE_MODULE;
                    FREE_MODULE_BASIS_IN_FREE_MODULE];
-      ASM_SIMP_TAC[GROUP_SUM_DELTA; PURE_TENSOR_IN_CARRIER;
-                   FREE_MODULE_BASIS_IN_FREE_MODULE]];
+      ASM_SIMP_TAC[GROUP_SUM_DELTA; PURE_TENSOR_IN_CARRIER]];
     ALL_TAC] THEN
   ASM_SIMP_TAC[FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
   REWRITE_TAC[RESTRICTION_EXTENSION; free_module_basis] THEN
@@ -2956,7 +2933,7 @@ let TENSOR_MODULE_MAP_SWAP_IMAGE_KERNEL = prove
                              FST(tensor_module r (M3,N)))
                 (tensor_module_map r (M2,N) (M3,N) v (\z. z)))`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MATCH_MP_TAC MODULE_IMAGE_KERNEL_ISOMORPHISMS THEN
+  MATCH_MP_TAC MODULE_IMAGE_KERNEL_LADDER THEN
   MAP_EVERY EXISTS_TAC
    [`r:A ring`;
     `tensor_lift r (M1,N) (tensor_module r (N,M1))
@@ -2965,7 +2942,9 @@ let TENSOR_MODULE_MAP_SWAP_IMAGE_KERNEL = prove
       (\x y. pure_tensor r (N:E group#(A->E->E),M3:D group#(A->D->D)) y x)`]
   THEN
   ASM_SIMP_TAC[MODULE_ISOMORPHISM_TENSOR_SWAP; TENSOR_MODULE_MAP_GEN;
-               MODULE_HOMOMORPHISM_ID; TENSOR_MODULE_MAP_SWAP]);;
+               MODULE_HOMOMORPHISM_ID; TENSOR_MODULE_MAP_SWAP;
+               MODULE_ISOMORPHISM_IMP_EPIMORPHISM;
+               MODULE_ISOMORPHISM_IMP_MONOMORPHISM]);;
 
 let TENSOR_MODULE_MAP_KERNEL_SUBSET_RIGHT = prove
  (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)) (M3:D group#(A->D->D))
@@ -3109,8 +3088,7 @@ let FINITELY_GENERATED_TENSOR_MODULE = prove
    `{pure_tensor r (M:B group#(A->B->B),N:C group#(A->C->C)) x y |
      x IN s /\ y IN t}` THEN
   ASM_SIMP_TAC[MODULE_SPAN_PURE_TENSOR_SPANNING; FINITE_PRODUCT_DEPENDENT] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_GSPEC] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC PURE_TENSOR_IN_CARRIER THEN ASM SET_TAC[]);;
+  REWRITE_TAC[SUBSET; FORALL_IN_GSPEC; PURE_TENSOR_IN_CARRIER]);;
 
 let TENSOR_MODULE_NONTRIVIAL_LOCAL_RING = prove
  (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)).
@@ -3963,15 +3941,9 @@ let MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT = prove
 
 let BASE_CHANGE_UNIT_IN_CARRIER = prove
  (`!r s (h:A->C) (M:B group#(A->B->B)) x.
-        ring_homomorphism(r,s) h /\ module r M /\ x IN group_carrier(FST M)
-        ==> pure_tensor r (algebra_module (r,s) h,M) (ring_1 s) x IN
-            group_carrier(FST(base_change_module (r,s) h M))`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:C ring`; `h:A->C`; `M:B group#(A->B->B)`]
-    MODULE_HOMOMORPHISM_BASE_CHANGE_UNIT) THEN
-  ASM_REWRITE_TAC[] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-  ASM_SIMP_TAC[RESTRICT_SCALARS]);;
+        pure_tensor r (algebra_module (r,s) h,M) (ring_1 s) x IN
+        group_carrier(FST(base_change_module (r,s) h M))`,
+  REWRITE_TAC[BASE_CHANGE_MODULE; PURE_TENSOR_IN_CARRIER]);;
 
 let BASE_CHANGE_MODULE_SPAN_UNIT = prove
  (`!(r:A ring) (s:C ring) h G (e:A->B->B).
@@ -4464,10 +4436,6 @@ let SEMILINEAR_TENSOR_MAP = prove
 let SEMILINEAR_TENSOR_MAP_UNIQUE = prove
  (`!r r' (h:A->K) (M:B group#(A->B->B)) (N:C group#(A->C->C))
     (M':D group#(K->D->D)) (N':E group#(K->E->E)) u v t.
-        ring_homomorphism(r,r') h /\
-        module r M /\ module r N /\ module r' M' /\ module r' N' /\
-        module_homomorphism r (M,restrict_scalars h M') u /\
-        module_homomorphism r (N,restrict_scalars h N') v /\
         module_homomorphism r
          (tensor_module r (M,N),
           restrict_scalars h (tensor_module r' (M',N'))) t /\
@@ -4476,8 +4444,7 @@ let SEMILINEAR_TENSOR_MAP_UNIQUE = prove
                    pure_tensor r' (M',N') (u x) (v y))
         ==> !z. z IN group_carrier(FST(tensor_module r (M,N)))
                 ==> t z = semilinear_tensor_map (r,r') h (M,N) (M',N') u v z`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[semilinear_tensor_map] THEN
-  MATCH_MP_TAC TENSOR_LIFT_UNIQUE THEN ASM_SIMP_TAC[]);;
+  REWRITE_TAC[semilinear_tensor_map; TENSOR_LIFT_UNIQUE]);;
 
 let SEMILINEAR_TENSOR_MAP_EXISTS = prove
  (`!(r:A ring) (r':K ring) h (M:B group#(A->B->B)) (N:C group#(A->C->C))
@@ -5431,7 +5398,7 @@ let TENSOR_MODULE_BASE_CHANGE_CANCEL = prove
    MODULE_ISOMORPHISMS_ISOMORPHISM) THEN
   ASM_REWRITE_TAC[module_isomorphisms; LEFT_TENSOR_MODULE] THEN
   DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
-  ASM_SIMP_TAC[BASE_CHANGE_MODULE; PURE_TENSOR_IN_CARRIER; ALGEBRA_MODULE;
+  ASM_SIMP_TAC[BASE_CHANGE_MODULE; PURE_TENSOR_IN_CARRIER;
                LEFT_TENSOR_MODULE_ACTION]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -5671,8 +5638,8 @@ let BASE_CHANGE_TENSOR_MODULE = prove
       (((C#B->A)->bool)#((C#D->A)->bool)->C)->bool` THEN
   CONJ_TAC THENL
    [ALL_TAC;
-    ASM_SIMP_TAC[PURE_TENSOR_IN_CARRIER; BASE_CHANGE_MODULE; ALGEBRA_MODULE;
-                 RING_1; BASE_CHANGE_MODULE_ACTION_GEN; RING_MUL_RID]] THEN
+    ASM_SIMP_TAC[PURE_TENSOR_IN_CARRIER; BASE_CHANGE_MODULE; RING_1;
+                 BASE_CHANGE_MODULE_ACTION_GEN; RING_MUL_RID]] THEN
   ASM_SIMP_TAC[MODULE_ISOMORPHISM_GROUP_ISOMORPHISM; MODULE_TENSOR_MODULE;
                MODULE_BASE_CHANGE_MODULE] THEN
   REWRITE_TAC[BASE_CHANGE_MODULE] THEN
@@ -5831,7 +5798,7 @@ let BASE_CHANGE_TRANSITIVE = prove
     MAP_EVERY X_GEN_TAC [`c:E`; `d:C`; `m:B`] THEN STRIP_TAC THEN
     SUBGOAL_THEN `(k:C->E) d IN ring_carrier u` ASSUME_TAC THENL
      [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-    ASM_SIMP_TAC[BASE_CHANGE_MODULE; PURE_TENSOR_IN_CARRIER; ALGEBRA_MODULE;
+    ASM_SIMP_TAC[BASE_CHANGE_MODULE; PURE_TENSOR_IN_CARRIER;
                  BASE_CHANGE_MODULE_ACTION_GEN; RING_1; RING_MUL_RID]]);;
 
 let ISOMORPHIC_BASE_CHANGE_MODULE_COMPOSE = prove

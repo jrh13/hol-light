@@ -2006,67 +2006,17 @@ let GROUP_TATE_COHOMOLOGY_MINUS1_SHAPIRO = prove
        (CONJ (iso th2) (iso(CONJUNCT1 th3))))))))))));;
 
 (* ------------------------------------------------------------------------- *)
-(* The Tate groups of a permutation lattice. A finite cartesian product of   *)
-(* finite sets has the product of their numbers of elements. For a finite    *)
-(* group G and a finite G-set X with a set R of representatives of the       *)
-(* orbits, the permutation lattice Z^X is isomorphic to the product, over x0 *)
-(* in R, of the modules co-induced from the stabilizer of x0 acting on the   *)
-(* functions supported at x0, a copy of Z; Shapiro's lemma gives their Tate  *)
-(* groups as those of the stabilizers with coefficients in Z. So the number  *)
-(* of elements of H^0_T(G,Z^X) is the product over R of the orders of the    *)
-(* stabilizers, and H^-1_T(G,Z^X) is trivial when G is cyclic.               *)
+(* The Tate groups of a permutation lattice. For a finite group G and a      *)
+(* finite G-set X with a set R of representatives of the orbits, the         *)
+(* permutation lattice Z^X is isomorphic to the product, over x0 in R, of    *)
+(* the modules co-induced from the stabilizer of x0 acting on the functions  *)
+(* supported at x0, a copy of Z; Shapiro's lemma gives their Tate groups as  *)
+(* those of the stabilizers with coefficients in Z. So the number of         *)
+(* elements of H^0_T(G,Z^X) is the product over R of the orders of the       *)
+(* stabilizers (HAS_SIZE_CARTESIAN_PRODUCT of Library/card.ml counts a       *)
+(* finite cartesian product of finite sets), and H^-1_T(G,Z^X) is trivial    *)
+(* when G is cyclic.                                                         *)
 (* ------------------------------------------------------------------------- *)
-
-let CARD_EQ_CARTESIAN_PRODUCT_SING = prove
- (`!(s:K->A->bool) i. cartesian_product {i} s =_c s i`,
-  REPEAT GEN_TAC THEN
-  TRANS_TAC CARD_EQ_TRANS `cartesian_product {i:K} (\j:K. s i:A->bool)` THEN
-  CONJ_TAC THENL
-   [MATCH_MP_TAC CARD_EQ_CARTESIAN_PRODUCT THEN
-    SIMP_TAC[IN_SING; CARD_EQ_REFL];
-    REWRITE_TAC[CARTESIAN_PRODUCT_CONST; CARD_EXP_SING]]);;
-
-let CARD_CARTESIAN_PRODUCT = prove
- (`!k (s:K->A->bool).
-        FINITE k /\ (!i. i IN k ==> FINITE(s i))
-        ==> CARD(cartesian_product k s) = nproduct k (\i. CARD(s i))`,
-  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
-  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
-   [REWRITE_TAC[CARTESIAN_PRODUCT_EMPTY; CARD_SING; NPRODUCT_CLAUSES];
-    ALL_TAC] THEN
-  MAP_EVERY X_GEN_TAC [`i:K`; `k:K->bool`] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (LABEL_TAC "ih") STRIP_ASSUME_TAC) THEN
-  X_GEN_TAC `s:K->A->bool` THEN REWRITE_TAC[FORALL_IN_INSERT] THEN
-  STRIP_TAC THEN
-  USE_THEN "ih" (MP_TAC o SPEC `s:K->A->bool`) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[]; DISCH_TAC] THEN
-  SUBGOAL_THEN `CARD(cartesian_product {i:K} (s:K->A->bool)) = CARD(s i)`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC CARD_EQ_CARD_IMP THEN
-    ASM_SIMP_TAC[CARD_EQ_CARTESIAN_PRODUCT_SING];
-    ALL_TAC] THEN
-  TRANS_TAC EQ_TRANS
-   `CARD(cartesian_product {i} s CROSS
-         cartesian_product k (s:K->A->bool))` THEN
-  CONJ_TAC THENL
-   [ALL_TAC;
-    ASM_SIMP_TAC[CARD_CROSS; FINITE_CARTESIAN_PRODUCT_FINITE; FINITE_SING;
-                 FORALL_IN_INSERT; NOT_IN_EMPTY; NPRODUCT_CLAUSES]] THEN
-  MATCH_MP_TAC CARD_EQ_CARD_IMP THEN
-  ASM_SIMP_TAC[FINITE_CROSS; FINITE_CARTESIAN_PRODUCT_FINITE; FINITE_SING;
-               FORALL_IN_INSERT; NOT_IN_EMPTY] THEN
-  MP_TAC(ISPECL [`s:K->A->bool`; `{i:K}`; `k:K->bool`]
-      CARD_EQ_CARTESIAN_PRODUCT_DISJOINT_UNION) THEN
-  ASM_REWRITE_TAC[DISJOINT_SING; SET_RULE `{i:K} UNION k = i INSERT k`]);;
-
-let HAS_SIZE_CARTESIAN_PRODUCT = prove
- (`!k (s:K->A->bool) n.
-        FINITE k /\ (!i. i IN k ==> s i HAS_SIZE n i)
-        ==> cartesian_product k s HAS_SIZE nproduct k n`,
-  REWRITE_TAC[HAS_SIZE] THEN REPEAT STRIP_TAC THEN
-  ASM_SIMP_TAC[FINITE_CARTESIAN_PRODUCT_FINITE; CARD_CARTESIAN_PRODUCT] THEN
-  REWRITE_TAC[nproduct] THEN
-  MATCH_MP_TAC(MATCH_MP ITERATE_EQ MONOIDAL_MUL) THEN ASM_SIMP_TAC[]);;
 
 let GROUP_TATE_COHOMOLOGY_PERMUTATION_INTEGERS = prove
  (`!G X (b:K->Z->Z) R.

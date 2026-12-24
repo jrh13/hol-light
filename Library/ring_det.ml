@@ -1767,22 +1767,19 @@ let RING_DET_EQ_0_COLUMNS = prove
 (* be functions from a set t into a field r that are linearly independent    *)
 (* over r. If t is finite then CARD u <= CARD t                              *)
 (* (FUNCTIONS_INDEPENDENT_CARD_LE), and if also CARD t <= CARD u, every      *)
-(* function t -> r is a combination of the f i                               *)
-(* (FUNCTIONS_INDEPENDENT_SPAN_GEN): some CARD t x CARD t minor is nonzero   *)
-(* (RING_DET_MINOR_SELECTION), and Cramer's rule (RING_MATRIX_SOLVE) gives   *)
-(* the coefficients. In particular every delta function on t is such a       *)
-(* combination (FUNCTIONS_INDEPENDENT_DUAL), and CARD t independent          *)
-(* functions indexed by the numbers below CARD t span all functions t -> r   *)
-(* (FUNCTIONS_INDEPENDENT_SPAN). For any t there are points g j of t, for j  *)
+(* function t -> r is a combination of the f i (FUNCTIONS_INDEPENDENT_SPAN): *)
+(* some CARD t x CARD t minor is nonzero (RING_DET_MINOR_SELECTION), and     *)
+(* Cramer's rule (RING_MATRIX_SOLVE) gives the coefficients. In particular   *)
+(* every delta function on t is such a combination                           *)
+(* (FUNCTIONS_INDEPENDENT_DUAL). For any t there are points g j of t, for j  *)
 (* in u, and coefficients a such that sum_j a(y,j) f i (g j) is 1 if i = y   *)
 (* and 0 otherwise (FUNCTIONS_INDEPENDENT_DUAL_POINTS). A homomorphism h     *)
 (* from a field r into a ring r' preserves independence: if functions f i:   *)
 (* t -> r are independent over r, the h o f i are independent over r'        *)
-(* (FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE, and for a monomorphism of       *)
-(* fields FUNCTIONS_INDEPENDENT_MONOMORPHIC_IMAGE), since a nonzero minor of *)
-(* the f i is a unit and stays one under h. Over any ring, if functions d_j  *)
-(* and b_k on a finite set t are dual, sum_x d_j(x) b_k(x) = 1 if j = k and  *)
-(* 0 otherwise, then every combination f of the b_k is                       *)
+(* (FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE), since a nonzero minor of the   *)
+(* f i is a unit and stays one under h. Over any ring, if functions d_j and  *)
+(* b_k on a finite set t are dual, sum_x d_j(x) b_k(x) = 1 if j = k and 0    *)
+(* otherwise, then every combination f of the b_k is                         *)
 (* sum_j (sum_x d_j(x) f(x)) b_j (FUNCTIONS_DUAL_BASIS_EXPANSION).           *)
 (* ------------------------------------------------------------------------- *)
 
@@ -1806,7 +1803,7 @@ let FUNCTIONS_INDEPENDENT_CARD_LE = prove
     MATCH_MP_TAC CARD_SUBSET THEN
     ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE]]);;
 
-let FUNCTIONS_INDEPENDENT_SPAN_GEN = prove
+let FUNCTIONS_INDEPENDENT_SPAN = prove
  (`!r (f:A->C->B) u t.
         field r /\ FINITE u /\ FINITE t /\ CARD t <= CARD u /\
         (!i x. i IN u /\ x IN t ==> f i x IN ring_carrier r) /\
@@ -1866,7 +1863,7 @@ let FUNCTIONS_INDEPENDENT_DUAL = prove
                                   (\i. ring_mul r (c i) (f i x)) =
                                 if x = y then ring_1 r else ring_0 r`,
   REPEAT GEN_TAC THEN
-  DISCH_THEN(ASSUME_TAC o MATCH_MP FUNCTIONS_INDEPENDENT_SPAN_GEN) THEN
+  DISCH_THEN(ASSUME_TAC o MATCH_MP FUNCTIONS_INDEPENDENT_SPAN) THEN
   X_GEN_TAC `y:C` THEN DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC
    `\x:C. if x = y then ring_1 r else ring_0 (r:B ring)`) THEN
   REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
@@ -1913,26 +1910,6 @@ let FUNCTIONS_INDEPENDENT_DUAL_POINTS = prove
     MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `j:A` THEN DISCH_TAC THEN
     REWRITE_TAC[] THEN MATCH_MP_TAC RING_MUL_SYM THEN ASM_SIMP_TAC[]]);;
 
-let FUNCTIONS_INDEPENDENT_SPAN = prove
- (`!r (e:num->C->B) t.
-        field r /\ FINITE t /\
-        (!i x. i < CARD t /\ x IN t ==> e i x IN ring_carrier r) /\
-        (!a. (!i. i < CARD t ==> a i IN ring_carrier r) /\
-             (!x. x IN t
-                  ==> ring_sum r {i | i < CARD t}
-                        (\i. ring_mul r (a i) (e i x)) = ring_0 r)
-             ==> !i. i < CARD t ==> a i = ring_0 r)
-        ==> !f. (!x. x IN t ==> f x IN ring_carrier r)
-                ==> ?a. (!i. i < CARD t ==> a i IN ring_carrier r) /\
-                        !x. x IN t
-                            ==> f x = ring_sum r {i | i < CARD t}
-                                        (\i. ring_mul r (a i) (e i x))`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:B ring`; `e:num->C->B`; `{i:num | i < CARD(t:C->bool)}`;
-                 `t:C->bool`] FUNCTIONS_INDEPENDENT_SPAN_GEN) THEN
-  ASM_REWRITE_TAC[FINITE_NUMSEG_LT; CARD_NUMSEG_LT; LE_REFL; IN_ELIM_THM] THEN
-  DISCH_THEN(MP_TAC o SPEC `f:C->B`) THEN ASM_MESON_TAC[]);;
-
 let FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE = prove
  (`!(r:B ring) (r':D ring) (h:B->D) (s:A->bool) (t:C->bool) (f:A->C->B).
         field r /\ ring_homomorphism(r,r') h /\ FINITE s /\
@@ -1968,25 +1945,6 @@ let FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE = prove
   ASM_SIMP_TAC[FIELD_UNIT; RING_DET] THEN
   ASM_MESON_TAC[RING_MUL_RCANCEL; RING_MUL_LZERO; RING_0;
                 RING_UNIT_IMP_REGULAR; RING_UNIT_IN_CARRIER]);;
-
-let FUNCTIONS_INDEPENDENT_MONOMORPHIC_IMAGE = prove
- (`!(r:B ring) (r':D ring) (h:B->D) (s:A->bool) (t:C->bool) (f:A->C->B).
-        field r /\ field r' /\ ring_monomorphism(r,r') h /\ FINITE s /\
-        (!i x. i IN s /\ x IN t ==> f i x IN ring_carrier r) /\
-        (!a. (!i. i IN s ==> a i IN ring_carrier r) /\
-             (!x. x IN t
-                  ==> ring_sum r s (\i. ring_mul r (a i) (f i x)) = ring_0 r)
-             ==> !i. i IN s ==> a i = ring_0 r)
-        ==> !a. (!i. i IN s ==> a i IN ring_carrier r') /\
-                (!x. x IN t
-                     ==> ring_sum r' s (\i. ring_mul r' (a i) (h(f i x))) =
-                         ring_0 r')
-                ==> !i. i IN s ==> a i = ring_0 r'`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MATCH_MP_TAC FUNCTIONS_INDEPENDENT_HOMOMORPHIC_IMAGE THEN
-  EXISTS_TAC `r:B ring` THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
-  ASM_REWRITE_TAC[]);;
 
 let FUNCTIONS_DUAL_BASIS_EXPANSION = prove
  (`!(r:B ring) (t:C->bool) n (b:num->C->B) (d:num->C->B) f.

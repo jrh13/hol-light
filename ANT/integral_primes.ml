@@ -9,9 +9,10 @@
 (* prime p containing the kernel of f (INTEGRAL_EXTENSION_LYING_OVER), and   *)
 (* going up (INTEGRAL_EXTENSION_GOING_UP). An ideal containing a prime q     *)
 (* with the same preimage is q (INTEGRAL_EXTENSION_INCOMPARABLE); a prime q  *)
-(* is maximal iff its preimage is (INTEGRAL_EXTENSION_MAXIMAL_IDEAL); for a  *)
-(* monomorphism into a domain, nonzero primes have nonzero preimages         *)
-(* (INTEGRAL_EXTENSION_PRIME_NONZERO).                                       *)
+(* is maximal iff its preimage is (INTEGRAL_EXTENSION_MAXIMAL_IDEAL); if s   *)
+(* is a domain, the preimage of a nonzero ideal is strictly larger than the  *)
+(* kernel of f (INTEGRAL_EXTENSION_KERNEL_PSUBSET), so nonzero primes have   *)
+(* nonzero preimages (INTEGRAL_EXTENSION_PRIME_NONZERO).                     *)
 (*                                                                           *)
 (* The two conditions on f are integral_extension (r,s) f of ANT/integral.ml *)
 (* and the theorems state them by this name. A prime of r is the preimage of *)
@@ -580,20 +581,32 @@ let INTEGRAL_EXTENSION_MAXIMAL_IDEAL = prove
       SPEC `{x | x IN ring_carrier r /\ (f:A->B) x IN m}`) THEN
     REWRITE_TAC[PSUBSET] THEN EXPAND_TAC "p" THEN ASM SET_TAC[]]);;
 
-(* For a monomorphism into a domain, a nonzero prime has nonzero preimage   *)
-(* (incomparability with the zero ideal).                                    *)
+(* If s is a domain, the preimage of a nonzero ideal is strictly larger than *)
+(* the kernel of f (incomparability with the zero ideal, whose preimage is   *)
+(* the kernel); in particular a nonzero prime has nonzero preimage.          *)
+
+let INTEGRAL_EXTENSION_KERNEL_PSUBSET = prove
+ (`!r s (f:A->B) q.
+        integral_extension (r,s) f /\
+        integral_domain s /\ ring_ideal s q /\ ~(q = {ring_0 s})
+        ==> ring_kernel(r,s) f PSUBSET
+            {x | x IN ring_carrier r /\ f x IN q}`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP IN_RING_IDEAL_0) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `f:A->B`; `{ring_0 s:B}`;
+                 `q:B->bool`] INTEGRAL_EXTENSION_INCOMPARABLE) THEN
+  ASM_REWRITE_TAC[PRIME_IDEAL_0; SING_SUBSET; PSUBSET; ring_kernel;
+                  IN_SING] THEN
+  ASM SET_TAC[]);;
 
 let INTEGRAL_EXTENSION_PRIME_NONZERO = prove
  (`!r s (f:A->B) q.
-        integral_extension (r,s) f /\ ring_monomorphism(r,s) f /\
+        integral_extension (r,s) f /\
         integral_domain s /\ prime_ideal s q /\ ~(q = {ring_0 s})
         ==> ~({x | x IN ring_carrier r /\ f x IN q} = {ring_0 r})`,
   REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `f:A->B`; `{ring_0 s:B}`;
-                 `q:B->bool`] INTEGRAL_EXTENSION_INCOMPARABLE) THEN
-  ASM_SIMP_TAC[PRIME_IDEAL_0; PRIME_IMP_RING_IDEAL; SING_SUBSET;
-               IN_RING_IDEAL_0] THEN
-  GEN_REWRITE_TAC I [EXTENSION] THEN X_GEN_TAC `x:A` THEN
-  REWRITE_TAC[IN_ELIM_THM; IN_SING] THEN
-  ASM_CASES_TAC `(x:A) IN ring_carrier r` THEN ASM_REWRITE_TAC[] THENL
-   [ASM_MESON_TAC[RING_MONOMORPHISM_EQ_0]; ASM_MESON_TAC[RING_0]]);;
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `f:A->B`; `q:B->bool`]
+    INTEGRAL_EXTENSION_KERNEL_PSUBSET) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `f:A->B`] RING_KERNEL_0) THEN
+  ASM_SIMP_TAC[INTEGRAL_EXTENSION_IMP_HOMOMORPHISM; PRIME_IMP_RING_IDEAL] THEN
+  SET_TAC[]);;

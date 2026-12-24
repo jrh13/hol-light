@@ -76,11 +76,8 @@ let COCHAIN_COMPLEX_DIFFERENTIAL = prove
  (`!r (C:num->X group#(A->X->X)) d n x.
         cochain_complex r (C,d) /\ x IN group_carrier(FST(C n))
         ==> d n x IN group_carrier(FST(C(SUC n)))`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(MP_TAC o SPEC `n:num` o
-    MATCH_MP COCHAIN_COMPLEX_IMP_GROUP_HOMOMORPHISM) THEN
-  REWRITE_TAC[group_homomorphism; SUBSET; FORALL_IN_IMAGE] THEN
-  ASM_SIMP_TAC[]);;
+  MESON_TAC[COCHAIN_COMPLEX_IMP_MODULE_HOMOMORPHISM;
+            MODULE_HOMOMORPHISM_IN_CARRIER]);;
 
 let COCHAIN_COMPLEX_DIFFERENTIAL_DIFFERENTIAL = prove
  (`!r (C:num->X group#(A->X->X)) d n x.
@@ -1666,7 +1663,7 @@ let CARD_GROUP_PERIODIC_HOMOLOGY_FINITE = prove
 (* A map h that need not be a homomorphism induces a homomorphism of the     *)
 (* homologies if it takes ker f into ker f' and im g into im g' and is       *)
 (* additive on ker f modulo im g'.                                           *)
-let GROUP_PERIODIC_HOMOLOGY_MAP_GEN = prove
+let GROUP_PERIODIC_HOMOLOGY_MAP_ADDITIVE_MODULO_IMAGE = prove
  (`!G (f:A->A) g H (f':B->B) g' (h:A->B).
         group_periodic_pair G (f,g) /\ group_periodic_pair H (f',g') /\
         (!x. x IN group_kernel (G,G) f ==> h x IN group_kernel (H,H) f') /\
