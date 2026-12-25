@@ -41278,7 +41278,10 @@ let FIELD_DIV_EQ_MUL = prove
 (* ------------------------------------------------------------------------- *)
 (* A more direct tactic to pull division terms up, but not using any         *)
 (* intelligence on the side-conditions, just finding them in the             *)
-(* assumptions modulo straightforward backchaining.                          *)
+(* assumptions modulo straightforward backchaining. The second clause means  *)
+(* that when an equation is multiplied out, denominators common to the two   *)
+(* sides cancel whatever order they come in. Otherwise they would be left as *)
+(* extra factors on both sides, which can make RING_TAC much slower.         *)
 (* ------------------------------------------------------------------------- *)
 
 let RING_PULL_DIV = prove
@@ -41287,6 +41290,8 @@ let RING_PULL_DIV = prove
     ==> (!x y n. x IN ring_carrier f /\ y IN ring_carrier f
                  ==> ring_pow f (ring_div f x y) n =
                      ring_div f (ring_pow f x n) (ring_pow f y n)) /\
+        (!x y. x IN ring_carrier f /\ y IN ring_carrier f /\ ~(y = ring_0 f)
+               ==> ring_div f (ring_mul f x y) y = x) /\
         (!x1 y1 x2 y2.
                 x1 IN ring_carrier f /\ x2 IN ring_carrier f /\
                 y1 IN ring_carrier f /\ y2 IN ring_carrier f
@@ -41324,7 +41329,7 @@ let RING_PULL_DIV = prove
     FIELD_TAC]);;
 
 let RING_PULL_DIV_CONV =
-  let divthms,sidethms = chop_list 13
+  let divthms,sidethms = chop_list 14
     (CONJUNCTS(REWRITE_RULE[FORALL_AND_THM; IMP_IMP; GSYM CONJ_ASSOC;
                             RIGHT_IMP_FORALL_THM;
                             TAUT `a ==> b /\ c <=> (a ==> b) /\ (a ==> c)`]
