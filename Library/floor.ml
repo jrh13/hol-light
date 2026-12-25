@@ -551,6 +551,19 @@ let IMAGE_REAL_OF_INT_UNIV = prove
   REWRITE_TAC[EXTENSION; IN_IMAGE; IN_UNIV] THEN
   REWRITE_TAC[IN] THEN MESON_TAC[int_tybij]);;
 
+let RATIONAL_INT_FRAC = prove
+ (`!x. rational x <=>
+       ?p q. ~(q = &0) /\ x = real_of_int p / real_of_int q`,
+  GEN_TAC THEN REWRITE_TAC[rational] THEN EQ_TAC THENL
+   [REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`m:real`; `n:real`] THEN STRIP_TAC THEN
+    MAP_EVERY EXISTS_TAC [`int_of_real m`; `int_of_real n`] THEN
+    ASM_SIMP_TAC[int_eq; int_of_num_th; REAL_OF_INT_OF_REAL];
+    REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+    MAP_EVERY X_GEN_TAC [`p:int`; `q:int`] THEN STRIP_TAC THEN
+    MAP_EVERY EXISTS_TAC [`real_of_int p`; `real_of_int q`] THEN
+    ASM_REWRITE_TAC[INTEGER_REAL_OF_INT; REAL_OF_INT_CLAUSES]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Finiteness of bounded set of integers.                                    *)
 (* ------------------------------------------------------------------------- *)

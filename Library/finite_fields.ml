@@ -14,6 +14,10 @@
 (* (GALOIS_GROUP_FINITE_FIELD).                                              *)
 (* ========================================================================= *)
 
+(* The proofs need type invention; the previous setting is restored at the end. *)
+let finite_fields_saved_tie = !type_invention_error;;
+type_invention_error := false;;
+
 needs "Library/galois.ml";;
 needs "Library/ring_groups.ml";;
 
@@ -1670,3 +1674,5 @@ let FINITE_FIELD_HOMOMORPHISM_ALGEBRAICALLY_CLOSED = prove
     ASM_REWRITE_TAC[RING_CARRIER_SUBFIELD_GENERATED_SUBSET];
     ASM_SIMP_TAC[FINITE_FINITE_FIELD_EXTENSION;
                  FIELD_EXTENSION_SUBFIELD_GENERATED]]);;
+
+type_invention_error := finite_fields_saved_tie;;

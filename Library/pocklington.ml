@@ -1497,6 +1497,28 @@ let FERMAT_LITTLE_PRIME = prove
  (`!a p. prime p /\ coprime(a,p) ==> (a EXP (p - 1) == 1) (mod p)`,
   MESON_TAC[FERMAT_LITTLE; PHI_PRIME_EQ]);;
 
+let INT_PRIME_NOT_DIVIDES_POW_PRED_ADD_1 = prove
+ (`!p (c:int). prime p /\ ~(p = 2) ==> ~(&p divides c pow (p - 1) + &1)`,
+  GEN_TAC THEN REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN STRIP_TAC THEN
+  SUBGOAL_THEN `3 <= p /\ EVEN(p - 1)` STRIP_ASSUME_TAC THENL
+   [MP_TAC(SPEC `p:num` PRIME_ODD) THEN MP_TAC(SPEC `p:num` PRIME_GE_2) THEN
+    ASM_REWRITE_TAC[EVEN_SUB; ARITH; NOT_EVEN] THEN SIMP_TAC[] THEN
+    ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  ASM_REWRITE_TAC[FORALL_INT_CASES; INT_POW_NEG; INT_OF_NUM_POW;
+                  INT_OF_NUM_ADD; GSYM num_divides] THEN
+  X_GEN_TAC `m:num` THEN
+  ASM_CASES_TAC `(p:num) divides m` THENL
+   [ASM_MESON_TAC[DIVIDES_REXP; DIVIDES_ADD_REVR; DIVIDES_ONE; PRIME_1;
+                  ARITH_RULE `3 <= p ==> ~(p - 1 = 0)`];
+    MP_TAC(SPECL [`m:num`; `p:num`] FERMAT_LITTLE_PRIME) THEN
+    ONCE_REWRITE_TAC[COPRIME_SYM] THEN ASM_SIMP_TAC[PRIME_COPRIME_EQ] THEN
+    SPEC_TAC(`m EXP (p - 1)`,`a:num`) THEN GEN_TAC THEN REPEAT DISCH_TAC THEN
+    MP_TAC(SPECL [`p:num`; `2`] DIVIDES_LE) THEN
+    ANTS_TAC THENL [ALL_TAC; ASM_ARITH_TAC] THEN
+    MAP_EVERY UNDISCH_TAC [`(a == 1) (mod p)`; `(p:num) divides a + 1`] THEN
+    CONV_TAC NUMBER_RULE]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Lucas's theorem.                                                          *)
 (* ------------------------------------------------------------------------- *)

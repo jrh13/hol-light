@@ -2371,7 +2371,7 @@ let ring_coprime_product = prove(`
   (!s. s IN S ==> ring_coprime r (a,f s)) ==>
   ring_coprime r (a,ring_product r S f)
 `,
-  simp[RING_COPRIME_PRODUCT]
+  qed[RING_COPRIME_PRODUCT]
 );;
 
 (* compare product_coprime_primes_divides below *)
@@ -7565,7 +7565,7 @@ let divides_factor_and_derivative_product = prove(`
     specialize[`x_poly(r:R ring)`;`p:(1->num)->R`;`f:X->(1->num)->R`;`S DELETE (t:X)`]coprime_product THEN
     qed[poly_product_ring_product_x_poly]
   ;
-    have `UFD (x_poly(r:R ring)) \/ integral_domain (x_poly r) /\ bezout_ring (x_poly r)` [PID_x_poly_field;PID_IMP_UFD] THEN
+    have `UFD (x_poly(r:R ring)) \/ bezout_ring (x_poly r)` [PID_x_poly_field;PID_IMP_UFD] THEN
     have `x_derivative r (f(t:X)) IN ring_carrier(x_poly(r:R ring))` [x_derivative_polynomial;x_poly_use] THEN
     have `poly_product r (S DELETE (t:X)) f IN ring_carrier (x_poly(r:R ring))` [poly_product_poly;x_poly_use] THEN
     have `ring_divides (x_poly(r:R ring)) p (ring_mul (x_poly r) (x_derivative r (f(t:X))) (poly_product r (S DELETE t) f))` [x_poly_use] THEN

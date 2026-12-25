@@ -2,6 +2,10 @@
 (* Minkowski's convex body theorem.                                          *)
 (* ========================================================================= *)
 
+(* The proofs need type invention; the previous setting is restored at the end. *)
+let minkowski_saved_tie = !type_invention_error;;
+type_invention_error := false;;
+
 needs "Multivariate/measure.ml";;
 
 (* ------------------------------------------------------------------------- *)
@@ -328,3 +332,5 @@ let MINKOWSKI_COMPACT = prove
   ASM_SIMP_TAC[REAL_ARITH `&0 < x ==> abs x = x`] THEN
   ASM_SIMP_TAC[REAL_DIV_RMUL; REAL_LT_IMP_NZ] THEN
   UNDISCH_TAC `&0 < d` THEN REAL_ARITH_TAC);;
+
+type_invention_error := minkowski_saved_tie;;

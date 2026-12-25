@@ -1,0 +1,482 @@
+    MODULES, LINEAR ALGEBRA, COMMUTATIVE ALGEBRA AND GROUP COHOMOLOGY
+
+This directory is a library of algebra over the rings of
+Library/ringtheory.ml, which are commutative with 1: the modules over a
+ring, with bases and dimension, tensor products and the structure of the
+finitely generated modules over a principal ideal domain; matrices over a
+ring, the linear groups, and the linear algebra of an endomorphism (the
+theorem of Cayley and Hamilton, the canonical forms); cochain complexes;
+commutative algebra done with modules: flat modules, localization,
+supports, associated primes and primary decomposition, Artinian modules
+and rings and the length of a module, algebras and their tensor products,
+integral dependence, Noether normalization and the Nullstellensatz, Kahler
+differentials, and adic completions with the Artin-Rees lemma, the Krull
+intersection theorem and the Hensel lemma for complete rings; and the
+cohomology of groups.
+
+Load all of it with
+
+  loadt "Algebra/make.ml";;
+
+or just one file, together with what it needs, with
+
+  needs "Algebra/x.ml";;
+
+Each file starts with needs lines for its prerequisites. These are files
+of Library/ (prime.ml, ringtheory.ml, grouptheory.ml, ring_groups.ml,
+permutations.ml, symmetric_group.ml, matroids.ml, ring_det.ml,
+fieldtheory.ml), three files of ANT/ that hold commutative algebra done
+with rings alone (ANT/ideal_arith.ml, ANT/integral.ml, ANT/hensel.ml), and
+files of this directory. No file needs Multivariate/. The files contain no
+priority settings and load under any of prioritize_num(), prioritize_int()
+and prioritize_real() (the library files they need leave
+prioritize_num()). From a fresh hol.ml, loadt "Algebra/make.ml" takes
+about 6 and a half minutes of CPU time: nearly 4 minutes for the library
+files on rings, groups and fields with the three files of ANT/, and a little
+over two and a half minutes for the twenty-six files of this directory,
+which hold about 3,160 theorems and 239 definitions in 89,500 lines.
+
+CONVENTIONS
+
+Rings are those of Library/ringtheory.ml: commutative with 1, of a type
+A ring. Ideals are sets (ring_ideal r j); the products and powers of
+ideals are ideal_prod r j k, ideal_pow r j n and ideal_product r s f of
+ANT/ideal_arith.ml, and ideal_pow r j 0 is the whole ring.
+
+A module over r is a pair M = (G,e) of an abelian group G and a scalar
+multiplication e, with module r M (Algebra/modules.ml); there is no type
+of modules, and the theorems of Library/grouptheory.ml apply to the group
+G as they stand. A submodule is a set (submodule r M s), and module_on M s
+is the module on it. Homomorphisms are functions between the types of the
+groups; nothing is required of their values outside the carriers. A vector
+space is a module over a field (field r /\ module r M), without a notion
+of its own.
+
+A module stands in a statement either as a variable M, with FST M for
+its group and SND M for its scalar multiplication, or as an explicit pair
+(G,e). The definitions, the constructions and the statements about
+several modules are made for variables, the laws of a single module for a
+pair. A theorem about a pair does not match a goal about a variable, and
+a theorem about a variable that mentions FST M or SND M does not match a
+goal about a pair: MODULE_PAIR_RULE and MODULE_VAR_RULE turn the one form
+into the other, the theorems X_PAIR are the definitions at an explicit
+pair, and where a theorem X about pairs is also needed for variables,
+that form is X_GEN. The head of Algebra/modules.ml has the rule in full.
+
+A matrix with M rows and N columns over r is an element m of the type
+A^N^M with ring_matrix r m, which says that its entries are in the carrier
+of r, and a column vector is an element v of A^N with ring_vector r v
+(Algebra/matrix_groups.ml). The operations take the ring as their first
+argument, as in ring_matrix_mul r m1 m2, ring_matrix_det r m and
+ring_matrix_vector_mul r m v.
+
+A cochain complex over r is a pair (C,d) of modules C n over r, all with
+carriers in one type, and homomorphisms d n from C n to C (n + 1),
+n = 0, 1, ..., with cochain_complex r (C,d)
+(Algebra/cochain_complexes.ml). Like a module, a complex stands in a
+statement as an explicit pair or as a variable.
+
+An r-algebra is a ring homomorphism h: r -> s; there is no type of
+algebras. Its r-module is algebra_module (r,s) h, and the notions for
+algebras take the two rings and the map: algebra_homomorphism (r,s,t)
+(h,k) f for a map f from the algebra h to the algebra k,
+finite_algebra (r,s) h, finite_type_algebra (r,s) h, flat_algebra (r,s) h,
+integral_extension (r,s) h (of ANT/integral.ml), derivation (r,s) h M D
+and kahler_module (r,s) h. The tensor product of two r-algebras h: r -> s
+and k: r -> t is the ring tensor_ring (r,s,t) (h,k); its carrier is that
+of the tensor product of the two modules.
+
+The ring of fractions for a multiplicative system s of r (ring_multsys
+r s) is ring_localization r s of Library/ringtheory.ml, and
+module_localization r s M is the module of fractions over it; the
+localization at a prime p is taken at ring_carrier r DIFF p.
+
+The completion of a ring r for an ideal j is adic_completion_ring r j,
+with the canonical map adic_completion_ring_map r j; adically_complete r j
+says that this map is an isomorphism, so that a complete ring is separated.
+The completion of a module M is adic_completion_module r M j, a module
+over the completed ring; filtered_completion r M N is the completion of
+the r-module M along any decreasing chain N of submodules, an r-module.
+Completions are rings and modules of compatible sequences of cosets.
+
+Definitions that use choice are specified under the hypotheses of their
+defining theorems only: module_dimension r M for a module with a finite
+basis over a nontrivial ring, tensor_lift for bilinear maps, module_length
+r M for modules of finite length, kahler_lift, tensor_ring_lift and
+poly_quotient_lift for the maps that they extend, the operations of
+module_localization r s M for a module M and a multiplicative system s.
+The trace, the determinant and the characteristic and minimal polynomials
+of an endomorphism (module_trace, module_det, module_charpoly,
+module_minimal_polynomial) have a fixed value where they have no meaning:
+ring_0 r, ring_1 r, poly_1 r and poly_0 r.
+
+A G-module is a module M over a ring r with an action act of a group G on
+its carrier by r-linear maps: group_module r G M act. There is no group
+ring. The cohomology group_cohomology G M act n is made with inhomogeneous
+cochains; it is a module over r.
+
+CONTENTS
+
+The files, in the order and by the sections of Algebra/make.ml.
+
+Modules, vector spaces and tensor products
+
+  modules.ml: modules over a commutative ring, as pairs (G,e) of an
+  abelian group and a scalar multiplication with module r (G,e).
+  Submodules, spans and quotient modules with the isomorphism theorems,
+  products, direct sums and free modules with their universal properties,
+  bilinear maps, exact sequences, finitely generated modules, annihilators
+  and cyclic modules, linear independence and bases, the module of
+  homomorphisms and the dual module, Noetherian modules, the determinant
+  trick and the lemma of Nakayama, torsion, restriction of scalars, and
+  M/jM as a module over r/j. MODULE_ASM_SIMP_TAC simplifies with the laws
+  of the modules among the assumptions, and MODULE_NORM_TAC normalizes
+  identities in a module.
+
+  vectorspaces.ml: bases, rank and dimension. Over a nontrivial ring every
+  basis of a module with a finite basis has the same number of elements,
+  module_dimension r M. Vector spaces are the modules over a field: they
+  have bases, and for finitely generated spaces rank and nullity add up,
+  the dimension is additive along exact sequences,
+  dim(s + t) + dim(s INTER t) = dim s + dim t, an endomorphism is
+  injective iff it is surjective, and the dual has the same dimension;
+  every subspace has a complement.
+
+  field_modules.ml: the module algebra_module (k,l) h of a ring
+  homomorphism h: k -> l and the linear algebra of field extensions. The
+  notions of Library/fieldtheory.ml and Library/ring_det.ml (ring_span,
+  ring_independent, ring_basis, free_basis, finite_extension,
+  extension_degree) are those of this module, so that the theorems on
+  modules and vector spaces apply to field extensions and to algebras that
+  are free of finite rank.
+
+  tensor.ml: the tensor product tensor_module r (M,N) with its universal
+  property, the induced maps, the unit, symmetry and associativity
+  isomorphisms, products and free modules, (r/j) (x) M = M/jM, the
+  adjunction with Hom, right exactness and the dual of a tensor product;
+  and the extension of scalars base_change_module (r,s) h M along a ring
+  homomorphism h: r -> s, with its universal property, the induced maps,
+  free modules, quotients, cancellation and transitivity.
+
+  pidmodules.ml: finitely generated modules over a principal ideal domain
+  r. A submodule of a finite free module is free of no larger rank, a
+  finitely generated torsion-free module is free, and a module is finitely
+  generated iff it is isomorphic to r^n x r/(p_1^k_1) x ... x r/(p_m^k_m)
+  with primes p_j, and iff it is isomorphic to
+  r^n x r/(d_1) x ... x r/(d_s) with nonzero non-units
+  d_1 | d_2 | ... | d_s; the rank n, the prime powers up to their order
+  and associates, and the d_i up to associates are determined by the
+  module. Baer's criterion for the modules r/i.
+
+Matrices and linear algebra
+
+  matrix_groups.ml: matrices over a commutative ring with their operations
+  (ring_matrix_mul, ring_matrix_det, ring_matrix_inv, ring_matrix_trace,
+  ring_matrix_charpoly and others), and the groups general_linear_group r,
+  special_linear_group r and their projective quotients. The determinant
+  is multiplicative and maps GL_N(r) onto the units of r with kernel
+  SL_N(r), a matrix whose determinant is a unit has an inverse on both
+  sides, trace, determinant and characteristic polynomial are unchanged by
+  conjugation, the centres of GL_N(r) and SL_N(r) consist of their scalar
+  matrices; transvections, and the Bruhat normal form in SL_2(r).
+
+  matrix_modules.ml: the column vectors over r as the free module
+  ring_vector_module r, matrices as the homomorphisms between these
+  modules (ring_matrix_of r f is the matrix of f), and GL_N(r) as the
+  group of automorphisms of r^N.
+
+  linear_algebra.ml: endomorphisms of finitely generated modules. The
+  theorem of Cayley and Hamilton for a module with n generators, by the
+  determinant trick; trace, determinant and characteristic polynomial of
+  an endomorphism of a free module of finite rank (module_trace,
+  module_det, module_charpoly); and over a field the minimal polynomial,
+  the rational canonical form and the Jordan form, each with its
+  uniqueness, the criterion for a basis of eigenvectors, and the matrix
+  forms up to similarity.
+
+  linear_groups.ml: the linear groups over fields. The orders of GL_N,
+  SL_N, PGL_N and PSL_N over a finite field, the generation of SL_N over a
+  field and over the integers by transvections, and the simplicity of
+  PSL_N(f) for a field f when N >= 3, or N = 2 and f has more than 3
+  elements, by Iwasawa's criterion.
+
+Cochain complexes
+
+  cochain_complexes.ml: cochain complexes of modules, their cohomology
+  cochain_cohomology (C,d) n, the maps induced by homomorphisms of
+  complexes, the connecting homomorphisms and the long exact sequence of a
+  short exact sequence of complexes; complexes of period two (pairs of
+  endomorphisms f, g of an abelian group with f g = g f = 0) and the exact
+  hexagon of their homologies.
+
+Modules over a commutative ring
+
+  flat.ml: flat modules. flat_module r M says that for every ideal j of r
+  the multiplication map j (x) M -> M is injective; then u (x) 1 is
+  injective for every monomorphism u of r-modules, of any types. Free
+  modules are flat, a flat module is torsion-free, over a principal ideal
+  domain the flat modules are the torsion-free ones, finite products,
+  direct sums and retracts of flat modules are flat, and the base change
+  of a flat module along a ring homomorphism is flat.
+
+  localization.ml: the localization S^-1 M of a module at a multiplicative
+  system, a module over the ring of fractions: its universal property, the
+  comparison with the base change S^-1 r (x) M, bases of free modules, the
+  induced maps and their exactness, submodules and their contractions,
+  quotients, products and tensor products of localizations, flatness of
+  S^-1 r, and the local-global principles: that an element or a module is
+  zero, that a homomorphism is injective or surjective, that a pair of
+  homomorphisms is exact and that a module is flat can be tested at the
+  maximal ideals, or at all primes.
+
+  support.ml: the support of a module, module_support r M: the primes at
+  which the localization is not trivial; for a finitely generated module
+  the primes that contain the annihilator; the support in short exact
+  sequences, of tensor products and of M / jM.
+
+  primary.ml: the associated primes of a module, module_associated_primes
+  r M: existence over a Noetherian ring, their union is the set of the
+  zero divisors, exact sequences and localization, finiteness for
+  finitely generated modules, the minimal primes of the support. Primary
+  ideals and primary submodules, the Lasker-Noether theorem for Noetherian
+  modules, minimal primary decompositions and the first uniqueness
+  theorem.
+
+  artinian.ml: Artinian modules and the length of a module (module_length,
+  finite_length_module): a module has finite length iff it is Noetherian
+  and Artinian, and the length is additive in short exact sequences;
+  lengths of products and free modules, of localizations, of the quotients
+  r/j, and over a field the dimension; a chain of submodules that cannot
+  be refined has the length of the module.
+  Artinian rings: every prime ideal is maximal, there are finitely many
+  maximal ideals, the nilradical is nilpotent, an Artinian ring is a
+  finite product of Artinian local rings, and the Akizuki-Hopkins theorem
+  (a ring is Artinian iff it is Noetherian and every prime ideal is
+  maximal).
+
+Algebras
+
+  algebras.ml: algebras over a commutative ring. Algebra homomorphisms and
+  isomorphisms, finite algebras and algebras of finite type, polynomial
+  algebras and the presentations poly_quotient r v ps = r[X_v]/(ps); the
+  tensor product of two algebras as a ring, with its two injections, its
+  universal property as the coproduct of algebras, the lift
+  tensor_ring_lift and the tensor product tensor_ring_map of algebra maps,
+  the canonical isomorphisms (units, symmetry, quotients, localization)
+  and base change; flat algebras, transitivity and base change of
+  flatness.
+
+  integral_extensions.ml: integral dependence with modules, on top of
+  ANT/integral.ml. The determinant trick for a faithful module, by which a
+  finite algebra is an integral extension; adjoining integral elements;
+  the finiteness conditions for an element to be integral, and: an
+  algebra is finite iff it is integral and of finite type.
+  Integrality over an ideal (for an integral extension the elements
+  integral over j are those of the radical of the extension of j), the
+  minimal polynomial over an integrally closed domain, and the going-down
+  theorem.
+
+  nullstellensatz.ml: Noether normalization (by the argument of Nagata,
+  over any field), the Zariski lemma, the maximal ideals of algebras of
+  finite type over a field, and the radical of an ideal of such an algebra
+  as the intersection of the maximal ideals above it; varieties and
+  vanishing ideals in k^s (ring_variety, ring_vanishing_ideal), and the
+  weak and the strong Nullstellensatz for poly_ring k s over an
+  algebraically closed field k.
+
+  kahler.ml: derivations of an r-algebra s into an s-module and the module
+  of Kahler differentials kahler_module (r,s) h with its universal
+  derivation kahler_d (r,s) h. The trivial extension s * M; derivations
+  and differentials of polynomial rings (free on the dX_v), of
+  localizations and under base change; the two fundamental exact
+  sequences; the Jacobian presentation of the differentials of r[X_s]/j;
+  finite generation; for a finite field extension, separable iff the
+  module of differentials is trivial; purely transcendental extensions.
+
+Completions
+
+  ring_completion.ml: the completion of a ring along a decreasing chain of
+  ideals and the j-adic completion; adically complete rings, for which the
+  ideal lies in the Jacobson radical; the Hensel lemma for complete rings
+  (from the lemma at finite level of ANT/hensel.ml), Teichmuller lifts,
+  lifting of idempotents; the completion of a Noetherian ring is complete,
+  and local for a maximal ideal; the maps induced on completions.
+
+  completion.ml: the j-adic filtration j^n M of a module, the Rees
+  algebra, the Artin-Rees lemma and the Krull intersection theorem; the
+  completion of a module along a chain of submodules and the j-adic
+  completion, a module over the completed ring. For finitely generated
+  modules over a Noetherian ring, completion is exact, the completion of M
+  is r^ (x) M, and r^ is flat over r. The lemma of Nakayama for complete
+  rings; finite algebras over complete Noetherian rings are complete.
+
+  principal_unit_powers.ml: the p-th power map near 1. In a ring that is
+  complete for the ideal of a regular element t with p = u t^e, u a unit,
+  every element of 1 + p (t^n) is (1 + y)^p for exactly one y in (t^n)
+  when (p - 1) n > e, and 1 is the only p-th root of unity in 1 + (t^n);
+  for the second it is enough that the ideals (t^m) meet in 0. Both are
+  proved for chains of ideals of a ring.
+
+Cohomology of groups
+
+  group_modules.ml: modules with a group action (G-modules): for a group G
+  and a module M over a ring r, an action of G on M by r-linear maps
+  (group_module r G M act; no group ring). G-submodules and homomorphisms
+  of G-modules, change of group, products, direct sums and quotients, the
+  module of homomorphisms with the action by conjugation, invariants and
+  the action of a quotient group on the invariants of a normal subgroup,
+  the norm and the relative norm, the units of a ring on which G acts,
+  reduction modulo n, co-induced modules with Frobenius reciprocity (in
+  three parts: GROUP_MODULE_HOMOMORPHISM_COINDUCED_RESTRICT, _LIFT and
+  _UNIQUE) and the module of the dimension shift, permutation modules and
+  permutation lattices.
+
+  group_cohomology.ml: cohomology of groups by inhomogeneous cochains, as
+  modules over the ring of coefficients: the complex of cochains (an
+  instance of Algebra/cochain_complexes.ml), H^0, H^1 and the cocycles of
+  degree 2 explicitly, the maps induced by homomorphisms of G-modules, the
+  connecting homomorphism and the long exact sequence, change of group
+  with restriction, inflation and the inflation-restriction sequences in
+  degrees 1 and 2, corestriction, the order of a finite group annihilates
+  H^n, co-induced modules are acyclic, dimension shifting, Shapiro's
+  lemma, the action by conjugation on the cohomology of a normal subgroup.
+
+  cup_products.ml: cup products H^p(G,M) x H^q(G,N) -> H^(p+q)(G,P) for an
+  equivariant bilinear pairing of G-modules: the Leibniz rule, naturality,
+  restriction, inflation, connecting homomorphisms, associativity, graded
+  commutativity.
+
+  tate_cohomology.ml: finite groups: the Tate groups in degrees 0 and -1,
+  the Herbrand quotient, the cohomology of finite cyclic groups in degrees
+  1 and 2 (periodicity), the Tate groups of permutation lattices.
+
+SOME MAIN THEOREMS
+
+  FIRST_MODULE_ISOMORPHISM_THEOREM    M / ker f is isomorphic to im f
+  FREE_MODULE_UNIVERSAL               universal property of free modules
+  MODULE_ISOMORPHISM_FREE_MODULE_BASIS
+                                      a module with a basis is free
+  MODULE_NAKAYAMA                     the lemma of Nakayama
+  ISOMORPHIC_FREE_MODULES_CARD_EQ     the rank of a finite free module
+  MODULE_DIMENSION_KERNEL_IMAGE       rank and nullity add up
+  TENSOR_MODULE_UNIVERSAL             universal property of M (x) N
+  MODULE_ISOMORPHISM_TENSOR_HOM       Hom(M (x) N,P) = Hom(M,Hom(N,P))
+  TENSOR_MODULE_RIGHT_EXACT           tensoring is right exact
+  BASE_CHANGE_TRANSITIVE              u (x)_s (s (x)_r M) = u (x)_r M
+  PID_MODULE_STRUCTURE_THEOREM,
+  PID_MODULE_STRUCTURE_THEOREM_INVARIANT
+                                      finitely generated modules over a
+                                      PID: elementary divisors, invariant
+                                      factors
+  PID_MODULE_ELEMENTARY_DIVISORS_UNIQUE,
+  PID_MODULE_INVARIANT_FACTORS_UNIQUE
+                                      their uniqueness
+  RING_MATRIX_DET_MUL                 det (A B) = det A det B
+  GROUP_EPIMORPHISM_RING_MATRIX_DET   det maps GL_N(r) onto the units
+  GROUP_ISOMORPHISM_GENERAL_LINEAR_GROUP_AUTOMORPHISM
+                                      GL_N(r) is the automorphism group of
+                                      r^N
+  MODULE_CAYLEY_HAMILTON              Cayley-Hamilton for a module with n
+                                      generators
+  RATIONAL_CANONICAL_FORM             the rational canonical form
+  JORDAN_FORM                         a Jordan form exists iff the minimal
+                                      polynomial splits
+  ENDOMORPHISM_DIAGONALIZABLE         a basis of eigenvectors iff the
+                                      minimal polynomial splits and is
+                                      squarefree
+  HAS_SIZE_GENERAL_LINEAR_GROUP       the order of GL_N over a finite field
+  PROJECTIVE_SPECIAL_LINEAR_GROUP_SIMPLE
+                                      PSL_N of a field is simple (N >= 3,
+                                      or N = 2 and more than 3 elements)
+  COCHAIN_COHOMOLOGY_LONG_EXACT_SEQUENCE
+                                      the long exact sequence of cohomology
+  FLAT_MODULE_EQ_TENSOR_MONOMORPHISM  flat iff tensoring keeps injections
+  FLAT_MODULE_PID                     over a PID: flat iff torsion-free
+  MODULE_LOCALIZATION_UNIVERSAL       universal property of S^-1 M
+  MODULE_LOCALIZATION_MAP_EXACTNESS   localization is exact
+  MODULE_EXACTNESS_LOCALIZATIONS      exactness is a local property
+  ISOMORPHIC_LOCALIZATION_TENSOR      S^-1 (M (x) N) = S^-1 M (x) S^-1 N
+  MODULE_SUPPORT_ANNIHILATOR          Supp M = V(Ann M), M finitely
+                                      generated
+  FINITE_MODULE_ASSOCIATED_PRIMES     Ass M is finite
+  NOETHERIAN_MODULE_PRIMARY_DECOMPOSITION
+                                      Lasker-Noether
+  MODULE_ASSOCIATED_PRIMES_PRIMARY_DECOMPOSITION
+                                      the first uniqueness theorem
+  MODULE_LENGTH_SHORT_EXACT_SEQUENCE  the length is additive
+  ARTINIAN_RING_STRUCTURE             Artinian rings are products of
+                                      Artinian local rings
+  AKIZUKI_HOPKINS                     Artinian iff Noetherian and every
+                                      prime ideal is maximal
+  TENSOR_RING_UNIVERSAL               s (x) t is the coproduct of algebras
+  FINITE_TYPE_ALGEBRA_EQ_POLY_EPIMORPHISM
+                                      finite type iff a quotient of a
+                                      polynomial ring
+  FINITE_ALGEBRA_EQ_INTEGRAL_FINITE_TYPE
+                                      finite iff integral and of finite
+                                      type
+  INTEGRAL_EXTENSION_GOING_DOWN       the going-down theorem
+  NOETHER_NORMALIZATION               Noether normalization
+  ZARISKI_LEMMA                       a field of finite type over k is
+                                      finite over k
+  WEAK_NULLSTELLENSATZ                maximal ideals of k[X] are points
+  STRONG_NULLSTELLENSATZ              I(V(J)) = radical J
+  KAHLER_LIFT                         derivations factor through d
+  KAHLER_MODULE_FIRST_FUNDAMENTAL_TENSOR,
+  KAHLER_MODULE_SECOND_FUNDAMENTAL_TENSOR
+                                      the fundamental exact sequences
+  KAHLER_MODULE_JACOBIAN              the Jacobian presentation
+  SEPARABLE_EXTENSION_EQ_TRIVIAL_KAHLER_MODULE
+                                      separable iff Omega = 0
+  HENSEL_LEMMA_COMPLETE               Hensel lemma for complete rings
+  ADICALLY_COMPLETE_TEICHMULLER       Teichmuller lifts
+  ARTIN_REES                          the Artin-Rees lemma
+  KRULL_INTERSECTION                  the Krull intersection theorem
+  SHORT_EXACT_MODULE_SEQUENCE_ADIC_COMPLETION
+                                      exactness of adic completion over r^
+  MODULE_ISOMORPHISM_ADIC_COMPLETION_TENSOR_MAP
+                                      the completion of M is r^ (x) M
+  FLAT_ALGEBRA_ADIC_COMPLETION_RING   r^ is flat over r
+  MODULE_NAKAYAMA_COMPLETE            Nakayama for complete rings
+  RING_PTH_ROOT_NEAR_ONE              p-th roots of elements near 1
+  GROUP_COHOMOLOGY_LONG_EXACT_SEQUENCE
+                                      the long exact sequence of H^n(G,-)
+  GROUP_SHAPIRO                       the lemma of Shapiro
+  GROUP_CUP_PRODUCT_COMM              cup products are graded commutative
+  GROUP_HERBRAND_QUOTIENT_MULTIPLICATIVE
+                                      the Herbrand quotient in short exact
+                                      sequences
+
+RELATED FILES OUTSIDE THIS DIRECTORY
+
+  Library/ringtheory.ml, fieldtheory.ml, ring_det.ml
+                                    rings, ideals, rings of fractions,
+                                    polynomials and power series; fields;
+                                    determinants
+  Library/grouptheory.ml            groups: the group of a module
+  Library/matroids.ml               matroids: the matroid of a vector space
+  ANT/ideal_arith.ml                products and powers of ideals, the
+                                    Chinese remainder theorem, Nakayama
+  ANT/integral.ml, integral_primes.ml
+                                    integral elements and closure; lying
+                                    over and going up
+  ANT/hensel.ml                     the Hensel lemma at finite level
+  Multivariate/real_modules.ml      real^N and the real matrices as
+                                    instances of the modules and matrices
+                                    of this directory; the one file outside
+                                    the directory that needs files of it
+
+REFERENCES
+
+The comments refer to these books for statements and proofs:
+
+  M. F. Atiyah and I. G. Macdonald, "Introduction to Commutative Algebra".
+  K. S. Brown, "Cohomology of Groups".
+  D. Eisenbud, "Commutative Algebra with a View Toward Algebraic
+  Geometry".
+  H. Matsumura, "Commutative Ring Theory".
+  J. Neukirch, A. Schmidt and K. Wingberg, "Cohomology of Number Fields".
+  J.-P. Serre, "Local Fields".
+
+All code in this directory is distributed under the same license as HOL
+Light.

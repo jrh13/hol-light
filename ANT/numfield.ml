@@ -69,6 +69,13 @@
 (* (RING_OF_INTEGERS_RING_OF_NUM_PRIME_NONUNIT,                              *)
 (* RING_OF_INTEGERS_MAXIMAL_IDEAL_RING_OF_NUM_PRIME).                        *)
 (*                                                                           *)
+(* For the field of rational numbers, rational_field of                      *)
+(* Library/fieldtheory.ml: it is a number field                              *)
+(* (NUMBER_FIELD_RATIONAL_FIELD), its carrier is the set of the rationals    *)
+(* (RATIONAL_FIELD_CARRIER, IN_RATIONAL_FIELD), and the operations of its    *)
+(* ring of integers are those of the reals                                   *)
+(* (RING_OF_INTEGERS_RATIONAL_FIELD_CLAUSES).                                *)
+(*                                                                           *)
 (* Uses: Library/ringtheory.ml, Library/fieldtheory.ml                       *)
 (* (FREE_BASIS_FROM_RING_BASIS), Library/isum.ml, Library/floor.ml           *)
 (* (rational), Library/ring_det.ml (the free bases and linear combinations,  *)
@@ -491,10 +498,12 @@ let NUMBER_FIELD_PRIME_SUBFIELD = prove
   MATCH_MP_TAC FINITE_EXTENSION_ISOMORPHISM THEN
   ASM_SIMP_TAC[RING_ISOMORPHISM_I; FIELD_SUBFIELD_GENERATED]);;
 
-(* So the rational numbers, the prime subfield of the reals, form a number  *)
-(* field (NUMBER_FIELD_RATIONAL_FIELD).                                      *)
+(* So the field of rational numbers, rational_field of                       *)
+(* Library/fieldtheory.ml (by its definition the prime subfield of the       *)
+(* reals), is a number field.                                                *)
 let NUMBER_FIELD_RATIONAL_FIELD = prove
- (`number_field (subfield_generated real_ring {})`,
+ (`number_field rational_field`,
+  REWRITE_TAC[rational_field] THEN
   MP_TAC(ISPEC `real_ring` NUMBER_FIELD_PRIME_SUBFIELD) THEN
   SIMP_TAC[FIELD_REAL_RING; REAL_RING_CHAR; REAL_RING_CLAUSES]);;
 
@@ -553,6 +562,16 @@ let REAL_PRIME_SUBFIELD = prove
   REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN
   REWRITE_TAC[IN; rational; int_eq; int_of_num_th] THEN
   MESON_TAC[int_tybij; INTEGER_REAL_OF_INT]);;
+
+(* So the carrier of rational_field of Library/fieldtheory.ml is the set of  *)
+(* the rationals.                                                            *)
+let RATIONAL_FIELD_CARRIER = prove
+ (`ring_carrier rational_field = rational`,
+  REWRITE_TAC[rational_field; REAL_PRIME_SUBFIELD]);;
+
+let IN_RATIONAL_FIELD = prove
+ (`!x. x IN ring_carrier rational_field <=> rational x`,
+  REWRITE_TAC[RATIONAL_FIELD_CARRIER; IN]);;
 
 (* A common denominator for finitely many elements of the prime subfield     *)
 (* (the library FINITE_SUBSET_SUBFIELD_GENERATED_DENOMINATOR for s = {}).    *)
@@ -791,6 +810,16 @@ let RING_OF_INTEGERS = prove
   REWRITE_TAC[ring_of_integers; SUBRING_GENERATED; RING_SUB_SUBRING_GENERATED;
               RING_POW_SUBRING_GENERATED; RING_OF_NUM_SUBRING_GENERATED;
               RING_OF_INT_SUBRING_GENERATED]);;
+
+(* For the field of rational numbers they are the operations of the reals.   *)
+let RING_OF_INTEGERS_RATIONAL_FIELD_CLAUSES = prove
+ (`ring_0(ring_of_integers rational_field) = &0 /\
+   ring_1(ring_of_integers rational_field) = &1 /\
+   (!x y. ring_add (ring_of_integers rational_field) x y = x + y) /\
+   (!x y. ring_sub (ring_of_integers rational_field) x y = x - y) /\
+   (!x y. ring_mul (ring_of_integers rational_field) x y = x * y) /\
+   (!x n. ring_pow (ring_of_integers rational_field) x n = x pow n)`,
+  REWRITE_TAC[RING_OF_INTEGERS; RATIONAL_FIELD_CLAUSES; RATIONAL_FIELD_OPS]);;
 
 let RING_SUM_RING_OF_INTEGERS = prove
  (`!k:A ring s (f:K->A).

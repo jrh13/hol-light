@@ -1415,6 +1415,16 @@ let DISCRETE_TOPOLOGY_CLOSURE_OF = prove
   REWRITE_TAC[TOPSPACE_DISCRETE_TOPOLOGY; CLOSURE_OF_EQ] THEN
   REWRITE_TAC[CLOSED_IN_DISCRETE_TOPOLOGY; INTER_SUBSET]);;
 
+let CLOSURE_OF_SING_OPEN_IN = prove
+ (`!top x y w:A->bool.
+        y IN top closure_of {x} /\ open_in top w /\ y IN w ==> x IN w`,
+  REWRITE_TAC[IN_CLOSURE_OF] THEN SET_TAC[]);;
+
+let CLOSURE_OF_SING_TOPSPACE = prove
+ (`!top x y:A.
+        y IN top closure_of {x} ==> x IN topspace top /\ y IN topspace top`,
+  REWRITE_TAC[IN_CLOSURE_OF] THEN MESON_TAC[OPEN_IN_TOPSPACE; IN_SING]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Interior with respect to a topological space.                             *)
 (* ------------------------------------------------------------------------- *)
@@ -11671,6 +11681,19 @@ let BOREL_IN_HOMEOMORPHIC_MAP_IMAGE_EQ = prove
      homeomorphic_map (top,top') f /\ s SUBSET topspace top
      ==> (borel_in top' (IMAGE f s) <=> borel_in top s)`,
   SMT_TAC[BOREL_IN_HOMEOMORPHIC_MAPS_IMAGE_EQ; HOMEOMORPHIC_MAP_MAPS]);;
+
+let FSIGMA_IN_UNIONS_IMAGE_COMPACT_IN = prove
+ (`!(top1:A topology) (top2:B topology) (f:A->B) (c:num->A->bool).
+        hausdorff_space top2 /\ continuous_map (top1,top2) f /\
+        (!m. compact_in top1 (c m))
+        ==> fsigma_in top2 (UNIONS {IMAGE f (c m) | m IN (:num)})`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC FSIGMA_IN_UNIONS THEN
+  REWRITE_TAC[SIMPLE_IMAGE; FORALL_IN_IMAGE; IN_UNIV] THEN
+  SIMP_TAC[COUNTABLE_IMAGE; NUM_COUNTABLE] THEN
+  X_GEN_TAC `m:num` THEN MATCH_MP_TAC CLOSED_IMP_FSIGMA_IN THEN
+  MATCH_MP_TAC COMPACT_IN_IMP_CLOSED_IN THEN ASM_REWRITE_TAC[] THEN
+  MATCH_MP_TAC IMAGE_COMPACT_IN THEN EXISTS_TAC `top1:A topology` THEN
+  ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Borel measurable maps.                                                    *)
