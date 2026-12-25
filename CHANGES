@@ -8,6 +8,29 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Fri 25th Dec 2026       Autoformalization/fourier_transform.ml,
+                        Autoformalization/carleson.ml, 100/minkowski.ml,
+                        Library/finite_fields.ml
+
+Renamed the constant eta of Autoformalization/fourier_transform.ml, the
+smooth plateau that is 1 on [-R,R] and supported in [-R-2,R+2], to reta,
+in the manner of rphi, rpsi and rtheta in the same file:
+
+  |- !R x. reta R x = rtheta (x + R + &1) * rtheta ((R + &1) - x)
+
+The definition is bound to the name reta as well, and
+Autoformalization/carleson.ml, the one other file that names the constant,
+follows. The theorems about it keep their names (ETA_SUPPORT, ETA_EQ_1,
+ETA_BOUNDS, ETA_CHAIN and ETAP_SCHWARTZ). With a constant called eta in the
+session, a file that has eta as a free variable in a term failed when it
+was loaded after this one; Sieve/zerofree.ml, Baker/flt3.ml,
+Library/szemeredi.ml and ANT/cyclotomic_integers.ml did.
+
+Made 100/minkowski.ml and Library/finite_fields.ml load in a session where
+type_invention_error has been set to true. Their proofs rely on type
+variables being invented, so each file now saves the flag, sets it to
+false, and restores it at its end.
+
 Fri 25th Dec 2026       Algebra/* [new directory],
                         Multivariate/real_modules.ml [new file], holtest.mk
 
