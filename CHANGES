@@ -8,6 +8,30 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Thu 24th Dec 2026       hol_config.mli [new file], Makefile, settings.mk,
+                        lib.ml, grobner.ml, hol.ml, passim
+
+Incorporated Juneyoung Lee's changes to make loading the core quieter
+(pull request #234). Type annotations are added to the quotations in the
+core sources whose types were never constrained, so that the 163 warnings
+"inventing type variables" are no longer printed; distinct invented types
+get distinct names, so no theorem loses generality. There is also a new
+build setting, remembered in config.mk like the others: with "make
+HOLLIGHT_VERBOSE=0" the flags "verbose" and "report_timing" are initially
+false, so that the informative output of automated rules such as MESON and
+their timing reports are not printed until the flags are set to true. The
+default, 1, keeps the old behaviour. The Groebner basis procedure now
+prints its progress through "remark", so that it is silenced too. With
+this setting, loading hol.sh prints only the OCaml and Camlp5 banners.
+
+The build settings are now compiled into a small generated module
+hol_config.ml, linked into ocaml-hol and into hol_lib.cma/cmxa, so that
+they also apply to programs linked with hol_lib such as the unit tests.
+Changing a setting only recompiles that module and relinks. At runtime the
+environment variables HOLLIGHT_VERBOSE and HOLLIGHT_DEBUG_INFO (0 or 1)
+override the build settings. The script hol.sh no longer exports any
+build setting; "hol.sh -help" lists them.
+
 Wed 23rd Dec 2026       Library/ringtheory.ml
 
 Added a clause to RING_PULL_DIV, and hence to RING_PULL_DIV_CONV and

@@ -23,6 +23,7 @@ hol.sh
 hol.sosa
 hol.sosa.ckpt
 hol_lib_inlined.ml
+hol_config.ml
 UnitTests/*_inlined.ml
 UnitTests/*.byte
 UnitTests/*.native

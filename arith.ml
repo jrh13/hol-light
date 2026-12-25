@@ -702,7 +702,7 @@ let num_INDUCTION_DOWN = prove
         (!n. n < m /\ P(n + 1) ==> P n)
         ==> !n. P n`,
   REWRITE_TAC[GSYM ADD1] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
-  ONCE_REWRITE_TAC[MESON[] `(!x. P x) <=> ~(?x. ~P x)`] THEN
+  ONCE_REWRITE_TAC[MESON[] `(!x:A. P x) <=> ~(?x. ~P x)`] THEN
   W(MP_TAC o PART_MATCH (lhand o lhand) num_MAX o rand o snd) THEN
   MATCH_MP_TAC(TAUT `q /\ ~r ==> (p /\ q <=> r) ==> ~p`) THEN
   ONCE_REWRITE_TAC[TAUT `~p ==> q <=> ~q ==> p`] THEN

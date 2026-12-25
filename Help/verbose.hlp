@@ -46,6 +46,14 @@ Consider this call MESON to prove a first-order formula:
   val it : thm = |- !f g. (?!x. x = g (f x)) <=> (?!y. y = f (g y))
 }
 
+\COMMENTS
+The initial value is {true}. If HOL Light was built with
+{make HOLLIGHT_VERBOSE=0} (the setting is remembered in {config.mk}), the
+initial value of {verbose} and {report_timing} is instead {false}, so that no
+informative output is printed until the flags are set to {true}. Setting the
+environment variable {HOLLIGHT_VERBOSE} to {0} or {1} overrides the build
+setting.
+
 \SEEALSO
 remark, report_timing.
 

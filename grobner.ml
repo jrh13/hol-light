@@ -215,9 +215,8 @@ let RING_AND_IDEAL_CONV =
   (* ----------------------------------------------------------------------- *)
 
   let rec grobner_basis n (basis,pairs) =
-    Format.print_string(string_of_int(length basis)^" basis elements and "^
-                        string_of_int(length pairs)^" critical pairs");
-    Format.print_newline();
+    remark(string_of_int(length basis)^" basis elements and "^
+           string_of_int(length pairs)^" critical pairs");
     match pairs with
       [] -> basis
     | (l,(p1,p2))::opairs ->
@@ -484,8 +483,7 @@ let RING_AND_IDEAL_CONV =
         [SYM(INST [mk_comb(ring_neg_tm,z),x] th3)] in
       let initpols = map (fun th -> lazy
         (CONV_RULE(BINOP_CONV RING_NORMALIZE_CONV) (SUB_EQ_RULE th))) eths in
-      Format.print_string("Generating HOL version of proof");
-      Format.print_newline();
+      remark "Generating HOL version of proof";
       let rec linearize cm prf acc =
         match prf with
           Add(p1,p2) -> linearize cm p2 (linearize cm p1 acc)
@@ -539,8 +537,7 @@ let RING_AND_IDEAL_CONV =
             CONV_RULE(RAND_CONV(BINOP_CONV RING_NORMALIZE_CONV)) nth in
           let th2 = funpow deg (IDOM_RULE o CONJ th1) NOT_EQ_01 in
           vars,l,cert,th2 in
-      Format.print_string("Translating certificate to HOL inferences");
-      Format.print_newline();
+      remark "Translating certificate to HOL inferences";
       (* The monomials of the cofactors are put in the order that the      *)
       (* normalizers use (by degree and then lexicographically), so that   *)
       (* these have little to do with them.                                *)
