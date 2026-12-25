@@ -107,44 +107,20 @@ let IN_GENERAL_LINEAR_GROUP_FINITE = prove
   REPEAT STRIP_TAC THEN EQ_TAC THENL
    [REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN
     MESON_TAC[RING_MATRIX_VECTOR_MUL_NONZERO];
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)] THEN
-  DISCH_THEN(fun ker ->
-    SUBGOAL_THEN
-     `!y:A^N. ring_vector r y
-              ==> ?x. ring_vector r x /\
-                      ring_matrix_vector_mul r (m:A^N^N) x = y`
-    MP_TAC THENL
-     [MP_TAC(ISPECL [`{v:A^N | ring_vector r v}`;
-                     `ring_matrix_vector_mul r (m:A^N^N)`]
-                    SURJECTIVE_IFF_INJECTIVE) THEN
-      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
-                  RING_MATRIX_VECTOR_MUL] THEN
-      ANTS_TAC THENL
-       [MP_TAC(ISPEC `r:A ring` HAS_SIZE_RING_VECTOR) THEN
-        ASM_REWRITE_TAC[] THEN SIMP_TAC[HAS_SIZE];
-        DISCH_THEN SUBST1_TAC] THEN
-      MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`; `{v:A^N | ring_vector r v}`]
-                    RING_MATRIX_VECTOR_MUL_KERNEL_INJECTIVE) THEN
-      REWRITE_TAC[IN_ELIM_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[ker] THEN SIMP_TAC[RING_VECTOR_SUB];
-      ALL_TAC]) THEN
-  DISCH_THEN(MP_TAC o GEN `j:num` o SPEC `ring_vector_basis r j:A^N`) THEN
-  REWRITE_TAC[RING_VECTOR_BASIS; SKOLEM_THM; FORALL_AND_THM] THEN
-  DISCH_THEN(X_CHOOSE_THEN `b:num->A^N` STRIP_ASSUME_TAC) THEN
-  ASM_REWRITE_TAC[IN_GENERAL_LINEAR_GROUP_INVERTIBLE] THEN
-  EXISTS_TAC `(lambda i j. ((b:num->A^N) j)$i):A^N^N` THEN
-  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
-   [REWRITE_TAC[ring_matrix] THEN SIMP_TAC[LAMBDA_BETA] THEN
-    ASM_MESON_TAC[ring_vector];
-    DISCH_TAC THEN MATCH_MP_TAC RING_MATRIX_EQ_VECTOR_MUL_BASIS THEN
-    EXISTS_TAC `r:A ring` THEN
-    ASM_SIMP_TAC[RING_MATRIX_MUL; RING_MATRIX_1; RING_VECTOR_BASIS;
-                 GSYM RING_MATRIX_VECTOR_MUL_ASSOC;
-                 RING_MATRIX_VECTOR_MUL_LID;
-                 RING_MATRIX_VECTOR_MUL_BASIS_COLUMN] THEN
-    REPEAT STRIP_TAC THEN FIRST_X_ASSUM(SUBST1_TAC o SYM o SPEC `j:num`) THEN
-    AP_TERM_TAC THEN SIMP_TAC[CART_EQ; LAMBDA_BETA] THEN
-    ASM_SIMP_TAC[LAMBDA_BETA]]);;
+    STRIP_TAC THEN ASM_REWRITE_TAC[IN_GENERAL_LINEAR_GROUP_SURJECTIVE]] THEN
+  MP_TAC(ISPECL [`{v:A^N | ring_vector r v}`;
+                 `ring_matrix_vector_mul r (m:A^N^N)`]
+                SURJECTIVE_IFF_INJECTIVE) THEN
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM;
+              RING_MATRIX_VECTOR_MUL] THEN
+  ANTS_TAC THENL
+   [MP_TAC(ISPEC `r:A ring` HAS_SIZE_RING_VECTOR) THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[HAS_SIZE];
+    DISCH_THEN(fun th -> REWRITE_TAC[th])] THEN
+  MP_TAC(ISPECL [`r:A ring`; `m:A^N^N`; `{v:A^N | ring_vector r v}`]
+                RING_MATRIX_VECTOR_MUL_KERNEL_INJECTIVE) THEN
+  REWRITE_TAC[IN_ELIM_THM] THEN DISCH_THEN MATCH_MP_TAC THEN
+  ASM_REWRITE_TAC[] THEN SIMP_TAC[RING_VECTOR_SUB]);;
 
 let IN_GENERAL_LINEAR_GROUP_FIELD = prove
  (`!r (m:A^N^N).
@@ -398,7 +374,7 @@ let HAS_SIZE_GENERAL_LINEAR_GROUP = prove
   AP_THM_TAC THEN AP_TERM_TAC THEN
   REWRITE_TAC[EXTENSION; IN_ELIM_THM;
               ARITH_RULE `!j n:num. j <= n /\ n < j <=> F`] THEN
-  ASM_SIMP_TAC[IN_GENERAL_LINEAR_GROUP_FINITE]);;
+  ASM_SIMP_TAC[IN_GENERAL_LINEAR_GROUP_FIELD]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Over a finite ring |GL_N(r)| is the number of units times |SL_N(r)|, the  *)

@@ -12,7 +12,8 @@
 (*                                                                           *)
 (* Main results: a flat module M preserves monomorphisms, that is, u (x) 1   *)
 (* is injective for every monomorphism u: N' -> N of r-modules of any types  *)
-(* (FLAT_MODULE_TENSOR_MONOMORPHISM); free modules are flat; flat modules    *)
+(* (FLAT_MODULE_TENSOR_MONOMORPHISM), and so it preserves exact sequences    *)
+(* (FLAT_MODULE_TENSOR_EXACTNESS); free modules are flat; flat modules       *)
 (* are torsion-free, and over a principal ideal domain the torsion-free      *)
 (* modules are flat (FLAT_MODULE_PID); a retract of a flat module is flat,   *)
 (* and a finite product or a direct sum of modules is flat if and only if    *)
@@ -95,78 +96,79 @@ let FLAT_MODULE_INCLUSION = prove
     CONJUNCT1) THEN
   REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN MESON_TAC[]);;
 
-(* ------------------------------------------------------------------------- *)
-(* Free modules are flat: for a module N the map N (x) r^(k) -> N^(k) with   *)
-(* x (x) y |-> (y_i x)_i is an isomorphism                                   *)
-(* (MODULE_ISOMORPHISM_TENSOR_FREE_MODULE_SUM_MODULE of Algebra/tensor.ml),  *)
-(* and for an ideal N = j the multiplication map j (x) r^(k) -> r^(k) is     *)
-(* this isomorphism followed by the inclusion of j^(k).                      *)
-(* ------------------------------------------------------------------------- *)
-
-let FLAT_MODULE_FREE_MODULE = prove
- (`!(r:A ring) (k:K->bool). flat_module r (free_module r k)`,
-  let lemma = prove
-   (`!r (k:K->bool) (M:B group#(A->B->B)) N.
-          module_homomorphism r (M,N) (\x. x)
-          ==> module_homomorphism r (sum_module k (\i. M),sum_module k (\i. N))
-                                  (\x. x)`,
-    REPEAT GEN_TAC THEN
-    REWRITE_TAC[module_homomorphism; group_homomorphism; IMAGE_ID;
-                SUBSET] THEN
-    REWRITE_TAC[sum_module; FST; SND; SUM_GROUP_CLAUSES; IN_ELIM_THM;
-                IN_CARTESIAN_PRODUCT; RESTRICTION_EXTENSION] THEN
-    STRIP_TAC THEN ASM_SIMP_TAC[]) in
-  REPEAT GEN_TAC THEN REWRITE_TAC[flat_module] THEN
+(* For flatness it is enough that the multiplication maps of the finitely    *)
+(* generated ideals are injective, since every element of j (x) M comes from *)
+(* j0 (x) M for a finitely generated ideal j0 inside j                       *)
+(* (TENSOR_MODULE_FINITARY of Algebra/tensor.ml).                            *)
+let FLAT_MODULE_EQ_FINITELY_GENERATED_IDEALS = prove
+ (`!r (M:B group#(A->B->B)).
+        module r M
+        ==> (flat_module r M <=>
+             !g. FINITE g /\ g SUBSET ring_carrier r
+                 ==> module_monomorphism r
+                      (tensor_module r
+                        (module_on (ring_module r) (ideal_generated r g),M),
+                       M)
+                      (tensor_lift r
+                        (module_on (ring_module r) (ideal_generated r g),M)
+                        M (SND M)))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[flat_module] THEN EQ_TAC THENL
+   [SIMP_TAC[RING_IDEAL_IDEAL_GENERATED]; DISCH_THEN(LABEL_TAC "fg")] THEN
   X_GEN_TAC `j:A->bool` THEN DISCH_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP MODULE_RING_IDEAL) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[RING_MODULE] o
-    MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[GSYM free_module] o
-    SPEC `k:K->bool` o MATCH_MP lemma) THEN
-  MP_TAC(ISPECL [`r:A ring`; `module_on (ring_module r) (j:A->bool)`;
-                 `k:K->bool`] MODULE_BILINEAR_FREE_MODULE_SUM_MODULE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `module_on (ring_module r) (j:A->bool)`;
-                 `k:K->bool`]
-    MODULE_ISOMORPHISM_TENSOR_FREE_MODULE_SUM_MODULE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`; `free_module (r:A ring) (k:K->bool)`]
-    MODULE_BILINEAR_RING_IDEAL) THEN
-  ASM_REWRITE_TAC[MODULE_FREE_MODULE] THEN REPEAT DISCH_TAC THEN
-  MATCH_MP_TAC(ISPECL
-   [`r:A ring`;
-    `tensor_module r
-      (module_on (ring_module r) (j:A->bool),free_module r (k:K->bool))`;
-    `free_module (r:A ring) (k:K->bool)`;
-    `sum_module (k:K->bool) (\i. module_on (ring_module r) (j:A->bool))`;
-    `free_module (r:A ring) (k:K->bool)`]
-   MODULE_MONOMORPHISM_SQUARE) THEN
-  MAP_EVERY EXISTS_TAC
-   [`\x:K->A. x`;
-    `tensor_lift r
-      (module_on (ring_module r) (j:A->bool),free_module r (k:K->bool))
-      (sum_module k (\i. module_on (ring_module r) j))
-      (\x y. RESTRICTION k
-              (\i. SND (module_on (ring_module r) j) (y i) x))`;
-    `\x:K->A. x`] THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_SIMP_TAC[TENSOR_LIFT_GEN; MODULE_FREE_MODULE];
-    ASM_REWRITE_TAC[MODULE_MONOMORPHISM_INJECTIVE] THEN SIMP_TAC[];
-    ASM_SIMP_TAC[MODULE_ISOMORPHISM_IMP_MONOMORPHISM];
+  FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o MATCH_MP MODULE_RING_IDEAL) THEN
+  ASM_SIMP_TAC[MODULE_MONOMORPHISM_ALT; TENSOR_LIFT_GEN;
+               MODULE_BILINEAR_RING_IDEAL] THEN
+  X_GEN_TAC `z:(A#B->A)->bool` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `module_on (ring_module r) (j:A->bool)`;
+    `M:B group#(A->B->B)`; `z:(A#B->A)->bool`] TENSOR_MODULE_FINITARY) THEN
+  ASM_SIMP_TAC[ISPECL [`r:A ring`; `ring_module (r:A ring)`]
+                 CARRIER_MODULE_ON_SUBMODULE;
+               SUBMODULE_RING_MODULE; LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`g:A->bool`; `w:(A#B->A)->bool`] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+  ASM_SIMP_TAC[MODULE_SPAN_IDEAL_MODULE] THEN
+  SUBGOAL_THEN
+   `ideal_generated r (g:A->bool) SUBSET j /\ g SUBSET ring_carrier r`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[IDEAL_GENERATED_MINIMAL; RING_IDEAL_IMP_SUBSET;
+                  SUBSET_TRANS];
     ALL_TAC] THEN
-  MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN THEN
-  EXISTS_TAC `free_module (r:A ring) (k:K->bool)` THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_SIMP_TAC[ETA_AX; TENSOR_LIFT_GEN; MODULE_FREE_MODULE];
-    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
-    EXISTS_TAC
-     `sum_module (k:K->bool) (\i. module_on (ring_module r) (j:A->bool))` THEN
-    ASM_SIMP_TAC[ETA_AX; MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
-    ASM_SIMP_TAC[TENSOR_LIFT_GEN; MODULE_FREE_MODULE; MODULE_SUM_MODULE] THEN
-    REWRITE_TAC[CONJUNCT1 FREE_MODULE; IN_ELIM_THM] THEN
-    REPEAT STRIP_TAC THEN
-    REWRITE_TAC[MODULE_ON; RING_MODULE; FREE_MODULE;
-                RESTRICTION_EXTENSION] THEN
-    ASM_SIMP_TAC[RING_MUL_SYM]]);;
+  ASM_SIMP_TAC[MODULE_ON_IDEMPOT] THEN STRIP_TAC THEN
+  REMOVE_THEN "fg" (MP_TAC o SPEC `g:A->bool`) THEN
+  ASM_REWRITE_TAC[MODULE_MONOMORPHISM_ALT] THEN
+  DISCH_THEN(MP_TAC o SPEC `w:(A#B->A)->bool` o CONJUNCT2) THEN
+  ABBREV_TAC `j' = ideal_generated r (g:A->bool)` THEN
+  SUBGOAL_THEN
+   `module r (module_on (ring_module r) (j':A->bool)) /\
+    module_homomorphism r
+     (module_on (ring_module r) j',module_on (ring_module r) j) (\x. x)`
+  STRIP_ASSUME_TAC THENL
+   [SUBGOAL_THEN `ring_ideal r (j':A->bool)` ASSUME_TAC THENL
+     [ASM_MESON_TAC[RING_IDEAL_IDEAL_GENERATED]; ALL_TAC] THEN
+    FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP MODULE_RING_IDEAL) THEN
+    ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_SUBMODULE THEN
+    ASM_SIMP_TAC[MODULE_MONOMORPHISM_IMP_HOMOMORPHISM; IMAGE_ID;
+                 SUBMODULE_RING_MODULE;
+                 ISPECL [`r:A ring`; `ring_module (r:A ring)`]
+                   CARRIER_MODULE_ON_SUBMODULE];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `module_on (ring_module r) (j':A->bool)`;
+    `M:B group#(A->B->B)`; `module_on (ring_module r) (j:A->bool)`;
+    `M:B group#(A->B->B)`; `M:B group#(A->B->B)`; `\x:A. x`; `\y:B. y`;
+    `SND(M:B group#(A->B->B))`] TENSOR_LIFT_MAP) THEN
+  ASM_SIMP_TAC[MODULE_HOMOMORPHISM_ID; MODULE_BILINEAR_RING_IDEAL;
+               ETA_AX] THEN
+  DISCH_THEN(MP_TAC o SPEC `w:(A#B->A)->bool`) THEN ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN REWRITE_TAC[] THEN
+  DISCH_THEN SUBST_ALL_TAC THEN EXPAND_TAC "z" THEN
+  MATCH_MP_TAC GROUP_HOMOMORPHISM_OF_ID THEN
+  MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
+  EXISTS_TAC `r:A ring` THEN
+  ASM_SIMP_TAC[TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID]);;
 
 (* ------------------------------------------------------------------------- *)
 (* A flat module over any ring is torsion-free: for a regular element a the  *)
@@ -883,6 +885,93 @@ let FLAT_MODULE_TENSOR_MONOMORPHISM_LEFT = prove
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
   MATCH_MP_TAC FLAT_MODULE_TENSOR_MONOMORPHISM THEN ASM_REWRITE_TAC[]);;
 
+(* A flat module preserves exactness: for an exact sequence N1 -> N2 -> N3   *)
+(* the sequence of the N i (x) M is exact, and it is short exact when the    *)
+(* given one is.                                                             *)
+let FLAT_MODULE_TENSOR_EXACTNESS = prove
+ (`!r (M:B group#(A->B->B)) (N1:C group#(A->C->C)) (N2:D group#(A->D->D))
+     (N3:E group#(A->E->E)) u v.
+        flat_module r M /\ module r M /\
+        module r N1 /\ module r N2 /\ module r N3 /\
+        module_exactness r (N1,N2,N3) (u,v)
+        ==> module_exactness r
+             (tensor_module r (N1,M),tensor_module r (N2,M),
+              tensor_module r (N3,M))
+             (tensor_module_map r (N1,M) (N2,M) u (\x. x),
+              tensor_module_map r (N2,M) (N3,M) v (\x. x))`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [module_exactness]) THEN
+  ABBREV_TAC
+   `n = group_image
+         (FST(N2:D group#(A->D->D)),FST(N3:E group#(A->E->E))) v` THEN
+  SUBGOAL_THEN `submodule r (N3:E group#(A->E->E)) n` ASSUME_TAC THENL
+   [ASM_MESON_TAC[SUBMODULE_GROUP_IMAGE_GEN]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `module_epimorphism r
+     (N2:D group#(A->D->D),module_on (N3:E group#(A->E->E)) n) v`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN
+    ASM_SIMP_TAC[ISPEC `r:A ring` CARRIER_MODULE_ON_SUBMODULE] THEN
+    CONJ_TAC THENL
+     [MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_SUBMODULE; ALL_TAC] THEN
+    ASM_REWRITE_TAC[] THEN EXPAND_TAC "n" THEN
+    REWRITE_TAC[group_image; SUBSET_REFL];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `N2:D group#(A->D->D)`; `M:B group#(A->B->B)`;
+    `module_on (N3:E group#(A->E->E)) n`; `M:B group#(A->B->B)`;
+    `N3:E group#(A->E->E)`; `M:B group#(A->B->B)`;
+    `v:D->E`; `\x:B. x`; `\x:E. x`; `\x:B. x`] TENSOR_MODULE_MAP_COMPOSE) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[MODULE_MODULE_ON; MODULE_EPIMORPHISM_IMP_HOMOMORPHISM;
+                 MODULE_HOMOMORPHISM_ID; MODULE_HOMOMORPHISM_FROM_SUBMODULE];
+    REWRITE_TAC[o_DEF; ETA_AX] THEN DISCH_TAC] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `N1:C group#(A->C->C)`; `N2:D group#(A->D->D)`;
+    `module_on (N3:E group#(A->E->E)) n`; `M:B group#(A->B->B)`;
+    `u:C->D`; `v:D->E`] TENSOR_MODULE_RIGHT_EXACT) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[module_exactness; MODULE_EPIMORPHISM_IMP_HOMOMORPHISM] THEN
+    REWRITE_TAC[group_kernel; MODULE_ON; SUBGROUP_GENERATED];
+    REWRITE_TAC[MODULE_EXACTNESS_ELEMENTWISE] THEN STRIP_TAC THEN
+    ASM_REWRITE_TAC[]] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `M:B group#(A->B->B)`; `module_on (N3:E group#(A->E->E)) n`;
+    `N3:E group#(A->E->E)`; `\x:E. x`] FLAT_MODULE_TENSOR_MONOMORPHISM) THEN
+  ANTS_TAC THENL
+   [ASM_SIMP_TAC[MODULE_MODULE_ON; MODULE_MONOMORPHISM_INCLUSION];
+    REWRITE_TAC[MODULE_MONOMORPHISM_ALT] THEN STRIP_TAC] THEN
+  EVERY_ASSUM(fun th ->
+    try ASSUME_TAC(MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER th)
+    with Failure _ -> ALL_TAC) THEN
+  REPEAT CONJ_TAC THENL
+   [ASM_SIMP_TAC[TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID];
+    ASM_SIMP_TAC[] THEN REPEAT STRIP_TAC THEN
+    MATCH_MP_TAC GROUP_HOMOMORPHISM_OF_ID THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
+    EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[];
+    X_GEN_TAC `y:(D#B->A)->bool` THEN REWRITE_TAC[IMP_CONJ] THEN
+    DISCH_TAC THEN ASM_SIMP_TAC[] THEN DISCH_TAC THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[]]);;
+
+let FLAT_MODULE_TENSOR_SHORT_EXACT_SEQUENCE = prove
+ (`!r (M:B group#(A->B->B)) (N1:C group#(A->C->C)) (N2:D group#(A->D->D))
+     (N3:E group#(A->E->E)) u v.
+        flat_module r M /\ module r M /\
+        module r N1 /\ module r N2 /\ module r N3 /\
+        short_exact_module_sequence r (N1,N2,N3) (u,v)
+        ==> short_exact_module_sequence r
+             (tensor_module r (N1,M),tensor_module r (N2,M),
+              tensor_module r (N3,M))
+             (tensor_module_map r (N1,M) (N2,M) u (\x. x),
+              tensor_module_map r (N2,M) (N3,M) v (\x. x))`,
+  REWRITE_TAC[short_exact_module_sequence] THEN REPEAT GEN_TAC THEN
+  STRIP_TAC THEN
+  ASM_SIMP_TAC[FLAT_MODULE_TENSOR_MONOMORPHISM;
+               FLAT_MODULE_TENSOR_EXACTNESS] THEN
+  ASM_SIMP_TAC[MODULE_EPIMORPHISM_TENSOR_MODULE_MAP; MODULE_EPIMORPHISM_ID]);;
+
 let FLAT_MODULE_EQ_TENSOR_MONOMORPHISM = prove
  (`!r (M:B group#(A->B->B)).
         module r M
@@ -961,24 +1050,25 @@ let MODULE_MONOMORPHISM_TENSOR_MODULE_MAP = prove
 (* Trivial modules, retracts, finite products and direct sums. A trivial     *)
 (* module is flat, and so is a retract of a flat module, in particular a     *)
 (* direct summand (FLAT_MODULE_RETRACT). So flatness is invariant under      *)
-(* isomorphism (ISOMORPHIC_MODULE_FLATNESS), and the ring is flat over       *)
-(* itself, as a free module on one generator. A binary product is flat if    *)
-(* and only if both factors are (FLAT_MODULE_PROD_MODULE): under the         *)
-(* isomorphism (M1 x M2) (x) N ~= (M1 (x) N) x (M2 (x) N) of                 *)
+(* isomorphism (ISOMORPHIC_MODULE_FLATNESS). The ring is flat over itself    *)
+(* (FLAT_MODULE_RING_MODULE): the multiplication map j (x) r -> r of an      *)
+(* ideal j is the swap j (x) r -> r (x) j, followed by the unit isomorphism  *)
+(* r (x) j ~= j of Algebra/tensor.ml and the inclusion of j. A binary        *)
+(* product is flat if and only if both factors are                           *)
+(* (FLAT_MODULE_PROD_MODULE): under the isomorphism                          *)
+(* (M1 x M2) (x) N ~= (M1 (x) N) x (M2 (x) N) of                             *)
 (* Algebra/tensor.ml (MODULE_ISOMORPHISM_TENSOR_PROD_MODULE) tensoring with  *)
 (* an injection acts componentwise, and each factor is a retract of the      *)
-(* product. Since                                                            *)
-(* product_module (a INSERT k) M ~= M a x product_module k M                 *)
-(* (ISOMORPHIC_PRODUCT_MODULE_INSERT of Algebra/modules.ml), a product of    *)
-(* finitely many modules is flat if and only if all of them are              *)
-(* (FLAT_MODULE_PRODUCT_MODULE). The same holds for a direct sum over any    *)
-(* index set (FLAT_MODULE_SUM_MODULE): for a monomorphism u: N' -> N, every  *)
-(* element of N' (x) sum_module k M is fixed by the map induced by the       *)
-(* truncation of the sum to some finite t SUBSET k (the elements fixed by    *)
-(* these maps form a directed family of submodules that contains the pure    *)
-(* tensors), the truncation factors through N' (x) product_module t M, and   *)
-(* tensoring with u commutes with these maps; each summand is a retract of   *)
-(* the sum.                                                                  *)
+(* product. A direct sum over any index set is flat if and only if all the   *)
+(* summands are (FLAT_MODULE_SUM_MODULE): for a monomorphism u: N' -> N, an  *)
+(* element of N' (x) sum_module k M is zero when its images in all the       *)
+(* N' (x) M i under the maps induced by the projections are zero             *)
+(* (TENSOR_SUM_MODULE_EQ_ID of Algebra/tensor.ml), and tensoring with u      *)
+(* commutes with these maps; each summand is a retract of the sum. A product *)
+(* of finitely many modules is such a sum (SUM_MODULE_EQ_PRODUCT_MODULE of   *)
+(* Algebra/modules.ml), so it is flat if and only if all the factors are     *)
+(* (FLAT_MODULE_PRODUCT_MODULE); and a free module is a direct sum of copies *)
+(* of the ring, so it is flat (FLAT_MODULE_FREE_MODULE).                     *)
 (* ------------------------------------------------------------------------- *)
 
 let TRIVIAL_IMP_FLAT_MODULE = prove
@@ -1081,14 +1171,58 @@ let ISOMORPHIC_MODULE_FLATNESS = prove
 
 let FLAT_MODULE_RING_MODULE = prove
  (`!r:A ring. flat_module r (ring_module r)`,
-  GEN_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `free_module (r:A ring) {one}`;
-                 `ring_module(r:A ring)`] ISOMORPHIC_MODULE_FLATNESS) THEN
-  REWRITE_TAC[MODULE_FREE_MODULE; FLAT_MODULE_FREE_MODULE] THEN
-  DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC[free_module] THEN
-  MP_TAC(ISPECL [`r:A ring`; `one`; `\i:1. ring_module(r:A ring)`]
-                ISOMORPHIC_SUM_MODULE_SING) THEN
-  REWRITE_TAC[]);;
+  GEN_TAC THEN REWRITE_TAC[flat_module] THEN X_GEN_TAC `j:A->bool` THEN
+  DISCH_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP MODULE_RING_IDEAL) THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[RING_MODULE] o
+    MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
+    MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  ABBREV_TAC `J = module_on (ring_module r) (j:A->bool)` THEN
+  SUBGOAL_THEN
+   `module_bilinear r (J:A group#(A->A->A),ring_module r,ring_module r)
+                      (SND(ring_module r)) /\
+    module_bilinear r (ring_module r,J:A group#(A->A->A),J) (SND J) /\
+    module_bilinear r (J,ring_module r,tensor_module r (ring_module r,J))
+     (\x y. pure_tensor r (ring_module r,J:A group#(A->A->A)) y x)`
+  STRIP_ASSUME_TAC THENL
+   [REPEAT CONJ_TAC THENL
+     [EXPAND_TAC "J" THEN MATCH_MP_TAC MODULE_BILINEAR_RING_IDEAL THEN
+      ASM_REWRITE_TAC[MODULE_RING_MODULE];
+      MATCH_MP_TAC(MODULE_VAR_RULE MODULE_BILINEAR_RING_MODULE) THEN
+      ASM_REWRITE_TAC[];
+      MATCH_MP_TAC MODULE_BILINEAR_SWAP THEN
+      REWRITE_TAC[ETA_AX; MODULE_BILINEAR_PURE_TENSOR]];
+    ALL_TAC] THEN
+  ABBREV_TAC
+   `g = (\x:A. x) o
+        tensor_lift r (ring_module r,J:A group#(A->A->A)) J (SND J) o
+        tensor_lift r (J,ring_module r) (tensor_module r (ring_module r,J))
+                      (\x y. pure_tensor r (ring_module r,J) y x)` THEN
+  SUBGOAL_THEN
+   `module_monomorphism r
+     (tensor_module r (J:A group#(A->A->A),ring_module r),ring_module r)
+     (g:((A#A->A)->bool)->A)`
+  ASSUME_TAC THENL
+   [EXPAND_TAC "g" THEN MATCH_MP_TAC MODULE_MONOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `J:A group#(A->A->A)` THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC MODULE_MONOMORPHISM_COMPOSE THEN
+    EXISTS_TAC `tensor_module r (ring_module r,J:A group#(A->A->A))` THEN
+    CONJ_TAC THEN MATCH_MP_TAC MODULE_ISOMORPHISM_IMP_MONOMORPHISM THEN
+    ASM_SIMP_TAC[MODULE_ISOMORPHISM_TENSOR_SWAP; MODULE_RING_MODULE;
+                 MODULE_VAR_RULE MODULE_ISOMORPHISM_TENSOR_RING_MODULE];
+    ALL_TAC] THEN
+  MATCH_MP_TAC MODULE_MONOMORPHISM_EQ THEN
+  EXISTS_TAC `g:((A#A->A)->bool)->A` THEN
+  ASM_SIMP_TAC[TENSOR_LIFT_GEN; MODULE_RING_MODULE] THEN
+  MATCH_MP_TAC MODULE_HOMOMORPHISMS_EQ_FROM_TENSOR_MODULE_GEN THEN
+  EXISTS_TAC `ring_module (r:A ring)` THEN
+  ASM_SIMP_TAC[TENSOR_LIFT_GEN; MODULE_RING_MODULE; ETA_AX;
+               MODULE_MONOMORPHISM_IMP_HOMOMORPHISM] THEN
+  EXPAND_TAC "g" THEN REWRITE_TAC[o_THM] THEN
+  ASM_SIMP_TAC[TENSOR_LIFT_GEN; MODULE_RING_MODULE; MODULE_TENSOR_MODULE] THEN
+  SUBGOAL_THEN `SND(J:A group#(A->A->A)) = ring_mul r` SUBST1_TAC THENL
+   [EXPAND_TAC "J" THEN REWRITE_TAC[MODULE_ON; RING_MODULE]; ALL_TAC] THEN
+  REWRITE_TAC[RING_MODULE] THEN ASM_MESON_TAC[RING_MUL_SYM]);;
 
 let FLAT_MODULE_PROD_MODULE = prove
  (`!r (M1:B group#(A->B->B)) (M2:C group#(A->C->C)).
@@ -1187,32 +1321,6 @@ let FLAT_MODULE_PROD_MODULE = prove
                  MODULE_HOMOMORPHISM_ID; MODULE_ISOMORPHISM_TENSOR_PROD_MODULE;
                  PROD_MODULE; IN_CROSS]]);;
 
-let FLAT_MODULE_PRODUCT_MODULE = prove
- (`!r k (M:K->B group#(A->B->B)).
-        FINITE k /\ (!i. i IN k ==> module r (M i))
-        ==> (flat_module r (product_module k M) <=>
-             !i. i IN k ==> flat_module r (M i))`,
-  GEN_TAC THEN REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
-  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
-   [REWRITE_TAC[NOT_IN_EMPTY] THEN GEN_TAC THEN
-    MATCH_MP_TAC TRIVIAL_IMP_FLAT_MODULE THEN
-    SIMP_TAC[MODULE_PRODUCT_MODULE; NOT_IN_EMPTY] THEN
-    REWRITE_TAC[trivial_group; product_module; PRODUCT_GROUP;
-                CARTESIAN_PRODUCT_EMPTY; FST] THEN
-    REWRITE_TAC[SET_RULE `{a:A} = {b} <=> a = b`; FUN_EQ_THM; RESTRICTION;
-                NOT_IN_EMPTY];
-    MAP_EVERY X_GEN_TAC [`a:K`; `k:K->bool`] THEN STRIP_TAC THEN
-    X_GEN_TAC `M:K->B group#(A->B->B)` THEN REWRITE_TAC[FORALL_IN_INSERT] THEN
-    STRIP_TAC THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `product_module (a INSERT k) (M:K->B group#(A->B->B))`;
-      `prod_module ((M:K->B group#(A->B->B)) a) (product_module k M)`]
-     ISOMORPHIC_MODULE_FLATNESS) THEN
-    ASM_SIMP_TAC[MODULE_PRODUCT_MODULE; FORALL_IN_INSERT;
-                 ISOMORPHIC_PRODUCT_MODULE_INSERT] THEN
-    DISCH_THEN SUBST1_TAC THEN
-    ASM_SIMP_TAC[FLAT_MODULE_PROD_MODULE; MODULE_PRODUCT_MODULE]]);;
-
 let FLAT_MODULE_SUM_MODULE = prove
  (`!r k (M:K->B group#(A->B->B)).
         (!i. i IN k ==> module r (M i))
@@ -1230,204 +1338,64 @@ let FLAT_MODULE_SUM_MODULE = prove
     ASM_SIMP_TAC[MODULE_SUM_MODULE; MODULE_HOMOMORPHISM_SUM_INJECTION;
                  MODULE_HOMOMORPHISM_SUM_PROJECTION; RESTRICTION];
     DISCH_TAC] THEN
-  SUBGOAL_THEN `module r (sum_module k (M:K->B group#(A->B->B)))`
-  ASSUME_TAC THENL [ASM_SIMP_TAC[MODULE_SUM_MODULE]; ALL_TAC] THEN
-  ABBREV_TAC
-   `e = \t (y:K->B).
-          RESTRICTION k
-           (\i. if i IN t then y i
-                else group_id(FST((M:K->B group#(A->B->B)) i)))` THEN
-  SUBGOAL_THEN
-   `(!t x. (e:(K->bool)->(K->B)->(K->B)) t (RESTRICTION t x) = e t x) /\
-    (!t t' x. t SUBSET t' ==> e t' (e t x) = e t x) /\
-    (!t x. x IN group_carrier(FST(sum_module k (M:K->B group#(A->B->B)))) /\
-           {i | i IN k /\ ~(x i = group_id(FST(M i)))} SUBSET t
-           ==> e t x = x) /\
-    (!x. x IN group_carrier(FST(sum_module k (M:K->B group#(A->B->B))))
-         ==> FINITE {i | i IN k /\ ~(x i = group_id(FST(M i)))})`
-  STRIP_ASSUME_TAC THENL
-   [EXPAND_TAC "e" THEN REPEAT CONJ_TAC THENL
-     [REPEAT GEN_TAC THEN AP_TERM_TAC THEN ABS_TAC THEN
-      COND_CASES_TAC THEN ASM_REWRITE_TAC[RESTRICTION];
-      REWRITE_TAC[RESTRICTION_EXTENSION] THEN SIMP_TAC[RESTRICTION] THEN
-      SET_TAC[];
-      MAP_EVERY X_GEN_TAC [`t:K->bool`; `x:K->B`] THEN
-      REWRITE_TAC[SUM_MODULE; IN_ELIM_THM; IN_CARTESIAN_PRODUCT; SUBSET] THEN
-      STRIP_TAC THEN REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-      ASM_REWRITE_TAC[] THEN X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-      COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
-      REWRITE_TAC[SUM_MODULE; IN_ELIM_THM] THEN SIMP_TAC[]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!t. t SUBSET k
-        ==> module_homomorphism r
-             (sum_module k (M:K->B group#(A->B->B)),product_module t M)
-             (RESTRICTION t)`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `t:K->bool` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL
-     [`r:A ring`; `sum_module k (M:K->B group#(A->B->B))`;
-      `M:K->B group#(A->B->B)`; `\(i:K) (x:K->B). x i`; `t:K->bool`]
-     MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE) THEN
-    REWRITE_TAC[ETA_AX] THEN DISCH_THEN MATCH_MP_TAC THEN
-    ASM_MESON_TAC[MODULE_HOMOMORPHISM_SUM_PROJECTION; SUBSET];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!t. FINITE t /\ t SUBSET k
-        ==> module_homomorphism r
-             (product_module t (M:K->B group#(A->B->B)),sum_module k M)
-             ((e:(K->bool)->(K->B)->(K->B)) t)`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `t:K->bool` THEN STRIP_TAC THEN
-    REWRITE_TAC[module_homomorphism; GROUP_HOMOMORPHISM; SUBSET;
-                FORALL_IN_IMAGE] THEN
-    REWRITE_TAC[SUM_MODULE; PRODUCT_MODULE; IN_ELIM_THM] THEN
-    EXPAND_TAC "e" THEN
-    REWRITE_TAC[RESTRICTION_IN_CARTESIAN_PRODUCT; IN_CARTESIAN_PRODUCT;
-                RESTRICTION_EXTENSION] THEN
-    REPEAT STRIP_TAC THENL
-     [COND_CASES_TAC THEN ASM_SIMP_TAC[GROUP_ID];
-      MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC `t:K->bool` THEN
-      ASM_REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN SIMP_TAC[RESTRICTION] THEN
-      MESON_TAC[];
-      ASM_REWRITE_TAC[RESTRICTION] THEN COND_CASES_TAC THEN
-      ASM_SIMP_TAC[GROUP_MUL_LID; GROUP_ID];
-      ASM_REWRITE_TAC[RESTRICTION] THEN COND_CASES_TAC THEN
-      ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[MODULE_SMUL_ID_GEN]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!t. FINITE t /\ t SUBSET k
-        ==> module_homomorphism r
-             (sum_module k (M:K->B group#(A->B->B)),sum_module k M)
-             ((e:(K->bool)->(K->B)->(K->B)) t) /\
-            module r (product_module t M) /\
-            flat_module r (product_module t M)`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `t:K->bool` THEN STRIP_TAC THEN CONJ_TAC THENL
-     [SUBGOAL_THEN
-       `(e:(K->bool)->(K->B)->(K->B)) t = \x. e t (RESTRICTION t x)`
-      SUBST1_TAC THENL [ASM_REWRITE_TAC[ETA_AX]; ALL_TAC] THEN
-      MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
-      EXISTS_TAC `product_module t (M:K->B group#(A->B->B))` THEN
-      ASM_SIMP_TAC[ETA_AX];
-      FIRST_X_ASSUM(ASSUME_TAC o GEN_REWRITE_RULE I [SUBSET]) THEN
-      ASM_SIMP_TAC[MODULE_PRODUCT_MODULE; FLAT_MODULE_PRODUCT_MODULE]];
-    ALL_TAC] THEN
-  ABBREV_TAC `S = sum_module k (M:K->B group#(A->B->B))` THEN
-  ASM_SIMP_TAC[FLAT_MODULE_EQ_TENSOR_MONOMORPHISM] THEN
+  ASM_SIMP_TAC[FLAT_MODULE_EQ_TENSOR_MONOMORPHISM; MODULE_SUM_MODULE] THEN
   MAP_EVERY X_GEN_TAC
    [`N':A group#(A->A->A)`; `N:A group#(A->A->A)`; `u:A->A`] THEN
   STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
-  ABBREV_TAC
-   `fx = \t. {z | z IN group_carrier(FST(tensor_module r
-                    (N':A group#(A->A->A),
-                     S:(K->B)group#(A->(K->B)->(K->B))))) /\
-                  tensor_module_map r (N',S) (N',S) (\a. a)
-                    ((e:(K->bool)->(K->B)->(K->B)) t) z = z}` THEN
-  POP_ASSUM(LABEL_TAC "fxdef") THEN
-  SUBGOAL_THEN
-   `(!t. FINITE t /\ t SUBSET k
-         ==> submodule r
-              (tensor_module r
-                (N':A group#(A->A->A),S:(K->B)group#(A->(K->B)->(K->B))))
-              ((fx:(K->bool)->(((A#(K->B))->A)->bool)->bool) t)) /\
-    (!t t'. FINITE t /\ t SUBSET k /\ FINITE t' /\ t' SUBSET k /\
-            t SUBSET t'
-            ==> fx t SUBSET fx t')`
-  STRIP_ASSUME_TAC THENL
-   [USE_THEN "fxdef" (SUBST1_TAC o SYM) THEN REWRITE_TAC[] THEN CONJ_TAC THENL
-     [REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBMODULE_EQUALIZER THEN
-      EXISTS_TAC
-       `tensor_module r
-         (N':A group#(A->A->A),S:(K->B)group#(A->(K->B)->(K->B)))` THEN
-      ASM_SIMP_TAC[MODULE_TENSOR_MODULE; TENSOR_MODULE_MAP_GEN;
-                   MODULE_HOMOMORPHISM_ID; ETA_AX];
-      REPEAT GEN_TAC THEN STRIP_TAC THEN REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN
-      X_GEN_TAC `z:((A#(K->B))->A)->bool` THEN
-      DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "fix")) THEN
-      ASM_REWRITE_TAC[] THEN REMOVE_THEN "fix" (fun th ->
-        GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [SYM th] THEN
-        GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
-      ASM_SIMP_TAC[GSYM TENSOR_MODULE_MAP_COMPOSE; MODULE_HOMOMORPHISM_ID;
-                   o_DEF; ETA_AX]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `group_carrier(FST(tensor_module r
-      (N':A group#(A->A->A),S:(K->B)group#(A->(K->B)->(K->B))))) SUBSET
-    UNIONS {(fx:(K->bool)->(((A#(K->B))->A)->bool)->bool) t |
-            FINITE t /\ t SUBSET k}`
-  MP_TAC THENL
-   [MATCH_MP_TAC TENSOR_MODULE_INDUCT THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBMODULE_UNIONS_DIRECTED THEN
-      ASM_REWRITE_TAC[FORALL_IN_GSPEC] THEN
-      REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; FORALL_IN_GSPEC;
-                  EXISTS_IN_GSPEC] THEN
-      CONJ_TAC THENL
-       [REWRITE_TAC[GSYM MEMBER_NOT_EMPTY; IN_ELIM_THM] THEN
-        MESON_TAC[FINITE_EMPTY; EMPTY_SUBSET];
-        ALL_TAC] THEN
-      X_GEN_TAC `t:K->bool` THEN REPEAT DISCH_TAC THEN
-      X_GEN_TAC `t':K->bool` THEN REPEAT DISCH_TAC THEN
-      EXISTS_TAC `t UNION t':K->bool` THEN
-      ASM_SIMP_TAC[FINITE_UNION; UNION_SUBSET; SUBSET_UNION];
-      REWRITE_TAC[IN_UNIONS; EXISTS_IN_GSPEC] THEN
-      MAP_EVERY X_GEN_TAC [`a:A`; `x:K->B`] THEN STRIP_TAC THEN
-      EXISTS_TAC
-       `{i | i IN k /\
-             ~((x:K->B) i = group_id(FST((M:K->B group#(A->B->B)) i)))}` THEN
-      USE_THEN "fxdef" (SUBST1_TAC o SYM) THEN
-      ASM_SIMP_TAC[IN_ELIM_THM; PURE_TENSOR_BILINEAR_GEN; SUBSET_RESTRICT;
-                   TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID;
-                   SUBSET_REFL]];
-    GEN_REWRITE_TAC LAND_CONV [SUBSET] THEN
-    REWRITE_TAC[IN_UNIONS; EXISTS_IN_GSPEC] THEN DISCH_TAC] THEN
+  SUBGOAL_THEN `module r (sum_module k (M:K->B group#(A->B->B)))`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[MODULE_SUM_MODULE]; ALL_TAC] THEN
   ASM_SIMP_TAC[MODULE_MONOMORPHISM_ALT; TENSOR_MODULE_MAP_GEN;
                MODULE_HOMOMORPHISM_ID] THEN
-  X_GEN_TAC `z:((A#(K->B))->A)->bool` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "ker")) THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `z:((A#(K->B))->A)->bool`) THEN
-  USE_THEN "fxdef" (SUBST1_TAC o SYM) THEN ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-  DISCH_THEN(X_CHOOSE_THEN `t:K->bool`
-   (CONJUNCTS_THEN2 STRIP_ASSUME_TAC (LABEL_TAC "fix"))) THEN
+  X_GEN_TAC `z:(A#(K->B)->A)->bool` THEN STRIP_TAC THEN
+  MATCH_MP_TAC TENSOR_SUM_MODULE_EQ_ID THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `i:K` THEN DISCH_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `(M:K->B group#(A->B->B)) i`; `N':A group#(A->A->A)`;
+    `N:A group#(A->A->A)`; `u:A->A`] FLAT_MODULE_TENSOR_MONOMORPHISM) THEN
+  ASM_SIMP_TAC[] THEN REWRITE_TAC[MODULE_MONOMORPHISM_ALT] THEN
+  DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
   SUBGOAL_THEN
-   `tensor_module_map r
-     (N':A group#(A->A->A),S:(K->B)group#(A->(K->B)->(K->B)))
-     (N',product_module t (M:K->B group#(A->B->B))) (\a. a) (RESTRICTION t)
-     z =
-    group_id(FST(tensor_module r (N',product_module t M)))`
-  (LABEL_TAC "w0") THENL
+   `module_homomorphism r (sum_module k (M:K->B group#(A->B->B)),M i)
+                          (\y. y i)`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[MODULE_HOMOMORPHISM_SUM_PROJECTION]; ALL_TAC] THEN
+  CONJ_TAC THENL
    [MP_TAC(ISPECL
-     [`r:A ring`; `product_module t (M:K->B group#(A->B->B))`;
-      `N':A group#(A->A->A)`; `N:A group#(A->A->A)`; `u:A->A`]
-     FLAT_MODULE_TENSOR_MONOMORPHISM) THEN
-    ASM_SIMP_TAC[] THEN REWRITE_TAC[MODULE_MONOMORPHISM_ALT] THEN
-    DISCH_THEN(MATCH_MP_TAC o CONJUNCT2) THEN
-    MP_TAC(ISPECL
      [`r:A ring`; `N':A group#(A->A->A)`;
-      `S:(K->B)group#(A->(K->B)->(K->B))`; `N':A group#(A->A->A)`;
-      `product_module t (M:K->B group#(A->B->B))`; `\a:A. a`;
-      `RESTRICTION (t:K->bool):(K->B)->(K->B)`] TENSOR_MODULE_MAP_GEN) THEN
+      `sum_module k (M:K->B group#(A->B->B))`; `N':A group#(A->A->A)`;
+      `(M:K->B group#(A->B->B)) i`; `\x:A. x`; `\y:K->B. y i`]
+     TENSOR_MODULE_MAP_GEN) THEN
     ASM_SIMP_TAC[MODULE_HOMOMORPHISM_ID] THEN
     DISCH_THEN(MP_TAC o MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER o
       CONJUNCT1) THEN
-    ASM_SIMP_TAC[] THEN DISCH_THEN(K ALL_TAC) THEN
-    REMOVE_THEN "ker" (MP_TAC o AP_TERM
-     `tensor_module_map r
-       (N:A group#(A->A->A),S:(K->B)group#(A->(K->B)->(K->B)))
-       (N,product_module t (M:K->B group#(A->B->B))) (\a. a)
-       (RESTRICTION t)`);
-    REMOVE_THEN "w0" (MP_TAC o AP_TERM
-     `tensor_module_map r
-       (N':A group#(A->A->A),product_module t (M:K->B group#(A->B->B)))
-       (N',S:(K->B)group#(A->(K->B)->(K->B))) (\a. a)
-       ((e:(K->bool)->(K->B)->(K->B)) t)`)] THEN
-  ASM_SIMP_TAC[GSYM TENSOR_MODULE_MAP_COMPOSE; MODULE_HOMOMORPHISM_ID;
-               o_DEF; ETA_AX] THEN
-  DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC GROUP_HOMOMORPHISM_OF_ID THEN
-  MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
-  EXISTS_TAC `r:A ring` THEN
-  ASM_SIMP_TAC[TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID]);;
+    ASM_SIMP_TAC[];
+    ALL_TAC] THEN
+  TRANS_TAC EQ_TRANS
+   `tensor_module_map r
+     (N:A group#(A->A->A),sum_module k (M:K->B group#(A->B->B))) (N,M i)
+     (\x. x) (\y. y i)
+     (tensor_module_map r (N':A group#(A->A->A),sum_module k M)
+                          (N,sum_module k M) (u:A->A) (\x. x) z)` THEN
+  CONJ_TAC THENL
+   [ASM_SIMP_TAC[GSYM TENSOR_MODULE_MAP_COMPOSE; MODULE_HOMOMORPHISM_ID;
+                 o_DEF];
+    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC GROUP_HOMOMORPHISM_OF_ID THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN THEN
+    EXISTS_TAC `r:A ring` THEN
+    ASM_SIMP_TAC[TENSOR_MODULE_MAP_GEN; MODULE_HOMOMORPHISM_ID]]);;
+
+let FLAT_MODULE_PRODUCT_MODULE = prove
+ (`!r k (M:K->B group#(A->B->B)).
+        FINITE k /\ (!i. i IN k ==> module r (M i))
+        ==> (flat_module r (product_module k M) <=>
+             !i. i IN k ==> flat_module r (M i))`,
+  SIMP_TAC[GSYM SUM_MODULE_EQ_PRODUCT_MODULE; FLAT_MODULE_SUM_MODULE]);;
+
+let FLAT_MODULE_FREE_MODULE = prove
+ (`!(r:A ring) (k:K->bool). flat_module r (free_module r k)`,
+  SIMP_TAC[free_module; FLAT_MODULE_SUM_MODULE; MODULE_RING_MODULE;
+           FLAT_MODULE_RING_MODULE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Base change preserves flatness: for a ring homomorphism h: r -> s and a   *)

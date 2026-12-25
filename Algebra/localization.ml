@@ -1110,6 +1110,37 @@ let MODULE_LOCALIZATION_MAP = prove
     AP_TERM_TAC THEN REWRITE_TAC[module_localization_map] THEN
     ASM_SIMP_TAC[RESTRICTION_DEFINED; MODULE_FRACTIONATE_IN_CARRIER]]);;
 
+(* The induced map as a function on the carrier: it sends x/a to (u x)/a.    *)
+let MODULE_LOCALIZATION_MAP_ALT = prove
+ (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) u.
+        ring_multsys r s /\ module r M /\ module r N /\
+        module_homomorphism r (M,N) u
+        ==> module_localization_map r s (M,N) u =
+            RESTRICTION (group_carrier(FST(module_localization r s M)))
+             (@g. !x a. x IN group_carrier(FST M) /\ a IN s
+                        ==> g(module_localequiv r s M (x,a)) =
+                            module_localequiv r s N (u x,a))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:A->bool`; `M:B group#(A->B->B)`;
+                 `N:C group#(A->C->C)`; `u:B->C`] MODULE_LOCALIZATION_MAP) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(ASSUME_TAC o CONJUNCT2) THEN
+  SUBGOAL_THEN
+   `?g. !x a. x IN group_carrier(FST M) /\ a IN s
+              ==> g(module_localequiv r s (M:B group#(A->B->B)) (x,a)) =
+                  module_localequiv r s (N:C group#(A->C->C)) (u x,a)`
+  (ASSUME_TAC o SELECT_RULE) THENL
+   [EXISTS_TAC
+     `module_localization_map r s
+       (M:B group#(A->B->B),N:C group#(A->C->C)) u` THEN
+    ASM_REWRITE_TAC[];
+    ALL_TAC] THEN
+  MATCH_MP_TAC EXTENSIONAL_EQ THEN EXISTS_TAC
+   `group_carrier(FST(module_localization r s (M:B group#(A->B->B))))` THEN
+  REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL] THEN CONJ_TAC THENL
+   [REWRITE_TAC[RESTRICTION_IN_EXTENSIONAL; module_localization_map];
+    ASM_SIMP_TAC[RESTRICTION; MODULE_LOCALIZATION_ELEMENT] THEN
+    REPEAT STRIP_TAC THEN ASM_SIMP_TAC[]]);;
+
 let MODULE_LOCALIZATION_MAP_FRACTIONATE = prove
  (`!r s (M:B group#(A->B->B)) (N:C group#(A->C->C)) u x.
         ring_multsys r s /\ module r M /\ module r N /\

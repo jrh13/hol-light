@@ -227,11 +227,12 @@ let MODULE_BASIS_SUBRING_GENERATED = prove
   RULE_ASSUM_TAC(REWRITE_RULE[subring_of; SUBSET; FORALL_IN_IMAGE]) THEN
   ASM_SIMP_TAC[]);;
 
-(* Over a field, if a finite family y i, i in E, spans the algebra and has   *)
-(* only the trivial relation, the dimension of the algebra module is CARD E. *)
+(* Over a nontrivial ring, if a finite family y i, i in E, spans the algebra *)
+(* and has only the trivial relation, the dimension of the algebra module is *)
+(* CARD E.                                                                   *)
 let ALGEBRA_FAMILY_BASIS_DIMENSION = prove
  (`!k s (h:A->B) (y:L->B) E.
-        field k /\ ring_homomorphism(k,s) h /\ FINITE E /\
+        ~trivial_ring k /\ ring_homomorphism(k,s) h /\ FINITE E /\
         (!i. i IN E ==> y i IN ring_carrier s) /\
         ring_span (k,s) h (IMAGE y E) = ring_carrier s /\
         (!c. (!i. i IN E ==> c i IN ring_carrier k) /\
@@ -265,16 +266,15 @@ let ALGEBRA_FAMILY_BASIS_DIMENSION = prove
         DISCH_THEN SUBST1_TAC] THEN
       ASM_SIMP_TAC[RING_SUM_2; RING_1; RING_NEG; RING_MUL; RING_MUL_LNEG;
                    RING_MUL_LID; RING_ADD_LNEG];
-      DISCH_THEN(MP_TAC o SPEC `j:L`) THEN ASM_SIMP_TAC[FIELD_NONTRIVIAL]];
+      DISCH_THEN(MP_TAC o SPEC `j:L`) THEN
+      ASM_SIMP_TAC[GSYM TRIVIAL_RING_10]];
     ALL_TAC] THEN
   MP_TAC(ISPECL [`y:L->B`; `E:L->bool`] CARD_IMAGE_INJ) THEN
   ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
   MATCH_MP_TAC MODULE_DIMENSION_EQ_CARD THEN
-  ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; FINITE_IMAGE; MODULE_BASIS_PAIR;
-               RING_ADDITIVE_GROUP] THEN
+  ASM_SIMP_TAC[FINITE_IMAGE; MODULE_BASIS_PAIR; RING_ADDITIVE_GROUP] THEN
   MATCH_MP_TAC MODULE_INDEPENDENT_IMAGE_INJECTIVE THEN
-  FIRST_ASSUM(fun th ->
-    REWRITE_TAC[MATCH_MP GROUP_SUM_RING_ADDITIVE_GROUP th]) THEN
+  SIMP_TAC[GROUP_SUM_RING_ADDITIVE_GROUP; ASSUME `FINITE(E:L->bool)`] THEN
   ASM_REWRITE_TAC[RING_ADDITIVE_GROUP] THEN
   GEN_TAC THEN STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
   ASM_REWRITE_TAC[]);;

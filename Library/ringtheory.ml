@@ -1773,104 +1773,70 @@ let RING_SUM_PRIME_ORBITS = prove
         (!x. x IN s ==> f x IN s /\ ITER p f x = x /\ ~(f x = x) /\
                         g(f x) = g x /\ g x IN ring_carrier r)
         ==> ring_sum r s g = ring_0 r`,
-  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN
-  WF_INDUCT_TAC `CARD(s:K->bool)` THEN STRIP_TAC THEN
-  ASM_CASES_TAC `s:K->bool = {}` THEN ASM_REWRITE_TAC[RING_SUM_CLAUSES] THEN
-  FIRST_X_ASSUM(X_CHOOSE_TAC `a:K` o GEN_REWRITE_RULE I
-                [GSYM MEMBER_NOT_EMPTY]) THEN
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `\x:K. {y | ?j. y = ITER j f x}`; `g:K->A`;
+                 `s:K->bool`] RING_SUM_IMAGE_GEN) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  MATCH_MP_TAC RING_SUM_EQ_0 THEN REWRITE_TAC[IMP_CONJ; FORALL_IN_IMAGE] THEN
+  X_GEN_TAC `a:K` THEN DISCH_TAC THEN DISCH_THEN(K ALL_TAC) THEN
   SUBGOAL_THEN `!j. ITER j (f:K->K) a IN s /\ (g:K->A) (ITER j f a) = g a`
-  ASSUME_TAC THENL
+  STRIP_ASSUME_TAC THENL
    [INDUCT_TAC THEN ASM_REWRITE_TAC[ITER] THEN ASM_MESON_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `ITER p (f:K->K) a = a /\ ~(f a = a)` STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`f:K->K`; `p:num`; `a:K`] ITER_PERIOD_PRIME) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN(LABEL_TAC "per") THEN
-  ABBREV_TAC `O = IMAGE (\j. ITER j (f:K->K) a) {j | j < p}` THEN
-  SUBGOAL_THEN `O SUBSET (s:K->bool)` ASSUME_TAC THENL
-   [EXPAND_TAC "O" THEN REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
+  FIRST_X_ASSUM(MP_TAC o SPEC `a:K`) THEN ASM_REWRITE_TAC[] THEN
+  STRIP_TAC THEN FIRST_ASSUM(ASSUME_TAC o MATCH_MP PRIME_IMP_NZ) THEN
+  SUBGOAL_THEN `!k. ITER (k * p) (f:K->K) a = a` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[GSYM ITER_MUL; ITER_FIXPOINT]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `!i j. i < p /\ j < p /\ ITER i (f:K->K) a = ITER j f a ==> i = j`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC WLOG_LT THEN REWRITE_TAC[] THEN
-    CONJ_TAC THENL [MESON_TAC[]; ALL_TAC] THEN
-    MAP_EVERY X_GEN_TAC [`i:num`; `j:num`] THEN REPEAT STRIP_TAC THEN
-    USE_THEN "per" (MP_TAC o SPEC `p - j + i:num`) THEN
-    ANTS_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-    MATCH_MP_TAC(TAUT `p ==> ~p ==> q`) THEN
-    REWRITE_TAC[GSYM ITER_ADD] THEN ASM_REWRITE_TAC[] THEN
-    REWRITE_TAC[ITER_ADD] THEN
-    SUBGOAL_THEN `p - j + j = p:num` SUBST1_TAC THENL
-    [ASM_ARITH_TAC; ASM_REWRITE_TAC[]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `!x:K. x IN s DIFF O ==> f x IN s DIFF O` ASSUME_TAC THENL
-   [X_GEN_TAC `x:K` THEN REWRITE_TAC[IN_DIFF] THEN STRIP_TAC THEN
-    CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
-    UNDISCH_TAC `~((x:K) IN O)` THEN EXPAND_TAC "O" THEN
-    REWRITE_TAC[IN_IMAGE; IN_ELIM_THM; CONTRAPOS_THM] THEN
-    DISCH_THEN(X_CHOOSE_THEN `j:num`
-     (CONJUNCTS_THEN2 (LABEL_TAC "fx") ASSUME_TAC)) THEN
-    SUBGOAL_THEN `(x:K) = ITER (p - 1 + j) f a` ASSUME_TAC THENL
-     [SUBGOAL_THEN `(x:K) = ITER p f x`
-      (fun th -> GEN_REWRITE_TAC LAND_CONV [th]) THENL
-       [ASM_MESON_TAC[]; ALL_TAC] THEN
-      SUBGOAL_THEN `p = SUC(p - 1)` SUBST1_TAC THENL
-       [MP_TAC(SPEC `p:num` PRIME_IMP_NZ) THEN ASM_REWRITE_TAC[] THEN
-        ARITH_TAC;
-        ALL_TAC] THEN
-      REWRITE_TAC[ITER_ALT; SUC_SUB1] THEN
-      REMOVE_THEN "fx" SUBST1_TAC THEN
-      REWRITE_TAC[ITER_ADD];
-      ALL_TAC] THEN
-    ASM_CASES_TAC `j = 0` THENL
-     [EXISTS_TAC `p - 1` THEN UNDISCH_TAC `(x:K) = ITER (p - 1 + j) f a` THEN
-      ASM_REWRITE_TAC[ADD_CLAUSES] THEN DISCH_TAC THEN
-      MP_TAC(SPEC `p:num` PRIME_IMP_NZ) THEN ASM_REWRITE_TAC[] THEN ARITH_TAC;
-      EXISTS_TAC `j - 1` THEN CONJ_TAC THENL [ALL_TAC; ASM_ARITH_TAC] THEN
-      SUBGOAL_THEN `p - 1 + j = (j - 1) + p:num` (fun th ->
-        UNDISCH_TAC `(x:K) = ITER (p - 1 + j) f a` THEN REWRITE_TAC[th]) THENL
-       [MP_TAC(SPEC `p:num` PRIME_IMP_NZ) THEN ASM_REWRITE_TAC[] THEN
-        ASM_ARITH_TAC;
-        ASM_REWRITE_TAC[GSYM ITER_ADD]]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `ring_sum r O (g:K->A) = ring_0 r` ASSUME_TAC THENL
-   [EXPAND_TAC "O" THEN
+   `{x | x IN s /\ {y | ?j. y = ITER j (f:K->K) x} =
+                   {y | ?j. y = ITER j f a}} =
+    IMAGE (\j. ITER j f a) {j | j < p}`
+  SUBST1_TAC THENL
+   [MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+     [REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_IMAGE] THEN X_GEN_TAC `x:K` THEN
+      DISCH_THEN(MP_TAC o CONJUNCT2) THEN
+      REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN
+      DISCH_THEN(MP_TAC o SPEC `x:K`) THEN
+      MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p <=> q) ==> r`) THEN
+      CONJ_TAC THENL [MESON_TAC[ITER]; ALL_TAC] THEN
+      DISCH_THEN(X_CHOOSE_THEN `j:num` SUBST1_TAC) THEN
+      EXISTS_TAC `j MOD p` THEN ASM_SIMP_TAC[MOD_LT_EQ] THEN
+      MP_TAC(SPECL [`j:num`; `p:num`] DIVISION) THEN ASM_REWRITE_TAC[] THEN
+      DISCH_THEN(fun th -> GEN_REWRITE_TAC (LAND_CONV o RATOR_CONV o
+        RATOR_CONV o RAND_CONV) [CONJUNCT1 th]) THEN
+      ONCE_REWRITE_TAC[ADD_SYM] THEN ASM_REWRITE_TAC[GSYM ITER_ADD];
+      REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
+      X_GEN_TAC `i:num` THEN DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
+      REWRITE_TAC[EXTENSION; IN_ELIM_THM; ITER_ADD] THEN X_GEN_TAC `y:K` THEN
+      EQ_TAC THENL [MESON_TAC[]; ALL_TAC] THEN
+      DISCH_THEN(X_CHOOSE_THEN `j:num` SUBST1_TAC) THEN
+      EXISTS_TAC `j + (p - i):num` THEN
+      ASM_SIMP_TAC[ARITH_RULE `i < p ==> (j + (p - i)) + i:num = j + p`] THEN
+      ASM_REWRITE_TAC[GSYM ITER_ADD]];
     W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_IMAGE o lhand o snd) THEN
-    ANTS_TAC THENL [REWRITE_TAC[IN_ELIM_THM] THEN ASM_MESON_TAC[]; DISCH_THEN
-                    SUBST1_TAC] THEN
-    REWRITE_TAC[o_DEF] THEN ASM_REWRITE_TAC[] THEN
-    SUBGOAL_THEN `(g:K->A) a IN ring_carrier r` ASSUME_TAC THENL
-     [ASM_MESON_TAC[]; ALL_TAC] THEN
-    ASM_SIMP_TAC[RING_SUM_CONST; FINITE_NUMSEG_LT; CARD_NUMSEG_LT;
-                 RING_MUL_LZERO];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `s:K->bool = O UNION (s DIFF O)` SUBST1_TAC THENL
-   [ASM SET_TAC[]; ALL_TAC] THEN
-  W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_UNION o lhand o snd) THEN
-  ANTS_TAC THENL
-   [REPEAT CONJ_TAC THENL
-     [ASM_MESON_TAC[FINITE_SUBSET]; ASM_SIMP_TAC[FINITE_DIFF]; SET_TAC[]];
-    DISCH_THEN SUBST1_TAC] THEN
-  ASM_REWRITE_TAC[] THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `s DIFF O:K->bool`) THEN ANTS_TAC THENL
-   [MATCH_MP_TAC CARD_PSUBSET THEN ASM_REWRITE_TAC[] THEN
-    REWRITE_TAC[PSUBSET; SUBSET_DIFF] THEN
-    DISCH_THEN(MP_TAC o AP_TERM `\t:K->bool. (a:K) IN t`) THEN
-    REWRITE_TAC[IN_DIFF] THEN ASM_REWRITE_TAC[] THEN
-    EXPAND_TAC "O" THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
-    EXISTS_TAC `0` THEN REWRITE_TAC[ITER] THEN
-    MP_TAC(SPEC `p:num` PRIME_IMP_NZ) THEN ASM_REWRITE_TAC[] THEN ARITH_TAC;
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[FINITE_DIFF; RING_ADD_LZERO; RING_0; RING_SUM] THEN
-  DISCH_THEN MATCH_MP_TAC THEN ASM_MESON_TAC[IN_DIFF]);;
+    ANTS_TAC THENL
+     [REWRITE_TAC[IN_ELIM_THM] THEN MATCH_MP_TAC WLOG_LT THEN
+      REWRITE_TAC[] THEN CONJ_TAC THENL [MESON_TAC[]; ALL_TAC] THEN
+      MAP_EVERY X_GEN_TAC [`i:num`; `j:num`] THEN REPEAT STRIP_TAC THEN
+      MP_TAC(ISPECL [`f:K->K`; `p:num`; `a:K`] ITER_PERIOD_PRIME) THEN
+      ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SPEC `(p - j) + i:num`) THEN
+      ANTS_TAC THENL [ASM_ARITH_TAC; ASM_REWRITE_TAC[GSYM ITER_ADD]] THEN
+      ASM_SIMP_TAC[ITER_ADD; ARITH_RULE `j < p ==> p - j + j:num = p`];
+      DISCH_THEN SUBST1_TAC THEN
+      ASM_SIMP_TAC[o_DEF; RING_SUM_CONST; FINITE_NUMSEG_LT; CARD_NUMSEG_LT;
+                   RING_MUL_LZERO]]]);;
+
+let RING_SUM_EQ_NUMSEG = prove
+ (`!r (f:num->A) g m n.
+        (!i. m <= i /\ i <= n ==> f i = g i)
+        ==> ring_sum r (m..n) f = ring_sum r (m..n) g`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_SUM_EQ THEN
+  ASM_SIMP_TAC[IN_NUMSEG]);;
 
 let RING_SUM_NUMSEG_CONG = prove
  (`!r (f:num->A) g a b.
         (!i. a <= i /\ i <= b ==> f i = g i)
         ==> ring_sum r (a..b) (\i. f i) = ring_sum r (a..b) g`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[ETA_AX] THEN
-  MATCH_MP_TAC RING_SUM_EQ THEN ASM_SIMP_TAC[IN_NUMSEG]);;
+  REWRITE_TAC[ETA_AX; RING_SUM_EQ_NUMSEG]);;
 
 let th = prove
  (`!r (f:K->A) g s.
@@ -11236,6 +11202,33 @@ let ring_quotient_lift = new_definition
         RESTRICTION (ring_carrier(quotient_ring r j))
           (\c. f(@x. x IN ring_carrier r /\ ring_coset r j x = c))`;;
 
+(* For an ideal j the representative is any element of the coset, and the    *)
+(* value at the coset of x is f x as soon as f is constant on that coset: f  *)
+(* need not be a homomorphism. Outside the carrier of r/j the value is ARB.  *)
+
+let RING_QUOTIENT_LIFT_ALT = prove
+ (`!(r:A ring) j (f:A->B).
+        ring_ideal r j
+        ==> ring_quotient_lift r j f =
+            RESTRICTION (ring_carrier(quotient_ring r j))
+                        (\c. f(@x. x IN c))`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[ring_quotient_lift; RESTRICTION_EXTENSION] THEN
+  ASM_SIMP_TAC[QUOTIENT_RING; FORALL_IN_GSPEC] THEN
+  X_GEN_TAC `x:A` THEN DISCH_TAC THEN AP_TERM_TAC THEN AP_TERM_TAC THEN
+  ABS_TAC THEN
+  ASM_MESON_TAC[IN_RING_COSET; RING_COSET; SUBSET; RING_IDEAL_IMP_SUBSET]);;
+
+let RING_QUOTIENT_LIFT_RING_COSET = prove
+ (`!(r:A ring) j (f:A->B) x.
+        ring_ideal r j /\ x IN ring_carrier r /\
+        (!y. y IN ring_carrier r /\ ring_sub r y x IN j ==> f y = f x)
+        ==> ring_quotient_lift r j f (ring_coset r j x) = f x`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[RING_QUOTIENT_LIFT_ALT; RESTRICTION; QUOTIENT_RING_CARRIER] THEN
+  REWRITE_TAC[IN_ELIM_THM] THEN
+  COND_CASES_TAC THEN ASM_MESON_TAC[RING_COSET_CHOICE]);;
+
 let RING_QUOTIENT_LIFT = prove
  (`!r r' j (f:A->B).
         ring_homomorphism(r,r') f /\ ring_ideal r j /\
@@ -11250,13 +11243,8 @@ let RING_QUOTIENT_LIFT = prove
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN `g:(A->bool)->B` STRIP_ASSUME_TAC) THEN
   MATCH_MP_TAC(TAUT `q /\ (q ==> p) ==> p /\ q`) THEN CONJ_TAC THENL
-   [X_GEN_TAC `x:A` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[ring_quotient_lift; RESTRICTION; QUOTIENT_RING] THEN
-    COND_CASES_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
-    SUBGOAL_THEN
-     `?y:A. y IN ring_carrier r /\ ring_coset r j y = ring_coset r j x`
-     (MP_TAC o SELECT_RULE) THENL
-     [ASM_MESON_TAC[]; ASM_MESON_TAC[]];
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_QUOTIENT_LIFT_RING_COSET THEN
+    ASM_MESON_TAC[RING_COSET_EQ];
     DISCH_TAC THEN MATCH_MP_TAC RING_HOMOMORPHISM_EQ THEN
     EXISTS_TAC `g:(A->bool)->B` THEN
     ASM_SIMP_TAC[QUOTIENT_RING; FORALL_IN_GSPEC]]);;
@@ -15135,6 +15123,31 @@ let PRINCIPAL_IDEAL_EPIMORPHIC_IMAGE = prove
   ASM_MESON_TAC[IMAGE_CLAUSES; SING_SUBSET;
                 IDEAL_GENERATED_BY_EPIMORPHIC_IMAGE]);;
 
+(* The preimage of a finitely generated ideal under a ring epimorphism with  *)
+(* finitely generated kernel is finitely generated.                          *)
+let FINITELY_GENERATED_IDEAL_EPIMORPHIC_PREIMAGE = prove
+ (`!r s (f:A->B) j.
+        ring_epimorphism(r,s) f /\
+        finitely_generated_ideal r (ring_kernel(r,s) f) /\
+        finitely_generated_ideal s j
+        ==> finitely_generated_ideal r {x | x IN ring_carrier r /\ f x IN j}`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+   (MP_TAC o GEN_REWRITE_RULE I [finitely_generated_ideal]))) THEN
+  FIRST_ASSUM
+   (SUBST1_TAC o SYM o CONJUNCT2 o REWRITE_RULE[ring_epimorphism]) THEN
+  REWRITE_TAC[EXISTS_FINITE_SUBSET_IMAGE] THEN
+  DISCH_THEN(X_CHOOSE_THEN `q:A->bool`
+   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+     (SUBST1_TAC o SYM)))) THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `f:A->B`;
+                 `ideal_generated r (q:A->bool)`]
+    RING_HOMOMORPHISM_PREIMAGE_IMAGE_GEN) THEN
+  ASM_SIMP_TAC[RING_EPIMORPHISM_IMP_HOMOMORPHISM; IDEAL_GENERATED_SUBSET;
+               IDEAL_GENERATED_BY_EPIMORPHIC_IMAGE;
+               FINITELY_GENERATED_IDEAL_SETADD;
+               FINITELY_GENERATED_IDEAL_GENERATED]);;
+
 (* The kernel of the composite of a ring epimorphism and a ring homomorphism *)
 (* with finitely generated kernels is finitely generated.                    *)
 let FINITELY_GENERATED_IDEAL_RING_KERNEL_COMPOSE = prove
@@ -15143,55 +15156,16 @@ let FINITELY_GENERATED_IDEAL_RING_KERNEL_COMPOSE = prove
         finitely_generated_ideal r (ring_kernel(r,s) f) /\
         finitely_generated_ideal s (ring_kernel(s,t) g)
         ==> finitely_generated_ideal r (ring_kernel(r,t) (g o f))`,
-  REPEAT GEN_TAC THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-   (CONJUNCTS_THEN2 ASSUME_TAC
-     (X_CHOOSE_THEN `qs:B->bool` STRIP_ASSUME_TAC o
-      REWRITE_RULE[finitely_generated_ideal])))) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [ring_epimorphism]) THEN
-  SUBGOAL_THEN `?qs':A->bool. FINITE qs' /\ qs' SUBSET ring_carrier r /\
-                              qs = IMAGE (f:A->B) qs'`
-  (X_CHOOSE_THEN `qs':A->bool` (CONJUNCTS_THEN2 ASSUME_TAC
-    (CONJUNCTS_THEN2 ASSUME_TAC SUBST_ALL_TAC))) THENL
-   [REWRITE_TAC[GSYM FINITE_SUBSET_IMAGE] THEN ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
+  REPEAT STRIP_TAC THEN
   SUBGOAL_THEN
    `ring_kernel(r,t) ((g:B->C) o (f:A->B)) =
-    ring_setadd r (ring_kernel(r,s) f) (ideal_generated r qs')`
+    {x | x IN ring_carrier r /\ f x IN ring_kernel(s,t) g}`
   SUBST1_TAC THENL
-   [ALL_TAC;
-    MATCH_MP_TAC FINITELY_GENERATED_IDEAL_SETADD THEN
-    ASM_SIMP_TAC[FINITELY_GENERATED_IDEAL_GENERATED]] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `f:A->B`;
-                 `ring_setadd r (ring_kernel(r,s) (f:A->B))
-                                (ideal_generated r qs')`]
-    RING_HOMOMORPHISM_PREIMAGE_IMAGE) THEN
-  ASM_SIMP_TAC[RING_IDEAL_SETADD; RING_IDEAL_RING_KERNEL;
-               RING_IDEAL_IDEAL_GENERATED; RING_SETADD_SUPERSET_LEFT;
-               RING_KERNEL_SUBSET_CARRIER; IN_RING_IDEAL_0] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN
-  SUBGOAL_THEN
-   `IMAGE (f:A->B) (ring_setadd r (ring_kernel(r,s) f)
-                                 (ideal_generated r qs')) =
-    ring_kernel(s,t) (g:B->C)`
-  SUBST1_TAC THENL
-   [UNDISCH_THEN
-     `ideal_generated s (IMAGE (f:A->B) qs') = ring_kernel(s,t) (g:B->C)`
-     (SUBST1_TAC o SYM) THEN
-    ASM_SIMP_TAC[IDEAL_GENERATED_BY_EPIMORPHIC_IMAGE] THEN
-    REWRITE_TAC[ring_setadd] THEN MATCH_MP_TAC(SET_RULE
-     `(!x y. x IN k /\ y IN q ==> (f:B->C)((a:A->B->B) x y) = f y) /\
-      (?z. z IN k /\ !y. y IN q ==> a z y = y)
-      ==> IMAGE f {a x y | x IN k /\ y IN q} = IMAGE f q`) THEN
-    CONJ_TAC THENL
-     [REWRITE_TAC[ring_kernel; IN_ELIM_THM] THEN
-      ASM_MESON_TAC[RING_HOMOMORPHISM_ADD; RING_ADD_LZERO; SUBSET;
-                    RING_HOMOMORPHISM_IN_CARRIER; IDEAL_GENERATED_SUBSET];
-      EXISTS_TAC `ring_0 r:A` THEN
-      ASM_SIMP_TAC[IN_RING_IDEAL_0; RING_IDEAL_RING_KERNEL] THEN
-      ASM_MESON_TAC[RING_ADD_LZERO; SUBSET; IDEAL_GENERATED_SUBSET]];
-    REWRITE_TAC[ring_kernel; o_THM; EXTENSION; IN_ELIM_THM] THEN
-    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]]);;
+   [REWRITE_TAC[ring_kernel; o_THM; EXTENSION; IN_ELIM_THM] THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER;
+                  RING_EPIMORPHISM_IMP_HOMOMORPHISM];
+    MATCH_MP_TAC FINITELY_GENERATED_IDEAL_EPIMORPHIC_PREIMAGE THEN
+    ASM_MESON_TAC[]]);;
 
 let FINITELY_GENERATED_IDEAL_LOCALIZATION = prove
  (`!r s (j:A->bool).
@@ -19343,6 +19317,15 @@ let EUCLIDEAN_DOMAIN_IMP_PID = prove
   REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[PID] THEN
   ASM_SIMP_TAC[EUCLIDEAN_IMP_PRINCIPAL_IDEAL_RING]);;
 
+let FIELD_IMP_EUCLIDEAN_RING = prove
+ (`!f:A ring. field f ==> euclidean_ring f`,
+  GEN_TAC THEN DISCH_TAC THEN REWRITE_TAC[euclidean_ring] THEN
+  EXISTS_TAC `\x:A. 0` THEN MAP_EVERY X_GEN_TAC [`a:A`; `b:A`] THEN
+  STRIP_TAC THEN
+  MAP_EVERY EXISTS_TAC [`ring_mul f (ring_inv f b) a:A`; `ring_0 f:A`] THEN
+  ASM_SIMP_TAC[RING_MUL; RING_INV; RING_0; RING_MUL_ASSOC; RING_MUL_RINV;
+               FIELD_UNIT; RING_MUL_LID; RING_ADD_RZERO]);;
+
 let EUCLIDEAN_RING_UNIVERSAL_SIDE_DIVISOR = prove
  (`!r:A ring.
         euclidean_ring r /\ ~trivial_ring r /\ ~field r
@@ -20325,45 +20308,6 @@ let BEZOUT_RING_COMAXIMAL_COPRIME = prove
   ASM_SMT_TAC[RING_MUL_RID; SUBSET; RING_IDEAL_IMP_SUBSET;
                 IN_RING_IDEAL_RMUL; RING_1]);;
 
-(* In a Bezout ring an element is coprime to a product iff it is coprime to  *)
-(* both factors. RING_COPRIME_RMUL below has this for a UFD or a Bezout      *)
-(* domain; in the Bezout case the ring need not be an integral domain.       *)
-let BEZOUT_RING_COPRIME_RMUL = prove
- (`!r a b c:A.
-        bezout_ring r /\
-        a IN ring_carrier r /\ b IN ring_carrier r /\ c IN ring_carrier r
-        ==> (ring_coprime r (a,ring_mul r b c) <=>
-             ring_coprime r (a,b) /\ ring_coprime r (a,c))`,
-  REPEAT STRIP_TAC THEN EQ_TAC THENL
-   [REWRITE_TAC[ring_coprime] THEN ASM_SIMP_TAC[RING_MUL] THEN
-    REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
-    ASM_SIMP_TAC[RING_DIVIDES_RMUL; RING_DIVIDES_LMUL];
-    FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP BEZOUT_RING_COPRIME th]) THEN
-    ASM_SIMP_TAC[RING_MUL] THEN
-    DISCH_THEN(CONJUNCTS_THEN2
-     (X_CHOOSE_THEN `u:A` (X_CHOOSE_THEN `v:A` STRIP_ASSUME_TAC))
-     (X_CHOOSE_THEN `u':A` (X_CHOOSE_THEN `v':A` STRIP_ASSUME_TAC))) THEN
-    MAP_EVERY EXISTS_TAC
-     [`ring_add r u (ring_mul r (ring_mul r b v) u'):A`;
-      `ring_mul r v v':A`] THEN
-    ASM_SIMP_TAC[RING_ADD; RING_MUL] THEN RING_TAC]);;
-
-let BEZOUT_RING_COPRIME_PRODUCT = prove
- (`!r (a:A) (f:K->A) s.
-        bezout_ring r /\ a IN ring_carrier r /\ FINITE s /\
-        (!i. i IN s ==> ring_coprime r (a,f i))
-        ==> ring_coprime r (a,ring_product r s f)`,
-  GEN_TAC THEN GEN_TAC THEN GEN_TAC THEN
-  REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN REPEAT DISCH_TAC THEN
-  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
-  SIMP_TAC[RING_PRODUCT_CLAUSES; FORALL_IN_INSERT; NOT_IN_EMPTY] THEN
-  CONJ_TAC THENL
-   [REWRITE_TAC[ring_coprime; RING_1] THEN ASM_REWRITE_TAC[] THEN
-    MESON_TAC[RING_DIVIDES_ONE];
-    REPEAT STRIP_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o CONJUNCT2 o MATCH_MP RING_COPRIME_IN_CARRIER) THEN
-    ASM_SIMP_TAC[BEZOUT_RING_COPRIME_RMUL; RING_PRODUCT]]);;
-
 let RING_DIVIDES_GCD = prove
  (`!r a b d:A.
         (UFD r \/ bezout_ring r) /\ ring_divides r d a /\ ring_divides r d b
@@ -20543,37 +20487,46 @@ let PID_RING_LOCALIZATION = prove
 
 let RING_GCD_LMUL = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\ c IN ring_carrier r
         ==> ring_associates r (ring_gcd r (ring_mul r c a,ring_mul r c b))
                               (ring_mul r c (ring_gcd r (a,b)))`,
-  REPEAT GEN_TAC THEN
-  ASM_CASES_TAC `integral_domain(r:A ring)` THENL
-   [ASM_REWRITE_TAC[]; ASM_MESON_TAC[UFD]] THEN
-  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
-  ASM_CASES_TAC `c:A = ring_0 r` THENL
-   [ASM_SIMP_TAC[RING_MUL_LZERO; RING_GCD_00; RING_ASSOCIATES_REFL;
-                 RING_GCD; RING_0];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_divides r (c:A) (ring_gcd r (ring_mul r c a,ring_mul r c b))`
-  MP_TAC THENL
-   [ASM_SIMP_TAC[RING_DIVIDES_GCD_EQ; RING_MUL] THEN
-    ASM_SIMP_TAC[RING_DIVIDES_RMUL; RING_DIVIDES_REFL];
-    GEN_REWRITE_TAC LAND_CONV [ring_divides]] THEN
-  DISCH_THEN(X_CHOOSE_THEN `e:A` STRIP_ASSUME_TAC o last o CONJUNCTS) THEN
-  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC RING_ASSOCIATES_MUL THEN
-  ASM_REWRITE_TAC[RING_ASSOCIATES_REFL] THEN
-  ASM_REWRITE_TAC[RING_ASSOCIATES_SAME_DIVISORS; RING_GCD] THEN
-  X_GEN_TAC `d:A` THEN DISCH_TAC THEN
-  TRANS_TAC EQ_TRANS `ring_divides r (ring_mul r c d) (ring_mul r c e:A)` THEN
-  CONJ_TAC THENL [ASM_SIMP_TAC[INTEGRAL_DOMAIN_DIVIDES_LMUL2]; ALL_TAC] THEN
-  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
-  ASM_SIMP_TAC[RING_DIVIDES_GCD_EQ; RING_MUL; INTEGRAL_DOMAIN_DIVIDES_LMUL2]);;
+  REPEAT STRIP_TAC THENL
+   [FIRST_ASSUM(ASSUME_TAC o MATCH_MP UFD_IMP_INTEGRAL_DOMAIN) THEN
+    ASM_CASES_TAC `c:A = ring_0 r` THENL
+     [ASM_SIMP_TAC[RING_MUL_LZERO; RING_GCD_00; RING_ASSOCIATES_REFL;
+                   RING_GCD; RING_0];
+      ALL_TAC] THEN
+    SUBGOAL_THEN
+     `ring_divides r (c:A) (ring_gcd r (ring_mul r c a,ring_mul r c b))`
+    MP_TAC THENL
+     [ASM_SIMP_TAC[RING_DIVIDES_GCD_EQ; RING_MUL] THEN
+      ASM_SIMP_TAC[RING_DIVIDES_RMUL; RING_DIVIDES_REFL];
+      GEN_REWRITE_TAC LAND_CONV [ring_divides]] THEN
+    DISCH_THEN(X_CHOOSE_THEN `e:A` STRIP_ASSUME_TAC o last o CONJUNCTS) THEN
+    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC RING_ASSOCIATES_MUL THEN
+    ASM_REWRITE_TAC[RING_ASSOCIATES_REFL] THEN
+    ASM_REWRITE_TAC[RING_ASSOCIATES_SAME_DIVISORS; RING_GCD] THEN
+    X_GEN_TAC `d:A` THEN DISCH_TAC THEN
+    TRANS_TAC EQ_TRANS
+     `ring_divides r (ring_mul r c d) (ring_mul r c e:A)` THEN
+    CONJ_TAC THENL [ASM_SIMP_TAC[INTEGRAL_DOMAIN_DIVIDES_LMUL2]; ALL_TAC] THEN
+    FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+    ASM_SIMP_TAC[RING_DIVIDES_GCD_EQ; RING_MUL;
+                 INTEGRAL_DOMAIN_DIVIDES_LMUL2];
+    REWRITE_TAC[ring_associates] THEN CONJ_TAC THENL
+     [MP_TAC(ISPECL [`r:A ring`; `a:A`; `b:A`] BEZOUT_RING_IMP_GCD) THEN
+      ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+      FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+      ASM_SIMP_TAC[RING_ADD_LDISTRIB; RING_MUL_ASSOC; RING_MUL] THEN
+      ASM_SIMP_TAC[RING_DIVIDES_ADD; RING_DIVIDES_RMUL; RING_GCD_DIVIDES;
+                   RING_MUL];
+      ASM_SIMP_TAC[RING_DIVIDES_GCD_EQ; RING_MUL; RING_DIVIDES_MUL2;
+                   RING_DIVIDES_REFL; RING_GCD_DIVIDES]]]);;
 
 let RING_GCD_RMUL = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\ c IN ring_carrier r
         ==> ring_associates r (ring_gcd r (ring_mul r a c,ring_mul r b c))
                               (ring_mul r (ring_gcd r (a,b)) c)`,
@@ -20581,13 +20534,11 @@ let RING_GCD_RMUL = prove
 
 let RING_COPRIME_DIVPROD_LEFT = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\
         ring_divides r c (ring_mul r a b) /\ ring_coprime r (a,c)
         ==> ring_divides r c b`,
   REPEAT GEN_TAC THEN
-  ASM_CASES_TAC `integral_domain(r:A ring)` THENL
-   [ASM_REWRITE_TAC[]; ASM_MESON_TAC[UFD]] THEN
   DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
   ASM_CASES_TAC `(c:A) IN ring_carrier r` THENL
    [ALL_TAC; ASM_MESON_TAC[ring_divides]] THEN
@@ -20601,7 +20552,7 @@ let RING_COPRIME_DIVPROD_LEFT = prove
 
 let RING_COPRIME_DIVPROD_RIGHT = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\
         ring_divides r c (ring_mul r a b) /\ ring_coprime r (b,c)
         ==> ring_divides r c a`,
@@ -20609,12 +20560,10 @@ let RING_COPRIME_DIVPROD_RIGHT = prove
 
 let RING_DIVIDES_MUL = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         ring_coprime r (a,b) /\ ring_divides r a c /\ ring_divides r b c
         ==> ring_divides r (ring_mul r a b) c`,
   REPEAT GEN_TAC THEN
-  ASM_CASES_TAC `integral_domain(r:A ring)` THENL
-   [ASM_REWRITE_TAC[]; ASM_MESON_TAC[UFD]] THEN
   DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
   ASM_CASES_TAC `(a:A) IN ring_carrier r` THENL
    [ALL_TAC; ASM_MESON_TAC[ring_divides]] THEN
@@ -20632,7 +20581,7 @@ let RING_DIVIDES_MUL = prove
 
 let RING_DIVIDES_MUL_EQ = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         ring_coprime r (a,b)
         ==> (ring_divides r (ring_mul r a b) c <=>
              ring_divides r a c /\ ring_divides r b c)`,
@@ -20641,13 +20590,11 @@ let RING_DIVIDES_MUL_EQ = prove
 
 let RING_COPRIME_LMUL = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\ c IN ring_carrier r
         ==> (ring_coprime r (ring_mul r a b,c) <=>
              ring_coprime r (a,c) /\ ring_coprime r (b,c))`,
   REPEAT GEN_TAC THEN
-  ASM_CASES_TAC `integral_domain(r:A ring)` THENL
-   [ASM_REWRITE_TAC[]; ASM_MESON_TAC[UFD]] THEN
   DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
   ASM_SIMP_TAC[ring_coprime; RING_MUL] THEN EQ_TAC THENL
    [ASM_MESON_TAC[RING_DIVIDES_LMUL; RING_DIVIDES_RMUL; RING_DIVIDES_TRANS;
@@ -20663,7 +20610,7 @@ let RING_COPRIME_LMUL = prove
 
 let RING_COPRIME_RMUL = prove
  (`!r a b c:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\ c IN ring_carrier r
         ==> (ring_coprime r (a,ring_mul r b c) <=>
              ring_coprime r (a,b) /\ ring_coprime r (a,c))`,
@@ -20671,7 +20618,7 @@ let RING_COPRIME_RMUL = prove
 
 let RING_COPRIME_PRODUCT_EQ = prove
  (`!r (a:A) (f:K->A) s.
-     (UFD r \/ integral_domain r /\ bezout_ring r) /\
+     (UFD r \/ bezout_ring r) /\
      a IN ring_carrier r /\ FINITE s /\
      (!i. i IN s ==> f i IN ring_carrier r)
      ==> (ring_coprime r (a, ring_product r s f) <=>
@@ -20691,15 +20638,32 @@ let RING_COPRIME_PRODUCT_EQ = prove
 
 let RING_COPRIME_PRODUCT = prove
  (`!r (a:A) (f:K->A) s.
-     (UFD r \/ integral_domain r /\ bezout_ring r) /\
+     (UFD r \/ bezout_ring r) /\
      a IN ring_carrier r /\ FINITE s /\
      (!i. i IN s ==> ring_coprime r (a, f i))
      ==> ring_coprime r (a, ring_product r s f)`,
   SMT_TAC[RING_COPRIME_PRODUCT_EQ; RING_COPRIME_IN_CARRIER]);;
 
+(* The cases of RING_COPRIME_RMUL and RING_COPRIME_PRODUCT for a Bezout      *)
+(* ring, which need not be an integral domain.                               *)
+let BEZOUT_RING_COPRIME_RMUL = prove
+ (`!r a b c:A.
+        bezout_ring r /\
+        a IN ring_carrier r /\ b IN ring_carrier r /\ c IN ring_carrier r
+        ==> (ring_coprime r (a,ring_mul r b c) <=>
+             ring_coprime r (a,b) /\ ring_coprime r (a,c))`,
+  SIMP_TAC[RING_COPRIME_RMUL]);;
+
+let BEZOUT_RING_COPRIME_PRODUCT = prove
+ (`!r (a:A) (f:K->A) s.
+        bezout_ring r /\ a IN ring_carrier r /\ FINITE s /\
+        (!i. i IN s ==> ring_coprime r (a,f i))
+        ==> ring_coprime r (a,ring_product r s f)`,
+  MESON_TAC[RING_COPRIME_PRODUCT]);;
+
 let RING_COPRIME_RPOW = prove
  (`!r a (b:A) n.
-     (UFD r \/ integral_domain r /\ bezout_ring r) /\
+     (UFD r \/ bezout_ring r) /\
      a IN ring_carrier r /\ b IN ring_carrier r /\
      ring_coprime r (a, b)
      ==> ring_coprime r (a, ring_pow r b n)`,
@@ -20712,7 +20676,7 @@ let RING_COPRIME_RPOW = prove
 
 let RING_COPRIME_LPOW = prove
  (`!r a (b:A) n.
-     (UFD r \/ integral_domain r /\ bezout_ring r) /\
+     (UFD r \/ bezout_ring r) /\
      a IN ring_carrier r /\ b IN ring_carrier r /\
      ring_coprime r (a, b)
      ==> ring_coprime r (ring_pow r a n, b)`,
@@ -20720,7 +20684,7 @@ let RING_COPRIME_LPOW = prove
 
 let RING_COPRIME_PRODUCT_DIVIDES_ALT = prove
  (`!r p (s:K->bool) x:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         FINITE s /\
         x IN ring_carrier r /\
         pairwise (\i j. ring_coprime r (p i,p j)) s
@@ -20746,7 +20710,7 @@ let RING_COPRIME_PRODUCT_DIVIDES_ALT = prove
 
 let RING_COPRIME_PRODUCT_DIVIDES = prove
  (`!r p (s:K->bool) x:A.
-        (UFD r \/ integral_domain r /\ bezout_ring r) /\
+        (UFD r \/ bezout_ring r) /\
         FINITE s /\
         x IN ring_carrier r /\
         (!i. i IN s ==> p i IN ring_carrier r) /\
@@ -21965,15 +21929,41 @@ let LOCAL_RING_RETRACTIONS_EQ = prove
                  `(h:A->B)((e:B->A) x)`] IN_RING_KERNEL_SUB) THEN
   ASM_SIMP_TAC[]);;
 
-(* The maximal ideals of a finite product of local rings are the sets of the *)
-(* points whose component at one index i is a nonunit of the i-th factor     *)
-(* (MAXIMAL_IDEAL_PRODUCT_LOCAL_RINGS). So a ring r that is isomorphic to    *)
-(* such a product determines the factors: its maximal ideals correspond to   *)
-(* the indices, and the i-th factor is isomorphic to r modulo the x with     *)
-(* x y = 0 for some y outside the corresponding maximal ideal                *)
-(* (PRODUCT_LOCAL_RINGS_UNIQUE). Hence two finite products of local rings    *)
-(* that are isomorphic have isomorphic factors, up to a bijection of the     *)
-(* index sets (PRODUCT_LOCAL_RINGS_ISOMORPHIC).                              *)
+(* The maximal ideals of a product of rings of which finitely many are       *)
+(* nontrivial are the sets of the points whose component at one index i lies *)
+(* in a maximal ideal of the i-th factor (MAXIMAL_IDEAL_PRODUCT_RING, the    *)
+(* counterpart of PRIME_IDEAL_PRODUCT_RING). For a finite product of local   *)
+(* rings they are the sets of the points whose component at one index i is a *)
+(* nonunit of the i-th factor (MAXIMAL_IDEAL_PRODUCT_LOCAL_RINGS). So a ring *)
+(* r that is isomorphic to such a product determines the factors: its        *)
+(* maximal ideals correspond to the indices, and the i-th factor is          *)
+(* isomorphic to r modulo the x with x y = 0 for some y outside the          *)
+(* corresponding maximal ideal (PRODUCT_LOCAL_RINGS_UNIQUE). Hence two       *)
+(* finite products of local rings that are isomorphic have isomorphic        *)
+(* factors, up to a bijection of the index sets                              *)
+(* (PRODUCT_LOCAL_RINGS_ISOMORPHIC).                                         *)
+
+let MAXIMAL_IDEAL_PRODUCT_RING = prove
+ (`!(r:K->A ring) k m.
+        FINITE {i | i IN k /\ ~trivial_ring(r i)}
+        ==> (maximal_ideal (product_ring k r) m <=>
+             ?i n. i IN k /\ maximal_ideal (r i) n /\
+                   m = {x | x IN ring_carrier(product_ring k r) /\ x i IN n})`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN
+   `!i n. i IN k /\ ring_ideal (r i) n
+          ==> (maximal_ideal (product_ring k r)
+                 {x | x IN ring_carrier(product_ring k r) /\ x i IN n} <=>
+               maximal_ideal ((r:K->A ring) i) n)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN MATCH_MP_TAC MAXIMAL_IDEAL_CORRESPONDENCE THEN
+    EXISTS_TAC `\x:K->A. x i` THEN
+    ASM_SIMP_TAC[RING_EPIMORPHISM_PRODUCT_PROJECTION];
+    EQ_TAC THENL [DISCH_TAC; ASM_MESON_TAC[MAXIMAL_IMP_RING_IDEAL]]] THEN
+  FIRST_ASSUM(MP_TAC o SPEC `m:(K->A)->bool` o
+    MATCH_MP PRIME_IDEAL_PRODUCT_RING) THEN
+  ASM_SIMP_TAC[MAXIMAL_IMP_PRIME_IDEAL] THEN
+  ASM_MESON_TAC[PRIME_IMP_RING_IDEAL]);;
 
 let MAXIMAL_IDEAL_PRODUCT_LOCAL_RINGS = prove
  (`!k (r:K->A ring) m.
@@ -21984,38 +21974,10 @@ let MAXIMAL_IDEAL_PRODUCT_LOCAL_RINGS = prove
                           x i IN ring_carrier(r i) /\
                           ~ring_unit (r i) (x i)})`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!i. i IN k
-        ==> maximal_ideal (product_ring k r)
-             {x | x IN ring_carrier(product_ring k r) /\
-                  x i IN ring_carrier((r:K->A ring) i) /\
-                  ~ring_unit (r i) (x i)}`
-  (LABEL_TAC "max") THENL
-   [REPEAT STRIP_TAC THEN
-    MP_TAC(ISPECL [`product_ring k (r:K->A ring)`; `(r:K->A ring) i`;
-                   `\x:K->A. x i`;
-                   `{y | y IN ring_carrier((r:K->A ring) i) /\
-                         ~ring_unit (r i) y}`]
-      MAXIMAL_IDEAL_EPIMORPHIC_PREIMAGE) THEN
-    ASM_SIMP_TAC[RING_EPIMORPHISM_PRODUCT_PROJECTION;
-                 LOCAL_RING_MAXIMAL_IDEAL_NONUNITS; IN_ELIM_THM];
-    ALL_TAC] THEN
-  EQ_TAC THENL [DISCH_TAC; ASM_MESON_TAC[]] THEN
-  MP_TAC(ISPECL [`r:K->A ring`; `k:K->bool`; `m:(K->A)->bool`]
-    PRIME_IDEAL_PRODUCT_RING) THEN
-  ASM_SIMP_TAC[FINITE_RESTRICT; MAXIMAL_IMP_PRIME_IDEAL] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `i:K` THEN
-  DISCH_THEN(X_CHOOSE_THEN `q:A->bool` STRIP_ASSUME_TAC) THEN
-  REMOVE_THEN "max" (MP_TAC o SPEC `i:K`) THEN
-  FIRST_X_ASSUM SUBST_ALL_TAC THEN
-  DISCH_TAC THEN ASM_REWRITE_TAC[] THEN
-  MATCH_MP_TAC(SET_RULE
-   `!s t:B->bool. s SUBSET t /\ ~(s PSUBSET t) ==> s = t`) THEN
-  CONJ_TAC THENL
-   [MP_TAC(ISPECL [`(r:K->A ring) i`; `q:A->bool`]
-      PROPER_IDEAL_SUBSET_NONUNITS) THEN
-    ASM_SIMP_TAC[PRIME_IMP_PROPER_IDEAL] THEN SET_TAC[];
-    ASM_MESON_TAC[maximal_ideal; MAXIMAL_IMP_PROPER_IDEAL]]);;
+  ASM_SIMP_TAC[MAXIMAL_IDEAL_PRODUCT_RING; FINITE_RESTRICT] THEN
+  AP_TERM_TAC THEN GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC `i:K` THEN
+  ASM_CASES_TAC `(i:K) IN k` THEN
+  ASM_SIMP_TAC[LOCAL_RING_MAXIMAL_IDEAL_NONUNITS; UNWIND_THM2; IN_ELIM_THM]);;
 
 let PRODUCT_LOCAL_RINGS_UNIQUE = prove
  (`!(r:A ring) (k:K->bool) (r':K->B ring).
@@ -44433,7 +44395,7 @@ let RING_IDEAL_COPRIME_INVERTIBLE = prove
 (*                                                                           *)
 (*   powser_trunc r n p      the part of p of degree at most n               *)
 (*   powser_compose r g f    the series f in one variable with the series g  *)
-(*                           put for its variable (g without constant term)  *)
+(*                           put for its variable: the sum of the f_n g^n    *)
 (*   powser_pderiv r v p     the partial derivative of p with respect to v   *)
 (*   powser_zero_var r v p   p with the variable v set to zero               *)
 (*                                                                           *)
@@ -44445,12 +44407,13 @@ let RING_IDEAL_COPRIME_INVERTIBLE = prove
 (* of degree i; p monomial_1 is the constant term of p.                      *)
 (*                                                                           *)
 (* The truncation of a product depends only on the truncations of the        *)
-(* factors; composition is a ring homomorphism in f                          *)
-(* (RING_HOMOMORPHISM_POWSER_COMPOSE) and associative                        *)
+(* factors; composition with a series g without constant term is a ring      *)
+(* homomorphism in f (RING_HOMOMORPHISM_POWSER_COMPOSE) and associative      *)
 (* (POWSER_COMPOSE_ASSOC); the product, power and chain rules hold for the   *)
 (* partial derivatives (POWSER_PDERIV_MUL, POWSER_PDERIV_COMPOSE); a series  *)
-(* in one variable without constant term whose coefficient of degree 1 is a  *)
-(* unit has an inverse under composition (POWSER_COMPOSE_INVERSE).           *)
+(* in one variable without constant term has an inverse under composition    *)
+(* exactly when its coefficient of degree 1 is a unit                        *)
+(* (POWSER_COMPOSE_INVERSE).                                                 *)
 (* ========================================================================= *)
 
 (* ------------------------------------------------------------------------- *)
@@ -44464,25 +44427,20 @@ let powser_trunc = new_definition
 
 (* Composition: powser_compose r g f is the power series f in one variable   *)
 (* with the power series g put for its variable. The coefficient at a        *)
-(* monomial m is the sum over n <= monomial_deg m of coeff n f times the     *)
-(* coefficient at m of the n-th power of g. When g has no constant term      *)
-(* (g monomial_1 = ring_0 r), the higher powers of g vanish at m             *)
-(* (POLY_POW_ORDER), so this is the composition f(g). When g has a constant  *)
-(* term it is not the composition, not even for a polynomial f: the higher   *)
-(* powers of g are left out although they need not vanish at m. For          *)
-(* instance, powser_compose r g (poly_var r one) then has the constant term  *)
-(* ring_0 r, where the composition would be g. For a polynomial f and any g  *)
-(* the composition is                                                        *)
-(*                                                                           *)
-(*   poly_extend (r,powser_ring r (:V)) (poly_const r) (\i. g) f             *)
-(*                                                                           *)
-(* and powser_compose r g f agrees with it when g has no constant term       *)
-(* (POWSER_COMPOSE_POLY_EXTEND). The arguments stand in the order of those   *)
-(* of poly_extend: first the series that is put in, then the series it is    *)
-(* put into.                                                                 *)
+(* monomial m is the sum over all n of coeff n f times the coefficient at m  *)
+(* of the n-th power of g; ring_sum over (:num) is the sum of the nonzero    *)
+(* terms when these are finitely many, and ring_0 r otherwise. So this is    *)
+(* the composition f(g) wherever it exists: for a polynomial f and any g,    *)
+(* where it is poly_extend (POWSER_COMPOSE_POLY_EXTEND); for g without       *)
+(* constant term (g monomial_1 = ring_0 r), where only the n up to           *)
+(* monomial_deg m contribute at m (POWSER_COMPOSE); and for g with a         *)
+(* nilpotent constant term (POWSER_COMPOSE_NILPOTENT). At a monomial where   *)
+(* infinitely many terms are nonzero the coefficient is ring_0 r. The        *)
+(* arguments stand in the order of those of poly_extend: first the series    *)
+(* that is put in, then the series it is put into.                           *)
 let powser_compose = new_definition
  `powser_compose (r:A ring) (g:(V->num)->A) (f:(1->num)->A) =
-        \m:V->num. ring_sum r (0..monomial_deg m)
+        \m:V->num. ring_sum r (:num)
                      (\n. ring_mul r (coeff n f) (poly_pow r g n m))`;;
 
 (* The partial derivative with respect to the variable v.                    *)
@@ -44542,7 +44500,10 @@ let POWSER_MONOMIAL_1_EQ_0 = prove
 (* Powers and products of power series, the coefficients of low degree: if   *)
 (* the coefficients of p of degree less than i and those of q of degree less *)
 (* than j are zero, those of the product of degree less than i + j are zero  *)
-(* (POLY_MUL_ORDER); likewise for powers and finite products.                *)
+(* (POLY_MUL_ORDER); likewise for powers and finite products. If the k-th    *)
+(* power of the constant term of p is zero, the coefficient of the n-th      *)
+(* power of p at a monomial m is zero for k * (monomial_deg m + 1) <= n      *)
+(* (POLY_POW_NILPOTENT).                                                     *)
 (* ------------------------------------------------------------------------- *)
 
 let POLY_POW_MONOMIAL_IN_CARRIER = prove
@@ -44583,6 +44544,36 @@ let POLY_POW_ORDER = prove
   REPEAT STRIP_TAC THEN MATCH_MP_TAC POLY_MUL_ORDER THEN
   MAP_EVERY EXISTS_TAC [`d:num`; `(d:num) * n`] THEN
   ASM_SIMP_TAC[RING_POWERSERIES_POW]);;
+
+let POLY_POW_NILPOTENT = prove
+ (`!(r:A ring) (p:(V->num)->A) k.
+        ring_powerseries r p /\ ring_pow r (p monomial_1) k = ring_0 r
+        ==> !n m. k * (monomial_deg m + 1) <= n
+                  ==> poly_pow r p n m = ring_0 r`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MAP_EVERY X_GEN_TAC [`n:num`; `m:V->num`] THEN REWRITE_TAC[LE_EXISTS] THEN
+  DISCH_THEN(X_CHOOSE_THEN `d:num` SUBST1_TAC) THEN
+  MP_TAC(ISPECL [`powser_ring r (:V):((V->num)->A)ring`; `p:(V->num)->A`]
+    RING_POW_ADD) THEN
+  MP_TAC(ISPECL [`powser_ring r (:V):((V->num)->A)ring`; `p:(V->num)->A`]
+    RING_POW_POW) THEN
+  ASM_REWRITE_TAC[POWSER_RING_CLAUSES; IN_ELIM_THM; SUBSET_UNIV] THEN
+  DISCH_THEN(ASSUME_TAC o GSYM) THEN
+  DISCH_THEN(fun th -> REWRITE_TAC[th]) THEN
+  MATCH_MP_TAC POLY_MUL_ORDER THEN
+  MAP_EVERY EXISTS_TAC [`1 * (monomial_deg(m:V->num) + 1)`; `0`] THEN
+  ASM_SIMP_TAC[RING_POWERSERIES_POW; LT;
+               ARITH_RULE `m < 1 * (m + 1) + 0`] THEN
+  X_GEN_TAC `q:V->num` THEN DISCH_TAC THEN
+  MATCH_MP_TAC(REWRITE_RULE[IMP_IMP; RIGHT_IMP_FORALL_THM]
+   (ISPEC `r:A ring` POLY_POW_ORDER)) THEN
+  EXISTS_TAC `1` THEN ASM_SIMP_TAC[RING_POWERSERIES_POW] THEN
+  MP_TAC(ISPECL [`r:A ring`; `poly_pow r (p:(V->num)->A) k`]
+    POWSER_MONOMIAL_1_EQ_0) THEN
+  ASM_SIMP_TAC[RING_POWERSERIES_POW] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MP_TAC(ISPECL [`r:A ring`; `(:V)`; `p:(V->num)->A`; `k:num`]
+    (el 1 (CONJUNCTS POWSER_MONOMIAL_1_CLAUSES))) THEN
+  ASM_REWRITE_TAC[POWSER_RING_CLAUSES; IN_ELIM_THM; SUBSET_UNIV]);;
 
 let POLY_PRODUCT_ORDER = prove
  (`!(r:A ring) (k:K->bool) (f:K->(V->num)->A) d.
@@ -44819,15 +44810,39 @@ let POWSER_TRUNC_POW = prove
                RING_POWERSERIES_POW]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Composition: basic facts.                                                 *)
+(* Composition: basic facts. The coefficient of powser_compose r g f at a    *)
+(* monomial m is by definition the sum over all n (COEFF_POWSER_COMPOSE for  *)
+(* g in one variable). When g has no constant term it is the sum over the n  *)
+(* up to N, for every N with monomial_deg m <= N                             *)
+(* (POWSER_COMPOSE_COEFFICIENT), so that powser_compose r g f is the         *)
+(* function with the sums over 0..monomial_deg m (POWSER_COMPOSE). When the  *)
+(* constant term of g is nilpotent the sum is finite as well                 *)
+(* (POWSER_COMPOSE_NILPOTENT), and for a polynomial f of degree at most N    *)
+(* and any g it is the sum over 0..N (POWSER_COMPOSE_EXPAND).                *)
 (* ------------------------------------------------------------------------- *)
 
 let COEFF_POWSER_COMPOSE = prove
  (`!(r:A ring) (f:(1->num)->A) (g:(1->num)->A) d.
         coeff d (powser_compose r g f) =
-        ring_sum r (0..d)
+        ring_sum r (:num)
           (\n. ring_mul r (coeff n f) (coeff d (poly_pow r g n)))`,
-  REWRITE_TAC[COEFF; powser_compose; MONOMIAL_DEG_UNIVARIATE]);;
+  REWRITE_TAC[COEFF; powser_compose]);;
+
+let POWSER_COMPOSE_NILPOTENT = prove
+ (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A) k m N.
+        ring_powerseries r f /\ ring_powerseries r g /\
+        ring_pow r (g monomial_1) k = ring_0 r /\
+        k * (monomial_deg m + 1) <= N + 1
+        ==> powser_compose r g f m =
+            ring_sum r (0..N) (\n. ring_mul r (coeff n f) (poly_pow r g n m))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[powser_compose] THEN
+  MATCH_MP_TAC RING_SUM_SUPERSET THEN
+  REWRITE_TAC[SUBSET_UNIV; IN_UNIV; IN_NUMSEG; LE_0; NOT_LE] THEN
+  X_GEN_TAC `n:num` THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `g:(V->num)->A`; `k:num`] POLY_POW_NILPOTENT) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SPECL [`n:num`; `m:V->num`]) THEN
+  ANTS_TAC THENL [ASM_ARITH_TAC; DISCH_THEN SUBST1_TAC] THEN
+  ASM_SIMP_TAC[RING_MUL_RZERO; COEFF_IN_CARRIER]);;
 
 let POWSER_COMPOSE_COEFFICIENT = prove
  (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A) m N.
@@ -44835,58 +44850,70 @@ let POWSER_COMPOSE_COEFFICIENT = prove
         g monomial_1 = ring_0 r /\ monomial_deg m <= N
         ==> powser_compose r g f m =
             ring_sum r (0..N) (\n. ring_mul r (coeff n f) (poly_pow r g n m))`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[powser_compose] THEN
-  CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_SUM_SUPERSET THEN CONJ_TAC THENL
-   [REWRITE_TAC[SUBSET; IN_NUMSEG] THEN ASM_ARITH_TAC; ALL_TAC] THEN
-  REWRITE_TAC[IN_NUMSEG; LE_0; NOT_LE] THEN X_GEN_TAC `n:num` THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `g:(V->num)->A`; `1`] POLY_POW_ORDER) THEN
-  ASM_SIMP_TAC[GSYM POWSER_MONOMIAL_1_EQ_0; MULT_CLAUSES] THEN
-  DISCH_THEN(MP_TAC o SPECL [`n:num`; `m:V->num`]) THEN
-  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-  ASM_SIMP_TAC[RING_MUL_RZERO; COEFF_IN_CARRIER]);;
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC POWSER_COMPOSE_NILPOTENT THEN
+  EXISTS_TAC `1` THEN ASM_SIMP_TAC[RING_POW_1; RING_0] THEN ASM_ARITH_TAC);;
+
+let POWSER_COMPOSE = prove
+ (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A).
+        ring_powerseries r f /\ ring_powerseries r g /\
+        g monomial_1 = ring_0 r
+        ==> powser_compose r g f =
+            \m. ring_sum r (0..monomial_deg m)
+                  (\n. ring_mul r (coeff n f) (poly_pow r g n m))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `m:V->num` THEN
+  MATCH_MP_TAC POWSER_COMPOSE_COEFFICIENT THEN ASM_REWRITE_TAC[LE_REFL]);;
 
 let POWSER_COMPOSE_EXPAND = prove
  (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A) N.
-        ring_powerseries r f /\
-        ring_powerseries r g /\ g monomial_1 = ring_0 r /\
         (!i. N < i ==> coeff i f = ring_0 r)
         ==> powser_compose r g f =
             \m. ring_sum r (0..N)
                   (\i. ring_mul r (coeff i f) (poly_pow r g i m))`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[FUN_EQ_THM] THEN X_GEN_TAC `m:V->num` THEN
-  MP_TAC(ISPECL [`r:A ring`; `f:(1->num)->A`; `g:(V->num)->A`; `m:V->num`;
-                 `monomial_deg(m:V->num) + N`] POWSER_COMPOSE_COEFFICIENT) THEN
-  ASM_REWRITE_TAC[LE_ADD] THEN DISCH_THEN SUBST1_TAC THEN
-  MATCH_MP_TAC RING_SUM_SUPERSET THEN
-  REWRITE_TAC[SUBSET_NUMSEG; IN_NUMSEG; LE_0; NOT_LE] THEN
-  CONJ_TAC THENL [ARITH_TAC; ALL_TAC] THEN
+  REPEAT STRIP_TAC THEN REWRITE_TAC[powser_compose; FUN_EQ_THM] THEN
+  X_GEN_TAC `m:V->num` THEN MATCH_MP_TAC RING_SUM_SUPERSET THEN
+  REWRITE_TAC[SUBSET_UNIV; IN_UNIV; IN_NUMSEG; LE_0; NOT_LE] THEN
   ASM_SIMP_TAC[RING_MUL_LZERO; POLY_POW_MONOMIAL_IN_CARRIER]);;
 
 let POWSER_COMPOSE_IN_CARRIER = prove
  (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A) s.
         ring_powerseries r f /\ g IN ring_carrier(powser_ring r s)
-        ==> powser_compose r g f IN ring_carrier(powser_ring r s) /\
-            powser_compose r g f monomial_1 = coeff 0 f`,
-  REPEAT STRIP_TAC THENL
-   [REWRITE_TAC[RING_CARRIER_POWSER_RING; IN_ELIM_THM; powser_compose;
-                RING_SUM] THEN
-    X_GEN_TAC `m:V->num` THEN DISCH_TAC THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN
-    X_GEN_TAC `i:num` THEN STRIP_TAC THEN REWRITE_TAC[] THEN
-    MP_TAC(ISPECL [`powser_ring (r:A ring) (s:V->bool)`; `g:(V->num)->A`;
-                   `i:num`] RING_POW) THEN
-    ASM_REWRITE_TAC[RING_POW_POWSER_RING; RING_CARRIER_POWSER_RING;
-                    IN_ELIM_THM] THEN
-    ASM_SIMP_TAC[RING_MUL_RZERO; COEFF_IN_CARRIER];
-    REWRITE_TAC[powser_compose; MONOMIAL_DEG_1; RING_SUM_CLAUSES_NUMSEG] THEN
-    REWRITE_TAC[POLY_POW; poly_1; poly_const] THEN
-    ASM_SIMP_TAC[RING_MUL_RID; COEFF_IN_CARRIER; RING_MUL; RING_1]]);;
+        ==> powser_compose r g f IN ring_carrier(powser_ring r s)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[RING_CARRIER_POWSER_RING; IN_ELIM_THM; powser_compose;
+              RING_SUM] THEN
+  X_GEN_TAC `m:V->num` THEN DISCH_TAC THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN
+  X_GEN_TAC `i:num` THEN STRIP_TAC THEN REWRITE_TAC[] THEN
+  MP_TAC(ISPECL [`powser_ring (r:A ring) (s:V->bool)`; `g:(V->num)->A`;
+                 `i:num`] RING_POW) THEN
+  ASM_REWRITE_TAC[RING_POW_POWSER_RING; RING_CARRIER_POWSER_RING;
+                  IN_ELIM_THM] THEN
+  ASM_SIMP_TAC[RING_MUL_RZERO; COEFF_IN_CARRIER]);;
 
 let RING_POWERSERIES_POWSER_COMPOSE = prove
  (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A).
         ring_powerseries r f /\ ring_powerseries r g
         ==> ring_powerseries r (powser_compose r g f)`,
   MESON_TAC[RING_POWERSERIES; POWSER_COMPOSE_IN_CARRIER]);;
+
+(* The constant term of f(g) is that of f when g has no constant term.       *)
+let POWSER_COMPOSE_MONOMIAL_1 = prove
+ (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A).
+        ring_powerseries r f /\ g monomial_1 = ring_0 r
+        ==> powser_compose r g f monomial_1 = coeff 0 f`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[powser_compose] THEN
+  SUBGOAL_THEN
+   `!n. ring_mul r (coeff n (f:(1->num)->A))
+                   (poly_pow r (g:(V->num)->A) n monomial_1) =
+        if n = 0 then coeff 0 f else ring_0 r`
+   (fun th -> REWRITE_TAC[th; RING_SUM_DELTA; IN_UNIV]) THENL
+   [INDUCT_TAC THEN REWRITE_TAC[NOT_SUC; POLY_POW] THENL
+     [REWRITE_TAC[poly_1; poly_const] THEN
+      ASM_SIMP_TAC[RING_MUL_RID; COEFF_IN_CARRIER];
+      REWRITE_TAC[poly_mul; MONOMIAL_MUL_EQ_1; RING_SUM_SING; SET_RULE
+       `{x,y | x = a /\ y = b} = {(a:V->num,b:V->num)}`] THEN
+      ASM_SIMP_TAC[RING_MUL_LZERO; POLY_POW_MONOMIAL_IN_CARRIER; COND_ID;
+                   RING_MUL_RZERO; COEFF_IN_CARRIER]];
+    ASM_SIMP_TAC[COEFF_IN_CARRIER]]);;
 
 let POWSER_COMPOSE_CONST = prove
  (`!(r:A ring) c (g:(V->num)->A).
@@ -44897,7 +44924,7 @@ let POWSER_COMPOSE_CONST = prove
   X_GEN_TAC `m:V->num` THEN REWRITE_TAC[COND_RAND; COND_RATOR] THEN
   SIMP_TAC[RING_MUL_LZERO; POLY_POW_MONOMIAL_IN_CARRIER;
            RING_SUM_DELTA_GEN] THEN
-  ASM_SIMP_TAC[IN_NUMSEG; LE_0; RING_MUL; POLY_POW_MONOMIAL_IN_CARRIER;
+  ASM_SIMP_TAC[IN_UNIV; RING_MUL; POLY_POW_MONOMIAL_IN_CARRIER;
                POLY_POW; poly_1; poly_const] THEN
   COND_CASES_TAC THEN ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO]);;
 
@@ -44917,14 +44944,7 @@ let POWSER_COMPOSE_AT_VAR = prove
    (fun th -> REWRITE_TAC[th]) THENL
    [REWRITE_TAC[FUN_EQ_THM] THEN MESON_TAC[]; ALL_TAC] THEN
   COND_CASES_TAC THEN ASM_REWRITE_TAC[RING_SUM_0; RING_SUM_DELTA_GEN] THEN
-  ASM_SIMP_TAC[COEFF_IN_CARRIER; IN_NUMSEG; LE_0] THEN
-  SUBGOAL_THEN `monomial_deg (m:V->num) = m v`
-   (fun th -> REWRITE_TAC[th; LE_REFL]) THEN
-  REWRITE_TAC[MONOMIAL_DEG] THEN
-  TRANS_TAC EQ_TRANS `nsum (:V) (\j. if j = v then (m:V->num) v else 0)` THEN
-  CONJ_TAC THENL [ALL_TAC; REWRITE_TAC[NSUM_DELTA; IN_UNIV]] THEN
-  MATCH_MP_TAC NSUM_EQ THEN X_GEN_TAC `j:V` THEN DISCH_TAC THEN
-  BETA_TAC THEN COND_CASES_TAC THEN ASM_SIMP_TAC[]);;
+  ASM_SIMP_TAC[COEFF_IN_CARRIER; IN_UNIV]);;
 
 let POWSER_COMPOSE_ID = prove
  (`!(r:A ring) (f:(1->num)->A).
@@ -44949,7 +44969,7 @@ let POWSER_COMPOSE_AT_0 = prove
   REWRITE_TAC[poly_1; poly_const] THEN
   ASM_CASES_TAC `m:V->num = monomial_1` THEN
   ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO; COEFF_IN_CARRIER; RING_0;
-               IN_NUMSEG; LE_0]);;
+               IN_UNIV]);;
 
 (* For a series f with only even powers f(-g) = f(g), and for one with only  *)
 (* odd powers f(-g) = -f(g).                                                 *)
@@ -44961,6 +44981,26 @@ let POWSER_COMPOSE_NEG_ARG = prove
             ((!j. EVEN j ==> coeff j f = ring_0 r)
              ==> powser_compose r (poly_neg r g) f =
                  poly_neg r (powser_compose r g f))`,
+  let lemma = prove
+   (`!(r:A ring) (t:num->A).
+        (!n. t n IN ring_carrier r)
+        ==> ring_neg r (ring_sum r (:num) t) =
+            ring_sum r (:num) (\n. ring_neg r (t n))`,
+    REPEAT STRIP_TAC THEN
+    ASM_CASES_TAC `FINITE {n:num | ~(t n:A = ring_0 r)}` THENL
+     [MP_TAC(ISPECL [`r:A ring`; `t:num->A`;
+                     `{n:num | ~(t n:A = ring_0 r)}`] RING_SUM_NEG) THEN
+      ASM_REWRITE_TAC[] THEN CONV_TAC(RAND_CONV SYM_CONV) THEN
+      MATCH_MP_TAC EQ_IMP THEN BINOP_TAC THENL [ALL_TAC; AP_TERM_TAC] THEN
+      CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_SUM_SUPERSET THEN
+      SIMP_TAC[SUBSET_UNIV; IN_UNIV; IN_ELIM_THM; RING_NEG_0];
+      SUBGOAL_THEN
+       `ring_sum r (:num) (t:num->A) = ring_0 r /\
+        ring_sum r (:num) (\n. ring_neg r (t n):A) = ring_0 r`
+       (fun th -> REWRITE_TAC[th; RING_NEG_0]) THEN
+      CONJ_TAC THEN MATCH_MP_TAC RING_SUM_TRIVIAL THEN
+      ASM_SIMP_TAC[IN_UNIV; RING_NEG; RING_NEG_EQ_0] THEN
+      ASM_REWRITE_TAC[INFINITE]]) in
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   SUBGOAL_THEN
    `!n. poly_pow r (poly_neg r g) n =
@@ -44973,7 +45013,7 @@ let POWSER_COMPOSE_NEG_ARG = prove
   CONJ_TAC THEN DISCH_THEN(ASSUME_TAC o REWRITE_RULE[GSYM NOT_EVEN]) THEN
   REWRITE_TAC[FUN_EQ_THM; powser_compose] THEN X_GEN_TAC `m:V->num` THEN
   ASM_REWRITE_TAC[] THEN REWRITE_TAC[poly_neg] THEN
-  ASM_SIMP_TAC[GSYM RING_SUM_NEG; FINITE_NUMSEG; RING_MUL; COEFF_IN_CARRIER;
+  ASM_SIMP_TAC[lemma; RING_MUL; COEFF_IN_CARRIER;
                POLY_POW_MONOMIAL_IN_CARRIER] THEN
   MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `n:num` THEN DISCH_TAC THEN
   REWRITE_TAC[] THEN COND_CASES_TAC THEN
@@ -44981,15 +45021,20 @@ let POWSER_COMPOSE_NEG_ARG = prove
                COEFF_IN_CARRIER; POLY_POW_MONOMIAL_IN_CARRIER]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Composition and truncation: the truncation of f(g) at a degree n depends  *)
-(* only on the truncations of f and g at n.                                  *)
+(* Composition and truncation: for g without constant term the truncation of *)
+(* f(g) at a degree n depends only on the truncations of f and g at n; in g  *)
+(* this holds for every g (POWSER_COMPOSE_TRUNC_LEFT).                       *)
 (* ------------------------------------------------------------------------- *)
 
 let POWSER_COMPOSE_TRUNC_RIGHT = prove
  (`!(r:A ring) n (f:(1->num)->A) (g:(V->num)->A).
-        powser_trunc r n (powser_compose r g f) =
-        powser_trunc r n (powser_compose r g (powser_trunc r n f))`,
-  REWRITE_TAC[POWSER_TRUNC_EQ; powser_compose; COEFF_POWSER_TRUNC] THEN
+        ring_powerseries r f /\ ring_powerseries r g /\
+        g monomial_1 = ring_0 r
+        ==> powser_trunc r n (powser_compose r g f) =
+            powser_trunc r n (powser_compose r g (powser_trunc r n f))`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[POWSER_COMPOSE; RING_POWERSERIES_POWSER_TRUNC] THEN
+  REWRITE_TAC[POWSER_TRUNC_EQ; COEFF_POWSER_TRUNC] THEN
   REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_SUM_EQ THEN
   REWRITE_TAC[IN_NUMSEG] THEN REPEAT STRIP_TAC THEN
   COND_CASES_TAC THEN REWRITE_TAC[] THEN ASM_ARITH_TAC);;
@@ -45009,26 +45054,37 @@ let POWSER_COMPOSE_TRUNC_LEFT = prove
 
 let POWSER_COMPOSE_TRUNC = prove
  (`!(r:A ring) n (f:(1->num)->A) (g:(V->num)->A).
-        ring_powerseries r g
+        ring_powerseries r f /\ ring_powerseries r g /\
+        g monomial_1 = ring_0 r
         ==> powser_trunc r n (powser_compose r g f) =
             powser_trunc r n
              (powser_compose r (powser_trunc r n g) (powser_trunc r n f))`,
   REPEAT STRIP_TAC THEN
-  GEN_REWRITE_TAC LAND_CONV [POWSER_COMPOSE_TRUNC_RIGHT] THEN
-  MATCH_MP_TAC POWSER_COMPOSE_TRUNC_LEFT THEN ASM_REWRITE_TAC[]);;
+  TRANS_TAC EQ_TRANS
+   `powser_trunc r n
+     (powser_compose r (g:(V->num)->A) (powser_trunc r n f))` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC POWSER_COMPOSE_TRUNC_RIGHT;
+    MATCH_MP_TAC POWSER_COMPOSE_TRUNC_LEFT] THEN
+  ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Composition is a ring homomorphism in the series that g is put into; for  *)
-(* a polynomial it is poly_extend.                                           *)
+(* For a polynomial f and any series g composition is poly_extend, and so a  *)
+(* ring homomorphism from the polynomial ring                                *)
+(* (RING_HOMOMORPHISM_POWSER_COMPOSE_POLY). For a series g without constant  *)
+(* term it is a ring homomorphism in the series that g is put into           *)
+(* (RING_HOMOMORPHISM_POWSER_COMPOSE).                                       *)
 (* ------------------------------------------------------------------------- *)
 
 let POWSER_COMPOSE_ADD = prove
  (`!(r:A ring) (f1:(1->num)->A) f2 (g:(V->num)->A).
-        ring_powerseries r f1 /\ ring_powerseries r f2
+        ring_powerseries r f1 /\ ring_powerseries r f2 /\
+        ring_powerseries r g /\ g monomial_1 = ring_0 r
         ==> powser_compose r g (poly_add r f1 f2) =
             poly_add r (powser_compose r g f1) (powser_compose r g f2)`,
   REPEAT STRIP_TAC THEN
-  REWRITE_TAC[FUN_EQ_THM; powser_compose; COEFF_POLY_ADD] THEN
+  ASM_SIMP_TAC[POWSER_COMPOSE; RING_POWERSERIES_ADD] THEN
+  REWRITE_TAC[FUN_EQ_THM; COEFF_POLY_ADD] THEN
   X_GEN_TAC `m:V->num` THEN REWRITE_TAC[poly_add] THEN
   ASM_SIMP_TAC[RING_ADD_RDISTRIB; COEFF_IN_CARRIER;
                POLY_POW_MONOMIAL_IN_CARRIER] THEN
@@ -45038,8 +45094,7 @@ let POWSER_COMPOSE_ADD = prove
 
 let POWSER_COMPOSE_POLY_EXTEND = prove
  (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A).
-        f IN ring_carrier(poly_ring r (:1)) /\
-        ring_powerseries r g /\ g monomial_1 = ring_0 r
+        f IN ring_carrier(poly_ring r (:1)) /\ ring_powerseries r g
         ==> powser_compose r g f =
             poly_extend (r,powser_ring r (:V)) (poly_const r) (\i. g) f`,
   REPEAT STRIP_TAC THEN
@@ -45059,17 +45114,59 @@ let POWSER_COMPOSE_POLY_EXTEND = prove
   ASM_SIMP_TAC[POWSER_MUL_CONST; COEFF_IN_CARRIER_ALT; RING_POLYNOMIAL;
                RING_POWERSERIES_POW] THEN
   MATCH_MP_TAC POWSER_COMPOSE_EXPAND THEN
-  ASM_SIMP_TAC[COEFF_ABOVE_DEG; RING_POLYNOMIAL;
-               RING_POLYNOMIAL_IMP_POWERSERIES]);;
+  ASM_SIMP_TAC[COEFF_ABOVE_DEG; RING_POLYNOMIAL]);;
 
 let POWSER_COMPOSE_VAR = prove
  (`!(r:A ring) (g:(V->num)->A).
-        ring_powerseries r g /\ g monomial_1 = ring_0 r
-        ==> powser_compose r g (poly_var r one) = g`,
+        ring_powerseries r g ==> powser_compose r g (poly_var r one) = g`,
   REPEAT STRIP_TAC THEN
   ASM_SIMP_TAC[POWSER_COMPOSE_POLY_EXTEND; POLY_VAR_UNIV] THEN
   ASM_SIMP_TAC[POLY_EXTEND_VAR; RING_HOMOMORPHISM_POWSER_CONST;
                GSYM RING_POWERSERIES]);;
+
+(* The constant term of f(g) for a polynomial f: the value of f at the       *)
+(* constant term of g.                                                       *)
+let POWSER_COMPOSE_MONOMIAL_1_POLY = prove
+ (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A).
+        f IN ring_carrier(poly_ring r (:1)) /\ ring_powerseries r g
+        ==> powser_compose r g f monomial_1 =
+            poly_evaluate r f (\i. g monomial_1)`,
+  REPEAT STRIP_TAC THEN ASM_SIMP_TAC[POWSER_COMPOSE_POLY_EXTEND] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `powser_ring r (:V):((V->num)->A)ring`; `r:A ring`;
+    `poly_const r:A->(V->num)->A`; `(:1)`; `(\i. g):1->(V->num)->A`;
+    `\p:(V->num)->A. p monomial_1`; `f:(1->num)->A`]
+   POLY_EXTEND_HOMOMORPHIC_IMAGE) THEN
+  ASM_REWRITE_TAC[RING_HOMOMORPHISM_POWSER_CONST; SUBSET; FORALL_IN_IMAGE;
+                  RING_HOMOMORPHISM_POWSER_MONOMIAL_1;
+                  GSYM RING_POWERSERIES] THEN
+  DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[poly_evaluate] THEN
+  MATCH_MP_TAC POLY_EXTEND_EQ THEN EXISTS_TAC `(:1)` THEN
+  ASM_REWRITE_TAC[o_THM; I_THM; poly_const] THEN
+  ASM_MESON_TAC[ring_powerseries]);;
+
+let RING_HOMOMORPHISM_POWSER_COMPOSE_POLY = prove
+ (`!(r:A ring) (g:(V->num)->A) s.
+        g IN ring_carrier(powser_ring r s)
+        ==> ring_homomorphism(poly_ring r (:1),powser_ring r s)
+                             (powser_compose r g)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `ring_powerseries r (g:(V->num)->A)` ASSUME_TAC THENL
+   [ASM_MESON_TAC[POWSER_RING_IMP_POWERSERIES]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `powser_ring (r:A ring) (:V)`; `(:1)`;
+                 `poly_const r:A->(V->num)->A`; `(\i:1. g):1->(V->num)->A`]
+    RING_HOMOMORPHISM_POLY_EXTEND) THEN
+  ASM_REWRITE_TAC[RING_HOMOMORPHISM_POWSER_CONST; GSYM RING_POWERSERIES] THEN
+  DISCH_THEN(MP_TAC o SPEC `powser_compose r (g:(V->num)->A)` o
+    MATCH_MP (REWRITE_RULE[IMP_CONJ] RING_HOMOMORPHISM_EQ)) THEN
+  ASM_SIMP_TAC[POWSER_COMPOSE_POLY_EXTEND] THEN
+  REWRITE_TAC[RING_HOMOMORPHISM; SUBSET; FORALL_IN_IMAGE] THEN
+  REWRITE_TAC[POLY_RING; POWSER_RING; IN_ELIM_THM] THEN
+  STRIP_TAC THEN ASM_SIMP_TAC[] THEN
+  X_GEN_TAC `p:(1->num)->A` THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `p:(1->num)->A`; `g:(V->num)->A`; `s:V->bool`]
+    POWSER_COMPOSE_IN_CARRIER) THEN
+  ASM_SIMP_TAC[RING_POLYNOMIAL_IMP_POWERSERIES; POWSER_RING; IN_ELIM_THM]);;
 
 let POWSER_COMPOSE_MUL = prove
  (`!(r:A ring) (f1:(1->num)->A) f2 (g:(V->num)->A).
@@ -45081,20 +45178,13 @@ let POWSER_COMPOSE_MUL = prove
    (`!(r:A ring) (f1:(1->num)->A) f2 (g:(V->num)->A).
         f1 IN ring_carrier(poly_ring r (:1)) /\
         f2 IN ring_carrier(poly_ring r (:1)) /\
-        ring_powerseries r g /\ g monomial_1 = ring_0 r
+        ring_powerseries r g
         ==> powser_compose r g (poly_mul r f1 f2) =
             poly_mul r (powser_compose r g f1) (powser_compose r g f2)`,
     REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN
-     `poly_mul r (f1:(1->num)->A) f2 IN ring_carrier(poly_ring r (:1))`
-    ASSUME_TAC THENL
-     [ASM_MESON_TAC[RING_POLYNOMIAL; RING_POLYNOMIAL_MUL];
-      ASM_SIMP_TAC[POWSER_COMPOSE_POLY_EXTEND]] THEN
-    MP_TAC(ISPECL [`r:A ring`; `powser_ring (r:A ring) (:V)`; `(:1)`;
-                   `poly_const r:A->(V->num)->A`; `(\i:1. g):1->(V->num)->A`]
-      RING_HOMOMORPHISM_POLY_EXTEND) THEN
-    ASM_REWRITE_TAC[RING_HOMOMORPHISM_POWSER_CONST;
-                    GSYM RING_POWERSERIES] THEN
+    MP_TAC(ISPECL [`r:A ring`; `g:(V->num)->A`; `(:V)`]
+      RING_HOMOMORPHISM_POWSER_COMPOSE_POLY) THEN
+    ASM_REWRITE_TAC[GSYM RING_POWERSERIES] THEN
     DISCH_THEN(MP_TAC o SPECL [`f1:(1->num)->A`; `f2:(1->num)->A`] o
       MATCH_MP RING_HOMOMORPHISM_MUL) THEN
     ASM_REWRITE_TAC[] THEN REWRITE_TAC[POLY_RING; POWSER_RING]) in
@@ -45105,7 +45195,11 @@ let POWSER_COMPOSE_MUL = prove
      (powser_compose r (g:(V->num)->A)
        (poly_mul r (powser_trunc r n f1) (powser_trunc r n f2)))` THEN
   CONJ_TAC THENL
-   [ONCE_REWRITE_TAC[POWSER_COMPOSE_TRUNC_RIGHT] THEN
+   [MAP_EVERY (fun side ->
+      W(MP_TAC o PART_MATCH (lhand o rand) POWSER_COMPOSE_TRUNC_RIGHT o
+        side o snd) THEN
+      ASM_SIMP_TAC[RING_POWERSERIES_MUL; RING_POWERSERIES_POWSER_TRUNC] THEN
+      DISCH_THEN SUBST1_TAC) [lhand; rand] THEN
     AP_TERM_TAC THEN AP_TERM_TAC THEN
     MATCH_MP_TAC POWSER_TRUNC_MUL THEN ASM_REWRITE_TAC[];
     ALL_TAC] THEN
@@ -45152,6 +45246,8 @@ let POWSER_COMPOSE_ASSOC = prove
         ==> powser_compose r h (powser_compose r g f) =
             powser_compose r (powser_compose r h g) f`,
   REWRITE_TAC[COEFF_0] THEN REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `g:(1->num)->A`; `h:(V->num)->A`]
+    POWSER_COMPOSE_MONOMIAL_1) THEN
   MP_TAC(ISPECL [`r:A ring`; `g:(1->num)->A`; `h:(V->num)->A`; `(:V)`]
     POWSER_COMPOSE_IN_CARRIER) THEN
   MP_TAC(ISPECL [`r:A ring`; `h:(V->num)->A`; `(:V)`]
@@ -45163,11 +45259,17 @@ let POWSER_COMPOSE_ASSOC = prove
    `powser_trunc r n (powser_compose r (h:(V->num)->A)
       (powser_compose r (g:(1->num)->A) (powser_trunc r n f)))` THEN
   CONJ_TAC THENL
-   [ONCE_REWRITE_TAC[POWSER_COMPOSE_TRUNC_RIGHT] THEN
+   [MAP_EVERY (fun side ->
+      W(MP_TAC o PART_MATCH (lhand o rand) POWSER_COMPOSE_TRUNC_RIGHT o
+        side o snd) THEN
+      ASM_SIMP_TAC[RING_POWERSERIES_POWSER_COMPOSE;
+                   RING_POWERSERIES_POWSER_TRUNC] THEN
+      DISCH_THEN SUBST1_TAC) [lhand; rand] THEN
     AP_TERM_TAC THEN AP_TERM_TAC THEN
-    MATCH_ACCEPT_TAC POWSER_COMPOSE_TRUNC_RIGHT;
-    GEN_REWRITE_TAC RAND_CONV [POWSER_COMPOSE_TRUNC_RIGHT] THEN
-    AP_TERM_TAC] THEN
+    MATCH_MP_TAC POWSER_COMPOSE_TRUNC_RIGHT THEN ASM_REWRITE_TAC[];
+    W(MP_TAC o PART_MATCH (lhand o rand) POWSER_COMPOSE_TRUNC_RIGHT o
+      rand o snd) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN AP_TERM_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `n:num`; `f:(1->num)->A`; `(:1)`]
     POWSER_TRUNC_IN_CARRIER) THEN
   ASM_REWRITE_TAC[GSYM RING_POWERSERIES; FINITE_1] THEN
@@ -45186,15 +45288,14 @@ let POWSER_COMPOSE_ASSOC = prove
   ASM_SIMP_TAC[o_THM; POWSER_COMPOSE_CONST; GSYM RING_POWERSERIES]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Composition of polynomials and evaluation: for polynomials f and g, g     *)
-(* without constant term, f(g) is a polynomial, and its value at x is the    *)
-(* value of f at g(x).                                                       *)
+(* Composition of polynomials and evaluation: for polynomials f and g, f(g)  *)
+(* is a polynomial, and its value at x is the value of f at g(x).            *)
 (* ------------------------------------------------------------------------- *)
 
 let POWSER_COMPOSE_POLY_EVALUATE = prove
  (`!(r:A ring) (f:(1->num)->A) (g:(V->num)->A) s x.
         f IN ring_carrier(poly_ring r (:1)) /\
-        g IN ring_carrier(poly_ring r s) /\ g monomial_1 = ring_0 r /\
+        g IN ring_carrier(poly_ring r s) /\
         (!i. i IN s ==> x i IN ring_carrier r)
         ==> powser_compose r g f IN ring_carrier(poly_ring r s) /\
             poly_evaluate r (powser_compose r g f) x =
@@ -45573,11 +45674,11 @@ let POWSER_PDERIV_POW = prove
   REWRITE_TAC[RING_OF_NUM_POWSER_RING]);;
 
 (* ------------------------------------------------------------------------- *)
-(* The chain rule: D_v (f(g)) = f'(g) * D_v g, for a series f in one         *)
-(* variable and a series g without constant term: first for a polynomial f   *)
-(* (POWSER_PDERIV_COMPOSE_POLY), then in general by comparing truncations,   *)
-(* since the truncation of D_v p at n only depends on that of p at n + 1     *)
-(* (POWSER_TRUNC_PDERIV).                                                    *)
+(* The chain rule: D_v (f(g)) = f'(g) * D_v g, for a polynomial f and any    *)
+(* series g (POWSER_PDERIV_COMPOSE_POLY), and for a series f in one variable *)
+(* and a series g without constant term (POWSER_PDERIV_COMPOSE): the latter  *)
+(* by comparing truncations, since the truncation of D_v p at n only depends *)
+(* on that of p at n + 1 (POWSER_TRUNC_PDERIV).                              *)
 (* ------------------------------------------------------------------------- *)
 
 let POWSER_TRUNC_PDERIV = prove
@@ -45595,12 +45696,19 @@ let POWSER_TRUNC_PDERIV = prove
 
 let POWSER_PDERIV_COMPOSE_POLY = prove
  (`!(r:A ring) (v:V) (g:(V->num)->A).
-        ring_powerseries r g /\ g monomial_1 = ring_0 r
+        ring_powerseries r g
         ==> !p. p IN ring_carrier(poly_ring r (:1))
                 ==> powser_pderiv r v (powser_compose r g p) =
                     poly_mul r (powser_compose r g (poly_deriv r p))
                                (powser_pderiv r v g)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `g:(V->num)->A`; `(:V)`]
+    RING_HOMOMORPHISM_POWSER_COMPOSE_POLY) THEN
+  ASM_REWRITE_TAC[GSYM RING_POWERSERIES] THEN
+  DISCH_THEN(fun th ->
+    MAP_EVERY (fun rule -> ASSUME_TAC(REWRITE_RULE
+      [POLY_RING_CLAUSES; POWSER_RING_CLAUSES; IN_ELIM_THM; SUBSET_UNIV]
+      (MATCH_MP rule th))) [RING_HOMOMORPHISM_ADD; RING_HOMOMORPHISM_MUL]) THEN
   MATCH_MP_TAC POLY_RING_INDUCT_STRONG THEN
   REWRITE_TAC[POLY_RING_CLAUSES; IN_ELIM_THM; SUBSET_UNIV; IN_UNIV;
               FORALL_ONE_THM] THEN
@@ -45621,8 +45729,9 @@ let POWSER_PDERIV_COMPOSE_POLY = prove
                  ring_powerseries r (y:(1->num)->A)`
    STRIP_ASSUME_TAC THENL
     [ASM_SIMP_TAC[RING_POLYNOMIAL_IMP_POWERSERIES]; ALL_TAC]) THEN
-  ASM_SIMP_TAC[POWSER_COMPOSE_ADD; POWSER_COMPOSE_MUL; POLY_DERIV_ADD;
-               POLY_DERIV_MUL; POWSER_PDERIV_ADD; POWSER_PDERIV_MUL;
+  ASM_SIMP_TAC[POLY_DERIV_ADD; POLY_DERIV_MUL; POWSER_PDERIV_ADD;
+               POWSER_PDERIV_MUL; RING_POLYNOMIAL_POLY_DERIV;
+               RING_POLYNOMIAL_MUL;
                RING_POWERSERIES_POWSER_COMPOSE; RING_POWERSERIES_POLY_DERIV;
                RING_POWERSERIES_MUL] THENL
    [MP_TAC(ISPEC `powser_ring r (:V):((V->num)->A)ring` (RING_RULE
@@ -45660,12 +45769,16 @@ let POWSER_PDERIV_COMPOSE = prove
       THEN ASM_SIMP_TAC[RING_POWERSERIES_POWSER_COMPOSE] THEN
       DISCH_THEN SUBST1_TAC) [lhand; rand] THEN
     AP_TERM_TAC THEN AP_TERM_TAC THEN
-    MATCH_ACCEPT_TAC POWSER_COMPOSE_TRUNC_RIGHT;
+    MATCH_MP_TAC POWSER_COMPOSE_TRUNC_RIGHT THEN ASM_REWRITE_TAC[];
     ASM_SIMP_TAC[POWSER_PDERIV_COMPOSE_POLY] THEN
     MATCH_MP_TAC POWSER_TRUNC_MUL_CONG THEN
     ASM_SIMP_TAC[RING_POWERSERIES_POWSER_COMPOSE; RING_POWERSERIES_POLY_DERIV;
                  RING_POWERSERIES_POWSER_PDERIV] THEN
-    ONCE_REWRITE_TAC[POWSER_COMPOSE_TRUNC_RIGHT] THEN
+    MAP_EVERY (fun side ->
+      W(MP_TAC o PART_MATCH (lhand o rand) POWSER_COMPOSE_TRUNC_RIGHT o
+        side o snd) THEN
+      ASM_SIMP_TAC[RING_POWERSERIES_POLY_DERIV] THEN
+      DISCH_THEN SUBST1_TAC) [lhand; rand] THEN
     AP_TERM_TAC THEN AP_TERM_TAC THEN
     REWRITE_TAC[POWSER_TRUNC_EQ_COEFF; COEFF_POLY_DERIV;
                 COEFF_POWSER_TRUNC] THEN
@@ -45827,6 +45940,17 @@ let POWSER_PDERIV_EQ_0 = prove
   MAP_EVERY EXISTS_TAC [`r:A ring`; `ring_of_num r ((m:V->num) v):A`] THEN
   RULE_ASSUM_TAC(REWRITE_RULE[ring_powerseries]) THEN
   ASM_SIMP_TAC[RING_0; RING_MUL_RZERO; RING_OF_NUM]);;
+
+(* The same condition in terms of the variables of p.                        *)
+let POWSER_PDERIV_EQ_0_VARS = prove
+ (`!(r:A ring) (v:V) p.
+        (!n. ~(n = 0) ==> ring_regular r (ring_of_num r n)) /\
+        ring_powerseries r p
+        ==> (powser_pderiv r v p = poly_0 r <=> ~(v IN poly_vars r p))`,
+  SIMP_TAC[POWSER_PDERIV_EQ_0] THEN
+  REWRITE_TAC[powser_zero_var; FUN_EQ_THM; poly_vars; UNIONS_GSPEC;
+              IN_ELIM_THM; monomial_vars] THEN
+  MESON_TAC[]);;
 
 let POWSER_PDERIV_ZERO_CONSTANT = prove
  (`!(r:A ring) (p:(V->num)->A).
@@ -46194,7 +46318,10 @@ let POLY_COEFFS_IN_SUBRING_TAC : tactic =
 (* degree 1 is a unit has exactly one series z without constant term with    *)
 (* t(z) = x, and then z(t) = x as well. The coefficients of z lie in every   *)
 (* subring that holds those of t and the inverse of its coefficient of       *)
-(* degree 1.                                                                 *)
+(* degree 1. There is such a z only if the coefficient of degree 1 of t is   *)
+(* a unit (POWSER_COMPOSE_INVERSE is an equivalence), and a series z without *)
+(* constant term with t(z) = x is unique whatever that coefficient is        *)
+(* (POWSER_COMPOSE_INVERSE_UNIQUE).                                          *)
 (*                                                                           *)
 (* With t = x u and v the inverse of u, the series z is the solution of      *)
 (* z = x v(z): its coefficient of degree n + 1 is the coefficient of degree  *)
@@ -46220,16 +46347,16 @@ let POWSER_COMPOSE_LINV_RINV = prove
 
 let POWSER_COMPOSE_INVERSE = prove
  (`!(r:A ring) (t:(1->num)->A).
-        ring_powerseries r t /\
-        coeff 0 t = ring_0 r /\ ring_unit r (coeff 1 t)
-        ==> ?z. ring_powerseries r z /\
-                coeff 0 z = ring_0 r /\
-                ring_mul r (coeff 1 t) (coeff 1 z) = ring_1 r /\
-                powser_compose r z t = poly_var r one /\
-                powser_compose r t z = poly_var r one /\
-                !s. s subring_of r /\ (!n. coeff n t IN s) /\
-                    ring_inv r (coeff 1 t) IN s
-                    ==> !n. coeff n z IN s`,
+        ring_powerseries r t /\ coeff 0 t = ring_0 r
+        ==> (ring_unit r (coeff 1 t) <=>
+             ?z. ring_powerseries r z /\
+                 coeff 0 z = ring_0 r /\
+                 ring_mul r (coeff 1 t) (coeff 1 z) = ring_1 r /\
+                 powser_compose r z t = poly_var r one /\
+                 powser_compose r t z = poly_var r one /\
+                 !s. s subring_of r /\ (!n. coeff n t IN s) /\
+                     ring_inv r (coeff 1 t) IN s
+                     ==> !n. coeff n z IN s)`,
   let lemma1 = prove
    (`!(r:A ring) (t:(1->num)->A).
         ring_powerseries r t /\ coeff 0 t = ring_0 r
@@ -46335,10 +46462,12 @@ let POWSER_COMPOSE_INVERSE = prove
     DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
      (CONJUNCTS_THEN2 (LABEL_TAC "fix") (LABEL_TAC "sub")))) THEN
     ASM_REWRITE_TAC[] THEN
+    MP_TAC(ISPECL [`r:A ring`; `v:(1->num)->A`; `z:(1->num)->A`]
+      POWSER_COMPOSE_MONOMIAL_1) THEN
     MP_TAC(ISPECL [`r:A ring`; `v:(1->num)->A`; `z:(1->num)->A`; `(:1)`]
       POWSER_COMPOSE_IN_CARRIER) THEN
-    ASM_REWRITE_TAC[GSYM RING_POWERSERIES; COEFF_0] THEN STRIP_TAC THEN
-    REPEAT CONJ_TAC THENL
+    ASM_REWRITE_TAC[GSYM RING_POWERSERIES; COEFF_0] THEN
+    DISCH_TAC THEN DISCH_TAC THEN REPEAT CONJ_TAC THENL
      [REMOVE_THEN "fix" (fun th ->
         GEN_REWRITE_TAC (LAND_CONV o RAND_CONV o RAND_CONV) [SYM th]) THEN
       ASM_SIMP_TAC[COEFF_POLY_VAR_MUL; ARITH; COEFF_0; RING_MUL_RINV];
@@ -46362,7 +46491,10 @@ let POWSER_COMPOSE_INVERSE = prove
         POWSER_INV_COEFFS_SUBRING) THEN
       ASM_REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
       EXPAND_TAC "u" THEN ASM_REWRITE_TAC[]]) in
-  REPEAT STRIP_TAC THEN
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_TAC;
+    REWRITE_TAC[ring_unit] THEN STRIP_TAC THEN
+    ASM_MESON_TAC[COEFF_IN_CARRIER]] THEN
   MP_TAC(ISPECL [`r:A ring`; `t:(1->num)->A`] lemma3) THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
   X_GEN_TAC `z:(1->num)->A` THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
@@ -46377,18 +46509,28 @@ let POWSER_COMPOSE_INVERSE = prove
 
 let POWSER_COMPOSE_INVERSE_UNIQUE = prove
  (`!(r:A ring) (t:(1->num)->A) z z'.
-        ring_powerseries r t /\
-        coeff 0 t = ring_0 r /\ ring_unit r (coeff 1 t) /\
+        ring_powerseries r t /\ coeff 0 t = ring_0 r /\
         ring_powerseries r z /\ coeff 0 z = ring_0 r /\
         ring_powerseries r z' /\ coeff 0 z' = ring_0 r /\
         powser_compose r z t = poly_var r one /\
         powser_compose r z' t = poly_var r one
         ==> z = z'`,
-  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[COEFF_0] THEN REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `ring_unit r (coeff 1 (t:(1->num)->A))` ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`r:A ring`; `t:(1->num)->A`; `z:(1->num)->A`;
+                   `(\v. 1):1->num`; `1`] POWSER_COMPOSE_COEFFICIENT) THEN
+    ASM_REWRITE_TAC[MONOMIAL_DEG_UNIVARIATE; LE_REFL; GSYM COEFF;
+                    COEFF_POLY_VAR] THEN
+    REWRITE_TAC[num_CONV `1`; RING_SUM_CLAUSES_NUMSEG; POLY_POW;
+                COEFF_POLY_1; NOT_SUC; LE_0] THEN
+    ASM_SIMP_TAC[POLY_MUL_RID; COEFF_IN_CARRIER; RING_MUL; RING_0;
+                 RING_MUL_RZERO; RING_ADD_LZERO] THEN
+    REWRITE_TAC[ring_unit] THEN ASM_MESON_TAC[COEFF_IN_CARRIER];
+    ALL_TAC] THEN
   MP_TAC(ISPECL [`r:A ring`; `t:(1->num)->A`] POWSER_COMPOSE_INVERSE) THEN
-  ASM_REWRITE_TAC[] THEN
+  ASM_REWRITE_TAC[COEFF_0] THEN
   DISCH_THEN(X_CHOOSE_THEN `y:(1->num)->A` STRIP_ASSUME_TAC) THEN
-  ASM_MESON_TAC[POWSER_COMPOSE_LINV_RINV]);;
+  ASM_MESON_TAC[REWRITE_RULE[COEFF_0] POWSER_COMPOSE_LINV_RINV]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Tactics. RING_POWERSERIES_TAC proves ring_powerseries goals for           *)

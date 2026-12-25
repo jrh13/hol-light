@@ -70,15 +70,26 @@ let GROUP_HOMOMORPHISM_RING_ADDITIVE_GROUP = prove
   SIMP_TAC[ring_homomorphism; GROUP_HOMOMORPHISM; RING_ADDITIVE_GROUP]);;
 
 let GROUP_SUM_RING_ADDITIVE_GROUP = prove
- (`!r s (f:K->A).
-        FINITE s ==> group_sum (ring_additive_group r) s f = ring_sum r s f`,
-  GEN_TAC THEN REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN
-  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
-  REWRITE_TAC[CONJUNCT1(SPEC_ALL GROUP_SUM_CLAUSES_EXISTS);
-              RING_SUM_CLAUSES; RING_ADDITIVE_GROUP] THEN
-  REPEAT STRIP_TAC THEN
-  ASM_SIMP_TAC[ABELIAN_GROUP_SUM_CLAUSES; ABELIAN_RING_ADDITIVE_GROUP;
-               FINITE_RESTRICT; RING_SUM_CLAUSES; RING_ADDITIVE_GROUP]);;
+ (`!r s (f:K->A). group_sum (ring_additive_group r) s f = ring_sum r s f`,
+  let lemma = prove
+   (`!r s (f:K->A).
+          FINITE s ==> group_sum (ring_additive_group r) s f = ring_sum r s f`,
+    GEN_TAC THEN REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN
+    MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+    REWRITE_TAC[CONJUNCT1(SPEC_ALL GROUP_SUM_CLAUSES_EXISTS);
+                RING_SUM_CLAUSES; RING_ADDITIVE_GROUP] THEN
+    REPEAT STRIP_TAC THEN
+    ASM_SIMP_TAC[ABELIAN_GROUP_SUM_CLAUSES; ABELIAN_RING_ADDITIVE_GROUP;
+                 FINITE_RESTRICT; RING_SUM_CLAUSES; RING_ADDITIVE_GROUP]) in
+  REPEAT GEN_TAC THEN ONCE_REWRITE_TAC[GROUP_SUM_EXPAND_CASES] THEN
+  REWRITE_TAC[RING_ADDITIVE_GROUP; IN_DIFF; IN_SING] THEN
+  COND_CASES_TAC THENL
+   [ASM_SIMP_TAC[lemma] THEN
+    GEN_REWRITE_TAC RAND_CONV [GSYM RING_SUM_RESTRICT] THEN
+    GEN_REWRITE_TAC RAND_CONV [GSYM RING_SUM_SUPPORT] THEN
+    AP_THM_TAC THEN AP_TERM_TAC THEN SET_TAC[];
+    CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_SUM_TRIVIAL THEN
+    ASM_REWRITE_TAC[INFINITE]]);;
 
 let RING_IDEAL_IMP_SUBGROUP = prove
  (`!r j:A->bool. ring_ideal r j ==> j subgroup_of ring_additive_group r`,
@@ -784,6 +795,35 @@ let RIGHT_COSET_RING_ADDITIVE_GROUP = prove
   REWRITE_TAC[SIMPLE_IMAGE] THEN MATCH_MP_TAC IMAGE_EQ THEN
   X_GEN_TAC `x:A` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
   MATCH_MP_TAC RING_ADD_SYM THEN ASM SET_TAC[]);;
+
+(* A ring homomorphism g that maps the ideal j into the ideal k takes the    *)
+(* coset of a modulo j into the coset of g a modulo k: the image of the      *)
+(* coset, enlarged by k, is that coset.                                      *)
+let RING_SETADD_IMAGE_RING_COSET = prove
+ (`!r s (g:A->B) j k a.
+        ring_homomorphism(r,s) g /\ ring_ideal r j /\ ring_ideal s k /\
+        IMAGE g j SUBSET k /\ a IN ring_carrier r
+        ==> ring_setadd s (IMAGE g (ring_coset r j a)) k =
+            ring_coset s k (g a)`,
+  REPEAT STRIP_TAC THEN
+  SUBGOAL_THEN `(g:A->B) a IN ring_carrier s` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
+  MP_TAC(ISPECL [`ring_additive_group(r:A ring)`;
+                 `ring_additive_group(s:B ring)`; `g:A->B`;
+                 `j:A->bool`; `k:B->bool`; `a:A`]
+    GROUP_SETMUL_IMAGE_RIGHT_COSET) THEN
+  ASM_SIMP_TAC[RING_ADDITIVE_GROUP; RING_IDEAL_IMP_SUBGROUP;
+    RIGHT_COSET_RING_ADDITIVE_GROUP; RING_IDEAL_IMP_SUBSET;
+    GROUP_HOMOMORPHISM_RING_ADDITIVE_GROUP] THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  TRANS_TAC EQ_TRANS
+   `ring_setadd s k (IMAGE (g:A->B) (ring_coset r j a))` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC RING_SETADD_SYM THEN ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET] THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER; RING_COSET; SUBSET;
+                  RING_IDEAL_IMP_SUBSET];
+    REWRITE_TAC[group_setmul; ring_setadd; RING_ADDITIVE_GROUP]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Integer powers of a nonzero element of a field, taken in its unit group.  *)

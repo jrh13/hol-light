@@ -571,6 +571,61 @@ let INTEGRAL_SPAN_FINITE_SET = prove
     DISCH_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
     ASM_MESON_TAC[INTEGRAL_ELEMENT_IN_CARRIER]]);;
 
+(* A sum of products f(u i) y_i with u i in an ideal p and y_i in the span  *)
+(* of a finite set g is a combination of g with coefficients in p.          *)
+
+let RING_SPAN_IDEAL_COMBINATION = prove
+ (`!r s (f:A->B) p g (k:K->bool) u y.
+        ring_homomorphism(r,s) f /\ ring_ideal r p /\
+        FINITE g /\ g SUBSET ring_carrier s /\
+        (!i. i IN k ==> u i IN p /\ y i IN ring_span (r,s) f g)
+        ==> ?a. (!e. e IN g ==> a e IN p) /\
+                ring_sum s k (\i. ring_mul s (f(u i)) (y i)) =
+                ring_sum s g (\e. ring_mul s (f(a e)) e)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
+    GEN_REWRITE_RULE I [ring_homomorphism]) THEN
+  SUBGOAL_THEN `!e:B. e IN g ==> e IN ring_carrier s` ASSUME_TAC THENL
+   [ASM SET_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `!x:A. x IN p ==> x IN ring_carrier r` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_IDEAL_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
+  MATCH_MP_TAC(REWRITE_RULE[] (ISPECL
+   [`s:B ring`;
+    `\z. ?a. (!e. e IN g ==> a e IN p) /\
+             z = ring_sum s g (\e. ring_mul s ((f:A->B)(a e)) e)`]
+   RING_SUM_CLOSED)) THEN
+  REPEAT CONJ_TAC THENL
+   [EXISTS_TAC `\e:B. ring_0 r:A` THEN ASM_SIMP_TAC[IN_RING_IDEAL_0] THEN
+    CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN
+    ASM_SIMP_TAC[RING_MUL_LZERO];
+    MAP_EVERY X_GEN_TAC [`x1:B`; `x2:B`] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 (X_CHOOSE_THEN `a1:B->A` STRIP_ASSUME_TAC)
+                      (X_CHOOSE_THEN `a2:B->A` STRIP_ASSUME_TAC)))) THEN
+    EXISTS_TAC `\e:B. ring_add r ((a1:B->A) e) (a2 e)` THEN
+    ASM_SIMP_TAC[IN_RING_IDEAL_ADD] THEN
+    SUBGOAL_THEN
+     `!e:B. e IN g
+            ==> (a1:B->A) e IN ring_carrier r /\ (a2:B->A) e IN ring_carrier r`
+    ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
+    W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_ADD o lhand o snd) THEN
+    ANTS_TAC THENL [ASM_SIMP_TAC[RING_MUL]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
+    MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `e:B` THEN DISCH_TAC THEN
+    ASM_SIMP_TAC[RING_ADD_RDISTRIB];
+    X_GEN_TAC `i:K` THEN DISCH_TAC THEN
+    FIRST_X_ASSUM(MP_TAC o SPEC `i:K`) THEN ASM_REWRITE_TAC[] THEN
+    ASM_SIMP_TAC[RING_SPAN_FINITE; IN_ELIM_THM] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (X_CHOOSE_THEN `b:B->A` STRIP_ASSUME_TAC)) THEN
+    EXISTS_TAC `\e:B. ring_mul r ((u:K->A) i) ((b:B->A) e)` THEN
+    ASM_SIMP_TAC[IN_RING_IDEAL_RMUL] THEN
+    SUBGOAL_THEN `(u:K->A) i IN ring_carrier r` ASSUME_TAC THENL
+     [ASM_SIMP_TAC[]; ALL_TAC] THEN
+    W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_LMUL o lhand o snd) THEN
+    ANTS_TAC THENL [ASM_SIMP_TAC[RING_MUL]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
+    MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `e:B` THEN DISCH_TAC THEN
+    ASM_SIMP_TAC[RING_MUL_ASSOC]]);;
+
 let INTEGRAL_ELEMENT_EXPLICIT = prove
  (`!r:A ring r':B ring h x.
         ring_homomorphism(r,r') h
@@ -3259,13 +3314,67 @@ let INTEGRALLY_CLOSED_IRREDUCIBLE_REDUCTION = prove
 (* closed, s a domain containing r and x in s integral over r, the minimal   *)
 (* polynomial of x over the fraction field of r has its coefficients in r,   *)
 (* so it is a monic polynomial over r that divides in r[t] every polynomial  *)
-(* over r vanishing at x. Route: the fraction field K of r maps into that of *)
-(* s (FRACTION_FIELD_MAP), and the minimal polynomial of x over K divides    *)
-(* the image j o q of a monic relation q of x, so it is j o f for a monic f  *)
-(* over r (INTEGRALLY_CLOSED_MONIC_FACTOR). It also divides j o g for every  *)
-(* g over r vanishing at x, and then f divides g                             *)
-(* (MONIC_DIVIDES_MONOMORPHIC_IMAGE).                                        *)
+(* over r vanishing at x. First for a field of fractions j:r->k and a field  *)
+(* extension g:k->l (INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_EXISTS): the       *)
+(* minimal polynomial of x over k divides the image j o q of a monic         *)
+(* relation q of x, so it is j o f for a monic f over r                      *)
+(* (INTEGRALLY_CLOSED_MONIC_FACTOR); it divides j o p exactly for the p over *)
+(* r vanishing at x, and then f divides p (MONIC_DIVIDES_MONOMORPHIC_IMAGE). *)
+(* For a domain s the fraction field of r maps into that of s                *)
+(* (FRACTION_FIELD_MAP), which gives                                         *)
+(* INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES.                             *)
 (* ------------------------------------------------------------------------- *)
+
+let INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_EXISTS = prove
+ (`!r k l (j:A->B) (g:B->C) x.
+        integrally_closed r /\ field_of_fractions (r,k) j /\
+        field_extension(k,l) g /\ integral_element (r,l) (g o j) x
+        ==> ?f. f IN ring_carrier(poly_ring r (:1)) /\ monic r f /\
+                j o f = minimal_polynomial (k,l) g x /\
+                !p. p IN ring_carrier(poly_ring r (:1))
+                    ==> (ring_divides (poly_ring r (:1)) f p <=>
+                         poly_extend (r,l) (g o j) (\v. x) p = ring_0 l)`,
+  REPEAT STRIP_TAC THEN
+  FIRST_ASSUM(STRIP_ASSUME_TAC o
+    MATCH_MP FIELD_OF_FRACTIONS_IMP_MONOMORPHISM) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_EXTENSION_IMP_HOMOMORPHISM) THEN
+  SUBGOAL_THEN `algebraic_over (k,l) (g:B->C) x` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[GSYM INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC] THEN
+    MP_TAC(ISPECL [`r:A ring`; `l:C ring`; `k:B ring`; `l:C ring`;
+                   `(g:B->C) o (j:A->B)`; `g:B->C`; `j:A->B`; `\y:C. y`;
+                   `x:C`] INTEGRAL_ELEMENT_HOMOMORPHIC_IMAGE_GEN) THEN
+    ASM_REWRITE_TAC[RING_HOMOMORPHISM_ID; o_THM] THEN
+    DISCH_THEN MATCH_MP_TAC THEN ASM_MESON_TAC[RING_HOMOMORPHISM_COMPOSE];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!p. p IN ring_carrier(poly_ring r (:1))
+        ==> (ring_divides (poly_ring k (:1))
+               (minimal_polynomial (k,l) g x) ((j:A->B) o p) <=>
+             poly_extend (r,l) ((g:B->C) o j) (\v. x) p = ring_0 l)`
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`r:A ring`; `k:B ring`; `l:C ring`; `j:A->B`; `g:B->C`;
+                   `\v:1. x:C`; `p:(1->num)->A`]
+      POLY_EXTEND_COMPOSE_COEFFS) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+    MATCH_MP_TAC MINIMAL_POLYNOMIAL_DIVIDES THEN
+    ASM_MESON_TAC[IN_RING_POLYNOMIAL_CARRIER_COMPOSE];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL [`g:B->C`; `k:B ring`; `l:C ring`; `x:C`]
+    MINIMAL_POLYNOMIAL) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  FIRST_ASSUM(X_CHOOSE_THEN `q:(1->num)->A` STRIP_ASSUME_TAC o CONJUNCT2 o
+    GEN_REWRITE_RULE I [integral_element]) THEN
+  MP_TAC(ISPECL [`r:A ring`; `k:B ring`; `j:A->B`; `q:(1->num)->A`;
+                 `minimal_polynomial (k,l) (g:B->C) x`]
+    INTEGRALLY_CLOSED_MONIC_FACTOR) THEN
+  ASM_SIMP_TAC[] THEN
+  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `f:(1->num)->A` THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  X_GEN_TAC `p:(1->num)->A` THEN DISCH_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `k:B ring`; `j:A->B`; `f:(1->num)->A`;
+                 `p:(1->num)->A`] MONIC_DIVIDES_MONOMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[]);;
 
 let INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES = prove
  (`!r s (h:A->B) x.
@@ -3279,6 +3388,8 @@ let INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES = prove
   REPEAT STRIP_TAC THEN
   FIRST_ASSUM(ASSUME_TAC o CONJUNCT1 o
     GEN_REWRITE_RULE I [integrally_closed]) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP INTEGRAL_ELEMENT_IN_CARRIER) THEN
   ABBREV_TAC `j = ring_fractionate r {a:A | ring_regular r a}` THEN
   ABBREV_TAC `i = ring_fractionate s {b:B | ring_regular s b}` THEN
   SUBGOAL_THEN
@@ -3290,65 +3401,26 @@ let INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES = prove
     ASM_REWRITE_TAC[FIELD_OF_FRACTIONS_FRACTION_RING; FRACTION_FIELD;
                     RING_MONOMORPHISM_FRACTIONATE];
     ALL_TAC] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o
-    MATCH_MP FIELD_OF_FRACTIONS_IMP_MONOMORPHISM) THEN
   SUBGOAL_THEN
-   `ring_homomorphism(r,s) (h:A->B) /\
-    ring_homomorphism(s,fraction_ring s) (i:B->B#B->bool) /\
-    ring_monomorphism(r,fraction_ring s) (i o h)`
+   `?G. field_extension(fraction_ring r,fraction_ring s) G /\
+        !a. a IN ring_carrier r
+            ==> G((j:A->A#A->bool) a) = (i:B->B#B->bool) ((h:A->B) a)`
   STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_MONOMORPHISM_IMP_HOMOMORPHISM;
-                  RING_MONOMORPHISM_COMPOSE];
+   [MP_TAC(ISPECL
+     [`r:A ring`; `fraction_ring r:(A#A->bool)ring`; `j:A->A#A->bool`;
+      `fraction_ring s:(B#B->bool)ring`; `(i:B->B#B->bool) o (h:A->B)`]
+     FRACTION_FIELD_MAP) THEN
+    ASM_REWRITE_TAC[o_THM; field_extension] THEN
+    ASM_MESON_TAC[RING_MONOMORPHISM_COMPOSE; FRACTION_FIELD];
     ALL_TAC] THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `fraction_ring r:(A#A->bool)ring`; `j:A->A#A->bool`;
-    `fraction_ring s:(B#B->bool)ring`; `(i:B->B#B->bool) o (h:A->B)`]
-   FRACTION_FIELD_MAP) THEN
-  ASM_REWRITE_TAC[o_THM] THEN
-  ABBREV_TAC
-   `G = fraction_field_map (r,fraction_ring r) (j:A->A#A->bool)
-          (fraction_ring s) ((i:B->B#B->bool) o (h:A->B))` THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `field_extension(fraction_ring r,fraction_ring s)
-      (G:(A#A->bool)->(B#B->bool))`
-  ASSUME_TAC THENL [ASM_REWRITE_TAC[field_extension]; ALL_TAC] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FIELD_EXTENSION_IMP_HOMOMORPHISM) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP INTEGRAL_ELEMENT_IN_CARRIER) THEN
-  SUBGOAL_THEN
-   `algebraic_over (fraction_ring r,fraction_ring s)
-      (G:(A#A->bool)->(B#B->bool)) ((i:B->B#B->bool) x)`
-  ASSUME_TAC THENL
-   [FIRST_ASSUM(fun th ->
-      REWRITE_TAC[GSYM(MATCH_MP INTEGRAL_OVER_FIELD_EQ_ALGEBRAIC th)]) THEN
-    MATCH_MP_TAC INTEGRAL_ELEMENT_HOMOMORPHIC_IMAGE_GEN THEN
-    MAP_EVERY EXISTS_TAC
-     [`r:A ring`; `s:B ring`; `h:A->B`; `j:A->A#A->bool`] THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`G:(A#A->bool)->(B#B->bool)`;
-                 `fraction_ring r:(A#A->bool)ring`;
-                 `fraction_ring s:(B#B->bool)ring`; `(i:B->B#B->bool) x`]
-    MINIMAL_POLYNOMIAL) THEN
-  ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC
-   `f0 = minimal_polynomial (fraction_ring r,fraction_ring s)
-           (G:(A#A->bool)->(B#B->bool)) ((i:B->B#B->bool) x)` THEN
-  STRIP_TAC THEN
   SUBGOAL_THEN
    `!p. p IN ring_carrier(poly_ring r (:1))
-        ==> (ring_divides (poly_ring (fraction_ring r) (:1)) f0
-               ((j:A->A#A->bool) o p) <=>
+        ==> (poly_extend (r,fraction_ring s) (G o (j:A->A#A->bool))
+                         (\v:1. (i:B->B#B->bool) x) p =
+             ring_0(fraction_ring s) <=>
              poly_extend (r,s) (h:A->B) (\v. x) p = ring_0 s)`
-  (LABEL_TAC "key") THENL
-   [X_GEN_TAC `p:(1->num)->A` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`G:(A#A->bool)->(B#B->bool)`;
-                   `fraction_ring r:(A#A->bool)ring`;
-                   `fraction_ring s:(B#B->bool)ring`; `(i:B->B#B->bool) x`;
-                   `(j:A->A#A->bool) o (p:(1->num)->A)`]
-      MINIMAL_POLYNOMIAL_DIVIDES) THEN
-    ASM_SIMP_TAC[IN_RING_POLYNOMIAL_CARRIER_COMPOSE] THEN
-    DISCH_THEN SUBST1_TAC THEN
+  ASSUME_TAC THENL
+   [REPEAT STRIP_TAC THEN
     MP_TAC(ISPECL [`s:B ring`; `fraction_ring s:(B#B->bool)ring`;
                    `i:B->B#B->bool`;
                    `poly_extend (r,s) (h:A->B) (\v:1. x) (p:(1->num)->A)`]
@@ -3358,36 +3430,26 @@ let INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_DIVIDES = prove
     MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `fraction_ring s:(B#B->bool)ring`;
                    `h:A->B`; `(:1)`; `\v:1. (x:B)`; `i:B->B#B->bool`;
                    `p:(1->num)->A`] POLY_EXTEND_HOMOMORPHIC_IMAGE) THEN
-    ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_UNIV] THEN
-    DISCH_THEN SUBST1_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `fraction_ring r:(A#A->bool)ring`;
-                   `fraction_ring s:(B#B->bool)ring`; `j:A->A#A->bool`;
-                   `G:(A#A->bool)->(B#B->bool)`; `\v:1. (i:B->B#B->bool) x`;
-                   `p:(1->num)->A`] POLY_EXTEND_COMPOSE_COEFFS) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
-    MATCH_MP_TAC POLY_EXTEND_EQ THEN EXISTS_TAC `(:1)` THEN
-    ASM_SIMP_TAC[o_THM; IN_UNIV] THEN
-    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER];
+    ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE;
+                 RING_MONOMORPHISM_IMP_HOMOMORPHISM] THEN
+    DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC POLY_EXTEND_EQ THEN
+    EXISTS_TAC `(:1)` THEN ASM_SIMP_TAC[o_THM] THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER;
+                  RING_MONOMORPHISM_IMP_HOMOMORPHISM];
     ALL_TAC] THEN
-  FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [integral_element]) THEN
-  DISCH_THEN(X_CHOOSE_THEN `q:(1->num)->A` STRIP_ASSUME_TAC o CONJUNCT2) THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `fraction_ring r:(A#A->bool)ring`; `j:A->A#A->bool`;
-    `q:(1->num)->A`; `f0:(1->num)->A#A->bool`]
-   INTEGRALLY_CLOSED_MONIC_FACTOR) THEN
-  ASM_SIMP_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN
-  X_GEN_TAC `f:(1->num)->A` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-   (SUBST_ALL_TAC o SYM))) THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-   [REMOVE_THEN "key" (fun th ->
-      ASM_SIMP_TAC[GSYM th; RING_DIVIDES_REFL;
-                   IN_RING_POLYNOMIAL_CARRIER_COMPOSE]);
-    X_GEN_TAC `g:(1->num)->A` THEN STRIP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `fraction_ring r:(A#A->bool)ring`;
-                   `j:A->A#A->bool`; `f:(1->num)->A`; `g:(1->num)->A`]
-      MONIC_DIVIDES_MONOMORPHIC_IMAGE) THEN
-    ASM_SIMP_TAC[]]);;
+   [`r:A ring`; `fraction_ring r:(A#A->bool)ring`;
+    `fraction_ring s:(B#B->bool)ring`; `j:A->A#A->bool`;
+    `G:(A#A->bool)->(B#B->bool)`; `(i:B->B#B->bool) x`]
+   INTEGRALLY_CLOSED_MINIMAL_POLYNOMIAL_EXISTS) THEN
+  ANTS_TAC THENL
+   [ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC INTEGRAL_ELEMENT_HOMOMORPHIC_IMAGE_GEN THEN
+    MAP_EVERY EXISTS_TAC [`r:A ring`; `s:B ring`; `h:A->B`; `\a:A. a`] THEN
+    ASM_SIMP_TAC[RING_HOMOMORPHISM_ID; o_THM;
+                 RING_MONOMORPHISM_IMP_HOMOMORPHISM];
+    MATCH_MP_TAC MONO_EXISTS THEN
+    ASM_MESON_TAC[RING_DIVIDES_REFL]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Integrality depends on the structure map only through its values on the   *)

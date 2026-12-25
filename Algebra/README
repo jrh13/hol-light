@@ -31,10 +31,10 @@ files of this directory. No file needs Multivariate/. The files contain no
 priority settings and load under any of prioritize_num(), prioritize_int()
 and prioritize_real() (the library files they need leave
 prioritize_num()). From a fresh hol.ml, loadt "Algebra/make.ml" takes
-about 6 and a quarter minutes of CPU time: nearly 4 minutes for the library
-files on rings, groups and fields with the three files of ANT/, and nearly
-two and a half minutes for the twenty-six files of this directory, which
-hold about 2,900 theorems and 240 definitions in 87,400 lines.
+about 6 and a half minutes of CPU time: nearly 4 minutes for the library
+files on rings, groups and fields with the three files of ANT/, and a little
+over two and a half minutes for the twenty-six files of this directory,
+which hold about 3,160 theorems and 239 definitions in 89,500 lines.
 
 CONVENTIONS
 

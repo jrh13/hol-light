@@ -245,8 +245,8 @@ let MODULE_BILINEAR_RING_VECTOR_MODULE_REAL_RING = prove
 (* matrix of c is c %% mat 1. The equations are between the functions, so    *)
 (* that they also rewrite, for example, ring_matrix_mul real_ring in         *)
 (* group_mul (general_linear_group real_ring) = ring_matrix_mul real_ring.   *)
-(* The 2 x 2 matrix ring_mat2 a b c d is vector[vector[a;b]; vector[c;d]],   *)
-(* for entries of any type.                                                  *)
+(* (That ring_mat2 a b c d is vector[vector[a;b]; vector[c;d]] is            *)
+(* RING_MAT2_VECTOR in Algebra/matrix_groups.ml.)                            *)
 (* ------------------------------------------------------------------------- *)
 
 let RING_MATRIX_REAL_RING = prove
@@ -313,10 +313,6 @@ let RING_MATRIX_OF_REAL_RING = prove
  (`ring_matrix_of real_ring = (matrix:(real^N->real^M)->real^N^M)`,
   REWRITE_TAC[FUN_EQ_THM; ring_matrix_of; matrix;
               RING_VECTOR_BASIS_REAL_RING]);;
-
-let RING_MAT2_VECTOR = prove
- (`!a b c d:A. ring_mat2 a b c d = vector[vector[a;b]; vector[c;d]]`,
-  SIMP_TAC[CART_EQ; DIMINDEX_2; FORALL_2; RING_MAT2_COMPONENT; VECTOR_2]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Inverses and the linear groups. A real matrix has a unit determinant iff  *)

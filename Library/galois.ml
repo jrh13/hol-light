@@ -11305,10 +11305,13 @@ let MAXIMAL_ABELIAN_SUBFIELD_FIXED_FIELD = prove
 (* ------------------------------------------------------------------------- *)
 (* The finite abelian subfields, and so the maximal abelian extension,       *)
 (* depend on the embedding of k only through its values                      *)
-(* (FINITE_ABELIAN_SUBFIELDS_EQ, MAXIMAL_ABELIAN_SUBFIELD_EQ), and an        *)
-(* isomorphism h of the top field carries them to those of the image         *)
-(* (FINITE_ABELIAN_SUBFIELDS_TRANSPORT, with the converse                    *)
-(* FINITE_ABELIAN_SUBFIELDS_TRANSPORT_INV, and                               *)
+(* (FINITE_ABELIAN_SUBFIELDS_EQ, MAXIMAL_ABELIAN_SUBFIELD_EQ). A field       *)
+(* extension h of the top field maps a finite abelian subfield to one of the *)
+(* target, and so the maximal abelian extension into that of the target      *)
+(* (FINITE_ABELIAN_SUBFIELDS_HOMOMORPHIC_IMAGE,                              *)
+(* MAXIMAL_ABELIAN_SUBFIELD_HOMOMORPHIC_IMAGE); an isomorphism h carries     *)
+(* them to those of the image (FINITE_ABELIAN_SUBFIELDS_TRANSPORT, with the  *)
+(* converse FINITE_ABELIAN_SUBFIELDS_TRANSPORT_INV, and                      *)
 (* MAXIMAL_ABELIAN_SUBFIELD_TRANSPORT; compare                               *)
 (* FINITE_GALOIS_SUBFIELDS_TRANSPORT).                                       *)
 (* ------------------------------------------------------------------------- *)
@@ -11333,33 +11336,41 @@ let MAXIMAL_ABELIAN_SUBFIELD_EQ = prove
             maximal_abelian_subfield (k,l) f`,
   SIMP_TAC[maximal_abelian_subfield; FINITE_ABELIAN_SUBFIELDS_EQ]);;
 
+let FINITE_ABELIAN_SUBFIELDS_HOMOMORPHIC_IMAGE = prove
+ (`!(k:A ring) (c:B ring) (c':C ring) j h e.
+        field_extension(c,c') h /\ e IN finite_abelian_subfields (k,c) j
+        ==> IMAGE h e IN finite_abelian_subfields (k,c') (h o j)`,
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[IN_FINITE_ABELIAN_SUBFIELDS; IN_FINITE_GALOIS_SUBFIELDS;
+              field_extension] THEN
+  STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
+  MP_TAC(ISPECL [`j:A->B`; `h:B->C`; `k:A ring`;
+                 `subfield_generated c (e:B->bool)`; `c':C ring`]
+    FINITE_EXTENSION_HOMOMORPHIC_IMAGE) THEN
+  MP_TAC(ISPECL [`j:A->B`; `h:B->C`; `k:A ring`;
+                 `subfield_generated c (e:B->bool)`; `c':C ring`]
+    GALOIS_EXTENSION_HOMOMORPHIC_IMAGE) THEN
+  ASM_SIMP_TAC[RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED;
+               CARRIER_SUBFIELD_GENERATED_SUBFIELD; IMAGE_o;
+               IMAGE_SUBSET] THEN
+  REPEAT STRIP_TAC THENL
+   [ASM_MESON_TAC[SUBFIELD_OF_MONOMORPHIC_IMAGE];
+    ASM_MESON_TAC[ISOMORPHIC_GROUP_ABELIANNESS]]);;
+
+let MAXIMAL_ABELIAN_SUBFIELD_HOMOMORPHIC_IMAGE = prove
+ (`!(k:A ring) (c:B ring) (c':C ring) j h.
+        field_extension(c,c') h
+        ==> IMAGE h (maximal_abelian_subfield (k,c) j) SUBSET
+            maximal_abelian_subfield (k,c') (h o j)`,
+  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_MAXIMAL_ABELIAN_SUBFIELD] THEN
+  MESON_TAC[FINITE_ABELIAN_SUBFIELDS_HOMOMORPHIC_IMAGE; FUN_IN_IMAGE]);;
+
 let FINITE_ABELIAN_SUBFIELDS_TRANSPORT = prove
  (`!(k:A ring) (c:B ring) (c':C ring) j h h' e.
         ring_isomorphisms(c,c') (h,h') /\
         e IN finite_abelian_subfields (k,c) j
         ==> IMAGE h e IN finite_abelian_subfields (k,c') (h o j)`,
-  let lemma = prove
-   (`!(k:A ring) (c:B ring) (c':C ring) j h h' e.
-          field c /\ ring_isomorphisms(c,c') (h,h') /\
-          e IN finite_abelian_subfields (k,c) j
-          ==> IMAGE h e IN finite_abelian_subfields (k,c') (h o j)`,
-    REPEAT GEN_TAC THEN REWRITE_TAC[IN_FINITE_ABELIAN_SUBFIELDS] THEN
-    STRIP_TAC THEN CONJ_TAC THENL
-     [ASM_SMT_TAC[FINITE_GALOIS_SUBFIELDS_TRANSPORT]; ALL_TAC] THEN
-    SUBGOAL_THEN `field(c':C ring) /\ ring_homomorphism(c:B ring,c') h`
-    STRIP_ASSUME_TAC THENL
-     [ASM_SMT_TAC[ISOMORPHIC_RING_FIELDNESS; isomorphic_ring;
-                  RING_ISOMORPHISMS_IMP_ISOMORPHISM; ring_isomorphisms];
-      ALL_TAC] THEN
-    FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I
-      [IN_FINITE_GALOIS_SUBFIELDS]) THEN
-    MP_TAC(ISPECL [`j:A->B`; `h:B->C`; `k:A ring`;
-                   `subfield_generated c (e:B->bool)`; `c':C ring`]
-      GALOIS_EXTENSION_HOMOMORPHIC_IMAGE) THEN
-    ASM_SIMP_TAC[RING_HOMOMORPHISM_FROM_SUBFIELD_GENERATED;
-                 CARRIER_SUBFIELD_GENERATED_SUBFIELD] THEN
-    DISCH_THEN(MP_TAC o MATCH_MP ISOMORPHIC_GROUP_ABELIANNESS o CONJUNCT2) THEN
-    ASM_REWRITE_TAC[]) in
   REPEAT STRIP_TAC THEN
   SUBGOAL_THEN `(e:B->bool) subfield_of c` ASSUME_TAC THENL
    [ASM_MESON_TAC[IN_FINITE_ABELIAN_SUBFIELDS; IN_FINITE_GALOIS_SUBFIELDS];
@@ -11370,10 +11381,12 @@ let FINITE_ABELIAN_SUBFIELDS_TRANSPORT = prove
   MP_TAC(ISPECL
    [`k:A ring`; `subfield_generated c (e:B->bool)`;
     `subfield_generated c' (IMAGE (h:B->C) e)`; `j:A->B`; `h:B->C`;
-    `h':C->B`; `e:B->bool`] lemma) THEN
+    `e:B->bool`] FINITE_ABELIAN_SUBFIELDS_HOMOMORPHIC_IMAGE) THEN
   ASM_SIMP_TAC[FINITE_ABELIAN_SUBFIELDS_SUBFIELD_GENERATED; SUBSET_REFL] THEN
   DISCH_THEN MATCH_MP_TAC THEN
-  ASM_REWRITE_TAC[FIELD_SUBFIELD_GENERATED_EQ]);;
+  ASM_REWRITE_TAC[field_extension; FIELD_SUBFIELD_GENERATED_EQ] THEN
+  ASM_MESON_TAC[RING_ISOMORPHISMS_IMP_ISOMORPHISM;
+                RING_ISOMORPHISM_IMP_MONOMORPHISM]);;
 
 let FINITE_ABELIAN_SUBFIELDS_TRANSPORT_INV = prove
  (`!(k:A ring) (c:B ring) (c':C ring) j h h' e'.

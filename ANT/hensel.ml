@@ -30,9 +30,9 @@
 (* degree below deg g, such that f = G H mod m^k                             *)
 (* (HENSEL_LEMMA_FACTORIZATION, from the step HENSEL_FACTORIZATION_STEP).    *)
 (*                                                                           *)
-(* Roots congruent modulo m are also equal when m lies in the Jacobson       *)
-(* radical and f1(a) is a unit (HENSEL_ROOT_UNIQUE_JACOBSON), and when r is  *)
-(* an integral domain and f1(a) is not in m (HENSEL_ROOT_UNIQUE_DOMAIN).     *)
+(* Roots congruent modulo the Jacobson radical are also equal when f1(a) is  *)
+(* a unit (HENSEL_ROOT_UNIQUE_JACOBSON), and roots congruent modulo m when r *)
+(* is an integral domain and f1(a) is not in m (HENSEL_ROOT_UNIQUE_DOMAIN).  *)
 (*                                                                           *)
 (* The integer case, with congruences modulo the powers of an integer n:     *)
 (* HENSEL_LEMMA_INTEGER; power residues modulo n^k                           *)
@@ -484,20 +484,19 @@ let HENSEL_ROOT_UNIQUE = prove
   EXISTS_TAC `f:(1->num)->A` THEN
   ASM_SIMP_TAC[IN_RING_IDEAL_0; RING_IDEAL_IDEAL_POW]);;
 
-(* Two more cases in which roots congruent modulo m are equal, by the Taylor *)
+(* Two more cases in which congruent roots are equal, by the Taylor          *)
 (* expansion 0 = f(a + h) = h (f1(a) + h g) for the difference h             *)
-(* (POLY_EVAL_SUB_TAYLOR). If m lies in the Jacobson radical and f1(a) is a  *)
+(* (POLY_EVAL_SUB_TAYLOR). If h lies in the Jacobson radical and f1(a) is a  *)
 (* unit, the second factor is a unit, being one modulo the radical           *)
-(* (RING_UNIT_LIFT_JACOBSON_RADICAL). If r is an integral domain and f1(a)   *)
-(* is not in m, the second factor is not zero.                               *)
+(* (RING_UNIT_LIFT_JACOBSON_RADICAL). If r is an integral domain, h lies in  *)
+(* an ideal m and f1(a) is not in m, the second factor is not zero.          *)
 
 let HENSEL_ROOT_UNIQUE_JACOBSON = prove
- (`!r m f a b:A.
-        m SUBSET jacobson_radical r /\
+ (`!r f a b:A.
         f IN ring_carrier(poly_ring r (:1)) /\
         a IN ring_carrier r /\ b IN ring_carrier r /\
         poly_eval r f a = ring_0 r /\ poly_eval r f b = ring_0 r /\
-        ring_sub r b a IN m /\
+        ring_sub r b a IN jacobson_radical r /\
         ring_unit r (poly_eval r (poly_deriv r f) a)
         ==> b = a`,
   REPEAT STRIP_TAC THEN
@@ -512,8 +511,8 @@ let HENSEL_ROOT_UNIQUE_JACOBSON = prove
    `(d:A) IN ring_carrier r /\ (h:A) IN jacobson_radical r /\
     h IN ring_carrier r`
   STRIP_ASSUME_TAC THENL
-   [MAP_EVERY EXPAND_TAC ["d"; "h"] THEN
-    ASM_SIMP_TAC[POLY_EVAL; RING_SUB] THEN ASM SET_TAC[];
+   [ASM_REWRITE_TAC[] THEN MAP_EVERY EXPAND_TAC ["d"; "h"] THEN
+    ASM_SIMP_TAC[POLY_EVAL; RING_SUB];
     ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_THEN `g:A` (CONJUNCTS_THEN2 ASSUME_TAC
    (ASSUME_TAC o SYM))) THEN

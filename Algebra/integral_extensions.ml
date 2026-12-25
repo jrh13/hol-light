@@ -3,10 +3,10 @@
 (* Introduction to Commutative Algebra): finite algebras, integrality over   *)
 (* an ideal, going down.                                                     *)
 (*                                                                           *)
-(* The file continues ANT/integral.ml and ANT/integral_primes.ml, which have *)
-(* integral_element, integral_extension and integrally_closed with their     *)
-(* theory in terms of rings alone, up to lying over and going up. One notion *)
-(* is defined here:                                                          *)
+(* The file continues ANT/integral.ml, which has integral_element,           *)
+(* integral_extension and integrally_closed with their theory in terms of    *)
+(* rings alone (lying over and going up are in ANT/integral_primes.ml, which *)
+(* this file does not need). One notion is defined here:                     *)
 (*                                                                           *)
 (*   integral_over_ideal (r,s) h j x   <=> x is a root of a monic polynomial *)
 (*                                         over r, mapped into s by h, whose *)
@@ -19,7 +19,9 @@
 (* conditions for integral elements, and an algebra is finite iff it is      *)
 (* integral and of finite type (FINITE_ALGEBRA_EQ_INTEGRAL_FINITE_TYPE); for *)
 (* an integral extension the elements integral over an ideal j are those of  *)
-(* the radical of the extension of j (INTEGRAL_OVER_IDEAL_EQ_RADICAL); the   *)
+(* the radical of the extension of j (INTEGRAL_OVER_IDEAL_EQ_RADICAL), and   *)
+(* for any homomorphism those of the radical of the extension of j to the    *)
+(* integral closure (INTEGRAL_OVER_IDEAL_EQ_RADICAL_INTEGRAL_CLOSURE); the   *)
 (* minimal polynomial over an integrally closed domain; going down           *)
 (* (INTEGRAL_EXTENSION_GOING_DOWN).                                          *)
 (* ========================================================================= *)
@@ -413,6 +415,73 @@ let INTEGRAL_OVER_IDEAL_CARRIER = prove
   REWRITE_TAC[integral_over_ideal; integral_element] THEN
   MESON_TAC[COEFF_IN_CARRIER_ALT; RING_POLYNOMIAL]);;
 
+(* The explicit form, as INTEGRAL_ELEMENT_EXPLICIT of ANT/integral.ml: x is  *)
+(* integral over j iff x^n + h(c (n-1)) x^(n-1) + ... + h(c 0) = 0 for some  *)
+(* n and some c 0, ..., c (n-1) in j. The set j need not be an ideal.        *)
+let INTEGRAL_OVER_IDEAL_EXPLICIT = prove
+ (`!r s (h:A->B) j x.
+        ring_homomorphism(r,s) h
+        ==> (integral_over_ideal (r,s) h j x <=>
+             x IN ring_carrier s /\
+             ?n c. (!i. i < n ==> c i IN ring_carrier r /\ c i IN j) /\
+                   ring_add s (ring_pow s x n)
+                     (ring_sum s {i | i < n}
+                        (\i. ring_mul s (h(c i)) (ring_pow s x i))) =
+                   ring_0 s)`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[integral_over_ideal] THEN
+  ASM_CASES_TAC `(x:B) IN ring_carrier s` THEN ASM_REWRITE_TAC[] THEN
+  EQ_TAC THENL
+   [DISCH_THEN(X_CHOOSE_THEN `p:(1->num)->A` (CONJUNCTS_THEN2 ASSUME_TAC
+     (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+       (SUBST1_TAC o SYM))))) THEN
+    MAP_EVERY EXISTS_TAC
+     [`poly_deg r (p:(1->num)->A)`; `\i. coeff i (p:(1->num)->A)`] THEN
+    ASM_SIMP_TAC[COEFF_IN_CARRIER_ALT; RING_POLYNOMIAL] THEN
+    CONV_TAC SYM_CONV THEN MATCH_MP_TAC POLY_EXTEND_MONIC_UNIVARIATE THEN
+    ASM_REWRITE_TAC[];
+    DISCH_THEN(X_CHOOSE_THEN `n:num` (X_CHOOSE_THEN `c:num->A`
+      (CONJUNCTS_THEN2 ASSUME_TAC (LABEL_TAC "rel"))))] THEN
+  ASM_CASES_TAC `trivial_ring (r:A ring)` THENL
+   [EXISTS_TAC `poly_1 r:(1->num)->A` THEN
+    SUBGOAL_THEN `poly_1 r IN ring_carrier(poly_ring (r:A ring) (:1))`
+    ASSUME_TAC THENL
+     [MESON_TAC[POLY_RING_CLAUSES; RING_1]; ASM_REWRITE_TAC[MONIC_POLY_1]] THEN
+    REWRITE_TAC[POLY_DEG_1; LT] THEN
+    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `poly_1 r:(1->num)->A`;
+                   `\v:1. (x:B)`] POLY_EXTEND) THEN
+    ASM_MESON_TAC[TRIVIAL_RING_HOMOMORPHIC_IMAGE; trivial_ring; IN_SING];
+    ALL_TAC] THEN
+  ABBREV_TAC
+   `p = \m:1->num. if m one = n then ring_1 r
+                   else if m one < n then (c:num->A) (m one)
+                   else ring_0 r` THEN
+  SUBGOAL_THEN
+   `!i. coeff i (p:(1->num)->A) =
+        if i = n then ring_1 r else if i < n then c i else ring_0 r`
+  ASSUME_TAC THENL [EXPAND_TAC "p" THEN REWRITE_TAC[COEFF]; ALL_TAC] THEN
+  SUBGOAL_THEN `ring_polynomial r (p:(1->num)->A)` ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[RING_POLYNOMIAL_COEFF] THEN CONJ_TAC THENL
+     [ASM_MESON_TAC[RING_0; RING_1]; ALL_TAC] THEN
+    MATCH_MP_TAC FINITE_SUBSET THEN EXISTS_TAC `{i:num | i <= n}` THEN
+    REWRITE_TAC[FINITE_NUMSEG_LE; SUBSET; IN_ELIM_THM] THEN
+    MESON_TAC[LE_LT];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `poly_deg r (p:(1->num)->A) = n` ASSUME_TAC THENL
+   [MATCH_MP_TAC POLY_DEG_EQ_COEFF THEN
+    ASM_SIMP_TAC[RING_POLYNOMIAL_IMP_POWERSERIES; GSYM TRIVIAL_RING_10] THEN
+    MESON_TAC[LE_LT];
+    ALL_TAC] THEN
+  EXISTS_TAC `p:(1->num)->A` THEN
+  SUBGOAL_THEN `monic r (p:(1->num)->A)` ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[monic]; ALL_TAC] THEN
+  ASM_SIMP_TAC[GSYM RING_POLYNOMIAL; LT_IMP_NE] THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `x:B`; `p:(1->num)->A`]
+    POLY_EXTEND_MONIC_UNIVARIATE) THEN
+  ASM_REWRITE_TAC[GSYM RING_POLYNOMIAL] THEN DISCH_THEN SUBST1_TAC THEN
+  USE_THEN "rel" (fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
+  AP_TERM_TAC THEN MATCH_MP_TAC RING_SUM_EQ THEN
+  SIMP_TAC[IN_ELIM_THM; LT_IMP_NE]);;
+
 (* ------------------------------------------------------------------------- *)
 (* The minimal polynomial over an integrally closed domain: for r integrally *)
 (* closed, s a domain containing r and x in s integral over r, some monic    *)
@@ -474,9 +543,10 @@ let INTEGRAL_OVER_IDEAL_MINIMAL_POLYNOMIAL = prove
 (* of j is integral over j (INTEGRAL_OVER_IDEAL_GENERATED; this is the half  *)
 (* that going down needs). The determinant trick with entries in j gives a   *)
 (* characteristic polynomial whose lower coefficients lie in j               *)
-(* (RING_CHARPOLY_COEFF_IDEAL of Library/ring_det.ml), and the elements of   *)
-(* the extension act on a finite r-algebra spanned by finitely many elements *)
-(* of s.                                                                     *)
+(* (RING_CHARPOLY_COEFF_IDEAL of Library/ring_det.ml), and an element of the *)
+(* extension is a finite sum of products h(a) * c with a in j and c in s,    *)
+(* which is integral over j when the c are integral over r                   *)
+(* (INTEGRAL_OVER_IDEAL_COMBINATION).                                        *)
 (* ------------------------------------------------------------------------- *)
 
 (* The determinant trick over an ideal, as INTEGRAL_ELEMENT_FINITE_MODULE of *)
@@ -565,151 +635,71 @@ let INTEGRAL_OVER_IDEAL_FINITE_MODULE = prove
     ASM_SIMP_TAC[];
     ASM_SIMP_TAC[RING_MUL_RZERO]]);;
 
+(* A finite sum of products h(a i) * c i with the a i in an ideal j and the  *)
+(* c i integral over r is integral over j. The c i lie in a finite span g    *)
+(* that contains 1 and is stable under them (INTEGRAL_SPAN_FINITE_SET of     *)
+(* ANT/integral.ml), and the sum times an element of g is a combination of   *)
+(* g with coefficients in j (RING_SPAN_IDEAL_COMBINATION).                   *)
+let INTEGRAL_OVER_IDEAL_COMBINATION = prove
+ (`!r s (h:A->B) j (k:K->bool) a c.
+        ring_homomorphism(r,s) h /\ ring_ideal r j /\ FINITE k /\
+        (!i. i IN k ==> a i IN j /\ integral_element (r,s) h (c i))
+        ==> integral_over_ideal (r,s) h j
+             (ring_sum s k (\i. ring_mul s (h(a i)) (c i)))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `IMAGE (c:K->B) k`]
+    INTEGRAL_SPAN_FINITE_SET) THEN
+  ASM_SIMP_TAC[FINITE_IMAGE; FORALL_IN_IMAGE] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g:B->bool` STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN
+   `(!e. e IN g ==> (e:B) IN ring_carrier s) /\
+    (!i. i IN k ==> (h:A->B) (a i) IN ring_carrier s) /\
+    (!i. i IN k ==> (c:K->B) i IN ring_carrier s)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[SUBSET; RING_IDEAL_IMP_SUBSET; RING_HOMOMORPHISM_IN_CARRIER;
+                  INTEGRAL_ELEMENT_IN_CARRIER];
+    ALL_TAC] THEN
+  MATCH_MP_TAC(INST_TYPE [`:B`,`:K`] INTEGRAL_OVER_IDEAL_FINITE_MODULE) THEN
+  MAP_EVERY EXISTS_TAC [`g:B->bool`; `\e:B. e`] THEN
+  ASM_REWRITE_TAC[RING_SUM] THEN CONJ_TAC THENL
+   [UNDISCH_TAC `ring_1 s IN ring_span (r,s) (h:A->B) g` THEN
+    ASM_SIMP_TAC[RING_SPAN_FINITE; IN_ELIM_THM] THEN MESON_TAC[];
+    X_GEN_TAC `e:B` THEN DISCH_TAC] THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `j:A->bool`; `g:B->bool`;
+                 `k:K->bool`; `a:K->A`; `\i:K. ring_mul s (c i) (e:B)`]
+    RING_SPAN_IDEAL_COMBINATION) THEN
+  ASM_SIMP_TAC[RING_SPAN_INC] THEN MATCH_MP_TAC MONO_EXISTS THEN
+  GEN_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  FIRST_X_ASSUM(SUBST1_TAC o SYM) THEN
+  ASM_SIMP_TAC[GSYM RING_SUM_RMUL; RING_MUL] THEN
+  MATCH_MP_TAC RING_SUM_EQ THEN ASM_SIMP_TAC[RING_MUL_ASSOC]);;
+
+let INTEGRAL_OVER_IDEAL_0 = prove
+ (`!r s (h:A->B) j.
+        ring_homomorphism (r,s) h /\ ring_ideal r j
+        ==> integral_over_ideal (r,s) h j (ring_0 s)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `j:A->bool`; `{}:B->bool`]
+    INTEGRAL_OVER_IDEAL_COMBINATION) THEN
+  ASM_REWRITE_TAC[FINITE_EMPTY; NOT_IN_EMPTY; RING_SUM_CLAUSES]);;
+
 let INTEGRAL_OVER_IDEAL_GENERATED = prove
  (`!r s (h:A->B) j y.
         integral_extension (r,s) h /\ ring_ideal r j /\
         y IN ideal_generated s (IMAGE h j)
         ==> integral_over_ideal (r,s) h j y`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP INTEGRAL_EXTENSION_IMP_HOMOMORPHISM) THEN
-  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[SUBSET] o
-    MATCH_MP RING_IDEAL_IMP_SUBSET) THEN
-  SUBGOAL_THEN `(y:B) IN ring_carrier s` ASSUME_TAC THENL
-   [ASM_MESON_TAC[IDEAL_GENERATED_SUBSET; SUBSET]; ALL_TAC] THEN
-  UNDISCH_TAC `(y:B) IN ideal_generated s (IMAGE (h:A->B) j)` THEN
-  REWRITE_TAC[IDEAL_GENERATED_EXPLICIT; IN_ELIM_THM] THEN
-  DISCH_THEN(X_CHOOSE_THEN `k:B->bool` (X_CHOOSE_THEN `c:B->B`
-    (CONJUNCTS_THEN2 STRIP_ASSUME_TAC ASSUME_TAC))) THEN
+  REPEAT GEN_TAC THEN
+  REWRITE_TAC[integral_extension; IDEAL_GENERATED_EXPLICIT; IN_ELIM_THM] THEN
+  REWRITE_TAC[IMP_CONJ; LEFT_IMP_EXISTS_THM] THEN REPEAT DISCH_TAC THEN
+  MAP_EVERY X_GEN_TAC [`k:B->bool`; `c:B->B`] THEN REPEAT DISCH_TAC THEN
   SUBGOAL_THEN `?a:B->A. !z. z IN k ==> a z IN j /\ (h:A->B)(a z) = z`
   STRIP_ASSUME_TAC THENL
-   [REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM] THEN
-    UNDISCH_TAC `k SUBSET IMAGE (h:A->B) j` THEN
-    REWRITE_TAC[SUBSET; IN_IMAGE] THEN MESON_TAC[];
+   [REWRITE_TAC[GSYM SKOLEM_THM; RIGHT_EXISTS_IMP_THM] THEN ASM SET_TAC[];
     ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `IMAGE (c:B->B) k`]
-    FINITE_ALGEBRA_SUBRING_GENERATED_INTEGRAL) THEN
-  ANTS_TAC THENL
-   [ASM_SIMP_TAC[FINITE_IMAGE; FORALL_IN_IMAGE] THEN
-    UNDISCH_TAC `integral_extension (r,s) (h:A->B)` THEN
-    REWRITE_TAC[integral_extension] THEN ASM_MESON_TAC[];
-    ALL_TAC] THEN
-  ONCE_REWRITE_TAC[GSYM SUBRING_GENERATED_BY_SUBRING_GENERATED] THEN
-  ABBREV_TAC
-   `T0 = ring_carrier(subring_generated s
-           (IMAGE (c:B->B) k UNION IMAGE (h:A->B) (ring_carrier r)))` THEN
-  SUBGOAL_THEN
-   `T0 subring_of (s:B ring) /\ ring_carrier(subring_generated s T0) = T0 /\
-    (!z. z IN k ==> (c:B->B) z IN T0 /\ z IN T0) /\
-    (!a. a IN ring_carrier r ==> (h:A->B) a IN T0) /\
-    (!u v. u IN T0 /\ v IN T0 ==> ring_mul s u v IN T0) /\
-    (!u. u IN T0 ==> u IN ring_carrier s)`
-  STRIP_ASSUME_TAC THENL
-   [MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
-     [EXPAND_TAC "T0" THEN REWRITE_TAC[SUBRING_SUBRING_GENERATED];
-      DISCH_TAC THEN ASM_SIMP_TAC[CARRIER_SUBRING_GENERATED_SUBRING]] THEN
-    UNDISCH_TAC `T0 subring_of (s:B ring)` THEN
-    REWRITE_TAC[subring_of; SUBSET] THEN STRIP_TAC THEN
-    ASM_REWRITE_TAC[] THEN EXPAND_TAC "T0" THEN
-    REPEAT STRIP_TAC THEN MATCH_MP_TAC SUBRING_GENERATED_INC_GEN THEN
-    REWRITE_TAC[IN_UNION; IN_IMAGE] THEN
-    ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER];
-    ALL_TAC] THEN
-  REWRITE_TAC[FINITE_ALGEBRA_RING_SPAN] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-   (X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC)) THEN
-  SUBGOAL_THEN `!u:B. u IN b ==> u IN T0` ASSUME_TAC THENL
-   [UNDISCH_TAC `b SUBSET ring_carrier(subring_generated s (T0:B->bool))` THEN
-    ASM_REWRITE_TAC[SUBSET];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!w:B. w IN T0
-          ==> ?d. (!u. u IN b ==> d u IN ring_carrier r) /\
-                  w = ring_sum s b (\u. ring_mul s ((h:A->B)(d u)) u)`
-  (LABEL_TAC "span") THENL
-   [X_GEN_TAC `w:B` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`h:A->B`; `r:A ring`; `subring_generated s (T0:B->bool)`;
-                   `b:B->bool`] RING_SPAN_FINITE) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN(MP_TAC o SPEC `w:B` o
-      REWRITE_RULE[EXTENSION]) THEN
-    ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-    MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `d:B->A` THEN
-    STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-    ASM_SIMP_TAC[RING_SUM_SUBRING_GENERATED; CONJUNCT2 SUBRING_GENERATED] THEN
-    AP_THM_TAC THEN AP_TERM_TAC THEN
-    REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN ASM_SMT_TAC[];
-    ALL_TAC] THEN
-  MATCH_MP_TAC(INST_TYPE [`:B`,`:K`] INTEGRAL_OVER_IDEAL_FINITE_MODULE) THEN
-  MAP_EVERY EXISTS_TAC [`b:B->bool`; `\u:B. u`] THEN
-  ASM_SIMP_TAC[] THEN CONJ_TAC THENL
-   [USE_THEN "span" (MP_TAC o SPEC `ring_1 s:B`) THEN
-    ANTS_TAC THENL [ASM_SMT_TAC[subring_of]; ALL_TAC] THEN
-    MATCH_MP_TAC MONO_EXISTS THEN SIMP_TAC[];
-    ALL_TAC] THEN
-  X_GEN_TAC `l:B` THEN DISCH_TAC THEN
-  SUBGOAL_THEN
-   `!z. ?d. z IN k
-            ==> (!u. u IN b ==> d u IN ring_carrier r) /\
-                ring_mul s ((c:B->B) z) l =
-                ring_sum s b (\u. ring_mul s ((h:A->B)(d u)) u)`
-  MP_TAC THENL
-   [X_GEN_TAC `z:B` THEN REWRITE_TAC[RIGHT_EXISTS_IMP_THM] THEN
-    DISCH_TAC THEN USE_THEN "span" MATCH_MP_TAC THEN ASM_SIMP_TAC[];
-    REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM]] THEN
-  X_GEN_TAC `d:B->B->A` THEN DISCH_THEN(LABEL_TAC "d") THEN
-  EXISTS_TAC
-   `\u. ring_sum r k (\z. ring_mul r ((a:B->A) z) ((d:B->B->A) z u))` THEN
-  CONJ_TAC THENL
-   [X_GEN_TAC `u:B` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
-    MATCH_MP_TAC IN_RING_IDEAL_SUM THEN ASM_REWRITE_TAC[] THEN
-    X_GEN_TAC `z:B` THEN DISCH_TAC THEN
-    MATCH_MP_TAC IN_RING_IDEAL_RMUL THEN ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  MP_TAC(INST_TYPE [`:B`,`:K`]
-    (ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] RING_HOMOMORPHISM_SUM)) THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`] RING_HOMOMORPHISM_MUL) THEN
-  ASM_REWRITE_TAC[] THEN REPEAT DISCH_TAC THEN
-  SUBGOAL_THEN
-   `(l:B) IN ring_carrier s /\
-    (!z:B. z IN k ==> z IN ring_carrier s /\ (c:B->B) z IN ring_carrier s) /\
-    (!u:B. u IN b ==> u IN ring_carrier s) /\
-    (!z u. z IN k /\ u IN b ==> (d:B->B->A) z u IN ring_carrier r) /\
-    (!z. z IN k ==> (a:B->A) z IN ring_carrier r)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!z u. z IN k /\ u IN b
-          ==> (h:A->B)((a:B->A) z) IN ring_carrier s /\
-              h((d:B->B->A) z u) IN ring_carrier s`
-  ASSUME_TAC THENL
-   [ASM_SMT_TAC[RING_HOMOMORPHISM_IN_CARRIER]; ALL_TAC] THEN
-  TRANS_TAC EQ_TRANS
-   `ring_sum s k (\z. ring_sum s b
-      (\u. ring_mul s ((h:A->B)((a:B->A) z))
-                      (ring_mul s (h((d:B->B->A) z u)) u)))` THEN
-  CONJ_TAC THENL
-   [ASM_SIMP_TAC[GSYM RING_SUM_RMUL; RING_MUL] THEN
-    MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `z:B` THEN DISCH_TAC THEN
-    REWRITE_TAC[] THEN
-    W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_LMUL o rand o snd) THEN
-    ANTS_TAC THENL [ASM_SIMP_TAC[RING_MUL]; DISCH_THEN SUBST1_TAC] THEN
-    USE_THEN "d" (MP_TAC o SPEC `z:B`) THEN
-    ANTS_TAC THENL [ASM_REWRITE_TAC[]; ALL_TAC] THEN
-    DISCH_THEN(SUBST1_TAC o SYM o CONJUNCT2) THEN
-    SUBGOAL_THEN `(h:A->B)((a:B->A) z) = z` SUBST1_TAC THENL
-     [ASM_SMT_TAC[]; ALL_TAC] THEN
-    MATCH_MP_TAC(RING_RULE
-     `ring_mul r (ring_mul r c z) l = ring_mul r z (ring_mul r c (l:B))`) THEN
-    ASM_SIMP_TAC[];
-    ALL_TAC] THEN
-  W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_SWAP o lhand o snd) THEN
-  ANTS_TAC THENL [ASM_SIMP_TAC[RING_MUL]; DISCH_THEN SUBST1_TAC] THEN
-  MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `u:B` THEN DISCH_TAC THEN
-  REWRITE_TAC[] THEN
-  ASM_SIMP_TAC[RING_MUL; o_DEF] THEN
-  ASM_SIMP_TAC[GSYM RING_SUM_RMUL; RING_MUL] THEN
-  MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `z:B` THEN DISCH_TAC THEN
-  REWRITE_TAC[] THEN ASM_SIMP_TAC[RING_MUL_ASSOC]);;
+  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `j:A->bool`; `k:B->bool`;
+                 `a:B->A`; `c:B->B`] INTEGRAL_OVER_IDEAL_COMBINATION) THEN
+  ASM_SIMP_TAC[] THEN MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN
+  MATCH_MP_TAC RING_SUM_EQ THEN ASM_MESON_TAC[RING_MUL_SYM; SUBSET]);;
 
 (* The other inclusion, for any ring homomorphism: an element integral over  *)
 (* j lies in the radical of the extension of j.                              *)
@@ -717,44 +707,31 @@ let INTEGRAL_OVER_IDEAL_IN_RADICAL = prove
  (`!r s (h:A->B) j x.
         ring_homomorphism(r,s) h /\ integral_over_ideal (r,s) h j x
         ==> x IN radical s (ideal_generated s (IMAGE h j))`,
-  REWRITE_TAC[integral_over_ideal; radical; IN_ELIM_THM] THEN
-  REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
-  EXISTS_TAC `SUC(poly_deg r (p:(1->num)->A))` THEN
-  REWRITE_TAC[NOT_SUC; ring_pow] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `x:B`; `p:(1->num)->A`]
-    POLY_EXTEND_MONIC_UNIVARIATE) THEN
-  ASM_REWRITE_TAC[] THEN
-  ABBREV_TAC `J = ideal_generated s (IMAGE (h:A->B) j)` THEN
-  SUBGOAL_THEN `ring_ideal s (J:B->bool)` ASSUME_TAC THENL
-   [EXPAND_TAC "J" THEN REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED];
-    ALL_TAC] THEN
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
+  ASM_SIMP_TAC[INTEGRAL_OVER_IDEAL_EXPLICIT] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN `n:num`
+   (X_CHOOSE_THEN `c:num->A` STRIP_ASSUME_TAC))) THEN
+  ASM_REWRITE_TAC[radical; IN_ELIM_THM] THEN
+  EXISTS_TAC `SUC n` THEN REWRITE_TAC[NOT_SUC; ring_pow] THEN
+  MATCH_MP_TAC IN_RING_IDEAL_LMUL THEN
+  ASM_REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN
   SUBGOAL_THEN
-   `ring_sum s {i | i < poly_deg r p}
-      (\i. ring_mul s ((h:A->B)(coeff i p)) (ring_pow s x i)) IN J`
-  ASSUME_TAC THENL
-   [MATCH_MP_TAC IN_RING_IDEAL_SUM THEN ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-    X_GEN_TAC `i:num` THEN DISCH_TAC THEN
-    MATCH_MP_TAC IN_RING_IDEAL_RMUL THEN ASM_SIMP_TAC[RING_POW] THEN
-    EXPAND_TAC "J" THEN MATCH_MP_TAC IDEAL_GENERATED_INC_GEN THEN
-    CONJ_TAC THENL
-     [MATCH_MP_TAC RING_HOMOMORPHISM_IN_CARRIER THEN
-      EXISTS_TAC `r:A ring` THEN ASM_REWRITE_TAC[] THEN
-      MATCH_MP_TAC COEFF_IN_CARRIER_ALT THEN
-      ASM_REWRITE_TAC[RING_POLYNOMIAL];
-      ASM_SIMP_TAC[FUN_IN_IMAGE]];
-    ALL_TAC] THEN
-  DISCH_THEN(ASSUME_TAC o SYM) THEN
-  SUBGOAL_THEN
-   `ring_pow s (x:B) (poly_deg r (p:(1->num)->A)) =
-    ring_neg s
-     (ring_sum s {i | i < poly_deg r p}
-        (\i. ring_mul s ((h:A->B)(coeff i p)) (ring_pow s x i)))`
+   `ring_pow s (x:B) n =
+    ring_neg s (ring_sum s {i | i < n}
+                 (\i. ring_mul s (h((c:num->A) i)) (ring_pow s x i)))`
   SUBST1_TAC THENL
    [MATCH_MP_TAC(REWRITE_RULE[IMP_IMP] (RING_RULE
      `ring_add s a b = ring_0 s ==> a = ring_neg s (b:B)`)) THEN
     ASM_SIMP_TAC[RING_POW; RING_SUM];
-    MATCH_MP_TAC IN_RING_IDEAL_LMUL THEN
-    ASM_SIMP_TAC[IN_RING_IDEAL_NEG]]);;
+    MATCH_MP_TAC IN_RING_IDEAL_NEG THEN
+    REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN
+    MATCH_MP_TAC IN_RING_IDEAL_SUM THEN
+    REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED; IN_ELIM_THM] THEN
+    REPEAT STRIP_TAC THEN MATCH_MP_TAC IN_RING_IDEAL_RMUL THEN
+    ASM_SIMP_TAC[RING_IDEAL_IDEAL_GENERATED; RING_POW] THEN
+    MATCH_MP_TAC IDEAL_GENERATED_INC_GEN THEN
+    ASM_MESON_TAC[RING_HOMOMORPHISM_IN_CARRIER; FUN_IN_IMAGE]]);;
 
 (* A root of an element that is integral over j is integral over j: if       *)
 (* p(x^n) = 0 for a monic p whose lower coefficients lie in j, then x is a   *)
@@ -765,87 +742,35 @@ let INTEGRAL_OVER_IDEAL_ROOT = prove
         x IN ring_carrier s /\ ~(n = 0) /\
         integral_over_ideal (r,s) h j (ring_pow s x n)
         ==> integral_over_ideal (r,s) h j x`,
-  REWRITE_TAC[integral_over_ideal] THEN REPEAT GEN_TAC THEN
-  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN ASM_REWRITE_TAC[] THEN
-  FIRST_X_ASSUM(X_CHOOSE_THEN `p:(1->num)->A` STRIP_ASSUME_TAC) THEN
-  ASM_CASES_TAC `trivial_ring (r:A ring)` THENL
-   [EXISTS_TAC `p:(1->num)->A` THEN ASM_REWRITE_TAC[] THEN
-    SUBGOAL_THEN `trivial_ring (s:B ring)` MP_TAC THENL
-     [ASM_MESON_TAC[TRIVIAL_RING_HOMOMORPHIC_IMAGE]; ALL_TAC] THEN
-    REWRITE_TAC[trivial_ring] THEN
-    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `p:(1->num)->A`;
-                   `\v:1. (x:B)`] POLY_EXTEND) THEN
-    SET_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `ring_polynomial r (p:(1->num)->A)` ASSUME_TAC THENL
-   [ASM_REWRITE_TAC[RING_POLYNOMIAL]; ALL_TAC] THEN
-  SUBGOAL_THEN `!i. coeff i (p:(1->num)->A) IN ring_carrier r` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[COEFF_IN_CARRIER_ALT]; ALL_TAC] THEN
-  ABBREV_TAC `m = poly_deg r (p:(1->num)->A)` THEN
-  ABBREV_TAC
-   `q = ring_sum (poly_ring r (:1)) {i | i < m}
-          (\i. poly_mul r (poly_const r (coeff i (p:(1->num)->A)))
-                          (poly_pow r (poly_var r one) (n * i)))` THEN
-  SUBGOAL_THEN
-   `!i. ring_polynomial r
-         (poly_mul r (poly_const r (coeff i (p:(1->num)->A)))
-                     (poly_pow r (poly_var r one) (n * i)))`
-  ASSUME_TAC THENL
-   [GEN_TAC THEN MATCH_MP_TAC RING_POLYNOMIAL_MUL THEN
-    ASM_SIMP_TAC[RING_POLYNOMIAL_CONST; RING_POLYNOMIAL_POW;
-                 RING_POLYNOMIAL_VAR];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `ring_polynomial r (q:(1->num)->A)` ASSUME_TAC THENL
-   [EXPAND_TAC "q" THEN REWRITE_TAC[RING_POLYNOMIAL; RING_SUM]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!d. coeff d (q:(1->num)->A) =
-        ring_sum r {i | i < m}
-          (\i. if d = n * i then coeff i (p:(1->num)->A) else ring_0 r)`
-  ASSUME_TAC THENL
-   [GEN_TAC THEN EXPAND_TAC "q" THEN
-    ASM_SIMP_TAC[COEFF_POLY_SUM; FINITE_NUMSEG_LT] THEN
-    ASM_SIMP_TAC[REWRITE_RULE[POLY_RING; GSYM POLY_POW_ALT]
-                  COEFF_POLY_CONST_MUL_VAR_POW];
-    ALL_TAC] THEN
-  EXISTS_TAC
-   `poly_add r (poly_pow r (poly_var r one) (n * m)) (q:(1->num)->A)` THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `poly_pow r (poly_var r one:(1->num)->A) (n * m)`;
-    `q:(1->num)->A`] MONIC_POLY_ADD_LOWER) THEN
-  ASM_SIMP_TAC[RING_POLYNOMIAL_POW; RING_POLYNOMIAL_VAR; MONIC_POLY_POW;
-               MONIC_POLY_VAR; POLY_DEG_VAR_POW; GSYM TRIVIAL_RING_10] THEN
-  ANTS_TAC THENL
-   [X_GEN_TAC `d:num` THEN DISCH_TAC THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN
-    X_GEN_TAC `i:num` THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    COND_CASES_TAC THEN REWRITE_TAC[] THEN
-    DISCH_THEN(MP_TAC o CONJUNCT1) THEN UNDISCH_TAC `n * m <= (d:num)` THEN
-    ASM_REWRITE_TAC[LE_MULT_LCANCEL] THEN REWRITE_TAC[GSYM NOT_LT] THEN
-    SIMP_TAC[];
-    STRIP_TAC THEN ASM_REWRITE_TAC[]] THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_SIMP_TAC[GSYM RING_POLYNOMIAL; RING_POLYNOMIAL_ADD;
-                 RING_POLYNOMIAL_POW; RING_POLYNOMIAL_VAR];
-    X_GEN_TAC `k:num` THEN DISCH_TAC THEN
-    ASM_REWRITE_TAC[COEFF_POLY_ADD; COEFF_POLY_VARPOW] THEN
-    ASM_SIMP_TAC[LT_IMP_NE; RING_ADD_LZERO; RING_SUM] THEN
-    MATCH_MP_TAC IN_RING_IDEAL_SUM THEN ASM_REWRITE_TAC[IN_ELIM_THM] THEN
-    X_GEN_TAC `i:num` THEN DISCH_TAC THEN COND_CASES_TAC THEN
-    ASM_SIMP_TAC[IN_RING_IDEAL_0];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `ring_pow s (x:B) n`;
-                 `p:(1->num)->A`] POLY_EXTEND_MONIC_UNIVARIATE) THEN
-  ASM_SIMP_TAC[RING_POW; RING_POW_POW] THEN DISCH_THEN SUBST1_TAC THEN
-  ASM_SIMP_TAC[POLY_EXTEND_ADD; RING_POLYNOMIAL_POW; RING_POLYNOMIAL_VAR;
-               POLY_EXTEND_VARPOW] THEN
-  AP_TERM_TAC THEN EXPAND_TAC "q" THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `s:B ring`; `h:A->B`; `(:1)`; `{i:num | i < m}`;
-    `\i. poly_mul r (poly_const r (coeff i (p:(1->num)->A)))
-                    (poly_pow r (poly_var r one) (n * i))`;
-    `\v:1. (x:B)`] POLY_EXTEND_RING_SUM) THEN
-  ASM_REWRITE_TAC[FINITE_NUMSEG_LT; GSYM RING_POLYNOMIAL] THEN
-  DISCH_THEN SUBST1_TAC THEN
-  ASM_SIMP_TAC[POLY_EXTEND_CONST_VARPOW]);;
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(REPEAT_TCL CONJUNCTS_THEN ASSUME_TAC) THEN
+  FIRST_X_ASSUM MP_TAC THEN ASM_SIMP_TAC[INTEGRAL_OVER_IDEAL_EXPLICIT] THEN
+  REWRITE_TAC[LEFT_IMP_EXISTS_THM; IMP_CONJ] THEN DISCH_THEN(K ALL_TAC) THEN
+  MAP_EVERY X_GEN_TAC [`m:num`; `c:num->A`] THEN DISCH_TAC THEN
+  DISCH_THEN(SUBST1_TAC o SYM) THEN
+  MAP_EVERY EXISTS_TAC
+   [`n * m:num`;
+    `\d. if n divides d then (c:num->A)(d DIV n) else ring_0 r`] THEN
+  CONJ_TAC THENL
+   [ASM_MESON_TAC[RDIV_LT_EQ; IN_RING_IDEAL_0; RING_0]; ALL_TAC] THEN
+  ASM_SIMP_TAC[RING_POW_POW] THEN AP_TERM_TAC THEN
+  TRANS_TAC EQ_TRANS
+   `ring_sum s (IMAGE (\i. n * i) {i | i < m})
+      (\d. ring_mul s
+            (h(if n divides d then (c:num->A)(d DIV n) else ring_0 r))
+            (ring_pow s (x:B) d))` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC RING_SUM_SUPERSET THEN
+    ASM_SIMP_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM; LT_MULT_LCANCEL] THEN
+    X_GEN_TAC `d:num` THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
+    STRIP_TAC THEN
+    SUBGOAL_THEN `~(n divides (d:num))` (fun th -> REWRITE_TAC[th]) THENL
+     [REWRITE_TAC[divides] THEN ASM_MESON_TAC[LT_MULT_LCANCEL];
+      ASM_MESON_TAC[RING_HOMOMORPHISM_0; RING_MUL_LZERO; RING_POW]];
+    W(MP_TAC o PART_MATCH (lhand o rand) RING_SUM_IMAGE o lhand o snd) THEN
+    ASM_SIMP_TAC[EQ_MULT_LCANCEL] THEN DISCH_THEN SUBST1_TAC THEN
+    MATCH_MP_TAC RING_SUM_EQ THEN
+    ASM_SIMP_TAC[o_THM; DIV_MULT; NUMBER_RULE `n divides (n * i:num)`]]);;
 
 let INTEGRAL_OVER_IDEAL_EQ_RADICAL = prove
  (`!r s (h:A->B) j x.
@@ -862,6 +787,97 @@ let INTEGRAL_OVER_IDEAL_EQ_RADICAL = prove
   MATCH_MP_TAC INTEGRAL_OVER_IDEAL_ROOT THEN EXISTS_TAC `n:num` THEN
   ASM_REWRITE_TAC[] THEN
   MATCH_MP_TAC INTEGRAL_OVER_IDEAL_GENERATED THEN ASM_REWRITE_TAC[]);;
+
+(* The elements integral over the zero ideal are the nilpotent ones (as the  *)
+(* radical of the zero ideal, RADICAL_0 of Library/ringtheory.ml).           *)
+let INTEGRAL_OVER_ZERO_IDEAL = prove
+ (`!r s (h:A->B) x.
+        ring_homomorphism (r,s) h
+        ==> (integral_over_ideal (r,s) h {ring_0 r} x <=> ring_nilpotent s x)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_TAC THEN
+    MP_TAC(ISPECL [`r:A ring`; `s:B ring`; `h:A->B`; `{ring_0 r:A}`; `x:B`]
+      INTEGRAL_OVER_IDEAL_IN_RADICAL) THEN
+    ASM_REWRITE_TAC[IMAGE_CLAUSES] THEN
+    FIRST_ASSUM(SUBST1_TAC o MATCH_MP RING_HOMOMORPHISM_0) THEN
+    REWRITE_TAC[IDEAL_GENERATED_0; RADICAL_0; IN_ELIM_THM];
+    REWRITE_TAC[ring_nilpotent] THEN DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+     (X_CHOOSE_THEN `n:num` STRIP_ASSUME_TAC)) THEN
+    MATCH_MP_TAC INTEGRAL_OVER_IDEAL_ROOT THEN EXISTS_TAC `n:num` THEN
+    ASM_SIMP_TAC[RING_IDEAL_0; INTEGRAL_OVER_IDEAL_0]]);;
+
+(* ------------------------------------------------------------------------- *)
+(* The same for every ring homomorphism h: r -> s (Atiyah-Macdonald, Lemma   *)
+(* 5.14): the elements of s that are integral over an ideal j of r are those *)
+(* of the radical of the extension of j to the integral closure of r in s    *)
+(* (INTEGRAL_OVER_IDEAL_EQ_RADICAL_INTEGRAL_CLOSURE). Being integral over j  *)
+(* does not depend on the ring in which the element is taken, and the        *)
+(* elements integral over j are closed under addition and under              *)
+(* multiplication by integral elements.                                      *)
+(* ------------------------------------------------------------------------- *)
+
+let INTEGRAL_OVER_IDEAL_SUBRING_GENERATED = prove
+ (`!r s (h:A->B) t j x.
+        ring_homomorphism (r,subring_generated s t) h
+        ==> (integral_over_ideal (r,subring_generated s t) h j x <=>
+             integral_over_ideal (r,s) h j x /\
+             x IN ring_carrier(subring_generated s t))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[integral_over_ideal] THEN
+  ASM_CASES_TAC `(x:B) IN ring_carrier(subring_generated s t)` THEN
+  ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN `(x:B) IN ring_carrier s` ASSUME_TAC THENL
+   [ASM_MESON_TAC[RING_CARRIER_SUBRING_GENERATED_SUBSET; SUBSET]; ALL_TAC] THEN
+  ASM_REWRITE_TAC[CONJUNCT2 SUBRING_GENERATED] THEN
+  AP_TERM_TAC THEN ABS_TAC THEN MATCH_MP_TAC(TAUT
+   `(p ==> (q <=> q')) ==> (p /\ r /\ s /\ q <=> p /\ r /\ s /\ q')`) THEN
+  DISCH_TAC THEN AP_THM_TAC THEN AP_TERM_TAC THEN
+  MATCH_MP_TAC POLY_EXTEND_INTO_SUBRING_GENERATED THEN
+  EXISTS_TAC `(:1)` THEN ASM_REWRITE_TAC[]);;
+
+let INTEGRAL_OVER_IDEAL_EQ_RADICAL_INTEGRAL_CLOSURE = prove
+ (`!r s (h:A->B) j x.
+        ring_homomorphism (r,s) h /\ ring_ideal r j
+        ==> (integral_over_ideal (r,s) h j x <=>
+             x IN radical
+                   (subring_generated s {y | integral_element (r,s) h y})
+                   (ideal_generated
+                     (subring_generated s {y | integral_element (r,s) h y})
+                     (IMAGE h j)))`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[GSYM INTEGRAL_OVER_IDEAL_EQ_RADICAL;
+               INTEGRAL_EXTENSION_INTEGRAL_CLOSURE;
+               INTEGRAL_OVER_IDEAL_SUBRING_GENERATED;
+               INTEGRAL_EXTENSION_IMP_HOMOMORPHISM;
+               CARRIER_SUBRING_GENERATED_SUBRING; INTEGRAL_CLOSURE_SUBRING;
+               IN_ELIM_THM] THEN
+  MESON_TAC[INTEGRAL_OVER_IDEAL_IMP_INTEGRAL_ELEMENT]);;
+
+let INTEGRAL_OVER_IDEAL_ADD = prove
+ (`!r s (h:A->B) j x y.
+        ring_homomorphism (r,s) h /\ ring_ideal r j /\
+        integral_over_ideal (r,s) h j x /\ integral_over_ideal (r,s) h j y
+        ==> integral_over_ideal (r,s) h j (ring_add s x y)`,
+  REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+  ASM_SIMP_TAC[INTEGRAL_OVER_IDEAL_EQ_RADICAL_INTEGRAL_CLOSURE] THEN
+  STRIP_TAC THEN MATCH_MP_TAC(REWRITE_RULE[CONJUNCT2 SUBRING_GENERATED]
+   (ISPEC `subring_generated s {y | integral_element (r,s) (h:A->B) y}`
+          IN_RING_IDEAL_ADD)) THEN
+  ASM_SIMP_TAC[RING_IDEAL_RADICAL; RING_IDEAL_IDEAL_GENERATED]);;
+
+let INTEGRAL_OVER_IDEAL_LMUL = prove
+ (`!r s (h:A->B) j x y.
+        ring_homomorphism (r,s) h /\ ring_ideal r j /\
+        integral_element (r,s) h x /\ integral_over_ideal (r,s) h j y
+        ==> integral_over_ideal (r,s) h j (ring_mul s x y)`,
+  REPEAT GEN_TAC THEN DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+   (CONJUNCTS_THEN2 ASSUME_TAC MP_TAC)) THEN
+  ASM_SIMP_TAC[INTEGRAL_OVER_IDEAL_EQ_RADICAL_INTEGRAL_CLOSURE] THEN
+  STRIP_TAC THEN MATCH_MP_TAC(REWRITE_RULE[CONJUNCT2 SUBRING_GENERATED]
+   (ISPEC `subring_generated s {y | integral_element (r,s) (h:A->B) y}`
+          IN_RING_IDEAL_LMUL)) THEN
+  ASM_SIMP_TAC[RING_IDEAL_RADICAL; RING_IDEAL_IDEAL_GENERATED; IN_ELIM_THM;
+               CARRIER_SUBRING_GENERATED_SUBRING; INTEGRAL_CLOSURE_SUBRING]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Going down for an integral extension s of an integrally closed domain r,  *)
@@ -938,9 +954,9 @@ let MINIMAL_POLYNOMIAL_COEFFS_PRIME_IDEAL = prove
     ALL_TAC] THEN
   SUBGOAL_THEN `poly_extend (r,s) (h:A->B) (\v:1. b) G = ring_0 s`
   ASSUME_TAC THENL
-   [FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC RAND_CONV [SYM(check (fun th ->
-      is_eq(concl th) && free_in `P:(1->num)->A` (concl th) &&
-      rand(concl th) = `ring_0 s:B`) th)]) THEN
+   [UNDISCH_THEN
+     `poly_extend (r,s) (h:A->B) (\v:1. ring_mul s (h a) b) P = ring_0 s`
+     (fun th -> GEN_REWRITE_TAC RAND_CONV [SYM th]) THEN
     ASM_SIMP_TAC[POLY_EXTEND_UNIVARIATE; RING_MUL] THEN
     MATCH_MP_TAC(ISPEC `s:B ring` RING_SUM_EQ) THEN
     X_GEN_TAC `i:num` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
@@ -954,10 +970,10 @@ let MINIMAL_POLYNOMIAL_COEFFS_PRIME_IDEAL = prove
      `ring_mul s (ring_mul s x y) z = ring_mul s x (ring_mul s y (z:B))`) THEN
     ASM_SIMP_TAC[RING_POW];
     ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o SPEC `G:(1->num)->A` o check (fun th ->
-    is_forall(concl th) &&
-    free_in `ring_divides (poly_ring r (:1)) (f:(1->num)->A)` (concl th))) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[]; REWRITE_TAC[ring_divides]] THEN
+  SUBGOAL_THEN `ring_divides (poly_ring r (:1)) (f:(1->num)->A) G`
+  MP_TAC THENL
+   [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
+    REWRITE_TAC[ring_divides]] THEN
   DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
    (X_CHOOSE_THEN `u:(1->num)->A` (CONJUNCTS_THEN2 ASSUME_TAC
      (ASSUME_TAC o REWRITE_RULE[POLY_RING_CLAUSES] o SYM))))) THEN

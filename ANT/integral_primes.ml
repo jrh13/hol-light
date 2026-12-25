@@ -38,7 +38,7 @@
 (* Library/fieldtheory.ml (ring_span), Library/ring_det.ml (ring_det,        *)
 (* RING_DET_DEPENDENT_COLUMNS_MUL_IDEAL, RING_DET_DIAGONAL_CONGRUENCE) and   *)
 (* ANT/integral.ml (integral_element, integral_extension,                    *)
-(* INTEGRAL_SPAN_FINITE_SET).                                                *)
+(* INTEGRAL_SPAN_FINITE_SET, RING_SPAN_IDEAL_COMBINATION).                   *)
 (* ========================================================================= *)
 
 needs "Library/ringtheory.ml";;
@@ -162,61 +162,6 @@ let INTEGRAL_DETERMINANT_TRICK_IDEAL = prove
    [ASM_MESON_TAC[SUBSET]; ALL_TAC] THEN
   ASM_SIMP_TAC[GSYM RING_MUL_ASSOC] THEN
   MATCH_MP_TAC IN_RING_IDEAL_LMUL THEN ASM_SIMP_TAC[]);;
-
-(* A sum of products f(u i) y_i with u i in an ideal p and y_i in the span  *)
-(* of a finite set g is a combination of g with coefficients in p.          *)
-
-let RING_SPAN_IDEAL_COMBINATION = prove
- (`!r s (f:A->B) p g (k:K->bool) u y.
-        ring_homomorphism(r,s) f /\ ring_ideal r p /\
-        FINITE g /\ g SUBSET ring_carrier s /\
-        (!i. i IN k ==> u i IN p /\ y i IN ring_span (r,s) f g)
-        ==> ?a. (!e. e IN g ==> a e IN p) /\
-                ring_sum s k (\i. ring_mul s (f(u i)) (y i)) =
-                ring_sum s g (\e. ring_mul s (f(a e)) e)`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
-    GEN_REWRITE_RULE I [ring_homomorphism]) THEN
-  SUBGOAL_THEN `!e:B. e IN g ==> e IN ring_carrier s` ASSUME_TAC THENL
-   [ASM SET_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `!x:A. x IN p ==> x IN ring_carrier r` ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_IDEAL_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
-  MATCH_MP_TAC(REWRITE_RULE[] (ISPECL
-   [`s:B ring`;
-    `\z. ?a. (!e. e IN g ==> a e IN p) /\
-             z = ring_sum s g (\e. ring_mul s ((f:A->B)(a e)) e)`]
-   RING_SUM_CLOSED)) THEN
-  REPEAT CONJ_TAC THENL
-   [EXISTS_TAC `\e:B. ring_0 r:A` THEN ASM_SIMP_TAC[IN_RING_IDEAL_0] THEN
-    CONV_TAC SYM_CONV THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN
-    ASM_SIMP_TAC[RING_MUL_LZERO];
-    MAP_EVERY X_GEN_TAC [`x1:B`; `x2:B`] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-     (CONJUNCTS_THEN2 (X_CHOOSE_THEN `a1:B->A` STRIP_ASSUME_TAC)
-                      (X_CHOOSE_THEN `a2:B->A` STRIP_ASSUME_TAC)))) THEN
-    EXISTS_TAC `\e:B. ring_add r ((a1:B->A) e) (a2 e)` THEN
-    ASM_SIMP_TAC[IN_RING_IDEAL_ADD] THEN
-    SUBGOAL_THEN
-     `!e:B. e IN g
-            ==> (a1:B->A) e IN ring_carrier r /\ (a2:B->A) e IN ring_carrier r`
-    ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-    W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_ADD o lhand o snd) THEN
-    ANTS_TAC THENL [ASM_SIMP_TAC[RING_MUL]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
-    MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `e:B` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RING_ADD_RDISTRIB];
-    X_GEN_TAC `i:K` THEN DISCH_TAC THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `i:K`) THEN ASM_REWRITE_TAC[] THEN
-    ASM_SIMP_TAC[RING_SPAN_FINITE; IN_ELIM_THM] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-     (X_CHOOSE_THEN `b:B->A` STRIP_ASSUME_TAC)) THEN
-    EXISTS_TAC `\e:B. ring_mul r ((u:K->A) i) ((b:B->A) e)` THEN
-    ASM_SIMP_TAC[IN_RING_IDEAL_RMUL] THEN
-    SUBGOAL_THEN `(u:K->A) i IN ring_carrier r` ASSUME_TAC THENL
-     [ASM_SIMP_TAC[]; ALL_TAC] THEN
-    W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_LMUL o lhand o snd) THEN
-    ANTS_TAC THENL [ASM_SIMP_TAC[RING_MUL]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
-    MATCH_MP_TAC RING_SUM_EQ THEN X_GEN_TAC `e:B` THEN DISCH_TAC THEN
-    ASM_SIMP_TAC[RING_MUL_ASSOC]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Primes above: for s integral over r along f, a prime p of r and an ideal  *)

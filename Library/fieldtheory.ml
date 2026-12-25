@@ -794,6 +794,37 @@ let SUBFIELD_GENERATED_INSERT = prove
   ONCE_REWRITE_TAC[SET_RULE `(a:A) INSERT s = {a} UNION s`] THEN
   REWRITE_TAC[SUBFIELD_GENERATED_UNION_RIGHT]);;
 
+(* If a field l is generated over a proper subfield s by a finite set, then  *)
+(* l is generated over some subfield t containing s by one element not in t. *)
+let SUBFIELD_GENERATED_FINITE_SIMPLE_STEP = prove
+ (`!(l:B ring) s b.
+        field l /\ s subfield_of l /\ ~(s = ring_carrier l) /\
+        FINITE b /\ b SUBSET ring_carrier l /\
+        ring_carrier(subfield_generated l (s UNION b)) = ring_carrier l
+        ==> ?t z. t subfield_of l /\ s SUBSET t /\
+                  z IN ring_carrier l /\ ~(z IN t) /\
+                  ring_carrier(subfield_generated l (z INSERT t)) =
+                  ring_carrier l`,
+  REPLICATE_TAC 2 GEN_TAC THEN REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
+  REPEAT DISCH_TAC THEN MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  REWRITE_TAC[UNION_EMPTY] THEN CONJ_TAC THENL
+   [ASM_MESON_TAC[CARRIER_SUBFIELD_GENERATED_SUBFIELD]; ALL_TAC] THEN
+  MAP_EVERY X_GEN_TAC [`z:B`; `b:B->bool`] THEN
+  REWRITE_TAC[INSERT_SUBSET] THEN REPEAT STRIP_TAC THEN
+  ASM_CASES_TAC `ring_carrier(subfield_generated l (s UNION b)) =
+                 ring_carrier(l:B ring)` THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  MAP_EVERY EXISTS_TAC
+   [`ring_carrier(subfield_generated l (s UNION b:B->bool))`; `z:B`] THEN
+  ASM_SIMP_TAC[SUBFIELD_SUBFIELD_GENERATED] THEN
+  MATCH_MP_TAC(TAUT `p /\ r /\ (r ==> q) ==> p /\ q /\ r`) THEN
+  REPEAT CONJ_TAC THENL
+   [MATCH_MP_TAC SUBSET_CARRIER_SUBFIELD_GENERATED THEN
+    ASM_MESON_TAC[SUBFIELD_OF_IMP_SUBSET; SUBSET_UNION];
+    ASM_REWRITE_TAC[SUBFIELD_GENERATED_INSERT;
+      SET_RULE `z INSERT (s UNION b) = s UNION (z INSERT b:B->bool)`];
+    ASM_MESON_TAC[SET_RULE `(x:B) IN s ==> x INSERT s = s`;
+                  SUBFIELD_GENERATED_BY_SUBFIELD_GENERATED]]);;
+
 let SUBFIELD_OF_MONOMORPHIC_IMAGE = prove
  (`!(f:A->B) r r' s.
         ring_monomorphism(r,r') f /\ s subfield_of r

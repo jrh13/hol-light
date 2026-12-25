@@ -28,7 +28,9 @@
 (* by conjugation; the centre of GL_N(r) consists of its scalar matrices     *)
 (* (GROUP_CENTRE_GENERAL_LINEAR_GROUP), and likewise for SL_N(r); the        *)
 (* relations between transvections; the Bruhat normal form in SL_2(r)        *)
-(* (SPECIAL_LINEAR_GROUP_MAT2_BRUHAT); GL_N(r) acts on the column vectors.   *)
+(* (SPECIAL_LINEAR_GROUP_MAT2_BRUHAT); GL_N(r) acts on the column vectors;   *)
+(* over a field the eigenvalues of a matrix are the zeros of its             *)
+(* characteristic polynomial (RING_MATRIX_EIGENVALUE_CHARPOLY).              *)
 (* ========================================================================= *)
 
 needs "Library/ringtheory.ml";;
@@ -278,66 +280,59 @@ let RING_MATRIX_CMUL = prove
         ==> ring_matrix r (ring_matrix_cmul r c m)`,
   SIMP_TAC[ring_matrix; RING_MATRIX_CMUL_COMPONENT; RING_MUL]);;
 
+(* A linear law between matrices is the same law for their entries, where    *)
+(* RING_TAC proves it: RING_MATRIX_ARITH_TAC does that for laws of the zero  *)
+(* matrix, negation, sums, differences and scalar multiples.                 *)
+
+let RING_MATRIX_ARITH_TAC =
+  REWRITE_TAC[RING_MATRIX_COMPONENTS; CART_EQ_FULL; RING_MATRIX_0_COMPONENT;
+              RING_MATRIX_NEG_COMPONENT; RING_MATRIX_ADD_COMPONENT;
+              RING_MATRIX_SUB_COMPONENT; RING_MATRIX_CMUL_COMPONENT] THEN
+  REPEAT STRIP_TAC THEN RING_TAC;;
+
 let RING_MATRIX_ADD_SYM = prove
  (`!r (m1:A^N^M) m2.
         ring_matrix r m1 /\ ring_matrix r m2
         ==> ring_matrix_add r m1 m2 = ring_matrix_add r m2 m1`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_ADD_COMPONENT] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC RING_ADD_SYM THEN ASM_SIMP_TAC[]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_ADD_ASSOC = prove
  (`!r (m1:A^N^M) m2 m3.
         ring_matrix r m1 /\ ring_matrix r m2 /\ ring_matrix r m3
         ==> ring_matrix_add r m1 (ring_matrix_add r m2 m3) =
             ring_matrix_add r (ring_matrix_add r m1 m2) m3`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_ADD_COMPONENT] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC RING_ADD_ASSOC THEN ASM_SIMP_TAC[]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_ADD_LZERO = prove
  (`!r (m:A^N^M).
         ring_matrix r m ==> ring_matrix_add r (ring_matrix_0 r) m = m`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_ADD_COMPONENT; RING_MATRIX_0_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_ADD_LZERO]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_ADD_RZERO = prove
  (`!r (m:A^N^M).
         ring_matrix r m ==> ring_matrix_add r m (ring_matrix_0 r) = m`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_ADD_COMPONENT; RING_MATRIX_0_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_ADD_RZERO]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_ADD_LNEG = prove
  (`!r (m:A^N^M).
         ring_matrix r m
         ==> ring_matrix_add r (ring_matrix_neg r m) m = ring_matrix_0 r`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_ADD_COMPONENT; RING_MATRIX_NEG_COMPONENT;
-           RING_MATRIX_0_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_ADD_LNEG]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_ADD_RNEG = prove
  (`!r (m:A^N^M).
         ring_matrix r m
         ==> ring_matrix_add r m (ring_matrix_neg r m) = ring_matrix_0 r`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_ADD_COMPONENT; RING_MATRIX_NEG_COMPONENT;
-           RING_MATRIX_0_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_ADD_RNEG]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_NEG_NEG = prove
  (`!r (m:A^N^M).
         ring_matrix r m ==> ring_matrix_neg r (ring_matrix_neg r m) = m`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_NEG_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_NEG_NEG]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_NEG_0 = prove
  (`!r:A ring. ring_matrix_neg r (ring_matrix_0 r):A^N^M = ring_matrix_0 r`,
-  SIMP_TAC[CART_EQ; RING_MATRIX_NEG_COMPONENT; RING_MATRIX_0_COMPONENT;
-           RING_NEG_0]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_SUB_ADD_NEG = prove
  (`!r (m1:A^N^M) m2.
@@ -347,9 +342,7 @@ let RING_MATRIX_SUB_ADD_NEG = prove
 
 let RING_MATRIX_SUB_REFL = prove
  (`!r (m:A^N^M). ring_matrix r m ==> ring_matrix_sub r m m = ring_matrix_0 r`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_SUB_COMPONENT; RING_MATRIX_0_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_SUB_REFL]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_SUB_EQ_0 = prove
  (`!r (m1:A^N^M) m2.
@@ -361,32 +354,25 @@ let RING_MATRIX_SUB_EQ_0 = prove
 
 let RING_MATRIX_CMUL_LID = prove
  (`!r (m:A^N^M). ring_matrix r m ==> ring_matrix_cmul r (ring_1 r) m = m`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_MUL_LID]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_CMUL_LZERO = prove
  (`!r (m:A^N^M).
         ring_matrix r m ==> ring_matrix_cmul r (ring_0 r) m = ring_matrix_0 r`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT; RING_MATRIX_0_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_MUL_LZERO]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_CMUL_RZERO = prove
  (`!r c:A.
         c IN ring_carrier r
         ==> ring_matrix_cmul r c (ring_matrix_0 r):A^N^M = ring_matrix_0 r`,
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT; RING_MATRIX_0_COMPONENT;
-           RING_MUL_RZERO]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_CMUL_ASSOC = prove
  (`!r c d (m:A^N^M).
         c IN ring_carrier r /\ d IN ring_carrier r /\ ring_matrix r m
         ==> ring_matrix_cmul r c (ring_matrix_cmul r d m) =
             ring_matrix_cmul r (ring_mul r c d) m`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_MUL_ASSOC]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_CMUL_ADD_LDISTRIB = prove
  (`!r c (m1:A^N^M) m2.
@@ -394,9 +380,7 @@ let RING_MATRIX_CMUL_ADD_LDISTRIB = prove
         ==> ring_matrix_cmul r c (ring_matrix_add r m1 m2) =
             ring_matrix_add r (ring_matrix_cmul r c m1)
                               (ring_matrix_cmul r c m2)`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT; RING_MATRIX_ADD_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_ADD_LDISTRIB]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_CMUL_ADD_RDISTRIB = prove
  (`!r c d (m:A^N^M).
@@ -404,18 +388,14 @@ let RING_MATRIX_CMUL_ADD_RDISTRIB = prove
         ==> ring_matrix_cmul r (ring_add r c d) m =
             ring_matrix_add r (ring_matrix_cmul r c m)
                               (ring_matrix_cmul r d m)`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT; RING_MATRIX_ADD_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_ADD_RDISTRIB]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_NEG_MINUS1 = prove
  (`!r (m:A^N^M).
         ring_matrix r m
         ==> ring_matrix_neg r m =
             ring_matrix_cmul r (ring_neg r (ring_1 r)) m`,
-  REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT; RING_MATRIX_NEG_COMPONENT] THEN
-  ASM_SIMP_TAC[RING_MUL_LNEG; RING_MUL_LID; RING_1]);;
+  RING_MATRIX_ARITH_TAC);;
 
 let RING_MATRIX_MUL_LZERO = prove
  (`!r (m:A^P^N).
@@ -463,12 +443,9 @@ let RING_MATRIX_MUL_LNEG = prove
         ==> ring_matrix_mul r (ring_matrix_neg r m1) m2 =
             ring_matrix_neg r (ring_matrix_mul r m1 m2)`,
   REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_MUL_COMPONENT; RING_MATRIX_NEG_COMPONENT] THEN
-  REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-  W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_NEG o lhand o snd) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG; RING_MUL] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_SUM_EQ THEN
-  ASM_SIMP_TAC[IN_NUMSEG; RING_MATRIX_NEG_COMPONENT; RING_MUL_LNEG]);;
+  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_mul; ring_matrix_neg; LAMBDA_BETA;
+                        GSYM RING_SUM_NEG; FINITE_NUMSEG; IN_NUMSEG; RING_MUL;
+                        RING_MUL_LNEG]);;
 
 let RING_MATRIX_MUL_RNEG = prove
  (`!r (m1:A^N^M) (m2:A^P^N).
@@ -476,12 +453,9 @@ let RING_MATRIX_MUL_RNEG = prove
         ==> ring_matrix_mul r m1 (ring_matrix_neg r m2) =
             ring_matrix_neg r (ring_matrix_mul r m1 m2)`,
   REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_MUL_COMPONENT; RING_MATRIX_NEG_COMPONENT] THEN
-  REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-  W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_NEG o lhand o snd) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG; RING_MUL] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_SUM_EQ THEN
-  ASM_SIMP_TAC[IN_NUMSEG; RING_MATRIX_NEG_COMPONENT; RING_MUL_RNEG]);;
+  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_mul; ring_matrix_neg; LAMBDA_BETA;
+                        GSYM RING_SUM_NEG; FINITE_NUMSEG; IN_NUMSEG; RING_MUL;
+                        RING_MUL_RNEG]);;
 
 let RING_MATRIX_SUB_LDISTRIB = prove
  (`!r (m:A^N^M) (m1:A^P^N) m2.
@@ -507,12 +481,9 @@ let RING_MATRIX_MUL_LMUL = prove
         ==> ring_matrix_mul r (ring_matrix_cmul r c m1) m2 =
             ring_matrix_cmul r c (ring_matrix_mul r m1 m2)`,
   REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_MUL_COMPONENT; RING_MATRIX_CMUL_COMPONENT] THEN
-  REPEAT STRIP_TAC THEN CONV_TAC SYM_CONV THEN
-  W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_LMUL o lhand o snd) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG; RING_MUL] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_SUM_EQ THEN
-  ASM_SIMP_TAC[IN_NUMSEG; RING_MATRIX_CMUL_COMPONENT; RING_MUL_ASSOC]);;
+  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_mul; ring_matrix_cmul;
+                        LAMBDA_BETA; GSYM RING_SUM_LMUL; FINITE_NUMSEG;
+                        IN_NUMSEG; RING_MUL; RING_MUL_ASSOC]);;
 
 let RING_MATRIX_MUL_RMUL = prove
  (`!r c (m1:A^N^M) (m2:A^P^N).
@@ -1081,17 +1052,25 @@ let RING_MATRIX_MAP_MAP_COMPATIBLE = prove
   REWRITE_TAC[ring_matrix] THEN REPEAT STRIP_TAC THEN
   SIMP_TAC[CART_EQ; ring_matrix_map; LAMBDA_BETA] THEN ASM_SIMP_TAC[]);;
 
+let RING_MATRIX_MAP_INJECTIVE_EQ = prove
+ (`!r (f:A->B) (m1:A^N^M) m2.
+        (!x y. x IN ring_carrier r /\ y IN ring_carrier r /\ f x = f y
+               ==> x = y) /\
+        ring_matrix r m1 /\ ring_matrix r m2
+        ==> (ring_matrix_map f m1 = ring_matrix_map f m2 <=> m1 = m2)`,
+  REWRITE_TAC[RING_MATRIX_COMPONENTS; CART_EQ_FULL;
+              RING_MATRIX_MAP_COMPONENT] THEN
+  MESON_TAC[]);;
+
 let RING_MATRIX_MAP_INJECTIVE = prove
  (`!r r' (f:A->B) (m1:A^N^M) m2.
         ring_monomorphism(r,r') f /\ ring_matrix r m1 /\ ring_matrix r m2 /\
         ring_matrix_map f m1 = ring_matrix_map f m2
         ==> m1 = m2`,
-  REWRITE_TAC[ring_monomorphism; ring_matrix] THEN REPEAT STRIP_TAC THEN
-  SIMP_TAC[CART_EQ] THEN X_GEN_TAC `i:num` THEN STRIP_TAC THEN
-  X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-  FIRST_X_ASSUM(MP_TAC o AP_TERM `\m:B^N^M. m$i$j`) THEN
-  ASM_SIMP_TAC[RING_MATRIX_MAP_COMPONENT] THEN DISCH_TAC THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[]);;
+  REPEAT GEN_TAC THEN REWRITE_TAC[ring_monomorphism] THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `f:A->B`; `m1:A^N^M`; `m2:A^N^M`]
+        RING_MATRIX_MAP_INJECTIVE_EQ) THEN
+  ASM_REWRITE_TAC[]);;
 
 let RING_MATRIX_MAP_MUL = prove
  (`!r r' (f:A->B) (m1:A^N^M) (m2:A^P^N).
@@ -1273,6 +1252,26 @@ let ISOMORPHIC_GENERAL_LINEAR_GROUPS = prove
               group_isomorphism] THEN
   MESON_TAC[GROUP_ISOMORPHISMS_RING_MATRIX_MAP]);;
 
+let GROUP_ISOMORPHISMS_RING_MATRIX_MAP_SPECIAL = prove
+ (`!(r:A ring) (r':B ring) f g.
+        ring_isomorphisms (r,r') (f,g)
+        ==> group_isomorphisms
+             (special_linear_group r:(A^N^N)group,special_linear_group r')
+             (ring_matrix_map f,ring_matrix_map g)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[ring_isomorphisms; group_isomorphisms] THEN
+  STRIP_TAC THEN ASM_SIMP_TAC[GROUP_HOMOMORPHISM_RING_MATRIX_MAP_SPECIAL] THEN
+  ASM_SIMP_TAC[IN_SPECIAL_LINEAR_GROUP; RING_MATRIX_COMPONENTS; CART_EQ_FULL;
+               RING_MATRIX_MAP_COMPONENT]);;
+
+let ISOMORPHIC_SPECIAL_LINEAR_GROUPS = prove
+ (`!(r:A ring) (r':B ring).
+        r isomorphic_ring r'
+        ==> (special_linear_group r:(A^N^N)group) isomorphic_group
+            (special_linear_group r':(B^N^N)group)`,
+  REWRITE_TAC[isomorphic_ring; isomorphic_group; ring_isomorphism;
+              group_isomorphism] THEN
+  MESON_TAC[GROUP_ISOMORPHISMS_RING_MATRIX_MAP_SPECIAL]);;
+
 let RING_MATRIX_MAP_INV = prove
  (`!(R:B ring) (K:C ring) (h:B->C) (m:B^N^N).
         ring_homomorphism(R,K) h /\ m IN group_carrier(general_linear_group R)
@@ -1315,9 +1314,10 @@ let RING_MATRIX_MAP_GENERAL_LINEAR_GROUP_LIFT = prove
 
 (* ------------------------------------------------------------------------- *)
 (* 2 x 2 matrices: ring_mat2 a b c d is the matrix with first row a b and    *)
-(* second row c d. The formulas for products, the identity, the determinant  *)
-(* and the inverse, and the conditions for ring_mat2 a b c d to be in        *)
-(* GL_2(r) and in SL_2(r).                                                   *)
+(* second row c d, that is, vector[vector[a;b]; vector[c;d]]                 *)
+(* (RING_MAT2_VECTOR). The formulas for products, the identity, the          *)
+(* determinant and the inverse, and the conditions for ring_mat2 a b c d to  *)
+(* be in GL_2(r) and in SL_2(r).                                             *)
 (* ------------------------------------------------------------------------- *)
 
 let FORALL_2 = prove
@@ -1360,6 +1360,11 @@ let RING_MAT2_COMPONENT = prove
         (ring_mat2 a b c d)$1$1 = a /\ (ring_mat2 a b c d)$1$2 = b /\
         (ring_mat2 a b c d)$2$1 = c /\ (ring_mat2 a b c d)$2$2 = d`,
   SIMP_TAC[ring_mat2; LAMBDA_BETA; DIMINDEX_2; ARITH]);;
+
+let RING_MAT2_VECTOR = prove
+ (`!a b c d:A. ring_mat2 a b c d = vector[vector[a;b]; vector[c;d]]`,
+  SIMP_TAC[CART_EQ; DIMINDEX_2; FORALL_2; RING_MAT2_COMPONENT; vector;
+           LAMBDA_BETA; EL_CONS; ARITH]);;
 
 let RING_MAT2_EXPAND = prove
  (`!m:A^2^2. m = ring_mat2 (m$1$1) (m$1$2) (m$2$1) (m$2$2)`,
@@ -1597,24 +1602,16 @@ let RING_MATRIX_TRACE_NEG = prove
         ring_matrix r m
         ==> ring_matrix_trace r (ring_matrix_neg r m) =
             ring_neg r (ring_matrix_trace r m)`,
-  REWRITE_TAC[ring_matrix; ring_matrix_trace] THEN REPEAT STRIP_TAC THEN
-  W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_NEG o rand o snd) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC RING_SUM_EQ THEN
-  SIMP_TAC[RING_MATRIX_NEG_COMPONENT]);;
+  SIMP_TAC[ring_matrix; ring_matrix_trace; RING_MATRIX_NEG_COMPONENT;
+           RING_SUM_NEG; FINITE_NUMSEG; IN_NUMSEG]);;
 
 let RING_MATRIX_TRACE_ADD = prove
  (`!r (m1:A^N^N) m2.
         ring_matrix r m1 /\ ring_matrix r m2
         ==> ring_matrix_trace r (ring_matrix_add r m1 m2) =
             ring_add r (ring_matrix_trace r m1) (ring_matrix_trace r m2)`,
-  REWRITE_TAC[ring_matrix; ring_matrix_trace] THEN REPEAT STRIP_TAC THEN
-  W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_ADD o rand o snd) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC RING_SUM_EQ THEN
-  SIMP_TAC[RING_MATRIX_ADD_COMPONENT]);;
+  SIMP_TAC[ring_matrix; ring_matrix_trace; RING_MATRIX_ADD_COMPONENT;
+           RING_SUM_ADD; FINITE_NUMSEG; IN_NUMSEG]);;
 
 let RING_MATRIX_TRACE_SUB = prove
  (`!r (m1:A^N^N) m2.
@@ -1629,12 +1626,8 @@ let RING_MATRIX_TRACE_CMUL = prove
         c IN ring_carrier r /\ ring_matrix r m
         ==> ring_matrix_trace r (ring_matrix_cmul r c m) =
             ring_mul r c (ring_matrix_trace r m)`,
-  REWRITE_TAC[ring_matrix; ring_matrix_trace] THEN REPEAT STRIP_TAC THEN
-  W(MP_TAC o PART_MATCH (rand o rand) RING_SUM_LMUL o rand o snd) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN
-  MATCH_MP_TAC RING_SUM_EQ THEN
-  SIMP_TAC[RING_MATRIX_CMUL_COMPONENT]);;
+  SIMP_TAC[ring_matrix; ring_matrix_trace; RING_MATRIX_CMUL_COMPONENT;
+           RING_SUM_LMUL; FINITE_NUMSEG; IN_NUMSEG]);;
 
 let RING_MATRIX_TRACE_TRANSP = prove
  (`!r (m:A^N^N).
@@ -1769,6 +1762,79 @@ let RING_MATRIX_CHARPOLY_SIMILAR = prove
     DISCH_THEN(SUBST1_TAC o SYM) THEN MATCH_MP_TAC RING_CHARPOLY_EQ THEN
     RING_SUM_SIMP_TAC[RING_MATRIX_MUL_COMPONENT]]);;
 
+(* Similar matrices, in the form A = (P B) P^-1 with P in the general linear *)
+(* group (the form of RING_MATRIX_SIMILAR_INTERTWINE in matrix_modules.ml    *)
+(* and of the canonical forms in linear_algebra.ml): the relation is         *)
+(* reflexive, symmetric and transitive on the matrices over r, and similar   *)
+(* matrices have the same determinant, trace and characteristic polynomial.  *)
+let RING_MATRIX_SIMILAR_REFL = prove
+ (`!r (A:A^N^N).
+        ring_matrix r A
+        ==> ?P. P IN group_carrier(general_linear_group r) /\
+                A = ring_matrix_mul r (ring_matrix_mul r P A)
+                                      (ring_matrix_inv r P)`,
+  REPEAT STRIP_TAC THEN EXISTS_TAC `ring_matrix_1 r:A^N^N` THEN
+  REWRITE_TAC[IN_GENERAL_LINEAR_GROUP_1] THEN
+  MP_TAC(ISPEC `general_linear_group r:(A^N^N)group` GROUP_INV_ID) THEN
+  REWRITE_TAC[GENERAL_LINEAR_GROUP] THEN DISCH_THEN SUBST1_TAC THEN
+  ASM_SIMP_TAC[RING_MATRIX_MUL_LID; RING_MATRIX_MUL_RID]);;
+
+let RING_MATRIX_SIMILAR_SYM = prove
+ (`!r (A:A^N^N) B.
+        ring_matrix r A /\ ring_matrix r B
+        ==> ((?P. P IN group_carrier(general_linear_group r) /\
+                  A = ring_matrix_mul r (ring_matrix_mul r P B)
+                                        (ring_matrix_inv r P)) <=>
+             (?P. P IN group_carrier(general_linear_group r) /\
+                  B = ring_matrix_mul r (ring_matrix_mul r P A)
+                                        (ring_matrix_inv r P)))`,
+  REPEAT STRIP_TAC THEN EQ_TAC THEN REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN
+  DISCH_THEN(X_CHOOSE_THEN `P:A^N^N` STRIP_ASSUME_TAC) THEN
+  EXISTS_TAC `ring_matrix_inv r (P:A^N^N)` THEN
+  FIRST_X_ASSUM SUBST_ALL_TAC THEN
+  ASM_SIMP_TAC[RING_MATRIX_INV; RING_MATRIX_DET_INV; RING_UNIT_INV;
+               RING_MATRIX_INV_INV; RING_MATRIX_MUL; RING_MATRIX_MUL_ASSOC;
+               RING_MATRIX_MUL_LINV; RING_MATRIX_MUL_LID] THEN
+  ASM_SIMP_TAC[GSYM RING_MATRIX_MUL_ASSOC; RING_MATRIX_INV; RING_MATRIX_MUL;
+               RING_MATRIX_MUL_LINV; RING_MATRIX_MUL_RID]);;
+
+let RING_MATRIX_SIMILAR_TRANS = prove
+ (`!r (A:A^N^N) B C.
+        ring_matrix r C /\
+        (?P. P IN group_carrier(general_linear_group r) /\
+             A = ring_matrix_mul r (ring_matrix_mul r P B)
+                                   (ring_matrix_inv r P)) /\
+        (?P. P IN group_carrier(general_linear_group r) /\
+             B = ring_matrix_mul r (ring_matrix_mul r P C)
+                                   (ring_matrix_inv r P))
+        ==> ?P. P IN group_carrier(general_linear_group r) /\
+                A = ring_matrix_mul r (ring_matrix_mul r P C)
+                                      (ring_matrix_inv r P)`,
+  REPEAT GEN_TAC THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2
+   (X_CHOOSE_THEN `P:A^N^N` (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC))
+   (X_CHOOSE_THEN `Q:A^N^N` (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC)))) THEN
+  EXISTS_TAC `ring_matrix_mul r (P:A^N^N) (Q:A^N^N):A^N^N` THEN
+  ASM_SIMP_TAC[IN_GENERAL_LINEAR_GROUP_MUL] THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[IN_GENERAL_LINEAR_GROUP]) THEN
+  ASM_SIMP_TAC[RING_MATRIX_INV_MUL; RING_MATRIX_MUL_ASSOC; RING_MATRIX_MUL;
+               RING_MATRIX_INV]);;
+
+let RING_MATRIX_SIMILAR_DET_TRACE_CHARPOLY = prove
+ (`!r (A:A^N^N) B.
+        ring_matrix r B /\
+        (?P. P IN group_carrier(general_linear_group r) /\
+             A = ring_matrix_mul r (ring_matrix_mul r P B)
+                                   (ring_matrix_inv r P))
+        ==> ring_matrix_det r A = ring_matrix_det r B /\
+            ring_matrix_trace r A = ring_matrix_trace r B /\
+            ring_matrix_charpoly r A = ring_matrix_charpoly r B`,
+  REWRITE_TAC[IN_GENERAL_LINEAR_GROUP] THEN REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_X_ASSUM SUBST1_TAC THEN
+  ASM_SIMP_TAC[GSYM RING_MATRIX_MUL_ASSOC; RING_MATRIX_INV;
+               RING_MATRIX_DET_SIMILAR; RING_MATRIX_TRACE_SIMILAR;
+               RING_MATRIX_CHARPOLY_SIMILAR]);;
+
 let RING_MATRIX_TRACE_MAT2 = prove
  (`!r a b c d:A.
         a IN ring_carrier r /\ d IN ring_carrier r
@@ -1831,10 +1897,11 @@ let RING_MATRIX_CHARPOLY_EQ_2 = prove
 
 (* ------------------------------------------------------------------------- *)
 (* Scalar matrices: ring_matrix_scalar r c has c on the diagonal and 0       *)
-(* elsewhere. They commute with all matrices; those with c a unit are in     *)
-(* GL_N(r) and those with c^N = 1 in SL_N(r). (They are the centres of these *)
-(* groups, and the projective groups are the quotients by them: see below,   *)
-(* after the transvections.)                                                 *)
+(* elsewhere, so it is c times the identity matrix                           *)
+(* (RING_MATRIX_SCALAR_CMUL). They commute with all matrices; those with c a *)
+(* unit are in GL_N(r) and those with c^N = 1 in SL_N(r). (They are the      *)
+(* centres of these groups, and the projective groups are the quotients by   *)
+(* them: see below, after the transvections.)                                *)
 (* ------------------------------------------------------------------------- *)
 
 let ring_matrix_scalar = new_definition
@@ -1861,6 +1928,16 @@ let RING_MATRIX_SCALAR_1 = prove
  (`!r:A ring. ring_matrix_scalar r (ring_1 r):A^N^N = ring_matrix_1 r`,
   SIMP_TAC[CART_EQ; RING_MATRIX_SCALAR_COMPONENT; RING_MATRIX_1_COMPONENT]);;
 
+let RING_MATRIX_SCALAR_CMUL = prove
+ (`!r c:A.
+        c IN ring_carrier r
+        ==> ring_matrix_scalar r c:A^N^N =
+            ring_matrix_cmul r c (ring_matrix_1 r)`,
+  SIMP_TAC[CART_EQ; RING_MATRIX_SCALAR_COMPONENT; RING_MATRIX_CMUL_COMPONENT;
+           RING_MATRIX_1_COMPONENT] THEN
+  REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
+  ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO]);;
+
 let RING_MATRIX_MUL_SCALAR = prove
  (`!r c (m:A^N^N).
         c IN ring_carrier r /\ ring_matrix r m
@@ -1868,16 +1945,8 @@ let RING_MATRIX_MUL_SCALAR = prove
             ring_matrix_cmul r c m /\
             ring_matrix_mul r m (ring_matrix_scalar r c) =
             ring_matrix_cmul r c m`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `ring_matrix_scalar r c:A^N^N = ring_matrix_cmul r c (ring_matrix_1 r)`
-  SUBST1_TAC THENL
-   [SIMP_TAC[CART_EQ; RING_MATRIX_SCALAR_COMPONENT;
-             RING_MATRIX_CMUL_COMPONENT; RING_MATRIX_1_COMPONENT] THEN
-    REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
-    ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO];
-    ASM_SIMP_TAC[RING_MATRIX_MUL_LMUL; RING_MATRIX_MUL_RMUL; RING_MATRIX_1;
-                 RING_MATRIX_MUL_LID; RING_MATRIX_MUL_RID]]);;
+  SIMP_TAC[RING_MATRIX_SCALAR_CMUL; RING_MATRIX_MUL_LMUL; RING_MATRIX_MUL_RMUL;
+           RING_MATRIX_1; RING_MATRIX_MUL_LID; RING_MATRIX_MUL_RID]);;
 
 let RING_MATRIX_SCALAR_CENTRAL = prove
  (`!r c (m:A^N^N).
@@ -1892,20 +1961,17 @@ let RING_MATRIX_SCALAR_MUL = prove
         ==> ring_matrix_mul r (ring_matrix_scalar r c)
                               (ring_matrix_scalar r d):A^N^N =
             ring_matrix_scalar r (ring_mul r c d)`,
-  SIMP_TAC[RING_MATRIX_MUL_SCALAR; RING_MATRIX_SCALAR] THEN
-  SIMP_TAC[CART_EQ; RING_MATRIX_CMUL_COMPONENT;
-           RING_MATRIX_SCALAR_COMPONENT] THEN
-  REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
-  ASM_SIMP_TAC[RING_MUL_RZERO]);;
+  SIMP_TAC[RING_MATRIX_SCALAR_CMUL; RING_MUL; RING_MATRIX_MUL_LMUL;
+           RING_MATRIX_CMUL; RING_MATRIX_1; RING_MATRIX_MUL_LID;
+           RING_MATRIX_CMUL_ASSOC]);;
 
 let RING_MATRIX_DET_SCALAR = prove
  (`!r c:A.
         c IN ring_carrier r
         ==> ring_matrix_det r (ring_matrix_scalar r c:A^N^N) =
             ring_pow r c (dimindex(:N))`,
-  REWRITE_TAC[ring_matrix_scalar; RING_MATRIX_DET_LAMBDA] THEN
-  REPEAT STRIP_TAC THEN SIMP_TAC[RING_DET_DIAGONAL; FINITE_NUMSEG] THEN
-  ASM_SIMP_TAC[RING_PRODUCT_CONST; FINITE_NUMSEG; CARD_NUMSEG_1]);;
+  SIMP_TAC[RING_MATRIX_SCALAR_CMUL; RING_MATRIX_DET_CMUL; RING_MATRIX_1;
+           RING_MATRIX_DET_1; RING_MUL_RID; RING_POW]);;
 
 let RING_MATRIX_TRACE_SCALAR_MUL = prove
  (`!(r:A ring) c (m:A^N^N).
@@ -2223,7 +2289,9 @@ let GROUP_CENTRE_SPECIAL_LINEAR_GROUP = prove
 (* The projective groups. The scalar matrices of GL_N(r), those with c a     *)
 (* unit, and of SL_N(r), those with c^N = 1, are the centres of these groups *)
 (* and hence normal subgroups; PGL_N(r) and PSL_N(r) are the quotients of    *)
-(* GL_N(r) and SL_N(r) by them.                                              *)
+(* GL_N(r) and SL_N(r) by them. Over a field these are the usual projective  *)
+(* groups; over a ring that is not a field, the points of the group scheme   *)
+(* PGL_N over r can form a larger group than this quotient.                  *)
 (* ------------------------------------------------------------------------- *)
 
 let SCALAR_NORMAL_SUBGROUP_OF_GENERAL_LINEAR_GROUP = prove
@@ -2690,7 +2758,10 @@ let UNIPOTENT_SUBGROUP_OF_SPECIAL_LINEAR_GROUP = prove
 
 (* ------------------------------------------------------------------------- *)
 (* Diagonal matrices: ring_matrix_diagonal r d has d i at (i,i) and 0        *)
-(* elsewhere. A product with it on the left multiplies row i by d i, on the  *)
+(* elsewhere. (It is the matrix made from d, where                           *)
+(* ring_matrix_uppertriangular and ring_matrix_lowertriangular above, and    *)
+(* diagonal_matrix of Multivariate/determinants.ml, are properties of a      *)
+(* matrix.) A product with it on the left multiplies row i by d i, on the    *)
 (* right column j by d j; the product of two diagonal matrices is diagonal;  *)
 (* conjugation by diag(d) takes T_ij(c) to T_ij(d_i c / d_j); and the        *)
 (* determinant is the product of the d i.                                    *)
@@ -3227,6 +3298,13 @@ let RING_VECTOR_SUB_ADD_NEG = prove
   SIMP_TAC[CART_EQ; RING_VECTOR_SUB_COMPONENT; RING_VECTOR_ADD_COMPONENT;
            RING_VECTOR_NEG_COMPONENT; ring_sub]);;
 
+let RING_VECTOR_SUB_EQ_0 = prove
+ (`!r (v:A^N) w.
+        ring_vector r v /\ ring_vector r w
+        ==> (ring_vector_sub r v w = ring_vector_0 r <=> v = w)`,
+  SIMP_TAC[RING_VECTOR_COMPONENTS; CART_EQ_FULL; RING_VECTOR_SUB_COMPONENT;
+           RING_VECTOR_0_COMPONENT; RING_SUB_EQ_0]);;
+
 let ring_vector_group = new_definition
  `(ring_vector_group (r:A ring)):(A^N)group =
         group({v | ring_vector r v},
@@ -3330,6 +3408,16 @@ let RING_MATRIX_VECTOR_MUL_RZERO = prove
   REPEAT STRIP_TAC THEN MATCH_MP_TAC RING_SUM_EQ_0 THEN
   ASM_SIMP_TAC[IN_NUMSEG; RING_VECTOR_0_COMPONENT; RING_MUL_RZERO]);;
 
+let RING_MATRIX_VECTOR_MUL_LZERO = prove
+ (`!r (v:A^N).
+        ring_vector r v
+        ==> ring_matrix_vector_mul r (ring_matrix_0 r:A^N^M) v =
+            ring_vector_0 r`,
+  REWRITE_TAC[ring_vector] THEN REPEAT STRIP_TAC THEN
+  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_vector_mul; ring_vector_0;
+                        RING_MATRIX_0_COMPONENT; LAMBDA_BETA; RING_MUL_LZERO;
+                        RING_SUM_0; IN_NUMSEG]);;
+
 let RING_MATRIX_VECTOR_MUL_RNEG = prove
  (`!r (m:A^N^M) v.
         ring_matrix r m /\ ring_vector r v
@@ -3339,6 +3427,16 @@ let RING_MATRIX_VECTOR_MUL_RNEG = prove
   ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_vector_mul; ring_vector_neg;
                         LAMBDA_BETA; GSYM RING_SUM_NEG; FINITE_NUMSEG;
                         IN_NUMSEG; RING_MUL; RING_MUL_RNEG]);;
+
+let RING_MATRIX_VECTOR_MUL_LNEG = prove
+ (`!r (m:A^N^M) v.
+        ring_matrix r m /\ ring_vector r v
+        ==> ring_matrix_vector_mul r (ring_matrix_neg r m) v =
+            ring_vector_neg r (ring_matrix_vector_mul r m v)`,
+  REWRITE_TAC[ring_matrix; ring_vector] THEN REPEAT STRIP_TAC THEN
+  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_vector_mul; ring_vector_neg;
+                        ring_matrix_neg; LAMBDA_BETA; GSYM RING_SUM_NEG;
+                        FINITE_NUMSEG; IN_NUMSEG; RING_MUL; RING_MUL_LNEG]);;
 
 let RING_MATRIX_VECTOR_MUL_ADD_LDISTRIB = prove
  (`!r (m:A^N^M) v w.
@@ -3372,6 +3470,16 @@ let RING_MATRIX_VECTOR_MUL_SUB_LDISTRIB = prove
   SIMP_TAC[RING_VECTOR_SUB_ADD_NEG; RING_MATRIX_VECTOR_MUL_ADD_LDISTRIB;
            RING_VECTOR_NEG; RING_MATRIX_VECTOR_MUL_RNEG]);;
 
+let RING_MATRIX_VECTOR_MUL_SUB_RDISTRIB = prove
+ (`!r (m1:A^N^M) m2 v.
+        ring_matrix r m1 /\ ring_matrix r m2 /\ ring_vector r v
+        ==> ring_matrix_vector_mul r (ring_matrix_sub r m1 m2) v =
+            ring_vector_sub r (ring_matrix_vector_mul r m1 v)
+                              (ring_matrix_vector_mul r m2 v)`,
+  SIMP_TAC[RING_VECTOR_SUB_ADD_NEG; RING_MATRIX_SUB_ADD_NEG;
+           RING_MATRIX_VECTOR_MUL_ADD_RDISTRIB; RING_MATRIX_NEG;
+           RING_MATRIX_VECTOR_MUL_LNEG]);;
+
 let RING_MATRIX_VECTOR_MUL_RMUL = prove
  (`!r (m:A^N^M) c v.
         ring_matrix r m /\ c IN ring_carrier r /\ ring_vector r v
@@ -3384,16 +3492,23 @@ let RING_MATRIX_VECTOR_MUL_RMUL = prove
                         RING_RULE `ring_mul (r:A ring) x (ring_mul r c y) =
                                    ring_mul r c (ring_mul r x y)`]);;
 
+let RING_MATRIX_VECTOR_LMUL = prove
+ (`!r c (m:A^N^M) v.
+        c IN ring_carrier r /\ ring_matrix r m /\ ring_vector r v
+        ==> ring_matrix_vector_mul r (ring_matrix_cmul r c m) v =
+            ring_vector_cmul r c (ring_matrix_vector_mul r m v)`,
+  REWRITE_TAC[ring_matrix; ring_vector] THEN REPEAT STRIP_TAC THEN
+  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_vector_mul; ring_vector_cmul;
+                        ring_matrix_cmul; LAMBDA_BETA; GSYM RING_SUM_LMUL;
+                        FINITE_NUMSEG; IN_NUMSEG; RING_MUL; RING_MUL_ASSOC]);;
+
 let RING_MATRIX_VECTOR_MUL_SCALAR = prove
  (`!r c (v:A^N).
         c IN ring_carrier r /\ ring_vector r v
         ==> ring_matrix_vector_mul r (ring_matrix_scalar r c) v =
             ring_vector_cmul r c v`,
-  REWRITE_TAC[ring_vector] THEN REPEAT STRIP_TAC THEN
-  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_vector_mul; ring_matrix_scalar;
-                        ring_vector_cmul; LAMBDA_BETA; COND_RAND; COND_RATOR;
-                        RING_MUL_LZERO; RING_SUM_DELTA_GEN; IN_NUMSEG;
-                        RING_MUL]);;
+  SIMP_TAC[RING_MATRIX_SCALAR_CMUL; RING_MATRIX_VECTOR_LMUL; RING_MATRIX_1;
+           RING_MATRIX_VECTOR_MUL_LID]);;
 
 let RING_MATRIX_VECTOR_MUL_NONZERO = prove
  (`!r (m:A^N^N) v.
@@ -3472,14 +3587,8 @@ let RING_MATRIX_VECTOR_MUL_KERNEL_INJECTIVE = prove
                   ==> v = w`,
   REPEAT STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPEC `ring_vector_sub r (v:A^N) w`) THEN
-  ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_SUB_LDISTRIB] THEN
-  MP_TAC(ISPECL [`r:A ring`; `m:A^N^M`; `w:A^N`]
-                RING_MATRIX_VECTOR_MUL) THEN
-  SUBGOAL_THEN `ring_vector r (v:A^N) /\ ring_vector r (w:A^N)` MP_TAC THENL
-   [ASM_SIMP_TAC[]; ALL_TAC] THEN
-  REWRITE_TAC[ring_vector; IMP_IMP] THEN
-  SIMP_TAC[CART_EQ; RING_VECTOR_SUB_COMPONENT; RING_VECTOR_0_COMPONENT] THEN
-  MESON_TAC[RING_SUB_REFL; RING_SUB_EQ_0]);;
+  ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_SUB_LDISTRIB; RING_VECTOR_SUB_EQ_0;
+               RING_MATRIX_VECTOR_MUL]);;
 
 let IMAGE_RING_MATRIX_VECTOR_MUL_1 = prove
  (`!(K:A ring) (L:A^N->bool).
@@ -3491,7 +3600,7 @@ let IMAGE_RING_MATRIX_VECTOR_MUL_1 = prove
   ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_LID]);;
 
 let IMAGE_RING_MATRIX_VECTOR_MUL_MUL = prove
- (`!(K:A ring) (g:A^N^N) (g':A^N^N) L.
+ (`!(K:A ring) (g:A^N^M) (g':A^P^N) L.
         ring_matrix K g /\ ring_matrix K g' /\
         L SUBSET group_carrier(ring_vector_group K)
         ==> IMAGE (ring_matrix_vector_mul K g)
@@ -3536,7 +3645,9 @@ let RING_MATRIX_VECTOR_MUL_COMPONENTS_2 = prove
 (* The standard basis: ring_vector_basis r j has 1 at j and 0 elsewhere. The *)
 (* columns of a matrix are the images of the basis vectors, a matrix is      *)
 (* determined by them, and every vector is the sum of its coordinates times  *)
-(* the basis vectors.                                                        *)
+(* the basis vectors. In terms of the basis vectors e_i, a matrix with the   *)
+(* single entry c at (i,j) takes v to (c v_j) e_i, the transvection T_ij(c)  *)
+(* takes v to v + (c v_j) e_i, and a diagonal matrix takes e_j to d_j e_j.   *)
 (* ------------------------------------------------------------------------- *)
 
 let ring_vector_basis = new_definition
@@ -3627,11 +3738,93 @@ let RING_VECTOR_BASIS_EXPANSION = prove
                         COND_RAND; COND_RATOR; RING_MUL_RZERO; RING_MUL_RID;
                         RING_SUM_DELTA_GEN; IN_NUMSEG]);;
 
+let RING_MATRIX_VECTOR_MUL_SINGLE = prove
+ (`!r i j (c:A) (v:A^N).
+        ring_vector r v /\ c IN ring_carrier r /\
+        1 <= j /\ j <= dimindex(:N)
+        ==> ring_matrix_vector_mul r (ring_matrix_single r i j c:A^N^M) v =
+            ring_vector_cmul r (ring_mul r c (v$j)) (ring_vector_basis r i)`,
+  REWRITE_TAC[ring_vector] THEN REPEAT STRIP_TAC THEN
+  ASM RING_SUM_SIMP_TAC[CART_EQ; ring_matrix_vector_mul; ring_vector_cmul;
+                        ring_vector_basis; ring_matrix_single;
+                        LAMBDA_BETA] THEN
+  REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
+  ASM RING_SUM_SIMP_TAC[COND_RAND; COND_RATOR; RING_MUL_LZERO; RING_MUL_RZERO;
+                        RING_MUL_RID; RING_SUM_DELTA_GEN; RING_SUM_0;
+                        IN_NUMSEG; RING_MUL]);;
+
+let RING_MATRIX_VECTOR_MUL_TRANSVECTION = prove
+ (`!r i j (c:A) (v:A^N).
+        ring_vector r v /\ c IN ring_carrier r /\ ~(i = j) /\
+        1 <= j /\ j <= dimindex(:N)
+        ==> ring_matrix_vector_mul r (ring_matrix_transvection r i j c) v =
+            ring_vector_add r v
+             (ring_vector_cmul r (ring_mul r c (v$j))
+                                 (ring_vector_basis r i))`,
+  SIMP_TAC[RING_MATRIX_TRANSVECTION_ADD; RING_MATRIX_VECTOR_MUL_ADD_RDISTRIB;
+           RING_MATRIX_1; RING_MATRIX_SINGLE; RING_MATRIX_VECTOR_MUL_LID;
+           RING_MATRIX_VECTOR_MUL_SINGLE]);;
+
+let RING_MATRIX_VECTOR_MUL_DIAGONAL_BASIS = prove
+ (`!r (d:num->A) j.
+        (!i. 1 <= i /\ i <= dimindex(:N) ==> d i IN ring_carrier r) /\
+        1 <= j /\ j <= dimindex(:N)
+        ==> ring_matrix_vector_mul r (ring_matrix_diagonal r d:A^N^N)
+                                     (ring_vector_basis r j) =
+            ring_vector_cmul r (d j) (ring_vector_basis r j)`,
+  SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS_COLUMN; RING_MATRIX_DIAGONAL; CART_EQ;
+           LAMBDA_BETA; RING_MATRIX_DIAGONAL_COMPONENT;
+           RING_VECTOR_CMUL_COMPONENT; RING_VECTOR_BASIS_COMPONENT] THEN
+  REPEAT STRIP_TAC THEN COND_CASES_TAC THEN
+  ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO]);;
+
+(* The matrix with given columns w 1, ..., w M takes e_j to w j. With it: a  *)
+(* square matrix is in GL_N(r) iff its product with the vectors over r       *)
+(* reaches every vector over r.                                              *)
+let RING_MATRIX_LAMBDA_COLUMNS = prove
+ (`!r (w:num->A^N).
+        (!j. 1 <= j /\ j <= dimindex(:M) ==> ring_vector r (w j))
+        ==> ring_matrix r ((lambda i j. (w j)$i):A^M^N) /\
+            !j. 1 <= j /\ j <= dimindex(:M)
+                ==> ring_matrix_vector_mul r ((lambda i j. (w j)$i):A^M^N)
+                                             (ring_vector_basis r j) = w j`,
+  REPEAT GEN_TAC THEN DISCH_TAC THEN
+  MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
+   [RULE_ASSUM_TAC(REWRITE_RULE[ring_vector]) THEN
+    ASM_SIMP_TAC[ring_matrix; LAMBDA_BETA];
+    SIMP_TAC[RING_MATRIX_VECTOR_MUL_BASIS_COLUMN; CART_EQ; LAMBDA_BETA]]);;
+
+let IN_GENERAL_LINEAR_GROUP_SURJECTIVE = prove
+ (`!r (m:A^N^N).
+        m IN group_carrier(general_linear_group r) <=>
+        ring_matrix r m /\
+        !w. ring_vector r w
+            ==> ?v. ring_vector r v /\ ring_matrix_vector_mul r m v = w`,
+  REPEAT GEN_TAC THEN EQ_TAC THENL
+   [DISCH_THEN(fun th -> ASSUME_TAC th THEN MP_TAC(MATCH_MP
+      IMAGE_RING_MATRIX_VECTOR_MUL_GENERAL_LINEAR_GROUP th)) THEN
+    ASM_SIMP_TAC[RING_MATRIX_GENERAL_LINEAR_GROUP; RING_VECTOR_GROUP] THEN
+    SET_TAC[];
+    STRIP_TAC THEN ASM_REWRITE_TAC[IN_GENERAL_LINEAR_GROUP_INVERTIBLE] THEN
+    FIRST_X_ASSUM(MP_TAC o GEN `j:num` o SPEC `ring_vector_basis r j:A^N`) THEN
+    REWRITE_TAC[RING_VECTOR_BASIS; SKOLEM_THM] THEN
+    DISCH_THEN(X_CHOOSE_THEN `w:num->A^N` STRIP_ASSUME_TAC) THEN
+    EXISTS_TAC `(lambda i j. (w j:A^N)$i):A^N^N` THEN
+    MP_TAC(ISPECL [`r:A ring`; `w:num->A^N`]
+     (INST_TYPE [`:N`,`:M`] RING_MATRIX_LAMBDA_COLUMNS)) THEN
+    ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+    MATCH_MP_TAC RING_MATRIX_EQ_VECTOR_MUL_BASIS THEN
+    EXISTS_TAC `r:A ring` THEN
+    ASM_SIMP_TAC[RING_MATRIX_MUL; RING_MATRIX_1; RING_MATRIX_VECTOR_MUL_LID;
+                 RING_VECTOR_BASIS; GSYM RING_MATRIX_VECTOR_MUL_ASSOC]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Eigenvalues over a field: the determinant of a square matrix is 0 iff the *)
 (* matrix sends some nonzero vector to zero (RING_MATRIX_DET_EQ_0), so c is  *)
-(* an eigenvalue of m iff det(m - c) = 0, and for 2 x 2 matrices iff c is a  *)
-(* zero of the characteristic polynomial x^2 - (tr m) x + det m.             *)
+(* an eigenvalue of m iff det(m - c) = 0, that is, iff c is a zero of the    *)
+(* characteristic polynomial (RING_MATRIX_EIGENVALUE_CHARPOLY), whose value  *)
+(* at c is det(c - m) over any ring; for 2 x 2 matrices the characteristic   *)
+(* polynomial is x^2 - (tr m) x + det m.                                     *)
 (* ------------------------------------------------------------------------- *)
 
 let RING_MATRIX_DET_EQ_0 = prove
@@ -3676,6 +3869,35 @@ let RING_MATRIX_EIGENVALUE_DET = prove
                RING_VECTOR_0_COMPONENT;
                RING_RULE `ring_add r (ring_mul r (ring_neg r c) x) y =
                           ring_0 r <=> y:A = ring_mul r c x`]);;
+
+let RING_MATRIX_CHARPOLY_EVAL = prove
+ (`!r (m:A^N^N) c.
+        ring_matrix r m /\ c IN ring_carrier r
+        ==> poly_eval r (ring_matrix_charpoly r m) c =
+            ring_matrix_det r (ring_matrix_sub r (ring_matrix_scalar r c) m)`,
+  REWRITE_TAC[ring_matrix; ring_matrix_charpoly; ring_matrix_det] THEN
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[RING_CHARPOLY_EVAL; FINITE_NUMSEG; IN_NUMSEG] THEN
+  MATCH_MP_TAC RING_DET_EQ THEN
+  SIMP_TAC[IN_NUMSEG; RING_MATRIX_SUB_COMPONENT;
+           RING_MATRIX_SCALAR_COMPONENT]);;
+
+let RING_MATRIX_EIGENVALUE_CHARPOLY = prove
+ (`!r (m:A^N^N) c.
+        field r /\ ring_matrix r m /\ c IN ring_carrier r
+        ==> (poly_eval r (ring_matrix_charpoly r m) c = ring_0 r <=>
+             ?v. ring_vector r v /\ ~(v = ring_vector_0 r) /\
+                 ring_matrix_vector_mul r m v = ring_vector_cmul r c v)`,
+  REPEAT STRIP_TAC THEN
+  ASM_SIMP_TAC[RING_MATRIX_CHARPOLY_EVAL; RING_MATRIX_DET_EQ_0;
+               RING_MATRIX_SUB; RING_MATRIX_SCALAR] THEN
+  AP_TERM_TAC THEN GEN_REWRITE_TAC I [FUN_EQ_THM] THEN X_GEN_TAC `v:A^N` THEN
+  ASM_CASES_TAC `ring_vector r (v:A^N)` THEN ASM_REWRITE_TAC[] THEN
+  AP_TERM_TAC THEN
+  ASM_SIMP_TAC[RING_MATRIX_VECTOR_MUL_SUB_RDISTRIB; RING_MATRIX_SCALAR;
+               RING_MATRIX_VECTOR_MUL_SCALAR; RING_VECTOR_SUB_EQ_0;
+               RING_VECTOR_CMUL; RING_MATRIX_VECTOR_MUL] THEN
+  MESON_TAC[]);;
 
 let RING_MATRIX_EIGENVECTOR_CHARPOLY_2 = prove
  (`!(r:A ring) (W:A^2^2) (a:A).

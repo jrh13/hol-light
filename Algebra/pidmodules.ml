@@ -4,8 +4,6 @@
 (*                                                                           *)
 (*   module_primary_component r M p   the elements of M that a power of p    *)
 (*                                    kills                                  *)
-(*   module_layer r M p i             M[p] INTER p^i M: the elements p^i y   *)
-(*                                    that p kills                           *)
 (*                                                                           *)
 (* Over a PID r a submodule of a finite free module is free of no larger     *)
 (* rank, a finitely generated torsion-free module is free, and the torsion   *)
@@ -17,11 +15,15 @@
 (* non-units d_1 | d_2 | ... | d_s (PID_MODULE_STRUCTURE_THEOREM_INVARIANT). *)
 (* Here r^n is free_module r (1..n), r/(d) is                                *)
 (* quotient_module (ring_module r) (ideal_generated r {d}), and the product  *)
-(* of the cyclic modules is a sum_module over 1..m. The rank n, the p_j^k_j  *)
+(* of the cyclic modules is a sum_module over 1..m. A torsion module has     *)
+(* such forms without the free part (PID_TORSION_MODULE_STRUCTURE_THEOREM,   *)
+(* PID_TORSION_MODULE_STRUCTURE_THEOREM_INVARIANT). The rank n, the p_j^k_j  *)
 (* up to their order and associates, and the d_i up to associates are        *)
 (* determined by the module (PID_MODULE_ELEMENTARY_DIVISORS_UNIQUE,          *)
-(* PID_MODULE_INVARIANT_FACTORS_UNIQUE). The last section has Baer's         *)
-(* criterion for the modules r/i (PID_QUOTIENT_RING_MODULE_BAER).            *)
+(* PID_MODULE_INVARIANT_FACTORS_UNIQUE), and two products of the second form *)
+(* are isomorphic exactly when they have the same n and s and associate d_i  *)
+(* (PID_INVARIANT_FACTORS_UNIQUE). The last section has Baer's criterion for *)
+(* the modules r/i (PID_QUOTIENT_RING_MODULE_BAER).                          *)
 (* ========================================================================= *)
 
 needs "Library/ringtheory.ml";;
@@ -668,17 +670,20 @@ let PID_MODULE_ISOMORPHIC_TORSION_FREE = prove
 
 (* ------------------------------------------------------------------------- *)
 (* Primary decomposition. module_primary_component r M p is the submodule of *)
-(* the elements that a power of p kills. The torsion submodule of a finitely *)
-(* generated module over a PID is the internal direct sum of the p-primary   *)
-(* components, for finitely many pairwise non-associate primes p             *)
-(* (PID_TORSION_PRIMARY_INTERNAL, in the two clauses of an internal direct   *)
-(* sum): some nonzero element kills the torsion submodule, it is associate   *)
-(* to a product of powers of such primes, and a module is the direct sum of  *)
-(* the kernels of pairwise coprime elements whose product kills it           *)
-(* (MODULE_COPRIME_FAMILY_EXISTS and MODULE_COPRIME_FAMILY_UNIQUE of         *)
-(* Algebra/modules.ml). So a finitely generated torsion module is isomorphic *)
-(* to the sum_module of its primary components                               *)
-(* (PID_TORSION_MODULE_PRIMARY_DECOMPOSITION).                               *)
+(* the elements that a power of p kills. It grows with p along divisibility, *)
+(* so associates p have the same one (MODULE_PRIMARY_COMPONENT_ASSOCIATES);  *)
+(* for p = 0 it is the whole module and for a unit p it is zero; a           *)
+(* homomorphism maps it into the component of the target. The torsion        *)
+(* submodule of a finitely generated module over a PID is the internal       *)
+(* direct sum of the p-primary components, for finitely many pairwise        *)
+(* non-associate primes p (PID_TORSION_PRIMARY_INTERNAL, in the two clauses  *)
+(* of an internal direct sum): some nonzero element kills the torsion        *)
+(* submodule, it is associate to a product of powers of such primes, and a   *)
+(* module is the direct sum of the kernels of pairwise coprime elements      *)
+(* whose product kills it (MODULE_COPRIME_FAMILY_EXISTS and                  *)
+(* MODULE_COPRIME_FAMILY_UNIQUE of Algebra/modules.ml). So a finitely        *)
+(* generated torsion module is isomorphic to the sum_module of its primary   *)
+(* components (PID_TORSION_MODULE_PRIMARY_DECOMPOSITION).                    *)
 (* ------------------------------------------------------------------------- *)
 
 let module_primary_component = new_definition
@@ -729,6 +734,71 @@ let SUBMODULE_MODULE_PRIMARY_COMPONENT = prove
       MATCH_MP MODULE_SMUL_SMUL_SYM) THEN
     ASM_SIMP_TAC[RING_POW] THEN DISCH_THEN SUBST1_TAC THEN
     MODULE_ASM_SIMP_TAC[]]);;
+
+let MODULE_PRIMARY_COMPONENT_MONO = prove
+ (`!r (M:B group#(A->B->B)) p q.
+        module r M /\ ring_divides r p q
+        ==> module_primary_component r M p SUBSET
+            module_primary_component r M q`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[module_primary_component; SUBSET; IN_ELIM_THM] THEN
+  X_GEN_TAC `x:B` THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_TAC `n:num`)) THEN
+  ASM_REWRITE_TAC[] THEN EXISTS_TAC `n:num` THEN
+  SUBGOAL_THEN `ring_divides r (ring_pow r p n) (ring_pow r (q:A) n)`
+  MP_TAC THENL [ASM_SIMP_TAC[RING_DIVIDES_POW_POW]; ALL_TAC] THEN
+  REWRITE_TAC[ring_divides] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+    (X_CHOOSE_THEN `c:A` STRIP_ASSUME_TAC))) THEN
+  TRANS_TAC EQ_TRANS
+   `SND(M:B group#(A->B->B)) (ring_mul r c (ring_pow r p n)) x` THEN
+  CONJ_TAC THENL [ASM_MESON_TAC[RING_MUL_SYM]; MODULE_ASM_SIMP_TAC[]]);;
+
+let MODULE_PRIMARY_COMPONENT_ASSOCIATES = prove
+ (`!r (M:B group#(A->B->B)) p q.
+        module r M /\ ring_associates r p q
+        ==> module_primary_component r M p = module_primary_component r M q`,
+  REWRITE_TAC[ring_associates] THEN
+  MESON_TAC[SUBSET_ANTISYM; MODULE_PRIMARY_COMPONENT_MONO]);;
+
+let MODULE_PRIMARY_COMPONENT_0 = prove
+ (`!r (M:B group#(A->B->B)).
+        module r M
+        ==> module_primary_component r M (ring_0 r) = group_carrier(FST M)`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[module_primary_component; EXTENSION; IN_ELIM_THM] THEN
+  X_GEN_TAC `x:B` THEN EQ_TAC THEN SIMP_TAC[] THEN DISCH_TAC THEN
+  EXISTS_TAC `1` THEN MODULE_ASM_SIMP_TAC[RING_POW_1; RING_0]);;
+
+let MODULE_PRIMARY_COMPONENT_UNIT = prove
+ (`!r (M:B group#(A->B->B)) u.
+        module r M /\ ring_unit r u
+        ==> module_primary_component r M u = {group_id(FST M)}`,
+  REPEAT STRIP_TAC THEN
+  REWRITE_TAC[module_primary_component; EXTENSION; IN_ELIM_THM; IN_SING] THEN
+  X_GEN_TAC `x:B` THEN EQ_TAC THENL
+   [DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_TAC `n:num`)) THEN
+    SUBGOAL_THEN `ring_unit r (ring_pow r (u:A) n)` MP_TAC THENL
+     [ASM_MESON_TAC[RING_UNIT_POW]; ALL_TAC] THEN
+    REWRITE_TAC[ring_unit] THEN
+    DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
+      (X_CHOOSE_THEN `v:A` STRIP_ASSUME_TAC)) THEN
+    TRANS_TAC EQ_TRANS
+     `SND(M:B group#(A->B->B)) (ring_mul r v (ring_pow r u n)) x` THEN
+    CONJ_TAC THENL
+     [ASM_MESON_TAC[RING_MUL_SYM; MODULE_1_SMUL; PAIR];
+      MODULE_ASM_SIMP_TAC[]];
+    DISCH_THEN SUBST1_TAC THEN REWRITE_TAC[GROUP_ID] THEN
+    EXISTS_TAC `0` THEN MODULE_ASM_SIMP_TAC[RING_POW_0; GROUP_ID]]);;
+
+let MODULE_PRIMARY_COMPONENT_HOMOMORPHIC_IMAGE = prove
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f p.
+        p IN ring_carrier r /\ module_homomorphism r (M,N) f
+        ==> IMAGE f (module_primary_component r M p) SUBSET
+            module_primary_component r N p`,
+  REWRITE_TAC[module_homomorphism; group_homomorphism; SUBSET;
+              FORALL_IN_IMAGE; module_primary_component; IN_ELIM_THM] THEN
+  MESON_TAC[RING_POW]);;
 
 let PID_TORSION_PRIMARY_INTERNAL = prove
  (`!r G (e:A->B->B).
@@ -1774,8 +1844,10 @@ let PID_TORSION_CYCLIC_INTERNAL = prove
 (* The structure theorem for finitely generated modules over a PID, in       *)
 (* elementary-divisor form: M is finitely generated exactly if it is         *)
 (* isomorphic to r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) with the p_j prime    *)
-(* and the k_j >= 1. For the integers and zmodule G this is the structure of *)
-(* the finitely generated abelian groups                                     *)
+(* and the k_j >= 1; a finitely generated torsion module is isomorphic to    *)
+(* r/(p_1^k_1) x ... x r/(p_m^k_m) alone                                     *)
+(* (PID_TORSION_MODULE_STRUCTURE_THEOREM). For the integers and zmodule G    *)
+(* this is the structure of the finitely generated abelian groups            *)
 (* (FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE).                     *)
 (* ------------------------------------------------------------------------- *)
 
@@ -1894,6 +1966,34 @@ let PID_MODULE_STRUCTURE_THEOREM = prove
     REMOVE_THEN "U" (MP_TAC o SPEC `y:num->B`) THEN ASM_REWRITE_TAC[] THEN
     MESON_TAC[]]);;
 
+let PID_TORSION_MODULE_STRUCTURE_THEOREM = prove
+ (`!r G (e:A->B->B).
+        PID r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
+        module_torsion r (G,e) = group_carrier G
+        ==> ?m p k.
+              (!j. 1 <= j /\ j <= m ==> ring_prime r (p j) /\ 1 <= k j) /\
+              isomorphic_module r
+               ((G,e),
+                sum_module (1..m)
+                 (\j. quotient_module (ring_module r)
+                       (ideal_generated r {ring_pow r (p j) (k j)})))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(SPEC_ALL PID_MODULE_STRUCTURE_THEOREM) THEN
+  ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`n:num`; `m:num`; `p:num->A`; `k:num->num`] THEN
+  STRIP_TAC THEN
+  MAP_EVERY EXISTS_TAC [`m:num`; `p:num->A`; `k:num->num`] THEN
+  ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `G:B group`; `e:A->B->B`; `1..n`;
+    `sum_module (1..m)
+      (\j. quotient_module (ring_module r)
+            (ideal_generated r {ring_pow r ((p:num->A) j) (k j)}))`]
+   MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE) THEN
+  ASM_SIMP_TAC[FINITE_NUMSEG; MODULE_SUM_MODULE; MODULE_QUOTIENT_RING_MODULE;
+               RING_IDEAL_IDEAL_GENERATED; PID_IMP_INTEGRAL_DOMAIN;
+               INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING]);;
+
 let FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE = prove
  (`!G:A group.
         abelian_group G
@@ -1915,12 +2015,61 @@ let FINITELY_GENERATED_ABELIAN_GROUP_STRUCTURE_ZMODULE = prove
                   FINITELY_GENERATED_MODULE_ZMODULE]);;
 
 (* ------------------------------------------------------------------------- *)
-(* The rank of the free part. If a module over an integral domain r is       *)
-(* isomorphic to r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) and to a product of   *)
-(* this form with r^n', then n = n': the sums of the cyclic modules are      *)
-(* torsion modules, and a module determines the rank of its free part        *)
-(* (MODULE_FREE_RANK_UNIQUE in Algebra/vectorspaces.ml).                     *)
+(* The rank of the free part. Over an integral domain r, if                  *)
+(* r^n x r/(d_1) x ... x r/(d_s) and r^n' x r/(d'_1) x ... x r/(d'_s') with  *)
+(* nonzero d_j and d'_j are isomorphic, then n = n'                          *)
+(* (PID_INVARIANT_RANK_UNIQUE): the sums of the cyclic modules are torsion   *)
+(* modules, and a module determines the rank of its free part                *)
+(* (MODULE_FREE_RANK_UNIQUE in Algebra/vectorspaces.ml). In particular n is  *)
+(* determined by a module that is isomorphic to                              *)
+(* r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) with primes p_j                     *)
+(* (PID_MODULE_RANK_UNIQUE).                                                 *)
 (* ------------------------------------------------------------------------- *)
+
+let PID_INVARIANT_RANK_UNIQUE = prove
+ (`!(r:A ring) n s (d:num->A) n' s' (d':num->A).
+        integral_domain r /\
+        (!j. 1 <= j /\ j <= s
+             ==> d j IN ring_carrier r /\ ~(d j = ring_0 r)) /\
+        (!j. 1 <= j /\ j <= s'
+             ==> d' j IN ring_carrier r /\ ~(d' j = ring_0 r)) /\
+        isomorphic_module r
+         (prod_module (free_module r (1..n))
+           (sum_module (1..s)
+             (\j. quotient_module (ring_module r) (ideal_generated r {d j}))),
+          prod_module (free_module r (1..n'))
+           (sum_module (1..s')
+             (\j. quotient_module (ring_module r)
+                   (ideal_generated r {d' j}))))
+        ==> n = n'`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`;
+    `FST(prod_module (free_module r (1..n))
+          (sum_module (1..s)
+            (\j. quotient_module (ring_module r)
+                  (ideal_generated r {(d:num->A) j}))))`;
+    `SND(prod_module (free_module r (1..n))
+          (sum_module (1..s)
+            (\j. quotient_module (ring_module r)
+                  (ideal_generated r {(d:num->A) j}))))`;
+    `1..n`; `1..n'`;
+    `sum_module (1..s)
+      (\j. quotient_module (ring_module r)
+            (ideal_generated r {(d:num->A) j}))`;
+    `sum_module (1..s')
+      (\j. quotient_module (ring_module r)
+            (ideal_generated r {(d':num->A) j}))`]
+   MODULE_FREE_RANK_UNIQUE) THEN
+  REWRITE_TAC[PAIR; FINITE_NUMSEG; CARD_NUMSEG_1] THEN
+  DISCH_THEN MATCH_MP_TAC THEN
+  ASM_SIMP_TAC[INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING; ISOMORPHIC_MODULE_REFL;
+               MODULE_PROD_MODULE; MODULE_FREE_MODULE; MODULE_SUM_MODULE;
+               MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED] THEN
+  CONJ_TAC THEN MATCH_MP_TAC MODULE_TORSION_SUM_MODULE THEN
+  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG; MODULE_QUOTIENT_RING_MODULE;
+               RING_IDEAL_IDEAL_GENERATED; MODULE_TORSION_QUOTIENT_RING;
+               INTEGRAL_DOMAIN_REGULAR]);;
 
 let PID_MODULE_RANK_UNIQUE = prove
  (`!r G (e:A->B->B) n m (p:num->A) k n' m' (p':num->A) k'.
@@ -1940,30 +2089,16 @@ let PID_MODULE_RANK_UNIQUE = prove
              (\j. quotient_module (ring_module r)
                    (ideal_generated r {ring_pow r (p' j) (k' j)}))))
         ==> n = n'`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `1..n`; `1..n'`;
-    `sum_module (1..m)
-      (\j. quotient_module (ring_module r)
-            (ideal_generated r {ring_pow r ((p:num->A) j) ((k:num->num) j)}))`;
-    `sum_module (1..m')
-      (\j. quotient_module (ring_module r)
-            (ideal_generated r
-              {ring_pow r ((p':num->A) j) ((k':num->num) j)}))`]
-   MODULE_FREE_RANK_UNIQUE) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; CARD_NUMSEG_1;
-               INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING] THEN
-  DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THEN
-  TRY(REWRITE_TAC[MODULE_SUM_MODULE] THEN
-      SIMP_TAC[MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED] THEN
-      NO_TAC) THEN
-  MATCH_MP_TAC MODULE_TORSION_SUM_MODULE THEN
-  REWRITE_TAC[IN_NUMSEG] THEN X_GEN_TAC `j:num` THEN STRIP_TAC THEN
-  SIMP_TAC[MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED] THEN
-  MATCH_MP_TAC MODULE_TORSION_QUOTIENT_RING THEN
-  ASM_SIMP_TAC[INTEGRAL_DOMAIN_REGULAR; RING_POW; RING_PRIME_IN_CARRIER;
-               INTEGRAL_DOMAIN_POW_EQ_0] THEN
-  ASM_MESON_TAC[ring_prime]);;
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC PID_INVARIANT_RANK_UNIQUE THEN
+  MAP_EVERY EXISTS_TAC
+   [`r:A ring`; `m:num`; `\j. ring_pow r ((p:num->A) j) ((k:num->num) j)`;
+    `m':num`; `\j. ring_pow r ((p':num->A) j) ((k':num->num) j)`] THEN
+  ASM_SIMP_TAC[RING_POW; RING_PRIME_IN_CARRIER; INTEGRAL_DOMAIN_POW_EQ_0] THEN
+  CONJ_TAC THENL [ASM_MESON_TAC[ring_prime]; ALL_TAC] THEN
+  CONJ_TAC THENL [ASM_MESON_TAC[ring_prime]; ALL_TAC] THEN
+  ISOMORPHIC_MODULE_TRANS_TAC `(G:B group,(e:A->B->B))` THEN
+  ASM_REWRITE_TAC[] THEN ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
+  ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* From elementary divisors to invariant factors: a finite direct sum of     *)
@@ -2174,7 +2309,9 @@ let PID_INVARIANT_FACTORS_OF_PRIME_POWERS = prove
 (* ------------------------------------------------------------------------- *)
 (* The structure theorem in invariant-factor form: M is finitely generated   *)
 (* exactly if it is isomorphic to r^n x r/(d_1) x ... x r/(d_s) with         *)
-(* d_1 | d_2 | ... | d_s nonzero non-units.                                  *)
+(* d_1 | d_2 | ... | d_s nonzero non-units, and a finitely generated torsion *)
+(* module is isomorphic to r/(d_1) x ... x r/(d_s) alone                     *)
+(* (PID_TORSION_MODULE_STRUCTURE_THEOREM_INVARIANT).                         *)
 (* ------------------------------------------------------------------------- *)
 
 let PID_MODULE_STRUCTURE_THEOREM_INVARIANT = prove
@@ -2229,808 +2366,445 @@ let PID_MODULE_STRUCTURE_THEOREM_INVARIANT = prove
   MATCH_MP_TAC ISOMORPHIC_MODULE_PROD_MODULES THEN
   ASM_REWRITE_TAC[ISOMORPHIC_MODULE_REFL]);;
 
-(* ------------------------------------------------------------------------- *)
-(* The layers of a module: module_layer r M p i is M[p] INTER p^i M, the set *)
-(* of the elements p^i y that p kills. It is a submodule that the ideal (p)  *)
-(* kills, so a module over r/(p) by quotient_ring_action, and isomorphic     *)
-(* modules have isomorphic layers, also over r/(p). The uniqueness theorems  *)
-(* below count the dimensions of the layers of the two normal forms over     *)
-(* r/(q), for a prime q.                                                     *)
-(* ------------------------------------------------------------------------- *)
-
-let module_layer = new_definition
- `module_layer (r:A ring) (M:B group#(A->B->B)) p i =
-        {x | x IN group_carrier(FST M) /\ SND M p x = group_id(FST M) /\
-             ?y. y IN group_carrier(FST M) /\ x = SND M (ring_pow r p i) y}`;;
-
-let SUBMODULE_MODULE_LAYER = prove
- (`!r G (e:A->B->B) p i.
-        module r (G,e) /\ p IN ring_carrier r
-        ==> submodule r (G,e) (module_layer r (G,e) p i)`,
+let PID_TORSION_MODULE_STRUCTURE_THEOREM_INVARIANT = prove
+ (`!r G (e:A->B->B).
+        PID r /\ module r (G,e) /\ finitely_generated_module r (G,e) /\
+        module_torsion r (G,e) = group_carrier G
+        ==> ?s d.
+              (!i. 1 <= i /\ i <= s
+                   ==> d i IN ring_carrier r /\ ~(d i = ring_0 r) /\
+                       ~ring_unit r (d i)) /\
+              (!i. 1 <= i /\ i < s ==> ring_divides r (d i) (d(i + 1))) /\
+              isomorphic_module r
+               ((G,e),
+                sum_module (1..s)
+                 (\i. quotient_module (ring_module r)
+                       (ideal_generated r {d i})))`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module_layer r (G,e) p i =
-    {x | x IN group_carrier G /\ (e:A->B->B) p x IN {group_id G}} INTER
-    group_image (G,G) (e (ring_pow r p i))`
-  SUBST1_TAC THENL
-   [REWRITE_TAC[module_layer; group_image; EXTENSION; IN_INTER; IN_ELIM_THM;
-                IN_SING; IN_IMAGE; FST; SND] THEN
-    MESON_TAC[];
-    MATCH_MP_TAC SUBMODULE_INTER THEN CONJ_TAC THENL
-     [MATCH_MP_TAC SUBMODULE_SMUL_PREIMAGE THEN
-      ASM_SIMP_TAC[SUBMODULE_TRIVIAL];
-      MATCH_MP_TAC SUBMODULE_GROUP_IMAGE THEN EXISTS_TAC `e:A->B->B` THEN
-      ASM_SIMP_TAC[MODULE_HOMOMORPHISM_SCALAR; RING_POW]]]);;
-
-let MODULE_LAYER_KILLED = prove
- (`!r G (e:A->B->B) p i a x.
-        module r (G,e) /\ p IN ring_carrier r /\
-        a IN ideal_generated r {p} /\ x IN module_layer r (G,e) p i
-        ==> e a x = group_id G`,
-  REWRITE_TAC[module_layer; IN_ELIM_THM; FST; SND] THEN REPEAT GEN_TAC THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-   (CONJUNCTS_THEN2 MP_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-     (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))))) THEN
-  ASM_SIMP_TAC[IDEAL_GENERATED_SING; IN_ELIM_THM; ring_divides] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC
-   (X_CHOOSE_THEN `c:A` STRIP_ASSUME_TAC)) THEN
-  ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN `ring_mul r p c = ring_mul r c (p:A)` SUBST1_TAC THENL
-   [ASM_MESON_TAC[RING_MUL_SYM]; MODULE_ASM_SIMP_TAC[]]);;
-
-let ISOMORPHIC_MODULE_LAYER = prove
- (`!r G (e:A->B->B) H (f:A->C->C) p i.
-        module r (G,e) /\ p IN ring_carrier r /\
-        isomorphic_module r ((G,e),(H,f))
-        ==> isomorphic_module r
-             ((subgroup_generated G (module_layer r (G,e) p i),e),
-              (subgroup_generated H (module_layer r (H,f) p i),f))`,
-  let lemma = prove
-   (`!r G (e:A->B->B) H (f:A->C->C) h p i.
-          p IN ring_carrier r /\ module_homomorphism r ((G,e),(H,f)) h
-          ==> IMAGE h (module_layer r (G,e) p i) SUBSET
-              module_layer r (H,f) p i`,
-    REWRITE_TAC[module_homomorphism; group_homomorphism; SUBSET;
-                FORALL_IN_IMAGE; module_layer; FST; SND; IN_ELIM_THM] THEN
-    REPEAT STRIP_TAC THENL
-     [ASM_MESON_TAC[];
-      ASM_MESON_TAC[];
-      EXISTS_TAC `(h:B->C) y` THEN ASM_MESON_TAC[RING_POW]]) in
-  REPEAT GEN_TAC THEN REWRITE_TAC[isomorphic_module] THEN
-  REWRITE_TAC[LEFT_AND_EXISTS_THM; RIGHT_AND_EXISTS_THM] THEN
-  REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
-  X_GEN_TAC `h:B->C` THEN STRIP_TAC THEN
-  EXISTS_TAC `h:B->C` THEN
-  MATCH_MP_TAC MODULE_ISOMORPHISM_BETWEEN_SUBMODULES THEN
-  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
-   [SIMP_TAC[module_layer; SUBSET; IN_ELIM_THM; FST]; ALL_TAC] THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o
-    MATCH_MP MODULE_ISOMORPHISM_CHOICE_INVERSE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`;
-                 `f:A->C->C`; `h:B->C`;
-                 `\y. @x. x IN group_carrier G /\ (h:B->C) x = y`]
-                MODULE_ISOMORPHISM_INVERSE) THEN
-  ASM_SIMP_TAC[] THEN STRIP_TAC THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
-   [MATCH_MP_TAC lemma THEN
-    ASM_SMT_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `H:C group`; `f:A->C->C`; `G:B group`;
-                 `e:A->B->B`; `\y. @x. x IN group_carrier G /\ (h:B->C) x = y`;
-                 `p:A`; `i:num`] lemma) THEN
-  ANTS_TAC THENL
-   [ASM_SMT_TAC[MODULE_ISOMORPHISM_IMP_HOMOMORPHISM]; ALL_TAC] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_IMAGE] THEN DISCH_TAC THEN
-  X_GEN_TAC `z:C` THEN DISCH_TAC THEN
-  EXISTS_TAC `@x. x IN group_carrier G /\ (h:B->C) x = z` THEN
-  SUBGOAL_THEN `(z:C) IN group_carrier H` ASSUME_TAC THENL
-   [UNDISCH_TAC `(z:C) IN module_layer (r:A ring) (H,(f:A->C->C)) (p:A) i` THEN
-    SIMP_TAC[module_layer; IN_ELIM_THM; FST; SND];
-    ASM_SIMP_TAC[]]);;
-
-let MODULE_LAYER_QUOTIENT_RING_ACTION = prove
- (`!r (M:B group#(A->B->B)) q i.
-        module r M /\ q IN ring_carrier r
-        ==> module (quotient_ring r (ideal_generated r {q}))
-             (subgroup_generated (FST M) (module_layer r M q i),
-              quotient_ring_action (SND M))`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `q:A`; `i:num`] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `module_layer (r:A ring) (G:B group,(e:A->B->B)) q i subgroup_of G`
-  ASSUME_TAC THENL
-   [ASM_MESON_TAC[SUBMODULE_MODULE_LAYER; SUBMODULE_IMP_SUBGROUP];
-    ALL_TAC] THEN
-  MATCH_MP_TAC MODULE_QUOTIENT_RING_ACTION THEN
-  ASM_SIMP_TAC[RING_IDEAL_IDEAL_GENERATED; MODULE_SUBMODULE;
-               SUBMODULE_MODULE_LAYER; CARRIER_SUBGROUP_GENERATED_SUBGROUP;
-               CONJUNCT2 SUBGROUP_GENERATED] THEN
-  ASM_MESON_TAC[MODULE_LAYER_KILLED]);;
-
-let ISOMORPHIC_MODULE_LAYER_QUOTIENT_RING_ACTION = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) q i.
-        module r M /\ q IN ring_carrier r /\ isomorphic_module r (M,N)
-        ==> isomorphic_module (quotient_ring r (ideal_generated r {q}))
-             ((subgroup_generated (FST M) (module_layer r M q i),
-               quotient_ring_action (SND M)),
-              (subgroup_generated (FST N) (module_layer r N q i),
-               quotient_ring_action (SND N)))`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`; `f:A->C->C`;
-    `q:A`; `i:num`] THEN
-  STRIP_TAC THEN
-  MATCH_MP_TAC ISOMORPHIC_MODULE_QUOTIENT_RING_ACTION THEN
-  ASM_SIMP_TAC[ISOMORPHIC_MODULE_LAYER; RING_IDEAL_IDEAL_GENERATED]);;
+  MP_TAC(SPEC_ALL PID_MODULE_STRUCTURE_THEOREM_INVARIANT) THEN
+  ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
+  MAP_EVERY X_GEN_TAC [`n:num`; `s:num`; `d:num->A`] THEN STRIP_TAC THEN
+  MAP_EVERY EXISTS_TAC [`s:num`; `d:num->A`] THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `G:B group`; `e:A->B->B`; `1..n`;
+    `sum_module (1..s)
+      (\i. quotient_module (ring_module r)
+            (ideal_generated r {(d:num->A) i}))`]
+   MODULE_TORSION_ISOMORPHIC_PROD_FREE_MODULE) THEN
+  ASM_SIMP_TAC[FINITE_NUMSEG; MODULE_SUM_MODULE; MODULE_QUOTIENT_RING_MODULE;
+               RING_IDEAL_IDEAL_GENERATED; PID_IMP_INTEGRAL_DOMAIN;
+               INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Layers of products. The layer of a binary or indexed product is the       *)
-(* product of the layers, and the layers of a free module at a regular       *)
-(* element are trivial.                                                      *)
+(* Counting cyclic summands. Let a sum N of cyclic modules r/(d'_j) over a   *)
+(* PID be spanned by elements y_j with d_j y_j = 0; an epimorphic image of   *)
+(* the sum of the r/(d_j) is such a module. Then for every prime q and every *)
+(* n >= 1 at most as many d'_j as d_j are divisible by q^n                   *)
+(* (PID_CYCLIC_SUM_SPAN_COUNT_LE, PID_CYCLIC_SUM_COUNT_LE): N maps onto the  *)
+(* vector space over r/(q) with one coordinate for each d'_j that q^n        *)
+(* divides, and y_j goes to zero there unless q^n divides d_j. The d_j may   *)
+(* be zero or units, and r^n is a sum of n modules r/(0)                     *)
+(* (ISOMORPHIC_PROD_FREE_MODULE_CYCLIC_SUM). So the number of the j with     *)
+(* q^(i+1) dividing d_j is an isomorphism invariant of                       *)
+(* r^n x r/(d_1) x ... x r/(d_s) with nonzero d_j                            *)
+(* (PID_INVARIANT_LAYER_COUNTS), from which the uniqueness theorems below    *)
+(* are proved.                                                               *)
 (* ------------------------------------------------------------------------- *)
 
-let MODULE_LAYER_PROD_MODULE = prove
- (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) p i.
-        module_layer r (prod_module M N) p i =
-        {z | FST z IN module_layer r M p i /\ SND z IN module_layer r N p i}`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `H:C group`; `f:A->C->C`;
-    `p:A`; `i:num`] THEN
-  REWRITE_TAC[prod_module; module_layer; FST; SND; PROD_GROUP; EXTENSION;
-              FORALL_PAIR_THM; IN_ELIM_THM; IN_CROSS; PAIR_EQ;
-              EXISTS_PAIR_THM] THEN
-  SMT_TAC[]);;
-
-let MODULE_LAYER_PRODUCT_MODULE = prove
- (`!r k (M:K->B group#(A->B->B)) p i.
-        module_layer r (product_module k M) p i =
-        {x | x IN EXTENSIONAL k /\
-             !j. j IN k ==> x j IN module_layer r (M j) p i}`,
-  GEN_TAC THEN GEN_TAC THEN REWRITE_TAC[FORALL_PAIR_FUN_THM] THEN
-  MAP_EVERY X_GEN_TAC [`G:K->B group`; `e:K->A->B->B`; `p:A`; `i:num`] THEN
-  REWRITE_TAC[product_module; module_layer; FST; SND; ETA_AX;
-              PRODUCT_GROUP] THEN
-  REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_CARTESIAN_PRODUCT;
-              RESTRICTION_EXTENSION; RESTRICTION_UNIQUE_ALT] THEN
-  REWRITE_TAC[ISPEC `EXTENSIONAL (k:K->bool):(K->B)->bool` IN] THEN
-  X_GEN_TAC `x:K->B` THEN EQ_TAC THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THENL
-   [ASM_MESON_TAC[]; ALL_TAC] THEN
-  REPEAT CONJ_TAC THENL [ASM_MESON_TAC[]; ASM_MESON_TAC[]; ALL_TAC] THEN
-  FIRST_X_ASSUM(MP_TAC o REWRITE_RULE
-   [RIGHT_AND_EXISTS_THM; RIGHT_IMP_EXISTS_THM; SKOLEM_THM] o
-   check (is_forall o concl)) THEN
-  DISCH_THEN(X_CHOOSE_TAC `y:K->B`) THEN
-  EXISTS_TAC `RESTRICTION k (y:K->B)` THEN
-  REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-  ASM_SIMP_TAC[RESTRICTION]);;
-
-let MODULE_LAYER_FREE_MODULE = prove
- (`!(r:A ring) (k:K->bool) p i.
-        ring_regular r p
-        ==> module_layer r (free_module r k) p i =
-            {group_id(FST(free_module r k))}`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_REGULAR_IN_CARRIER) THEN
-  MP_TAC(ISPECL [`r:A ring`; `k:K->bool`] MODULE_TORSION_FREE_MODULE) THEN
-  MP_TAC(ISPECL [`r:A ring`; `k:K->bool`] MODULE_FREE_MODULE) THEN
-  REWRITE_TAC[FREE_MODULE_ALT; FST; SND] THEN
-  SPEC_TAC(`\a x. RESTRICTION k (\i. ring_mul r a ((x:K->A) i))`,
-           `d:A->(K->A)->K->A`) THEN
-  SPEC_TAC(`sum_group k (\i:K. ring_additive_group(r:A ring))`,
-           `FF:(K->A)group`) THEN
-  REPEAT GEN_TAC THEN DISCH_TAC THEN
-  REWRITE_TAC[module_torsion; module_layer; FST; SND; EXTENSION; IN_ELIM_THM;
-              IN_SING] THEN
-  DISCH_TAC THEN X_GEN_TAC `x:K->A` THEN EQ_TAC THENL
-   [ASM_MESON_TAC[];
-    DISCH_THEN SUBST1_TAC THEN
-    FIRST_ASSUM(ASSUME_TAC o MATCH_MP MODULE_SMUL_ID) THEN
-    ASM_SIMP_TAC[GROUP_ID] THEN EXISTS_TAC `group_id FF:K->A` THEN
-    ASM_SIMP_TAC[GROUP_ID; RING_POW]]);;
-
-(* Let the layer with index i at a prime q of a module M0 be trivial, and    *)
-(* let that of each of finitely many modules M_j be trivial, or (for j in J) *)
-(* generated by one element with annihilator (q). Then the layer of the      *)
-(* product of M0 and the M_j is free on J over r/(q).                        *)
-let ISOMORPHIC_FREE_MODULE_LAYER_PRODUCT = prove
- (`!r q i G0 (e0:A->B->B) (G:K->C group) (e:K->A->C->C) (g:K->C) J s.
-        ring_prime r q /\ FINITE s /\ J SUBSET s /\
-        module r (G0,e0) /\ module_layer r (G0,e0) q i = {group_id G0} /\
-        (!j. j IN s ==> module r (G j,e j)) /\
-        (!j. j IN J
-             ==> g j IN module_layer r (G j,e j) q i /\
-                 (!a. a IN ring_carrier r
-                      ==> (e j a (g j) = group_id(G j) <=>
-                           ring_divides r q a)) /\
-                 (!x. x IN module_layer r (G j,e j) q i
-                      ==> ?a. a IN ring_carrier r /\ x = e j a (g j))) /\
-        (!j. j IN s DIFF J
-             ==> module_layer r (G j,e j) q i = {group_id(G j)})
-        ==> isomorphic_module (quotient_ring r (ideal_generated r {q}))
-             (free_module (quotient_ring r (ideal_generated r {q})) J,
-              (subgroup_generated
-                (FST(prod_module (G0,e0) (product_module s (\j. G j,e j))))
-                (module_layer r
-                  (prod_module (G0,e0) (product_module s (\j. G j,e j))) q i),
-               quotient_ring_action
-                (SND(prod_module (G0,e0)
-                      (product_module s (\j. G j,e j))))))`,
-  let lemma = prove
-   (`!r (M:B group#(A->B->B)) p i.
-          module r M /\ p IN ring_carrier r
-          ==> module_layer r M p i subgroup_of FST M`,
-    REWRITE_TAC[FORALL_PAIR_THM; FST] THEN
-    MESON_TAC[SUBMODULE_IMP_SUBGROUP; SUBMODULE_MODULE_LAYER]) in
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_PRIME_IN_CARRIER) THEN
-  SUBGOAL_THEN `FINITE(J:K->bool)` ASSUME_TAC THENL
-   [ASM_MESON_TAC[FINITE_SUBSET]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!a:A. a IN ideal_generated r {q} <=> ring_divides r q a`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[IDEAL_GENERATED_SING; IN_ELIM_THM]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `{q:A}`] RING_IDEAL_IDEAL_GENERATED) THEN
-  DISCH_TAC THEN
-  SUBGOAL_THEN
-   `module r (prod_module (G0,e0) (product_module s (\j. G j,e j))) /\
-    module_layer r (prod_module (G0,e0) (product_module s (\j. G j,e j))) q i
-    subgroup_of FST(prod_module (G0,(e0:A->B->B))
-                     (product_module s (\j. (G:K->C group) j,
-                                            (e:K->A->C->C) j)))`
-  STRIP_ASSUME_TAC THENL
-   [MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN CONJ_TAC THENL
-     [ASM_REWRITE_TAC[MODULE_PROD_MODULE; MODULE_PRODUCT_MODULE];
-      ASM_SIMP_TAC[lemma]];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module_layer (r:A ring)
-     (prod_module (G0:B group,(e0:A->B->B))
-       (product_module s (\j. (G:K->C group) j,(e:K->A->C->C) j))) q i =
-    {z | FST z = group_id G0 /\ EXTENSIONAL s (SND z) /\
-         !j. j IN s
-             ==> SND z j IN
-                 module_layer r ((G:K->C group) j,(e:K->A->C->C) j) q i}`
-  (fun th -> RULE_ASSUM_TAC(REWRITE_RULE[th]) THEN REWRITE_TAC[th]) THENL
-   [ASM_REWRITE_TAC[MODULE_LAYER_PROD_MODULE; MODULE_LAYER_PRODUCT_MODULE;
-                    IN_SING; IN_ELIM_THM;
-                    ISPEC `EXTENSIONAL (s:K->bool):(K->C)->bool` IN];
-    ALL_TAC] THEN
+let PID_CYCLIC_SUM_SPAN_COUNT_LE = prove
+ (`!(r:A ring) q n k (d:K->A) k' (d':L->A) N (y:K->L->A->bool).
+        PID r /\ ring_prime r q /\ ~(n = 0) /\ FINITE k /\ FINITE k' /\
+        (!j. j IN k ==> d j IN ring_carrier r) /\
+        (!j. j IN k' ==> d' j IN ring_carrier r) /\
+        sum_module k'
+         (\j. quotient_module (ring_module r) (ideal_generated r {d' j})) =
+        N /\
+        module_span r N (IMAGE y k) = group_carrier(FST N) /\
+        (!j. j IN k
+             ==> y j IN group_carrier(FST N) /\
+                 SND N (d j) (y j) = group_id(FST N))
+        ==> CARD {j | j IN k' /\ ring_divides r (ring_pow r q n) (d' j)} <=
+            CARD {j | j IN k /\ ring_divides r (ring_pow r q n) (d j)}`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[CONJ_ASSOC] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 STRIP_ASSUME_TAC (LABEL_TAC "y")) THEN
   ABBREV_TAC `Iq = ideal_generated r {q:A}` THEN
+  SUBGOAL_THEN `ring_ideal r (Iq:A->bool) /\ field(quotient_ring r Iq)`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "Iq" THEN
+    SIMP_TAC[FIELD_QUOTIENT_RING; RING_IDEAL_IDEAL_GENERATED] THEN
+    ASM_MESON_TAC[RING_IRREDUCIBLE_EQ_MAXIMAL_IDEAL;
+                  PID_IRREDUCIBLE_EQ_PRIME];
+    ALL_TAC] THEN
+  ABBREV_TAC `ff = quotient_ring r (Iq:A->bool)` THEN
+  ABBREV_TAC
+   `J = {j | j IN k' /\ ring_divides r (ring_pow r q n) ((d':L->A) j)}` THEN
+  SUBGOAL_THEN `FINITE(J:L->bool) /\ !j. j IN J ==> j IN k'`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "J" THEN ASM_SIMP_TAC[FINITE_RESTRICT; IN_ELIM_THM];
+    ALL_TAC] THEN
   SUBGOAL_THEN
-   `!j. j IN J
-        ==> (g:K->C) j IN group_carrier(G j) /\
-            (!b. b IN Iq ==> (e:K->A->C->C) j b (g j) = group_id(G j)) /\
-            (!a. a IN ring_carrier r
-                 ==> quotient_ring_action (e j) (ring_coset r Iq a) (g j) =
-                     e j a (g j))`
+   `(!a:A. a IN ring_carrier r
+           ==> (ring_coset r Iq a = ring_0 ff <=> ring_divides r q a)) /\
+    (!c. c IN ring_carrier ff
+         ==> ?a:A. a IN ring_carrier r /\ c = ring_coset r Iq a)`
+  STRIP_ASSUME_TAC THENL
+   [EXPAND_TAC "ff" THEN
+    ASM_SIMP_TAC[QUOTIENT_RING_0; QUOTIENT_RING_CARRIER; IN_ELIM_THM;
+                 RING_COSET_EQ_IDEAL] THEN
+    EXPAND_TAC "Iq" THEN
+    ASM_MESON_TAC[IN_IDEAL_GENERATED_SING_EQ; RING_PRIME_IN_CARRIER];
+    ALL_TAC] THEN
+  SUBGOAL_THEN `ring_divides r q (ring_pow r q n:A)` ASSUME_TAC THENL
+   [MP_TAC(ISPECL [`r:A ring`; `q:A`; `1`; `n:num`] RING_DIVIDES_POW_LE) THEN
+    ASM_SIMP_TAC[RING_POW_1; RING_PRIME_IN_CARRIER; LE_1];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!j. ?g. j IN J
+            ==> module_homomorphism r
+                 (quotient_module (ring_module r)
+                   (ideal_generated r {(d':L->A) j}),
+                  restrict_scalars (ring_coset r Iq) (ring_module ff)) g /\
+                !a. a IN ring_carrier r
+                    ==> g(right_coset (ring_additive_group r)
+                           (ideal_generated r {d' j}) a) = ring_coset r Iq a`
+  MP_TAC THENL
+   [X_GEN_TAC `j:L` THEN REWRITE_TAC[RIGHT_EXISTS_IMP_THM] THEN
+    EXPAND_TAC "J" THEN REWRITE_TAC[IN_ELIM_THM] THEN STRIP_TAC THEN
+    MP_TAC(ISPECL
+     [`r:A ring`; `ring_additive_group(r:A ring)`; `ring_mul(r:A ring)`;
+      `ideal_generated r {(d':L->A) j}`;
+      `ring_additive_group(ff:(A->bool)ring)`;
+      `\a:A. ring_mul ff (ring_coset r Iq a)`;
+      `ring_coset r (Iq:A->bool)`] QUOTIENT_MODULE_UNIVERSAL) THEN
+    REWRITE_TAC[restrict_scalars; ring_module; RING_ADDITIVE_GROUP] THEN
+    DISCH_THEN MATCH_MP_TAC THEN
+    REWRITE_TAC[GSYM ring_module; MODULE_RING_MODULE; SUBMODULE_RING_MODULE;
+                RING_IDEAL_IDEAL_GENERATED] THEN
+    CONJ_TAC THENL
+     [REWRITE_TAC[ring_module; MODULE_HOMOMORPHISM_PAIR] THEN
+      SUBGOAL_THEN `ring_homomorphism (r,ff) (ring_coset r (Iq:A->bool))`
+      MP_TAC THENL [ASM_MESON_TAC[RING_HOMOMORPHISM_RING_COSET]; ALL_TAC] THEN
+      SIMP_TAC[GROUP_HOMOMORPHISM_RING_ADDITIVE_GROUP] THEN
+      SIMP_TAC[ring_homomorphism; RING_ADDITIVE_GROUP];
+      REWRITE_TAC[group_kernel; SUBSET; IN_ELIM_THM; RING_ADDITIVE_GROUP] THEN
+      X_GEN_TAC `a:A` THEN
+      ASM_SIMP_TAC[IN_IDEAL_GENERATED_SING_EQ] THEN DISCH_TAC THEN
+      MATCH_MP_TAC(TAUT `p /\ (p ==> q) ==> p /\ q`) THEN
+      CONJ_TAC THENL [ASM_MESON_TAC[RING_DIVIDES_IN_CARRIER]; ALL_TAC] THEN
+      ASM_SIMP_TAC[] THEN DISCH_TAC THEN
+      ASM_MESON_TAC[RING_DIVIDES_TRANS]];
+    REWRITE_TAC[SKOLEM_THM] THEN
+    DISCH_THEN(X_CHOOSE_TAC `g:L->(A->bool)->A->bool`)] THEN
+  SUBGOAL_THEN
+   `N = product_module k'
+         (\j. quotient_module (ring_module r)
+               (ideal_generated r {(d':L->A) j}))`
+  ASSUME_TAC THENL [ASM_MESON_TAC[SUM_MODULE_EQ_PRODUCT_MODULE]; ALL_TAC] THEN
+  ABBREV_TAC
+   `h = \x:L->A->bool.
+          RESTRICTION J (\j. (g:L->(A->bool)->A->bool) j (x j))` THEN
+  SUBGOAL_THEN
+   `restrict_scalars (ring_coset r Iq) (free_module ff J) =
+    product_module (J:L->bool)
+     (\j. restrict_scalars (ring_coset r (Iq:A->bool)) (ring_module ff))`
   ASSUME_TAC THENL
-   [X_GEN_TAC `j:K` THEN DISCH_TAC THEN
-    FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-      check (free_in `ring_divides:A ring->A->A->bool` o concl)) THEN
-    STRIP_TAC THEN
-    SUBGOAL_THEN `(g:K->C) j IN group_carrier(G j)` ASSUME_TAC THENL
-     [UNDISCH_TAC
-       `(g:K->C) j IN
-        module_layer r ((G:K->C group) j,(e:K->A->C->C) j) q i` THEN
-      SIMP_TAC[module_layer; IN_ELIM_THM; FST; SND];
-      ALL_TAC] THEN
-    SUBGOAL_THEN
-     `!b. b IN Iq ==> (e:K->A->C->C) j b (g j) = group_id(G j)`
-    ASSUME_TAC THENL
-     [ASM_SMT_TAC[RING_DIVIDES_IN_CARRIER]; ALL_TAC] THEN
-    ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
-    MATCH_MP_TAC QUOTIENT_RING_ACTION_RING_COSET THEN
-    EXISTS_TAC `(G:K->C group) j` THEN ASM_SIMP_TAC[] THEN
-    ASM_SMT_TAC[SUBSET];
-    ALL_TAC] THEN
-  REWRITE_TAC[isomorphic_module] THEN
-  SIMP_TAC[MODULE_ISOMORPHISM_GROUP_ISOMORPHISM; MODULE_FREE_MODULE] THEN
-  REWRITE_TAC[FREE_MODULE_ALT] THEN
-  EXISTS_TAC
-   `\v:K->A->bool.
-      group_id(G0:B group),
-      RESTRICTION s (\j. if j IN J
-                         then quotient_ring_action ((e:K->A->C->C) j) (v j)
-                                           ((g:K->C) j)
-                         else group_id((G:K->C group) j))` THEN
-  ASM_SIMP_TAC[module_homomorphism; GROUP_ISOMORPHISM;
-               GROUP_HOMOMORPHISM; CARRIER_SUBGROUP_GENERATED_SUBGROUP;
-               CONJUNCT2 SUBGROUP_GENERATED] THEN
-  REWRITE_TAC[prod_module; product_module; FST; SND; ETA_AX] THEN
-  REWRITE_TAC[PROD_GROUP; PRODUCT_GROUP; SUM_GROUP_CLAUSES;
-              RING_ADDITIVE_GROUP] THEN
-  ASM_SIMP_TAC[QUOTIENT_RING_CARRIER; QUOTIENT_RING_0] THEN
-  ASM_SIMP_TAC[FINITE_RESTRICT; IN_CARTESIAN_PRODUCT] THEN
-  REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; IN_ELIM_THM] THEN
-  SUBGOAL_THEN
-   `!j. j IN s
-        ==> group_id((G:K->C group) j) IN module_layer r (G j,e j) q i /\
-            (!a x. a IN ring_carrier r /\ x IN module_layer r (G j,e j) q i
-                   ==> (e:K->A->C->C) j a x IN module_layer r (G j,e j) q i) /\
-            (!x. x IN module_layer r (G j,e j) q i
-                 ==> x IN group_carrier(G j)) /\
-            (!b x. b IN Iq /\ x IN module_layer r (G j,e j) q i
-                   ==> e j b x = group_id(G j))`
-  (LABEL_TAC "L") THENL
-   [X_GEN_TAC `j:K` THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G:K->C group) j`; `(e:K->A->C->C) j`;
-                   `q:A`; `i:num`] SUBMODULE_MODULE_LAYER) THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G:K->C group) j`; `(e:K->A->C->C) j`;
-                   `q:A`; `i:num`] MODULE_LAYER_KILLED) THEN
-    ASM_SIMP_TAC[submodule; subgroup_of; SUBSET];
+   [REWRITE_TAC[free_module; RESTRICT_SCALARS_SUM_MODULE] THEN
+    ASM_SIMP_TAC[SUM_MODULE_EQ_PRODUCT_MODULE];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `!c u v. quotient_ring_action (\a (x,y). (e0:A->B->B) a x,
-                         RESTRICTION s (\i. (e:K->A->C->C) i a (y i)))
-                         c (u,v) =
-            quotient_ring_action e0 c u,
-            RESTRICTION s (\i. quotient_ring_action (e i) c ((v:K->C) i))`
-  (fun th -> REWRITE_TAC[th]) THENL
-   [REWRITE_TAC[quotient_ring_action]; ALL_TAC] THEN
-  MATCH_MP_TAC(TAUT
-   `(a /\ b) /\ c /\ (a ==> d) /\ e
-    ==> ((a /\ b) /\ c) /\ (a /\ b) /\ d /\ e`) THEN
-  REPEAT CONJ_TAC THENL
-   [X_GEN_TAC `x:K->A->bool` THEN STRIP_TAC THEN
-    REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
-    X_GEN_TAC `j:K` THEN DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-    COND_CASES_TAC THEN ASM_SIMP_TAC[] THEN
-    FIRST_X_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-      check (free_in `x:K->A->bool` o concl)) THEN
-    DISCH_THEN(X_CHOOSE_THEN `a:A`
-      (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC)) THEN
+   `module_homomorphism r
+     (N:(L->A->bool)group#(A->(L->A->bool)->(L->A->bool)),
+      restrict_scalars (ring_coset r (Iq:A->bool))
+                       (free_module ff (J:L->bool))) h`
+  ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[] THEN EXPAND_TAC "h" THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_INTO_PRODUCT_MODULE THEN
+    X_GEN_TAC `j:L` THEN DISCH_TAC THEN REWRITE_TAC[] THEN
+    MATCH_MP_TAC MODULE_HOMOMORPHISM_COMPOSE_ALT THEN
+    EXISTS_TAC `quotient_module (ring_module r)
+                 (ideal_generated r {(d':L->A) j})` THEN
+    ASM_SIMP_TAC[] THEN
+    MATCH_MP_TAC(BETA_RULE(ISPECL
+     [`r:A ring`; `k':L->bool`;
+      `\j. quotient_module (ring_module r)
+            (ideal_generated r {(d':L->A) j})`]
+     MODULE_HOMOMORPHISM_PRODUCT_PROJECTION)) THEN
     ASM_SIMP_TAC[];
-    MAP_EVERY X_GEN_TAC [`x:K->A->bool`; `y:K->A->bool`] THEN STRIP_TAC THEN
-    REWRITE_TAC[PAIR_EQ] THEN CONJ_TAC THENL
-     [ASM_SMT_TAC[GROUP_MUL_LID; GROUP_ID]; ALL_TAC] THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `j:K` THEN
-    DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-    COND_CASES_TAC THENL [ALL_TAC; ASM_SMT_TAC[GROUP_MUL_LID; GROUP_ID]] THEN
-    FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-      check (free_in `x:K->A->bool` o concl)) THEN
-    DISCH_THEN(X_CHOOSE_THEN `a:A`
-      (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC)) THEN
-    FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-      check (free_in `y:K->A->bool` o concl)) THEN
-    DISCH_THEN(X_CHOOSE_THEN `b:A`
-      (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC)) THEN
-    ASM_SIMP_TAC[QUOTIENT_RING_ADD; RING_ADD] THEN
-    SUBGOAL_THEN `module r ((G:K->C group) j,(e:K->A->C->C) j)` ASSUME_TAC
-    THENL [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-    MODULE_ASM_SIMP_TAC[];
-    MAP_EVERY X_GEN_TAC [`c:A->bool`; `x:K->A->bool`] THEN
-    DISCH_THEN(CONJUNCTS_THEN2
-     (X_CHOOSE_THEN `b:A` (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC))
-     STRIP_ASSUME_TAC) THEN
-    REWRITE_TAC[PAIR_EQ] THEN CONJ_TAC THENL
-     [CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQ_TRANS THEN
-      EXISTS_TAC `(e0:A->B->B) b (group_id G0)` THEN CONJ_TAC THENL
-       [MATCH_MP_TAC QUOTIENT_RING_ACTION_RING_COSET THEN
-        EXISTS_TAC `G0:B group` THEN
-        ASM_SIMP_TAC[GROUP_ID] THEN
-        ASM_SMT_TAC[MODULE_SMUL_ID; RING_DIVIDES_IN_CARRIER];
-        ASM_SMT_TAC[MODULE_SMUL_ID]];
+    ALL_TAC] THEN
+  FIRST_ASSUM(ASSUME_TAC o REWRITE_RULE[RESTRICT_SCALARS] o
+    MATCH_MP MODULE_HOMOMORPHISM_IN_CARRIER) THEN
+  SUBGOAL_THEN
+   `module_span ff (free_module ff J)
+      (IMAGE (h:(L->A->bool)->L->A->bool) (IMAGE (y:K->L->A->bool) k)) =
+    group_carrier(FST(free_module ff J))`
+  (LABEL_TAC "span") THENL
+   [SUBGOAL_THEN `ring_epimorphism (r,ff) (ring_coset r (Iq:A->bool))`
+    (fun th -> REWRITE_TAC[GSYM(MATCH_MP MODULE_SPAN_RESTRICT_SCALARS th)])
+    THENL [ASM_MESON_TAC[RING_EPIMORPHISM_RING_COSET]; ALL_TAC] THEN
+    MP_TAC(ISPECL
+     [`r:A ring`; `N:(L->A->bool)group#(A->(L->A->bool)->(L->A->bool))`;
+      `restrict_scalars (ring_coset r (Iq:A->bool))
+                        (free_module ff (J:L->bool))`;
+      `h:(L->A->bool)->L->A->bool`; `IMAGE (y:K->L->A->bool) k`]
+      MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN) THEN
+    ANTS_TAC THENL
+     [ASM_REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN ASM_SIMP_TAC[] THEN
+      REWRITE_TAC[MODULE_PRODUCT_MODULE] THEN
+      SIMP_TAC[MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED] THEN
+      ASM_MESON_TAC[];
+      DISCH_THEN(SUBST1_TAC o SYM)] THEN
+    MATCH_MP_TAC SUBSET_ANTISYM THEN CONJ_TAC THENL
+     [REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
+      ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[];
       ALL_TAC] THEN
-    REWRITE_TAC[RESTRICTION_EXTENSION] THEN X_GEN_TAC `j:K` THEN
-    DISCH_TAC THEN ASM_REWRITE_TAC[RESTRICTION] THEN
-    SUBGOAL_THEN `module r ((G:K->C group) j,(e:K->A->C->C) j)` ASSUME_TAC
-    THENL [ASM_SMT_TAC[SUBSET]; ALL_TAC] THEN
-    COND_CASES_TAC THEN REWRITE_TAC[] THENL
-     [FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-        check (free_in `x:K->A->bool` o concl)) THEN
-      DISCH_THEN(X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC) THEN
-      ASM_SIMP_TAC[RESTRICTION; QUOTIENT_RING_MUL; RING_MUL] THEN
-      SUBGOAL_THEN
-       `quotient_ring_action ((e:K->A->C->C) j) (ring_coset r Iq b)
-          (e j a ((g:K->C) j)) = e j b (e j a (g j))`
-      SUBST1_TAC THENL
-       [MATCH_MP_TAC QUOTIENT_RING_ACTION_RING_COSET THEN
-        EXISTS_TAC `(G:K->C group) j` THEN ASM_SIMP_TAC[];
-        MODULE_ASM_SIMP_TAC[]];
-      CONV_TAC SYM_CONV THEN MATCH_MP_TAC EQ_TRANS THEN
-      EXISTS_TAC `(e:K->A->C->C) j b (group_id((G:K->C group) j))` THEN
-      CONJ_TAC THENL
-       [MATCH_MP_TAC QUOTIENT_RING_ACTION_RING_COSET THEN
-        EXISTS_TAC `(G:K->C group) j` THEN ASM_SIMP_TAC[GROUP_ID];
-        ASM_SMT_TAC[MODULE_SMUL_ID]]];
-    DISCH_THEN(LABEL_TAC "sub") THEN
-    GEN_REWRITE_TAC I [EXTENSION] THEN REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
-    X_GEN_TAC `z:B#(K->C)` THEN EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_THEN `x:K->A->bool`
-        (CONJUNCTS_THEN2 SUBST1_TAC STRIP_ASSUME_TAC)) THEN
-      REWRITE_TAC[FST; SND] THEN USE_THEN "sub" MATCH_MP_TAC THEN
-      ASM_REWRITE_TAC[];
-      REMOVE_THEN "sub" (K ALL_TAC) THEN STRIP_TAC] THEN
+    REWRITE_TAC[SUBSET; FREE_MODULE; IN_ELIM_THM] THEN
+    X_GEN_TAC `v:L->A->bool` THEN STRIP_TAC THEN
     SUBGOAL_THEN
-     `!j. ?a. j IN J ==> a IN ring_carrier r /\
-                         SND(z:B#(K->C)) j = (e:K->A->C->C) j a ((g:K->C) j)`
-    MP_TAC THENL
-     [X_GEN_TAC `j:K` THEN REWRITE_TAC[RIGHT_EXISTS_IMP_THM] THEN
-      DISCH_TAC THEN
-      FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-        check (free_in `ring_divides:A ring->A->A->bool` o concl)) THEN
-      STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SMT_TAC[SUBSET];
-      REWRITE_TAC[SKOLEM_THM] THEN DISCH_THEN(X_CHOOSE_TAC `aa:K->A`)] THEN
-    EXISTS_TAC `RESTRICTION J (\j. ring_coset r Iq ((aa:K->A) j))` THEN
-    REWRITE_TAC[REWRITE_RULE[IN] RESTRICTION_IN_EXTENSIONAL] THEN
+     `!j. ?a:A. a IN ring_carrier r /\
+                (j IN J ==> (v:L->A->bool) j = ring_coset r Iq a)`
+    MP_TAC THENL [ASM_MESON_TAC[RING_0]; ALL_TAC] THEN
+    REWRITE_TAC[SKOLEM_THM; FORALL_AND_THM] THEN
+    DISCH_THEN(X_CHOOSE_THEN `b:L->A` STRIP_ASSUME_TAC) THEN
+    REWRITE_TAC[IN_IMAGE] THEN
+    EXISTS_TAC
+     `RESTRICTION k' (\j. right_coset (ring_additive_group r)
+                          (ideal_generated r {(d':L->A) j}) (b j))` THEN
     CONJ_TAC THENL
-     [ALL_TAC;
-      X_GEN_TAC `j:K` THEN DISCH_TAC THEN EXISTS_TAC `(aa:K->A) j` THEN
-      ASM_SIMP_TAC[RESTRICTION]] THEN
-    GEN_REWRITE_TAC LAND_CONV [GSYM PAIR] THEN
-    ASM_REWRITE_TAC[PAIR_EQ] THEN CONV_TAC SYM_CONV THEN
-    ASM_REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-    X_GEN_TAC `j:K` THEN DISCH_TAC THEN COND_CASES_TAC THENL
-     [ASM_SIMP_TAC[RESTRICTION];
-      SUBGOAL_THEN `(j:K) IN s DIFF J` ASSUME_TAC THENL
-       [ASM_REWRITE_TAC[IN_DIFF]; ALL_TAC] THEN
-      FIRST_X_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN s`) o SPEC `j:K` o
-        check (fun th -> is_forall(concl th) &&
-                         free_in `z:B#(K->C)` (concl th))) THEN
-      FIRST_X_ASSUM((fun th -> REWRITE_TAC
-          [MP (SPEC `j:K` th) (ASSUME `(j:K) IN s DIFF J`)]) o
-        check (free_in `(DIFF):(K->bool)->(K->bool)->K->bool` o concl)) THEN
-      REWRITE_TAC[IN_SING] THEN MESON_TAC[]];
-    MAP_EVERY X_GEN_TAC [`x:K->A->bool`; `y:K->A->bool`] THEN
-    REWRITE_TAC[PAIR_EQ; RESTRICTION_EXTENSION] THEN STRIP_TAC THEN
-    MATCH_MP_TAC EQ_TRANS THEN EXISTS_TAC `RESTRICTION J (x:K->A->bool)` THEN
+     [EXPAND_TAC "h" THEN CONV_TAC SYM_CONV THEN
+      REWRITE_TAC[RESTRICTION_UNIQUE] THEN
+      CONJ_TAC THENL [ASM_MESON_TAC[IN]; ALL_TAC] THEN
+      ASM_SIMP_TAC[RESTRICTION];
+      ASM_REWRITE_TAC[PRODUCT_MODULE; RESTRICTION_IN_CARTESIAN_PRODUCT] THEN
+      SIMP_TAC[QUOTIENT_RING_MODULE_CLAUSES; RING_IDEAL_IDEAL_GENERATED] THEN
+      ASM SET_TAC[]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!j. j IN k /\ ~(ring_divides r (ring_pow r q n) ((d:K->A) j))
+        ==> (h:(L->A->bool)->L->A->bool) (y j) =
+            group_id(FST(free_module ff J))`
+  ASSUME_TAC THENL
+   [X_GEN_TAC `j:K` THEN STRIP_TAC THEN EXPAND_TAC "h" THEN
+    REWRITE_TAC[FREE_MODULE; RESTRICTION_EXTENSION] THEN
+    X_GEN_TAC `i:L` THEN DISCH_TAC THEN
+    SUBGOAL_THEN
+     `?b:A. b IN ring_carrier r /\
+            (y:K->L->A->bool) j i =
+            right_coset (ring_additive_group r)
+                        (ideal_generated r {(d':L->A) i}) b /\
+            ring_divides r (d' i) (ring_mul r (d j) b)`
+    STRIP_ASSUME_TAC THENL
+     [REMOVE_THEN "y" (MP_TAC o SPEC `j:K`) THEN
+      ASM_REWRITE_TAC[PRODUCT_MODULE] THEN
+      REWRITE_TAC[IN_CARTESIAN_PRODUCT; RESTRICTION_EXTENSION] THEN
+      DISCH_THEN(fun th -> MP_TAC(SPEC `i:L` (CONJUNCT2 th)) THEN
+                           MP_TAC(SPEC `i:L` (CONJUNCT2(CONJUNCT1 th)))) THEN
+      MP_TAC(ISPECL [`r:A ring`; `ideal_generated r {(d':L->A) i}`]
+        QUOTIENT_RING_MODULE_CLAUSES) THEN
+      REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN STRIP_TAC THEN
+      ASM_SIMP_TAC[IN_ELIM_THM; LEFT_IMP_EXISTS_THM] THEN
+      X_GEN_TAC `b:A` THEN
+      DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC) THEN
+      ASM_SIMP_TAC[RING_MUL; IN_IDEAL_GENERATED_SING_EQ] THEN
+      DISCH_TAC THEN EXISTS_TAC `b:A` THEN ASM_REWRITE_TAC[];
+      ASM_SIMP_TAC[]] THEN
+    MP_TAC(ISPECL [`r:A ring`; `(d:K->A) j`; `b:A`; `ring_pow r q n:A`]
+      RING_COPRIME_DIVPROD_RIGHT) THEN
+    ASM_SIMP_TAC[PID_IMP_UFD] THEN
+    MATCH_MP_TAC(TAUT `p /\ (~r ==> q) ==> ~(p /\ q) ==> r`) THEN
     CONJ_TAC THENL
-     [CONV_TAC SYM_CONV THEN ASM_REWRITE_TAC[RESTRICTION_UNIQUE]; ALL_TAC] THEN
-    ASM_REWRITE_TAC[RESTRICTION_UNIQUE] THEN
-    X_GEN_TAC `j:K` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `(j:K) IN s` ASSUME_TAC THENL
-     [UNDISCH_TAC `(J:K->bool) SUBSET s` THEN REWRITE_TAC[SUBSET] THEN
-      DISCH_THEN MATCH_MP_TAC THEN ASM_REWRITE_TAC[];
-      ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o SPEC `j:K` o check (fun th ->
-      is_forall(concl th) && free_in `x:K->A->bool` (concl th) &&
-      free_in `y:K->A->bool` (concl th))) THEN
-    ASM_REWRITE_TAC[] THEN
-    FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-      check (free_in `x:K->A->bool` o concl)) THEN
-    DISCH_THEN(X_CHOOSE_THEN `a:A`
-      (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC)) THEN
-    FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-      check (free_in `y:K->A->bool` o concl)) THEN
-    DISCH_THEN(X_CHOOSE_THEN `b:A`
-      (CONJUNCTS_THEN2 ASSUME_TAC SUBST1_TAC)) THEN
-    ASM_SIMP_TAC[] THEN DISCH_TAC THEN ASM_SIMP_TAC[RING_COSET_EQ] THEN
-    FIRST_ASSUM(MP_TAC o C MP (ASSUME `(j:K) IN J`) o SPEC `j:K` o
-      check (free_in `ring_divides:A ring->A->A->bool` o concl)) THEN
-    DISCH_THEN(MP_TAC o SPEC `ring_sub r a b:A` o CONJUNCT1 o CONJUNCT2) THEN
-    ANTS_TAC THENL [ASM_SIMP_TAC[RING_SUB]; DISCH_THEN(SUBST1_TAC o SYM)] THEN
-    SUBGOAL_THEN `module r ((G:K->C group) j,(e:K->A->C->C) j)` ASSUME_TAC
-    THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-    MODULE_ASM_SIMP_TAC[GROUP_DIV_REFL]]);;
-
-(* ------------------------------------------------------------------------- *)
-(* Layers of a cyclic module r/(d), d not 0, at a prime q: trivial unless    *)
-(* q^(i+1) divides d, when they are generated by the coset of d/q; more      *)
-(* generally by the coset of t if d is associate to q t and q^i divides t    *)
-(* (PID_QUOTIENT_LAYER_GENERATOR_ASSOCIATE).                                 *)
-(* ------------------------------------------------------------------------- *)
-
-let PID_QUOTIENT_LAYER_GENERATOR_ASSOCIATE = prove
- (`!(r:A ring) d q t (i:num).
-        PID r /\ ring_prime r q /\ ~(d = ring_0 r) /\
-        ring_divides r (ring_pow r q i) t /\
-        ring_associates r d (ring_mul r q t)
-        ==> right_coset (ring_additive_group r) (ideal_generated r {d}) t IN
-            module_layer r
-             (quotient_module (ring_module r) (ideal_generated r {d})) q i /\
-            (!a. a IN ring_carrier r
-                 ==> (SND(quotient_module (ring_module r)
-                           (ideal_generated r {d})) a
-                       (right_coset (ring_additive_group r)
-                         (ideal_generated r {d}) t) =
-                      group_id(FST(quotient_module (ring_module r)
-                                    (ideal_generated r {d}))) <=>
-                      ring_divides r q a)) /\
-            (!x. x IN module_layer r
-                       (quotient_module (ring_module r)
-                         (ideal_generated r {d})) q i
-                 ==> ?a. a IN ring_carrier r /\
-                         x = SND(quotient_module (ring_module r)
-                                  (ideal_generated r {d})) a
-                              (right_coset (ring_additive_group r)
-                                (ideal_generated r {d}) t))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
-  SUBGOAL_THEN `(q:A) IN ring_carrier r /\ ~(q = ring_0 r)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_PRIME_IN_CARRIER; ring_prime]; ALL_TAC] THEN
-  SUBGOAL_THEN `(t:A) IN ring_carrier r /\ ~(t = ring_0 r)`
-  STRIP_ASSUME_TAC THENL
-   [CONJ_TAC THENL [ASM_MESON_TAC[RING_DIVIDES_IN_CARRIER]; ALL_TAC] THEN
-    DISCH_THEN SUBST_ALL_TAC THEN
-    UNDISCH_TAC `ring_associates r d (ring_mul r q (ring_0 r:A))` THEN
-    ASM_SIMP_TAC[RING_MUL_RZERO; RING_ASSOCIATES_0];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `ideal_generated r {d:A} = ideal_generated r {ring_mul r q t}`
-  SUBST1_TAC THENL
-   [FIRST_ASSUM(STRIP_ASSUME_TAC o MATCH_MP RING_ASSOCIATES_IN_CARRIER) THEN
-    ASM_SIMP_TAC[IDEAL_GENERATED_SING] THEN
-    REWRITE_TAC[EXTENSION; IN_ELIM_THM] THEN
-    ASM_MESON_TAC[RING_ASSOCIATES_DIVIDES; RING_ASSOCIATES_REFL;
-                  RING_DIVIDES_IN_CARRIER];
-    ALL_TAC] THEN
-  FIRST_X_ASSUM(X_CHOOSE_THEN `c:A`
-    (CONJUNCTS_THEN2 ASSUME_TAC (ASSUME_TAC o SYM)) o
-    CONJUNCT2 o CONJUNCT2 o GEN_REWRITE_RULE I [ring_divides]) THEN
-  SUBGOAL_THEN
-   `!y:A. y IN ideal_generated r {ring_mul r q t} <=>
-          ring_divides r (ring_mul r q t) y`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[IDEAL_GENERATED_SING; IN_ELIM_THM; RING_MUL]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!a:A. a IN ring_carrier r
-          ==> (ring_divides r (ring_mul r q t) (ring_mul r a t) <=>
-               ring_divides r q a)`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN
-    SUBGOAL_THEN `ring_mul r q t = ring_mul r t (q:A) /\
-                  ring_mul r a t = ring_mul r t (a:A)`
-    (CONJUNCTS_THEN SUBST1_TAC) THENL
-     [CONJ_TAC THEN MATCH_MP_TAC RING_MUL_SYM THEN ASM_REWRITE_TAC[];
-      ASM_SIMP_TAC[INTEGRAL_DOMAIN_DIVIDES_LMUL2]];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `ideal_generated r {ring_mul r q t:A}`]
-    QUOTIENT_RING_MODULE_CLAUSES) THEN
-  REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN
-  ABBREV_TAC `jj = ideal_generated r {ring_mul r q t:A}` THEN
-  ABBREV_TAC `Q = quotient_module (ring_module r) (jj:A->bool)` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-     (CONJUNCTS_THEN2 ASSUME_TAC (K ALL_TAC)))))) THEN
-  REPEAT CONJ_TAC THENL
-   [ASM_REWRITE_TAC[module_layer; IN_ELIM_THM] THEN
-    ASM_SIMP_TAC[RING_MUL; RING_DIVIDES_REFL] THEN CONJ_TAC THENL
-     [EXISTS_TAC `t:A` THEN ASM_REWRITE_TAC[];
-      EXISTS_TAC `right_coset (ring_additive_group r) jj (c:A)` THEN
-      CONJ_TAC THENL [EXISTS_TAC `c:A` THEN ASM_REWRITE_TAC[]; ALL_TAC] THEN
-      EXPAND_TAC "t" THEN ASM_MESON_TAC[RING_POW]];
-    ASM_SIMP_TAC[RING_MUL];
-    ALL_TAC] THEN
-  ASM_REWRITE_TAC[module_layer; IN_ELIM_THM] THEN
-  X_GEN_TAC `x:A->bool` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_THEN `y:A` STRIP_ASSUME_TAC)
-    (CONJUNCTS_THEN2 MP_TAC (K ALL_TAC))) THEN
-  ASM_SIMP_TAC[RING_MUL; INTEGRAL_DOMAIN_DIVIDES_LMUL2] THEN
-  REWRITE_TAC[ring_divides] THEN
-  DISCH_THEN(X_CHOOSE_THEN `a:A` STRIP_ASSUME_TAC o CONJUNCT2 o CONJUNCT2) THEN
-  EXISTS_TAC `a:A` THEN ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN `ring_mul r t a = ring_mul r a (t:A)` SUBST1_TAC THENL
-   [MATCH_MP_TAC RING_MUL_SYM THEN ASM_REWRITE_TAC[];
-    ASM_SMT_TAC[]]);;
-
-let PID_QUOTIENT_LAYER_GENERATOR = prove
- (`!(r:A ring) d q c (i:num).
-        PID r /\ ring_prime r q /\ ~(d = ring_0 r) /\ c IN ring_carrier r /\
-        d = ring_mul r (ring_pow r q (i + 1)) c
-        ==> right_coset (ring_additive_group r) (ideal_generated r {d})
-             (ring_mul r (ring_pow r q i) c) IN
-            module_layer r
-             (quotient_module (ring_module r) (ideal_generated r {d})) q i /\
-            (!a. a IN ring_carrier r
-                 ==> (SND(quotient_module (ring_module r)
-                           (ideal_generated r {d})) a
-                       (right_coset (ring_additive_group r)
-                         (ideal_generated r {d})
-                         (ring_mul r (ring_pow r q i) c)) =
-                      group_id(FST(quotient_module (ring_module r)
-                                    (ideal_generated r {d}))) <=>
-                      ring_divides r q a)) /\
-            (!x. x IN module_layer r
-                       (quotient_module (ring_module r)
-                         (ideal_generated r {d})) q i
-                 ==> ?a. a IN ring_carrier r /\
-                         x = SND(quotient_module (ring_module r)
-                                  (ideal_generated r {d})) a
-                              (right_coset (ring_additive_group r)
-                                (ideal_generated r {d})
-                                (ring_mul r (ring_pow r q i) c)))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MATCH_MP_TAC PID_QUOTIENT_LAYER_GENERATOR_ASSOCIATE THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_PRIME_IN_CARRIER) THEN
-  ASM_SIMP_TAC[RING_DIVIDES_RMUL; RING_DIVIDES_REFL; RING_POW] THEN
-  MATCH_MP_TAC(MESON[RING_ASSOCIATES_REFL]
-   `x IN ring_carrier r /\ x = y ==> ring_associates r (x:A) y`) THEN
-  ASM_SIMP_TAC[RING_MUL; RING_POW; RING_POW_ADD; RING_POW_1] THEN
-  MATCH_MP_TAC(RING_RULE
-   `!r x y z:A. x IN ring_carrier r /\ y IN ring_carrier r /\
-                z IN ring_carrier r
-                ==> ring_mul r (ring_mul r x y) z =
-                    ring_mul r y (ring_mul r x z)`) THEN
-  ASM_SIMP_TAC[RING_POW]);;
-
-let PID_QUOTIENT_LAYER_TRIVIAL = prove
- (`!(r:A ring) d q (i:num).
-        PID r /\ ring_prime r q /\ d IN ring_carrier r /\
-        ~(ring_divides r (ring_pow r q (i + 1)) d)
-        ==> module_layer r
-             (quotient_module (ring_module r) (ideal_generated r {d})) q i =
-            {group_id(FST(quotient_module (ring_module r)
-                           (ideal_generated r {d})))}`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
-  SUBGOAL_THEN `(q:A) IN ring_carrier r /\ ~(q = ring_0 r)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_PRIME_IN_CARRIER; ring_prime]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!w:A. w IN ring_carrier r /\
-          ring_divides r d (ring_mul r (ring_pow r q (i + 1)) w)
-          ==> ring_divides r d (ring_mul r (ring_pow r q i) w)`
-  ASSUME_TAC THENL
-   [X_GEN_TAC `w:A` THEN STRIP_TAC THEN
-    FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE I [ring_divides] o check
-     (fun th -> concl th =
-       `ring_divides r d (ring_mul r (ring_pow r q (i + 1)) (w:A))`)) THEN
-    DISCH_THEN(X_CHOOSE_THEN `c:A` STRIP_ASSUME_TAC o
-      CONJUNCT2 o CONJUNCT2) THEN
-    ASM_CASES_TAC `ring_divides r q (c:A)` THENL
-     [FIRST_X_ASSUM(MP_TAC o GEN_REWRITE_RULE I [ring_divides] o check
-       (fun th -> concl th = `ring_divides r q (c:A)`)) THEN
-      DISCH_THEN(X_CHOOSE_THEN `c':A` STRIP_ASSUME_TAC o
-        CONJUNCT2 o CONJUNCT2) THEN
-      REWRITE_TAC[ring_divides] THEN ASM_SIMP_TAC[RING_MUL; RING_POW] THEN
-      EXISTS_TAC `c':A` THEN ASM_REWRITE_TAC[] THEN
-      MATCH_MP_TAC INTEGRAL_DOMAIN_MUL_LCANCEL THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `q:A`] THEN
-      ASM_SIMP_TAC[RING_MUL; RING_POW] THEN
-      UNDISCH_TAC
-       `ring_mul r (ring_pow r q (i + 1)) w = ring_mul r d (c:A)` THEN
-      ASM_SIMP_TAC[RING_POW_ADD; RING_POW_1] THEN
-      MATCH_MP_TAC(RING_RULE
-       `!r a q w d c':A.
-          a IN ring_carrier r /\ q IN ring_carrier r /\ w IN ring_carrier r /\
-          d IN ring_carrier r /\ c' IN ring_carrier r
-          ==> ring_mul r (ring_mul r a q) w =
-              ring_mul r d (ring_mul r q c')
-              ==> ring_mul r q (ring_mul r a w) =
-                  ring_mul r q (ring_mul r d c')`) THEN
-      ASM_SIMP_TAC[RING_POW];
-      ALL_TAC] THEN
-    SUBGOAL_THEN `ring_coprime r (c:A,ring_pow r q (i + 1))` ASSUME_TAC THENL
-     [ONCE_REWRITE_TAC[RING_COPRIME_SYM] THEN
+     [MATCH_MP_TAC RING_DIVIDES_TRANS THEN EXISTS_TAC `(d':L->A) i` THEN
+      ASM_REWRITE_TAC[] THEN ASM SET_TAC[];
+      DISCH_TAC THEN ONCE_REWRITE_TAC[RING_COPRIME_SYM] THEN
       MATCH_MP_TAC RING_COPRIME_LPOW THEN
       ASM_SIMP_TAC[PID_IMP_UFD; RING_IRREDUCIBLE_COPRIME_EQ;
-                   PID_IRREDUCIBLE_EQ_PRIME];
-      ALL_TAC] THEN
-    FIRST_X_ASSUM(MP_TAC o check (fun th -> concl th =
-      `~ring_divides r (ring_pow r q (i + 1)) (d:A)`)) THEN
-    MATCH_MP_TAC(TAUT `p ==> ~p ==> q`) THEN
-    MATCH_MP_TAC RING_COPRIME_DIVPROD_RIGHT THEN EXISTS_TAC `c:A` THEN
-    ASM_SIMP_TAC[PID_IMP_UFD] THEN
-    FIRST_ASSUM(SUBST1_TAC o SYM o check (fun th -> concl th =
-      `ring_mul r (ring_pow r q (i + 1)) w = ring_mul r d (c:A)`)) THEN
-    MATCH_MP_TAC RING_DIVIDES_RMUL THEN
-    ASM_SIMP_TAC[RING_DIVIDES_REFL; RING_POW];
+                   PID_IRREDUCIBLE_EQ_PRIME; RING_PRIME_IN_CARRIER]];
     ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!y:A. y IN ideal_generated r {d} <=> ring_divides r d y`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[IDEAL_GENERATED_SING; IN_ELIM_THM]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `module r (quotient_module (ring_module r) (ideal_generated r {d:A}))`
-  ASSUME_TAC THENL
-   [SIMP_TAC[MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED];
-    ALL_TAC] THEN
-  MP_TAC(ISPECL [`r:A ring`; `ideal_generated r {d:A}`]
-    QUOTIENT_RING_MODULE_CLAUSES) THEN
-  REWRITE_TAC[RING_IDEAL_IDEAL_GENERATED] THEN
-  ABBREV_TAC `jj = ideal_generated r {d:A}` THEN
-  ABBREV_TAC `Q = quotient_module (ring_module r) (jj:A->bool)` THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `FST(Q:(A->bool)group#(A->(A->bool)->A->bool))`;
-                 `SND(Q:(A->bool)group#(A->(A->bool)->A->bool))`;
-                 `q:A`; `i:num`] SUBMODULE_MODULE_LAYER) THEN
-  ANTS_TAC THENL [ASM_REWRITE_TAC[PAIR]; ALL_TAC] THEN
-  DISCH_THEN(MP_TAC o MATCH_MP SUBMODULE_IMP_SUBGROUP) THEN
-  REWRITE_TAC[PAIR; subgroup_of] THEN STRIP_TAC THEN
-  MATCH_MP_TAC SUBSET_ANTISYM THEN
-  ASM_REWRITE_TAC[SING_SUBSET] THEN
-  ASM_REWRITE_TAC[module_layer; SUBSET; IN_SING; IN_ELIM_THM] THEN
-  X_GEN_TAC `x:A->bool` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_THEN `y:A` STRIP_ASSUME_TAC)
-   (CONJUNCTS_THEN2 MP_TAC (X_CHOOSE_THEN `z:A->bool`
-     (CONJUNCTS_THEN2 (X_CHOOSE_THEN `w:A` STRIP_ASSUME_TAC) MP_TAC)))) THEN
-  ASM_SIMP_TAC[RING_POW; RING_MUL; RING_SUB] THEN
-  REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `y:A = ring_add r (ring_sub r y (ring_mul r (ring_pow r q i) w))
-                     (ring_mul r (ring_pow r q i) w)`
-  SUBST1_TAC THENL
-   [MATCH_MP_TAC(RING_RULE
-     `!r y t:A. y IN ring_carrier r /\ t IN ring_carrier r
-                ==> y = ring_add r (ring_sub r y t) t`) THEN
-    ASM_SIMP_TAC[RING_MUL; RING_POW];
-    MATCH_MP_TAC RING_DIVIDES_ADD THEN ASM_REWRITE_TAC[]] THEN
-  FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN
-  SUBGOAL_THEN
-   `ring_mul r (ring_pow r q (i + 1)) w =
-    ring_sub r (ring_mul r q y)
-     (ring_mul r q (ring_sub r y (ring_mul r (ring_pow r q i) (w:A))))`
-  SUBST1_TAC THENL
-   [ASM_SIMP_TAC[RING_POW_ADD; RING_POW_1] THEN
-    MATCH_MP_TAC(RING_RULE
-     `!r q x y w:A. q IN ring_carrier r /\ x IN ring_carrier r /\
-                    y IN ring_carrier r /\ w IN ring_carrier r
-                    ==> ring_mul r (ring_mul r x q) w =
-                        ring_sub r (ring_mul r q y)
-                         (ring_mul r q (ring_sub r y (ring_mul r x w)))`) THEN
-    ASM_SIMP_TAC[RING_POW];
-    MATCH_MP_TAC RING_DIVIDES_SUB THEN ASM_SIMP_TAC[RING_DIVIDES_LMUL]]);;
-
-(* ------------------------------------------------------------------------- *)
-(* Layers of r^n x r/(d_1) x ... x r/(d_s) and their dimensions: the number  *)
-(* of the j with q^(i+1) dividing d_j is an isomorphism invariant.           *)
-(* ------------------------------------------------------------------------- *)
-
-let PID_INVARIANT_LAYER = prove
- (`!(r:A ring) n s (d:num->A) q i.
-        PID r /\ ring_prime r q /\
-        (!j. 1 <= j /\ j <= s ==> d j IN ring_carrier r /\ ~(d j = ring_0 r))
-        ==> isomorphic_module (quotient_ring r (ideal_generated r {q}))
-             (free_module (quotient_ring r (ideal_generated r {q}))
-               {j | j IN 1..s /\ ring_divides r (ring_pow r q (i + 1)) (d j)},
-              (subgroup_generated
-                (FST(prod_module (free_module r (1..n))
-                      (sum_module (1..s)
-                        (\j. quotient_module (ring_module r)
-                              (ideal_generated r {d j})))))
-                (module_layer r
-                  (prod_module (free_module r (1..n))
-                    (sum_module (1..s)
-                      (\j. quotient_module (ring_module r)
-                            (ideal_generated r {d j}))))
-                  q i),
-               quotient_ring_action
-                (SND(prod_module (free_module r (1..n))
-                      (sum_module (1..s)
-                        (\j. quotient_module (ring_module r)
-                              (ideal_generated r {d j})))))))`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
-  SIMP_TAC[SUM_MODULE_EQ_PRODUCT_MODULE; FINITE_NUMSEG] THEN
   MP_TAC(ISPECL
-   [`r:A ring`; `q:A`; `i:num`;
-    `FST(free_module (r:A ring) (1..n))`;
-    `SND(free_module (r:A ring) (1..n))`;
-    `\j. FST(quotient_module (ring_module r)
-              (ideal_generated r {(d:num->A) j}))`;
-    `\j. SND(quotient_module (ring_module r)
-              (ideal_generated r {(d:num->A) j}))`;
-    `\j. right_coset (ring_additive_group r) (ideal_generated r {(d:num->A) j})
-          (ring_mul r (ring_pow r q i)
-            (@c. c IN ring_carrier r /\
-                 d j = ring_mul r (ring_pow r q (i + 1)) c))`;
-    `{j | j IN 1..s /\ ring_divides r (ring_pow r q (i + 1)) ((d:num->A) j)}`;
-    `1..s`] ISOMORPHIC_FREE_MODULE_LAYER_PRODUCT) THEN
-  REWRITE_TAC[PAIR; ETA_AX] THEN DISCH_THEN MATCH_MP_TAC THEN
-  SUBGOAL_THEN `(q:A) IN ring_carrier r /\ ~(q = ring_0 r)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_PRIME_IN_CARRIER; ring_prime]; ALL_TAC] THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; MODULE_FREE_MODULE; MODULE_LAYER_FREE_MODULE;
-               INTEGRAL_DOMAIN_REGULAR;
-               MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED] THEN
-  REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_DIFF] THEN
-  CONJ_TAC THENL [SIMP_TAC[]; ALL_TAC] THEN CONJ_TAC THEN
-  X_GEN_TAC `j:num` THEN STRIP_TAC THENL
-   [SUBGOAL_THEN
-     `?c:A. c IN ring_carrier r /\
-            (d:num->A) j = ring_mul r (ring_pow r q (i + 1)) c`
-    MP_TAC THENL [ASM_MESON_TAC[ring_divides]; ALL_TAC] THEN
-    DISCH_THEN(MP_TAC o SELECT_RULE) THEN
-    ABBREV_TAC
-     `c = @c:A. c IN ring_carrier r /\
-                (d:num->A) j = ring_mul r (ring_pow r q (i + 1)) c` THEN
-    STRIP_TAC THEN MATCH_MP_TAC PID_QUOTIENT_LAYER_GENERATOR THEN
-    ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[IN_NUMSEG];
-    MATCH_MP_TAC PID_QUOTIENT_LAYER_TRIVIAL THEN
-    ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[IN_NUMSEG]]);;
+   [`ff:(A->bool)ring`; `free_module (ff:(A->bool)ring) (J:L->bool)`;
+    `IMAGE (\j. (h:(L->A->bool)->L->A->bool) (y(j:K)))
+           {j | j IN k /\ ring_divides r (ring_pow r q n) ((d:K->A) j)}`]
+   (MODULE_VAR_RULE MODULE_SPANNING_CARD_GE_DIMENSION)) THEN
+  ASM_SIMP_TAC[MODULE_FREE_MODULE; FINITE_IMAGE; FINITE_RESTRICT;
+               MODULE_DIMENSION_FREE_MODULE; FIELD_IMP_NONTRIVIAL_RING] THEN
+  ANTS_TAC THENL
+   [MATCH_MP_TAC SUBSET_ANTISYM THEN
+    CONJ_TAC THENL [REWRITE_TAC[MODULE_SPAN_SUBSET_GEN]; ALL_TAC] THEN
+    USE_THEN "span" (fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
+    MATCH_MP_TAC MODULE_SPAN_MINIMAL_GEN THEN
+    SIMP_TAC[MODULE_VAR_RULE SUBMODULE_MODULE_SPAN; MODULE_FREE_MODULE] THEN
+    MATCH_MP_TAC(SET_RULE
+     `(s:C->bool) SUBSET t ==> u INTER s SUBSET t`) THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE] THEN
+    X_GEN_TAC `j:K` THEN DISCH_TAC THEN
+    ASM_CASES_TAC `ring_divides r (ring_pow r q n) ((d:K->A) j)` THENL
+     [MATCH_MP_TAC MODULE_SPAN_INC_GEN THEN ASM_SIMP_TAC[] THEN
+      REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN ASM_MESON_TAC[];
+      ASM_SIMP_TAC[MODULE_VAR_RULE MODULE_SPAN_0]];
+    DISCH_THEN(MATCH_MP_TAC o MATCH_MP (REWRITE_RULE[IMP_CONJ] LE_TRANS)) THEN
+    MATCH_MP_TAC CARD_IMAGE_LE THEN ASM_SIMP_TAC[FINITE_RESTRICT]]);;
+
+let PID_CYCLIC_SUM_COUNT_LE = prove
+ (`!(r:A ring) q n k (d:K->A) k' (d':L->A) f.
+        PID r /\ ring_prime r q /\ ~(n = 0) /\ FINITE k /\ FINITE k' /\
+        (!j. j IN k ==> d j IN ring_carrier r) /\
+        (!j. j IN k' ==> d' j IN ring_carrier r) /\
+        module_epimorphism r
+         (sum_module k
+           (\j. quotient_module (ring_module r) (ideal_generated r {d j})),
+          sum_module k'
+           (\j. quotient_module (ring_module r) (ideal_generated r {d' j}))) f
+        ==> CARD {j | j IN k' /\ ring_divides r (ring_pow r q n) (d' j)} <=
+            CARD {j | j IN k /\ ring_divides r (ring_pow r q n) (d j)}`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC PID_CYCLIC_SUM_SPAN_COUNT_LE THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP GROUP_HOMOMORPHISM_OF_ID o
+    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN o
+    MATCH_MP MODULE_EPIMORPHISM_IMP_HOMOMORPHISM) THEN
+  ABBREV_TAC
+   `p = \c:K->A. RESTRICTION k
+         (\j. right_coset (ring_additive_group r)
+                          (ideal_generated r {(d:K->A) j}) (c j))` THEN
+  SUBGOAL_THEN
+   `module_epimorphism r
+     (free_module (r:A ring) (k:K->bool),
+      sum_module k
+       (\j. quotient_module (ring_module r) (ideal_generated r {d j}))) p`
+  ASSUME_TAC THENL
+   [ASM_SIMP_TAC[free_module; SUM_MODULE_EQ_PRODUCT_MODULE] THEN
+    EXPAND_TAC "p" THEN MATCH_MP_TAC MODULE_EPIMORPHISM_PRODUCT_MODULE_MAP THEN
+    REPEAT STRIP_TAC THEN REWRITE_TAC[ring_module; ETA_AX] THEN
+    MATCH_MP_TAC MODULE_EPIMORPHISM_RIGHT_COSET THEN
+    REWRITE_TAC[GSYM ring_module; MODULE_RING_MODULE; SUBMODULE_RING_MODULE;
+                RING_IDEAL_IDEAL_GENERATED];
+    ALL_TAC] THEN
+  ABBREV_TAC
+   `N = sum_module k'
+         (\j. quotient_module (ring_module r)
+               (ideal_generated r {(d':L->A) j}))` THEN
+  SUBGOAL_THEN
+   `module_epimorphism r
+     (free_module (r:A ring) (k:K->bool),
+      N:(L->A->bool)group#(A->(L->A->bool)->(L->A->bool)))
+     ((f:(K->A->bool)->L->A->bool) o (p:(K->A)->K->A->bool))`
+  MP_TAC THENL
+   [MATCH_MP_TAC MODULE_EPIMORPHISM_COMPOSE THEN ASM_MESON_TAC[];
+    ALL_TAC] THEN
+  REWRITE_TAC[MODULE_EPIMORPHISM_SURJECTIVE] THEN STRIP_TAC THEN
+  MAP_EVERY EXISTS_TAC
+   [`N:(L->A->bool)group#(A->(L->A->bool)->(L->A->bool))`;
+    `\j:K. ((f:(K->A->bool)->L->A->bool) o p)
+           (free_module_basis (r:A ring) k j)`] THEN
+  ASM_REWRITE_TAC[] THEN CONJ_TAC THENL
+   [REWRITE_TAC[SET_RULE
+     `IMAGE (\j:K. (g:(K->A)->(L->A->bool)) (b j)) k =
+      IMAGE g (IMAGE b k)`;
+                ETA_AX] THEN
+    MP_TAC(ISPECL
+     [`r:A ring`; `free_module (r:A ring) (k:K->bool)`;
+      `N:(L->A->bool)group#(A->(L->A->bool)->(L->A->bool))`;
+      `(f:(K->A->bool)->L->A->bool) o (p:(K->A)->K->A->bool)`;
+      `IMAGE (free_module_basis (r:A ring) (k:K->bool)) k`]
+      MODULE_SPAN_HOMOMORPHIC_IMAGE_GEN) THEN
+    ASM_REWRITE_TAC[MODULE_FREE_MODULE; MODULE_SPAN_FREE_MODULE_BASIS] THEN
+    REWRITE_TAC[SUBSET; FORALL_IN_IMAGE; FREE_MODULE_BASIS_IN_FREE_MODULE] THEN
+    DISCH_THEN(SUBST1_TAC o SYM) THEN REFL_TAC;
+    ALL_TAC] THEN
+  X_GEN_TAC `j:K` THEN DISCH_TAC THEN CONJ_TAC THENL
+   [ASM_MESON_TAC[MODULE_HOMOMORPHISM_IN_CARRIER;
+                  FREE_MODULE_BASIS_IN_FREE_MODULE];
+    ALL_TAC] THEN
+  TRANS_TAC EQ_TRANS
+   `((f:(K->A->bool)->L->A->bool) o (p:(K->A)->K->A->bool))
+    (SND(free_module (r:A ring) k) (d j) (free_module_basis r k j))` THEN
+  CONJ_TAC THENL
+   [ASM_MESON_TAC[module_homomorphism; FREE_MODULE_BASIS_IN_FREE_MODULE];
+    REWRITE_TAC[o_THM]] THEN
+  TRANS_TAC EQ_TRANS
+   `(f:(K->A->bool)->L->A->bool)
+    (group_id(FST(sum_module k
+       (\j. quotient_module (ring_module r)
+             (ideal_generated r {(d:K->A) j})))))` THEN
+  CONJ_TAC THENL [AP_TERM_TAC; ASM_REWRITE_TAC[]] THEN
+  EXPAND_TAC "p" THEN
+  REWRITE_TAC[SUM_MODULE; FREE_MODULE; RESTRICTION_EXTENSION] THEN
+  X_GEN_TAC `i:K` THEN DISCH_TAC THEN
+  ASM_SIMP_TAC[RESTRICTION; free_module_basis] THEN
+  SIMP_TAC[QUOTIENT_RING_MODULE_CLAUSES; RING_IDEAL_IDEAL_GENERATED] THEN
+  SUBGOAL_THEN
+   `ring_mul r (d j) (if i:K = j then ring_1 r else ring_0 r:A) IN
+    ideal_generated r {(d:K->A) i} /\
+    ring_mul r (d j) (if i:K = j then ring_1 r else ring_0 r:A) IN
+    ring_carrier r`
+  MP_TAC THENL
+   [COND_CASES_TAC THEN
+    ASM_SIMP_TAC[RING_MUL_RID; RING_MUL_RZERO; RING_0;
+                 IN_RING_IDEAL_0; RING_IDEAL_IDEAL_GENERATED;
+                 IN_IDEAL_GENERATED_SELF];
+    SIMP_TAC[QUOTIENT_RING_MODULE_CLAUSES; RING_IDEAL_IDEAL_GENERATED]]);;
+
+let PID_CYCLIC_SUM_COUNT_EQ = prove
+ (`!(r:A ring) q n k (d:K->A) k' (d':L->A).
+        PID r /\ ring_prime r q /\ ~(n = 0) /\ FINITE k /\ FINITE k' /\
+        (!j. j IN k ==> d j IN ring_carrier r) /\
+        (!j. j IN k' ==> d' j IN ring_carrier r) /\
+        isomorphic_module r
+         (sum_module k
+           (\j. quotient_module (ring_module r) (ideal_generated r {d j})),
+          sum_module k'
+           (\j. quotient_module (ring_module r) (ideal_generated r {d' j})))
+        ==> CARD {j | j IN k /\ ring_divides r (ring_pow r q n) (d j)} =
+            CARD {j | j IN k' /\ ring_divides r (ring_pow r q n) (d' j)}`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[GSYM LE_ANTISYM] THEN CONJ_TAC THEN
+  MATCH_MP_TAC PID_CYCLIC_SUM_COUNT_LE THEN ASM_REWRITE_TAC[] THEN
+  ASM_MESON_TAC[isomorphic_module; ISOMORPHIC_MODULE_SYM;
+                MODULE_ISOMORPHISM_IMP_EPIMORPHISM]);;
+
+let ISOMORPHIC_PROD_FREE_MODULE_CYCLIC_SUM = prove
+ (`!(r:A ring) n s (d:num->A).
+        isomorphic_module r
+         (prod_module (free_module r (1..n))
+           (sum_module (1..s)
+             (\j. quotient_module (ring_module r) (ideal_generated r {d j}))),
+          sum_module (1..s+n)
+           (\j. quotient_module (ring_module r)
+                 (ideal_generated r {if j <= s then d j else ring_0 r})))`,
+  REPEAT GEN_TAC THEN
+  ISOMORPHIC_MODULE_TRANS_TAC
+   `prod_module
+     (sum_module (1..s)
+       (\j. quotient_module (ring_module r)
+             (ideal_generated r {(d:num->A) j})))
+     (free_module (r:A ring) (1..n))` THEN
+  REWRITE_TAC[ISOMORPHIC_MODULE_PROD_MODULE_SYM] THEN
+  ISOMORPHIC_MODULE_TRANS_TAC
+   `prod_module
+     (sum_module (1..s)
+       (\j. quotient_module (ring_module r)
+             (ideal_generated r {if j <= s then (d:num->A) j else ring_0 r})))
+     (sum_module (s+1..s+n)
+       (\j. quotient_module (ring_module r)
+             (ideal_generated r {if j <= s then (d:num->A) j
+                                 else ring_0 r})))` THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC ISOMORPHIC_MODULE_PROD_MODULES THEN
+    REWRITE_TAC[free_module] THEN
+    CONJ_TAC THEN MATCH_MP_TAC ISOMORPHIC_SUM_MODULE_BIJECTIONS THENL
+     [MAP_EVERY EXISTS_TAC [`\i:num. i`; `\i:num. i`];
+      MAP_EVERY EXISTS_TAC [`\i:num. s + i`; `\i:num. i - s`]] THEN
+    SIMP_TAC[IN_NUMSEG; ISOMORPHIC_MODULE_REFL; MODULE_QUOTIENT_RING_MODULE;
+             RING_IDEAL_IDEAL_GENERATED] THEN
+    SIMP_TAC[ARITH_RULE `1 <= i ==> ~(s + i <= s)`] THEN
+    REPEAT CONJ_TAC THENL
+     [ARITH_TAC;
+      ARITH_TAC;
+      REPEAT STRIP_TAC THEN REWRITE_TAC[IDEAL_GENERATED_0] THEN
+      ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
+      MP_TAC(ISPECL [`r:A ring`; `ring_module(r:A ring)`]
+        ISOMORPHIC_QUOTIENT_MODULE_TRIVIAL) THEN
+      REWRITE_TAC[MODULE_RING_MODULE; RING_MODULE]];
+    ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
+    SIMP_TAC[NUMSEG_ADD_SPLIT; ARITH_RULE `1 <= s + 1`] THEN
+    MATCH_MP_TAC ISOMORPHIC_SUM_MODULE_DISJOINT_UNION THEN
+    REWRITE_TAC[DISJOINT_NUMSEG] THEN ARITH_TAC]);;
 
 let PID_INVARIANT_LAYER_COUNTS = prove
  (`!(r:A ring) n s (d:num->A) n' s' (d':num->A) q i.
@@ -3052,137 +2826,74 @@ let PID_INVARIANT_LAYER_COUNTS = prove
             CARD {j | j IN 1..s' /\
                       ring_divides r (ring_pow r q (i + 1)) (d' j)}`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN `(q:A) IN ring_carrier r` ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_PRIME_IN_CARRIER]; ALL_TAC] THEN
-  MATCH_MP_TAC(ISPEC `quotient_ring r (ideal_generated r {q:A})`
-    ISOMORPHIC_FREE_MODULES_CARD_EQ) THEN
-  ASM_SIMP_TAC[FINITE_RESTRICT; FINITE_NUMSEG; TRIVIAL_QUOTIENT_RING;
-               RING_IDEAL_IDEAL_GENERATED;
-               PROPER_IDEAL_IDEAL_GENERATED_SING] THEN
-  CONJ_TAC THENL [ASM_MESON_TAC[ring_prime]; ALL_TAC] THEN
-  FIRST_ASSUM(MP_TAC o SPECL [`q:A`; `i:num`] o MATCH_MP
-   (ONCE_REWRITE_RULE[TAUT `p /\ q /\ r ==> s <=> r ==> p /\ q ==> s`]
-     ISOMORPHIC_MODULE_LAYER_QUOTIENT_RING_ACTION)) THEN
-  MP_TAC(ISPECL [`r:A ring`; `n:num`; `s:num`; `d:num->A`; `q:A`; `i:num`]
-    PID_INVARIANT_LAYER) THEN
-  MP_TAC(ISPECL [`r:A ring`; `n':num`; `s':num`; `d':num->A`; `q:A`; `i:num`]
-    (ONCE_REWRITE_RULE[ISOMORPHIC_MODULE_SYM] PID_INVARIANT_LAYER)) THEN
-  ASM_SIMP_TAC[MODULE_PROD_MODULE; MODULE_FREE_MODULE; MODULE_SUM_MODULE;
-               MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED] THEN
-  REPEAT DISCH_TAC THEN
-  REPLICATE_TAC 2 (FIRST_ASSUM(MATCH_MP_TAC o MATCH_MP
-    (REWRITE_RULE[IMP_CONJ] ISOMORPHIC_MODULE_TRANS))) THEN
-  ASM_REWRITE_TAC[]);;
+  SUBGOAL_THEN `n:num = n'` SUBST_ALL_TAC THENL
+   [MATCH_MP_TAC PID_INVARIANT_RANK_UNIQUE THEN
+    MAP_EVERY EXISTS_TAC
+     [`r:A ring`; `s:num`; `d:num->A`; `s':num`; `d':num->A`] THEN
+    ASM_SIMP_TAC[PID_IMP_INTEGRAL_DOMAIN];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!t (e:num->A).
+        CARD {j | j IN 1..t+n' /\
+                  ring_divides r (ring_pow r q (i + 1))
+                                 (if j <= t then e j else ring_0 r)} =
+        CARD {j | j IN 1..t /\ ring_divides r (ring_pow r q (i + 1)) (e j)} +
+        n'`
+  ASSUME_TAC THENL
+   [MAP_EVERY X_GEN_TAC [`t:num`; `e:num->A`] THEN
+    TRANS_TAC EQ_TRANS
+     `CARD({j | j IN 1..t /\
+                ring_divides r (ring_pow r q (i + 1)) ((e:num->A) j)} UNION
+           (t+1..t+n'))` THEN
+    CONJ_TAC THENL
+     [AP_TERM_TAC THEN REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_UNION;
+                                   IN_NUMSEG] THEN
+      X_GEN_TAC `j:num` THEN COND_CASES_TAC THEN
+      ASM_SIMP_TAC[RING_DIVIDES_0; RING_POW; RING_PRIME_IN_CARRIER] THEN
+      ASM_CASES_TAC
+       `ring_divides r (ring_pow r q (i + 1)) ((e:num->A) j)` THEN
+      ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC;
+      W(MP_TAC o PART_MATCH (lhand o rand) CARD_UNION o lhand o snd) THEN
+      SIMP_TAC[FINITE_RESTRICT; FINITE_NUMSEG; CARD_NUMSEG] THEN
+      ANTS_TAC THENL
+       [REWRITE_TAC[EXTENSION; IN_INTER; IN_ELIM_THM; IN_NUMSEG;
+                    NOT_IN_EMPTY] THEN
+        REPEAT STRIP_TAC THEN ASM_ARITH_TAC;
+        DISCH_THEN SUBST1_TAC THEN ARITH_TAC]];
+    ALL_TAC] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `q:A`; `i + 1`; `1..s+n'`;
+    `\j. if j <= s then (d:num->A) j else ring_0 r`; `1..s'+n'`;
+    `\j. if j <= s' then (d':num->A) j else ring_0 r`]
+   PID_CYCLIC_SUM_COUNT_EQ) THEN
+  ASM_REWRITE_TAC[FINITE_NUMSEG; EQ_ADD_RCANCEL;
+                  ARITH_RULE `~(i + 1 = 0)`] THEN
+  DISCH_THEN MATCH_MP_TAC THEN REWRITE_TAC[IN_NUMSEG] THEN
+  REPEAT(CONJ_TAC THENL [ASM_MESON_TAC[RING_0]; ALL_TAC]) THEN
+  ISOMORPHIC_MODULE_TRANS_TAC
+   `prod_module (free_module (r:A ring) (1..n'))
+     (sum_module (1..s)
+       (\j. quotient_module (ring_module r)
+             (ideal_generated r {(d:num->A) j})))` THEN
+  CONJ_TAC THENL
+   [ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
+    REWRITE_TAC[ISOMORPHIC_PROD_FREE_MODULE_CYCLIC_SUM];
+    ISOMORPHIC_MODULE_TRANS_TAC
+     `prod_module (free_module (r:A ring) (1..n'))
+       (sum_module (1..s')
+         (\j. quotient_module (ring_module r)
+               (ideal_generated r {(d':num->A) j})))` THEN
+    ASM_REWRITE_TAC[ISOMORPHIC_PROD_FREE_MODULE_CYCLIC_SUM]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Layers of cyclic modules r/(c^h) over a PID at a prime q, for a prime c:  *)
-(* trivial unless c is associate to q and i < h, when the layer is the       *)
-(* multiples of the coset of c^(h-1), on which a acts as zero exactly when q *)
-(* divides a. These are the cases d = c^h of the two theorems on r/(d).      *)
+(* Uniqueness of the elementary divisors. For d_j = p_j^k_j the power        *)
+(* q^(i+1) divides d_j exactly when p_j is associate to q and i < k_j. So if *)
+(* two products r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) with primes p_j and    *)
+(* k_j >= 1 are isomorphic, the number of the j with p_j associate to q and  *)
+(* k_j = h is the same in both, for every prime q and every h                *)
+(* (PID_ELEMENTARY_DIVISORS_UNIQUE); for a module that is isomorphic to      *)
+(* both, also the ranks n agree (PID_MODULE_ELEMENTARY_DIVISORS_UNIQUE).     *)
 (* ------------------------------------------------------------------------- *)
-
-let PID_CYCLIC_LAYER_TRIVIAL = prove
- (`!(r:A ring) c h q (i:num).
-        PID r /\ ring_prime r c /\ ring_prime r q /\
-        ~(ring_associates r c q /\ i < h)
-        ==> module_layer r
-             (quotient_module (ring_module r)
-               (ideal_generated r {ring_pow r c h})) q i =
-            {group_id(FST(quotient_module (ring_module r)
-                           (ideal_generated r {ring_pow r c h})))}`,
-  REPEAT STRIP_TAC THEN MATCH_MP_TAC PID_QUOTIENT_LAYER_TRIVIAL THEN
-  ASM_SIMP_TAC[RING_POW; RING_PRIME_IN_CARRIER; PID_IMP_INTEGRAL_DOMAIN;
-               INTEGRAL_DOMAIN_PRIME_POW_DIVIDES_PRIME_POW] THEN
-  ASM_REWRITE_TAC[GSYM ADD1; NOT_SUC; LE_SUC_LT]);;
-
-let PID_CYCLIC_LAYER_GENERATOR = prove
- (`!(r:A ring) c h q (i:num).
-        PID r /\ ring_prime r c /\ ring_prime r q /\
-        ring_associates r c q /\ i < h
-        ==> right_coset (ring_additive_group r)
-             (ideal_generated r {ring_pow r c h}) (ring_pow r c (h - 1)) IN
-            module_layer r
-             (quotient_module (ring_module r)
-               (ideal_generated r {ring_pow r c h})) q i /\
-            (!a. a IN ring_carrier r
-                 ==> (SND(quotient_module (ring_module r)
-                           (ideal_generated r {ring_pow r c h})) a
-                       (right_coset (ring_additive_group r)
-                         (ideal_generated r {ring_pow r c h})
-                         (ring_pow r c (h - 1))) =
-                      group_id(FST(quotient_module (ring_module r)
-                                    (ideal_generated r {ring_pow r c h}))) <=>
-                      ring_divides r q a)) /\
-            (!x. x IN module_layer r
-                       (quotient_module (ring_module r)
-                         (ideal_generated r {ring_pow r c h})) q i
-                 ==> ?a. a IN ring_carrier r /\
-                         x = SND(quotient_module (ring_module r)
-                                  (ideal_generated r {ring_pow r c h})) a
-                              (right_coset (ring_additive_group r)
-                                (ideal_generated r {ring_pow r c h})
-                                (ring_pow r c (h - 1))))`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
-  SUBGOAL_THEN `(c:A) IN ring_carrier r /\ ~(c = ring_0 r)`
-  STRIP_ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_PRIME_IN_CARRIER; ring_prime]; ALL_TAC] THEN
-  MATCH_MP_TAC PID_QUOTIENT_LAYER_GENERATOR_ASSOCIATE THEN
-  ASM_SIMP_TAC[INTEGRAL_DOMAIN_POW_EQ_0;
-               INTEGRAL_DOMAIN_PRIME_POW_DIVIDES_PRIME_POW] THEN
-  CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN `h = SUC(h - 1)`
-   (fun th -> GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [th]) THENL
-   [ASM_ARITH_TAC; REWRITE_TAC[ring_pow]] THEN
-  MATCH_MP_TAC RING_ASSOCIATES_MUL THEN
-  ASM_SIMP_TAC[RING_ASSOCIATES_REFL; RING_POW]);;
-
-(* ------------------------------------------------------------------------- *)
-(* The layers of r^n x r/(p_1^k_1) x ... x r/(p_m^k_m) at a prime q, and the *)
-(* uniqueness of the elementary divisors. This is the case d_j = p_j^k_j of  *)
-(* the layers of r^n x r/(d_1) x ... x r/(d_s) above: q^(i+1) divides        *)
-(* p_j^k_j exactly when p_j is associate to q and i < k_j. So the layer with *)
-(* index i is free over r/(q) on the set of these j (PID_ELEMENTARY_LAYER),  *)
-(* and the number of the j with p_j associate to q and k_j = h is determined *)
-(* by the module.                                                            *)
-(* ------------------------------------------------------------------------- *)
-
-let PID_ELEMENTARY_LAYER = prove
- (`!(r:A ring) n m (p:num->A) (k:num->num) q i.
-        PID r /\ ring_prime r q /\
-        (!j. 1 <= j /\ j <= m ==> ring_prime r (p j) /\ 1 <= k j)
-        ==> isomorphic_module (quotient_ring r (ideal_generated r {q}))
-             (free_module (quotient_ring r (ideal_generated r {q}))
-               {j | j IN 1..m /\ ring_associates r (p j) q /\ i < k j},
-              (subgroup_generated
-                (FST(prod_module (free_module r (1..n))
-                      (sum_module (1..m)
-                        (\j. quotient_module (ring_module r)
-                              (ideal_generated r {ring_pow r (p j) (k j)})))))
-                (module_layer r
-                  (prod_module (free_module r (1..n))
-                    (sum_module (1..m)
-                      (\j. quotient_module (ring_module r)
-                            (ideal_generated r {ring_pow r (p j) (k j)}))))
-                  q i),
-               quotient_ring_action
-                (SND(prod_module (free_module r (1..n))
-                      (sum_module (1..m)
-                        (\j. quotient_module (ring_module r)
-                              (ideal_generated r
-                                {ring_pow r (p j) (k j)})))))))`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
-  MP_TAC(ISPECL [`r:A ring`; `n:num`; `m:num`;
-                 `\j. ring_pow r ((p:num->A) j) ((k:num->num) j)`;
-                 `q:A`; `i:num`] PID_INVARIANT_LAYER) THEN
-  ASM_SIMP_TAC[RING_POW; RING_PRIME_IN_CARRIER; INTEGRAL_DOMAIN_POW_EQ_0] THEN
-  ANTS_TAC THENL [ASM_MESON_TAC[ring_prime]; ALL_TAC] THEN
-  MATCH_MP_TAC EQ_IMP THEN AP_TERM_TAC THEN AP_THM_TAC THEN
-  AP_TERM_TAC THEN AP_TERM_TAC THEN
-  REWRITE_TAC[EXTENSION; IN_ELIM_THM; IN_NUMSEG] THEN
-  ASM_MESON_TAC[INTEGRAL_DOMAIN_PRIME_POW_DIVIDES_PRIME_POW;
-                ARITH_RULE `~(i + 1 = 0) /\ (i + 1 <= k <=> i < k)`]);;
 
 let PID_ELEMENTARY_DIVISORS_UNIQUE = prove
  (`!(r:A ring) n m (p:num->A) (k:num->num) n' m' (p':num->A) (k':num->num).
@@ -3287,11 +2998,12 @@ let PID_MODULE_ELEMENTARY_DIVISORS_UNIQUE = prove
     ASM_REWRITE_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Uniqueness of the invariant factors: if two products                      *)
+(* Uniqueness of the invariant factors: two products                         *)
 (* r^n x r/(d_1) x ... x r/(d_s) with d_1 | ... | d_s nonzero non-units are  *)
-(* isomorphic, they have the same number s of cyclic factors, and            *)
-(* corresponding d_i are associates (PID_INVARIANT_FACTORS_UNIQUE); for a    *)
-(* module that is isomorphic to both, also the ranks n agree                 *)
+(* isomorphic exactly when they have the same rank n and the same number s   *)
+(* of cyclic factors, and corresponding d_i are associates                   *)
+(* (PID_INVARIANT_FACTORS_UNIQUE); so the three are determined by a module   *)
+(* that is isomorphic to such a product                                      *)
 (* (PID_MODULE_INVARIANT_FACTORS_UNIQUE).                                    *)
 (* ------------------------------------------------------------------------- *)
 
@@ -3305,18 +3017,39 @@ let PID_INVARIANT_FACTORS_UNIQUE = prove
         (!i. 1 <= i /\ i <= s'
              ==> d' i IN ring_carrier r /\ ~(d' i = ring_0 r) /\
                  ~ring_unit r (d' i)) /\
-        (!i. 1 <= i /\ i < s' ==> ring_divides r (d' i) (d'(i + 1))) /\
-        isomorphic_module r
-         (prod_module (free_module r (1..n))
-           (sum_module (1..s)
-             (\j. quotient_module (ring_module r) (ideal_generated r {d j}))),
-          prod_module (free_module r (1..n'))
-           (sum_module (1..s')
-             (\j. quotient_module (ring_module r)
-                   (ideal_generated r {d' j}))))
-        ==> s = s' /\
-            !i. 1 <= i /\ i <= s ==> ring_associates r (d i) (d' i)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
+        (!i. 1 <= i /\ i < s' ==> ring_divides r (d' i) (d'(i + 1)))
+        ==> (isomorphic_module r
+              (prod_module (free_module r (1..n))
+                (sum_module (1..s)
+                  (\j. quotient_module (ring_module r)
+                        (ideal_generated r {d j}))),
+               prod_module (free_module r (1..n'))
+                (sum_module (1..s')
+                  (\j. quotient_module (ring_module r)
+                        (ideal_generated r {d' j})))) <=>
+             n = n' /\ s = s' /\
+             !i. 1 <= i /\ i <= s ==> ring_associates r (d i) (d' i))`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_TAC THEN CONJ_TAC THENL
+     [MATCH_MP_TAC PID_INVARIANT_RANK_UNIQUE THEN
+      MAP_EVERY EXISTS_TAC
+       [`r:A ring`; `s:num`; `d:num->A`; `s':num`; `d':num->A`] THEN
+      ASM_SIMP_TAC[PID_IMP_INTEGRAL_DOMAIN];
+      ALL_TAC];
+    DISCH_THEN(CONJUNCTS_THEN2 (SUBST_ALL_TAC o SYM)
+      (CONJUNCTS_THEN2 (SUBST_ALL_TAC o SYM) ASSUME_TAC)) THEN
+    MATCH_MP_TAC ISOMORPHIC_MODULE_PROD_MODULES THEN
+    REWRITE_TAC[ISOMORPHIC_MODULE_REFL] THEN
+    MATCH_MP_TAC ISOMORPHIC_SUM_MODULE_BIJECTIONS THEN
+    REPEAT(EXISTS_TAC `\i:num. i`) THEN
+    SIMP_TAC[IN_NUMSEG; MODULE_QUOTIENT_RING_MODULE;
+             RING_IDEAL_IDEAL_GENERATED] THEN
+    X_GEN_TAC `i:num` THEN STRIP_TAC THEN
+    SUBGOAL_THEN
+     `ideal_generated r {(d:num->A) i} = ideal_generated r {d' i}`
+     (fun th -> REWRITE_TAC[th; ISOMORPHIC_MODULE_REFL]) THEN
+    ASM_SIMP_TAC[IDEALS_GENERATED_SING_EQ] THEN
+    ONCE_REWRITE_TAC[RING_ASSOCIATES_SYM] THEN ASM_SIMP_TAC[]] THEN
   FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_UFD) THEN
   MP_TAC(ISPECL [`r:A ring`; `d:num->A`; `s:num`] RING_DIVIDES_CHAIN) THEN
   ASM_SIMP_TAC[] THEN DISCH_THEN(LABEL_TAC "ch") THEN
@@ -3432,45 +3165,11 @@ let PID_MODULE_INVARIANT_FACTORS_UNIQUE = prove
         ==> n = n' /\ s = s' /\
             !i. 1 <= i /\ i <= s ==> ring_associates r (d i) (d' i)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `isomorphic_module r
-     (prod_module (free_module r (1..n))
-       (sum_module (1..s)
-         (\j. quotient_module (ring_module r)
-               (ideal_generated r {(d:num->A) j}))),
-      prod_module (free_module r (1..n'))
-       (sum_module (1..s')
-         (\j. quotient_module (ring_module r)
-               (ideal_generated r {(d':num->A) j}))))`
-  ASSUME_TAC THENL
-   [ISOMORPHIC_MODULE_TRANS_TAC `(G:B group,(e:A->B->B))` THEN
-    ASM_REWRITE_TAC[] THEN ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  CONJ_TAC THENL
-   [ALL_TAC;
-    MATCH_MP_TAC PID_INVARIANT_FACTORS_UNIQUE THEN
-    MAP_EVERY EXISTS_TAC [`n:num`; `n':num`] THEN ASM_REWRITE_TAC[]] THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP PID_IMP_INTEGRAL_DOMAIN) THEN
-  MP_TAC(ISPECL
-   [`r:A ring`; `G:B group`; `e:A->B->B`; `1..n`; `1..n'`;
-    `sum_module (1..s)
-      (\j. quotient_module (ring_module r)
-            (ideal_generated r {(d:num->A) j}))`;
-    `sum_module (1..s')
-      (\j. quotient_module (ring_module r)
-            (ideal_generated r {(d':num->A) j}))`]
-   MODULE_FREE_RANK_UNIQUE) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; CARD_NUMSEG_1;
-               INTEGRAL_DOMAIN_IMP_NONTRIVIAL_RING] THEN
-  DISCH_THEN MATCH_MP_TAC THEN REPEAT CONJ_TAC THEN
-  TRY(REWRITE_TAC[MODULE_SUM_MODULE] THEN
-      SIMP_TAC[MODULE_QUOTIENT_RING_MODULE; RING_IDEAL_IDEAL_GENERATED] THEN
-      NO_TAC) THEN
-  MATCH_MP_TAC MODULE_TORSION_SUM_MODULE THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG; IN_NUMSEG; MODULE_QUOTIENT_RING_MODULE;
-               RING_IDEAL_IDEAL_GENERATED; MODULE_TORSION_QUOTIENT_RING;
-               INTEGRAL_DOMAIN_REGULAR]);;
+  MP_TAC(SPEC_ALL PID_INVARIANT_FACTORS_UNIQUE) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  ISOMORPHIC_MODULE_TRANS_TAC `(G:B group,(e:A->B->B))` THEN
+  ASM_REWRITE_TAC[] THEN ONCE_REWRITE_TAC[ISOMORPHIC_MODULE_SYM] THEN
+  ASM_REWRITE_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Homomorphisms into r/i, for a nonzero ideal i of a PID r. Baer's          *)

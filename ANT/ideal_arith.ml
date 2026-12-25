@@ -2165,42 +2165,71 @@ let NOETHERIAN_PRIME_PRODUCT_SUBSET = prove
   REPEAT STRIP_TAC THEN
   ASM_SIMP_TAC[IN_RING_IDEAL_LMUL; IN_RING_IDEAL_RMUL; IN_RING_IDEAL_MUL]);;
 
-(* In a Noetherian ring a power of the radical of an ideal j lies in j: j    *)
-(* contains a product of powers of primes that contain j                     *)
-(* (NOETHERIAN_PRIME_PRODUCT_SUBSET), and each of these primes contains the  *)
-(* radical of j. So the nilradical is nilpotent.                             *)
+(* A power of a finitely generated ideal k lies in an ideal j iff k lies in  *)
+(* the radical of j: if a^m is in j, the m-th power of (a) + k' lies in      *)
+(* j + k', which gives the step of an induction on the generators of k. So   *)
+(* in a Noetherian ring a power of the radical of j lies in j, and the       *)
+(* nilradical is nilpotent.                                                  *)
+
+let FINITELY_GENERATED_IDEAL_POW_SUBSET_EQ = prove
+ (`!(r:A ring) j k.
+        ring_ideal r j /\ finitely_generated_ideal r k
+        ==> ((?n. ideal_pow r k n SUBSET j) <=> k SUBSET radical r j)`,
+  REPEAT GEN_TAC THEN REWRITE_TAC[finitely_generated_ideal] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (X_CHOOSE_THEN `s:A->bool`
+   (CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
+     (SUBST1_TAC o SYM))))) THEN
+  EQ_TAC THENL
+   [ASM_SIMP_TAC[RADICAL_ALT; SUBSET; IN_ELIM_THM; LEFT_IMP_EXISTS_THM] THEN
+    ASM_MESON_TAC[RING_POW_IN_IDEAL_POW; RING_IDEAL_IDEAL_GENERATED;
+                  IDEAL_GENERATED_SUBSET; SUBSET];
+    ASM_SIMP_TAC[IDEAL_GENERATED_MINIMAL_EQ; RING_IDEAL_RADICAL;
+                 SET_RULE `(s:A->bool) SUBSET u ==> u INTER s = s`]] THEN
+  POP_ASSUM MP_TAC THEN REWRITE_TAC[IMP_IMP] THEN
+  POP_ASSUM MP_TAC THEN SPEC_TAC(`s:A->bool`,`s:A->bool`) THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
+   [DISCH_TAC THEN EXISTS_TAC `1` THEN
+    ASM_SIMP_TAC[IDEAL_GENERATED_EMPTY; IDEAL_POW_1; RING_IDEAL_0;
+                 SING_SUBSET; IN_RING_IDEAL_0];
+    REWRITE_TAC[INSERT_SUBSET]] THEN
+  MAP_EVERY X_GEN_TAC [`a:A`; `s:A->bool`] THEN
+  DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC(CONJUNCT1 th)) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `n:num`) THEN
+  UNDISCH_TAC `(a:A) IN radical r j` THEN
+  ASM_SIMP_TAC[RADICAL_ALT; IN_ELIM_THM] THEN
+  DISCH_THEN(X_CHOOSE_TAC `m:num`) THEN EXISTS_TAC `m * n:num` THEN
+  SUBGOAL_THEN
+   `ideal_pow r (ideal_generated r (a INSERT s)) m SUBSET
+    ring_setadd r j (ideal_generated r (s:A->bool))`
+  ASSUME_TAC THENL
+   [ONCE_REWRITE_TAC[IDEAL_GENERATED_INSERT] THEN
+    ONCE_REWRITE_TAC[MATCH_MP RING_SETADD_SYM (CONJ
+      (SPECL [`r:A ring`; `{a:A}`] IDEAL_GENERATED_SUBSET)
+      (SPECL [`r:A ring`; `s:A->bool`] IDEAL_GENERATED_SUBSET))] THEN
+    TRANS_TAC SUBSET_TRANS
+     `ring_setadd r (ideal_generated r s)
+                    (ideal_pow r (ideal_generated r {a:A}) m)` THEN
+    SIMP_TAC[IDEAL_POW_SETADD_SUBSET; RING_IDEAL_IDEAL_GENERATED] THEN
+    W(MP_TAC o PART_MATCH (lhand o rand) RING_SETADD_SYM o rand o snd) THEN
+    ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET; IDEAL_GENERATED_SUBSET] THEN
+    DISCH_THEN SUBST1_TAC THEN MATCH_MP_TAC RING_SETADD_MONO THEN
+    ASM_SIMP_TAC[SUBSET_REFL; IDEAL_POW_PRINCIPAL; IDEAL_GENERATED_MINIMAL;
+                 SING_SUBSET];
+    ASM_SIMP_TAC[IDEAL_POW_MUL; IDEAL_GENERATED_SUBSET] THEN
+    TRANS_TAC SUBSET_TRANS
+     `ideal_pow r (ring_setadd r j (ideal_generated r (s:A->bool))) n` THEN
+    ASM_SIMP_TAC[IDEAL_POW_MONO] THEN
+    TRANS_TAC SUBSET_TRANS
+     `ring_setadd r j (ideal_pow r (ideal_generated r (s:A->bool)) n)` THEN
+    ASM_SIMP_TAC[IDEAL_POW_SETADD_SUBSET; RING_IDEAL_IDEAL_GENERATED;
+                 RING_SETADD_SUBSET_IDEAL; SUBSET_REFL]]);;
 
 let NOETHERIAN_RING_RADICAL_POW_SUBSET = prove
  (`!(r:A ring) j.
         noetherian_ring r /\ ring_ideal r j
         ==> ?n. ideal_pow r (radical r j) n SUBSET j`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_IDEAL_IMP_SUBSET) THEN
-  MP_TAC(ISPECL [`r:A ring`; `j:A->bool`] NOETHERIAN_PRIME_PRODUCT_SUBSET) THEN
-  ASM_REWRITE_TAC[monomial; LEFT_IMP_EXISTS_THM] THEN
-  X_GEN_TAC `e:(A->bool)->num` THEN STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!s. FINITE s
-        ==> s SUBSET {p | prime_ideal r p /\ j SUBSET p}
-            ==> ?n. ideal_pow r (radical r j) n SUBSET
-                    ideal_product r s (\p:A->bool. ideal_pow r p (e p))`
-  (MP_TAC o SPEC `monomial_vars (e:(A->bool)->num)`) THENL
-   [MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THENL
-     [DISCH_TAC THEN EXISTS_TAC `0` THEN
-      REWRITE_TAC[IDEAL_PRODUCT_EMPTY; IDEAL_POW_0; SUBSET_REFL];
-      ALL_TAC] THEN
-    MAP_EVERY X_GEN_TAC [`p:A->bool`; `s:(A->bool)->bool`] THEN
-    REWRITE_TAC[INSERT_SUBSET; IN_ELIM_THM] THEN
-    DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `n:num`) STRIP_ASSUME_TAC) THEN
-    EXISTS_TAC `(e:(A->bool)->num) p + n` THEN
-    ASM_SIMP_TAC[IDEAL_PRODUCT_INSERT; RING_IDEAL_IDEAL_POW; IDEAL_POW_ADD;
-                 RING_IDEAL_RADICAL; RING_IDEAL_IMP_SUBSET;
-                 PRIME_IMP_RING_IDEAL] THEN
-    MATCH_MP_TAC IDEAL_PROD_MONO THEN ASM_REWRITE_TAC[] THEN
-    MATCH_MP_TAC IDEAL_POW_MONO THEN
-    ASM_SIMP_TAC[RADICAL_SUBSET_PRIME_IDEAL_EQ];
-    ASM_MESON_TAC[SUBSET_TRANS]]);;
+  SIMP_TAC[noetherian_ring; RING_IDEAL_RADICAL; SUBSET_REFL;
+           FINITELY_GENERATED_IDEAL_POW_SUBSET_EQ]);;
 
 let NOETHERIAN_RING_NILRADICAL_NILPOTENT = prove
  (`!r:A ring.

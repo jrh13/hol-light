@@ -23,7 +23,12 @@
 (* is maximal, there are finitely many maximal ideals and the nilradical is  *)
 (* nilpotent; an Artinian ring is a finite product of Artinian local rings   *)
 (* (ARTINIAN_RING_STRUCTURE); and a ring is Artinian if and only if it is    *)
-(* Noetherian and all its prime ideals are maximal (AKIZUKI_HOPKINS).        *)
+(* Noetherian and all its prime ideals are maximal (AKIZUKI_HOPKINS). Over   *)
+(* an Artinian ring a module is Noetherian if and only if it is Artinian     *)
+(* (ARTINIAN_RING_NOETHERIAN_EQ_ARTINIAN_MODULE), and a finitely generated   *)
+(* module over a Noetherian ring has finite length if and only if its        *)
+(* associated primes are maximal                                             *)
+(* (FINITE_LENGTH_EQ_ASSOCIATED_PRIMES_MAXIMAL).                             *)
 (* ========================================================================= *)
 
 needs "Library/ringtheory.ml";;
@@ -33,6 +38,7 @@ needs "Algebra/modules.ml";;
 needs "Algebra/vectorspaces.ml";;
 needs "ANT/ideal_arith.ml";;
 needs "Algebra/localization.ml";;
+needs "Algebra/primary.ml";;
 
 (* ------------------------------------------------------------------------- *)
 (* Artinian modules: the descending chain condition on submodules, in the    *)
@@ -43,8 +49,10 @@ needs "Algebra/localization.ml";;
 (* submodules, quotients, extensions and finite products and sums, and every *)
 (* module with a finite carrier is Artinian. Along an epimorphism of rings a *)
 (* module is Artinian over the one ring exactly when it is over the other    *)
-(* (ARTINIAN_MODULE_RESTRICT_SCALARS_EPIMORPHISM). A localization of an      *)
-(* Artinian module is Artinian (ARTINIAN_MODULE_LOCALIZATION).               *)
+(* (ARTINIAN_MODULE_RESTRICT_SCALARS_EPIMORPHISM), and a module that an      *)
+(* ideal j kills is Artinian over r exactly when it is Artinian over r/j     *)
+(* (ARTINIAN_MODULE_QUOTIENT_RING_ACTION). A localization of an Artinian     *)
+(* module is Artinian (ARTINIAN_MODULE_LOCALIZATION).                        *)
 (* ------------------------------------------------------------------------- *)
 
 let artinian_module = new_definition
@@ -282,6 +290,15 @@ let ARTINIAN_MODULE_RESTRICT_SCALARS_EPIMORPHISM = prove
              artinian_module s M)`,
   SIMP_TAC[artinian_module; SUBMODULE_RESTRICT_SCALARS_EPIMORPHISM]);;
 
+let ARTINIAN_MODULE_QUOTIENT_RING_ACTION = prove
+ (`!r j G (e:A->B->B).
+        ring_ideal r j /\ module r (G,e) /\
+        (!a x. a IN j /\ x IN group_carrier G ==> e a x = group_id G)
+        ==> (artinian_module (quotient_ring r j)
+                             (G,quotient_ring_action e) <=>
+             artinian_module r (G,e))`,
+  SIMP_TAC[artinian_module; SUBMODULE_QUOTIENT_RING_ACTION]);;
+
 let ARTINIAN_MODULE_LOCALIZATION = prove
  (`!r s (M:B group#(A->B->B)).
         ring_multsys r s /\ module r M /\ artinian_module r M
@@ -310,8 +327,16 @@ let ARTINIAN_MODULE_LOCALIZATION = prove
 (* MODULE_LENGTH_FROM_CHAIN the existence of a chain stands for the module   *)
 (* hypothesis); a bound on the lengths of all chains bounds it               *)
 (* (MODULE_LENGTH_LE), and a chain that no chain exceeds in length gives it  *)
-(* (MODULE_LENGTH_UNIQUE). A monomorphism maps a chain of submodules to a    *)
-(* chain of the same length (SUBMODULE_CHAIN_MONOMORPHIC_IMAGE).             *)
+(* (MODULE_LENGTH_UNIQUE); for every module it is the least number that      *)
+(* bounds the lengths of all chains, as the operator minimal gives it        *)
+(* (MODULE_LENGTH_MINIMAL). A monomorphism maps a chain of submodules to a   *)
+(* chain of the same length (SUBMODULE_CHAIN_MONOMORPHIC_IMAGE), the         *)
+(* preimages of the terms of a chain under an epimorphism form a chain       *)
+(* (SUBMODULE_CHAIN_EPIMORPHIC_PREIMAGE), a chain whose last term lies in    *)
+(* the first term of another one can be continued by that one                *)
+(* (SUBMODULE_CHAIN_APPEND), and a submodule that lies strictly between two  *)
+(* consecutive terms of a chain, below its first term or above its last one  *)
+(* can be put into the chain (SUBMODULE_CHAIN_INSERT).                       *)
 (* ------------------------------------------------------------------------- *)
 
 let submodule_chain = new_definition
@@ -357,6 +382,72 @@ let SUBMODULE_CHAIN_MONOMORPHIC_IMAGE = prove
               ==> x = y` THEN
       SET_TAC[]]]);;
 
+let SUBMODULE_CHAIN_EPIMORPHIC_PREIMAGE = prove
+ (`!r (M:B group#(A->B->B)) (N:C group#(A->C->C)) f c n.
+        module r M /\ module_epimorphism r (M,N) f /\ submodule_chain r N c n
+        ==> submodule_chain r M
+              (\i. {x | x IN group_carrier(FST M) /\ f x IN c i}) n`,
+  REWRITE_TAC[submodule_chain; MODULE_EPIMORPHISM_SURJECTIVE] THEN
+  REPEAT STRIP_TAC THEN REWRITE_TAC[] THENL
+   [MATCH_MP_TAC(MODULE_VAR_RULE SUBMODULE_HOMOMORPHIC_PREIMAGE) THEN
+    EXISTS_TAC `N:C group#(A->C->C)` THEN ASM_SIMP_TAC[];
+    SUBGOAL_THEN
+     `(c:num->C->bool) i PSUBSET c(SUC i) /\
+      c(SUC i) SUBSET group_carrier(FST(N:C group#(A->C->C)))`
+    MP_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
+    ASM_SIMP_TAC[] THEN MATCH_MP_TAC(MODULE_VAR_RULE SUBMODULE_IMP_SUBSET) THEN
+    EXISTS_TAC `r:A ring` THEN ASM_SIMP_TAC[LE_SUC_LT]]);;
+
+let SUBMODULE_CHAIN_APPEND = prove
+ (`!r (M:B group#(A->B->B)) c d m n.
+        submodule_chain r M c m /\ submodule_chain r M d n /\ c m SUBSET d 0
+        ==> submodule_chain r M (\i. if i <= m then c i else d(i - m))
+                                (m + n)`,
+  REWRITE_TAC[submodule_chain] THEN REPEAT STRIP_TAC THEN REWRITE_TAC[] THENL
+   [COND_CASES_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    ALL_TAC] THEN
+  REPEAT_TCL DISJ_CASES_THEN ASSUME_TAC (ARITH_RULE
+   `SUC i <= m \/ i = m \/ m < i`)
+  THENL
+   [ASM_SIMP_TAC[ARITH_RULE `SUC i <= m ==> i <= m`] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    ASM_REWRITE_TAC[LE_REFL; ARITH_RULE `~(SUC m <= m)`;
+                    ARITH_RULE `SUC m - m = SUC 0`] THEN
+    MATCH_MP_TAC SUBSET_PSUBSET_TRANS THEN
+    EXISTS_TAC `(d:num->B->bool) 0` THEN
+    ASM_REWRITE_TAC[] THEN FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    ASM_SIMP_TAC[ARITH_RULE
+     `m < i ==> ~(SUC i <= m) /\ ~(i <= m) /\ SUC i - m = SUC(i - m)`] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC]);;
+
+let SUBMODULE_CHAIN_INSERT = prove
+ (`!r (M:B group#(A->B->B)) c n b k.
+        submodule_chain r M c n /\ submodule r M b /\ k <= SUC n /\
+        (0 < k ==> c(k - 1) PSUBSET b) /\ (k <= n ==> b PSUBSET c k)
+        ==> submodule_chain r M
+              (\i. if i < k then c i else if i = k then b else c(i - 1))
+              (SUC n)`,
+  REWRITE_TAC[submodule_chain] THEN REPEAT STRIP_TAC THENL
+   [REPEAT COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+    FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+    REWRITE_TAC[] THEN
+    REPEAT_TCL DISJ_CASES_THEN ASSUME_TAC (ARITH_RULE
+     `SUC i < k \/ k = SUC i \/ i = k \/ k < i`) THENL
+     [SUBGOAL_THEN `i < k /\ i < n:num` STRIP_ASSUME_TAC THENL
+       [ASM_ARITH_TAC; ASM_SIMP_TAC[]];
+      ASM_REWRITE_TAC[ARITH_RULE `i < SUC i`; LT_REFL] THEN
+      UNDISCH_TAC `k <= n ==> b PSUBSET (c:num->B->bool) k` THEN
+      UNDISCH_TAC `0 < k ==> (c:num->B->bool)(k - 1) PSUBSET b` THEN
+      ASM_REWRITE_TAC[LT_0; SUC_SUB1] THEN SIMP_TAC[];
+      ASM_REWRITE_TAC[LT_REFL; ARITH_RULE `~(SUC k < k) /\ ~(SUC k = k)`;
+                      SUC_SUB1] THEN
+      FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC;
+      ASM_SIMP_TAC[ARITH_RULE
+       `k < i ==> ~(SUC i < k) /\ ~(SUC i = k) /\ ~(i < k) /\ ~(i = k)`;
+       SUC_SUB1] THEN
+      SUBGOAL_THEN `i = SUC(i - 1) /\ i - 1 < n` STRIP_ASSUME_TAC THENL
+       [ASM_ARITH_TAC; ASM_MESON_TAC[]]]]);;
+
 let MODULE_LENGTH_FROM_CHAIN = prove
  (`!r (M:B group#(A->B->B)).
         (?c n. submodule_chain r M c n) /\ finite_length_module r M
@@ -399,12 +490,28 @@ let MODULE_LENGTH_UNIQUE = prove
   EQ_TAC THENL [ALL_TAC; ASM_MESON_TAC[]] THEN
   ASM_MESON_TAC[LE_ANTISYM]);;
 
+let MODULE_LENGTH_MINIMAL = prove
+ (`!r (M:B group#(A->B->B)).
+        module r M
+        ==> module_length r M =
+            minimal N. !c n. submodule_chain r M c n ==> n <= N`,
+  REPEAT STRIP_TAC THEN
+  ASM_CASES_TAC `finite_length_module r (M:B group#(A->B->B))` THENL
+   [CONV_TAC SYM_CONV THEN MATCH_MP_TAC MINIMAL_UNIQUE THEN
+    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_LENGTH) THEN
+    ASM_REWRITE_TAC[] THEN MESON_TAC[NOT_LT];
+    FIRST_X_ASSUM(ASSUME_TAC o REWRITE_RULE[finite_length_module;
+      NOT_EXISTS_THM]) THEN
+    ASM_REWRITE_TAC[module_length; minimal]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Chains of submodules in an interval [t,s]: an interval with no submodule  *)
 (* strictly between its ends has chains of length at most 1, and the chain   *)
 (* length of [u,s] is at most that of [u,t] plus that of [t,s]. So a chain   *)
 (* from 0 to M that cannot be refined, a composition series, has the length  *)
-(* of M (MODULE_LENGTH_COMPOSITION_SERIES).                                  *)
+(* of M (MODULE_LENGTH_COMPOSITION_SERIES), and a module has finite length   *)
+(* exactly when it has a composition series                                  *)
+(* (FINITE_LENGTH_MODULE_EQ_COMPOSITION_SERIES).                             *)
 (* ------------------------------------------------------------------------- *)
 
 let SUBMODULE_CHAIN_INTERVAL_REFL = prove
@@ -585,6 +692,59 @@ let MODULE_LENGTH_COMPOSITION_SERIES = prove
     ASM_REWRITE_TAC[] THEN REPEAT STRIP_TAC THEN
     FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC]);;
 
+let FINITE_LENGTH_MODULE_EQ_COMPOSITION_SERIES = prove
+ (`!r (M:B group#(A->B->B)).
+        module r M
+        ==> (finite_length_module r M <=>
+             ?c n. submodule_chain r M c n /\
+                   c 0 = {group_id(FST M)} /\ c n = group_carrier(FST M) /\
+                   (!i b. i < n /\ submodule r M b /\
+                          c i SUBSET b /\ b SUBSET c(SUC i)
+                          ==> b = c i \/ b = c(SUC i)))`,
+  REPEAT STRIP_TAC THEN EQ_TAC THENL
+   [DISCH_TAC;
+    DISCH_THEN(X_CHOOSE_THEN `c:num->B->bool`
+     (X_CHOOSE_THEN `n:num` STRIP_ASSUME_TAC)) THEN
+    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `c:num->B->bool`;
+                   `n:num`] MODULE_LENGTH_COMPOSITION_SERIES) THEN
+    ASM_REWRITE_TAC[] THEN SIMP_TAC[]] THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`] MODULE_LENGTH) THEN
+  ABBREV_TAC `n = module_length r (M:B group#(A->B->B))` THEN
+  ASM_REWRITE_TAC[] THEN
+  DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `c:num->B->bool`) ASSUME_TAC) THEN
+  MAP_EVERY EXISTS_TAC [`c:num->B->bool`; `n:num`] THEN ASM_REWRITE_TAC[] THEN
+  SUBGOAL_THEN
+   `!b k. submodule r (M:B group#(A->B->B)) b /\ k <= SUC n /\
+          (0 < k ==> c(k - 1) PSUBSET b) /\ (k <= n ==> b PSUBSET c k) ==> F`
+  (LABEL_TAC "max") THENL
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `c:num->B->bool`;
+                   `n:num`; `b:B->bool`; `k:num`] SUBMODULE_CHAIN_INSERT) THEN
+    ASM_REWRITE_TAC[] THEN DISCH_THEN(ANTE_RES_THEN MP_TAC) THEN ARITH_TAC;
+    ALL_TAC] THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [submodule_chain]) THEN
+  SUBGOAL_THEN
+   `!s. submodule r (M:B group#(A->B->B)) s
+        ==> {group_id(FST M)} SUBSET s /\ s SUBSET group_carrier(FST M)`
+  ASSUME_TAC THENL
+   [REWRITE_TAC[submodule; SING_SUBSET] THEN
+    MESON_TAC[IN_SUBGROUP_ID; SUBGROUP_OF_IMP_SUBSET];
+    ALL_TAC] THEN
+  REPEAT CONJ_TAC THENL
+   [REMOVE_THEN "max" (MP_TAC o SPECL
+     [`{group_id(FST(M:B group#(A->B->B)))}`; `0`]) THEN
+    ASM_SIMP_TAC[MODULE_VAR_RULE SUBMODULE_TRIVIAL; LE_0; LT_REFL;
+                 PSUBSET] THEN
+    MESON_TAC[];
+    REMOVE_THEN "max" (MP_TAC o SPECL
+     [`group_carrier(FST(M:B group#(A->B->B)))`; `SUC n`]) THEN
+    ASM_SIMP_TAC[SUBMODULE_CARRIER_GEN; LE_REFL; SUC_SUB1; PSUBSET; LT_0;
+                 ARITH_RULE `~(SUC n <= n)`];
+    MAP_EVERY X_GEN_TAC [`i:num`; `b:B->bool`] THEN STRIP_TAC THEN
+    REMOVE_THEN "max" (MP_TAC o SPECL [`b:B->bool`; `SUC i`]) THEN
+    ASM_SIMP_TAC[SUC_SUB1; PSUBSET; LT_0; LE_SUC_LT; LE_SUC; LT_IMP_LE] THEN
+    MESON_TAC[]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* A module has finite length if and only if it is Noetherian and Artinian.  *)
 (* ------------------------------------------------------------------------- *)
@@ -681,7 +841,8 @@ let FINITE_LENGTH_EQ_NOETHERIAN_ARTINIAN = prove
 (* ------------------------------------------------------------------------- *)
 (* Length is additive on short exact sequences, and in particular on a       *)
 (* submodule and its quotient; a module has length zero exactly when it is   *)
-(* trivial.                                                                  *)
+(* trivial, and a submodule of a module of finite length has the length of   *)
+(* the module only when it is the whole module.                              *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_LENGTH_SHORT_EXACT_SEQUENCE = prove
@@ -694,199 +855,91 @@ let MODULE_LENGTH_SHORT_EXACT_SEQUENCE = prove
             (finite_length_module r M2
              ==> module_length r M2 =
                  module_length r M1 + module_length r M3)`,
-  REWRITE_TAC[FORALL_PAIR_THM] THEN
-  MAP_EVERY X_GEN_TAC
-   [`r:A ring`; `G1:B group`; `e1:A->B->B`; `G2:C group`; `e2:A->C->C`;
-    `G3:D group`; `e3:A->D->D`; `u:B->C`; `v:C->D`] THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC MP_TAC) THEN
-  DISCH_THEN(fun th ->
-    SUBGOAL_THEN `module r (G3:D group,e3:A->D->D)` ASSUME_TAC THENL
-     [MP_TAC th THEN REWRITE_TAC[short_exact_module_sequence] THEN
-      ASM_MESON_TAC[MODULE_EPIMORPHIC_IMAGE];
-      ASSUME_TAC th]) THEN
-  FIRST_X_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE
-   [short_exact_module_sequence; module_exactness; module_monomorphism;
-    module_epimorphism; group_monomorphism; group_epimorphism]) THEN
+  REPEAT GEN_TAC THEN REWRITE_TAC[short_exact_module_sequence] THEN
+  STRIP_TAC THEN
+  SUBGOAL_THEN `module r (M3:D group#(A->D->D))` ASSUME_TAC THENL
+   [ASM_MESON_TAC[MODULE_EPIMORPHIC_IMAGE]; ALL_TAC] THEN
+  FIRST_X_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [module_exactness]) THEN
   SUBGOAL_THEN
-   `!s t. s PSUBSET t /\ t SUBSET group_carrier G1
-          ==> IMAGE (u:B->C) s PSUBSET IMAGE u t`
-  (LABEL_TAC "H1") THENL
-   [REPEAT STRIP_TAC THEN
-    UNDISCH_TAC `!x y. x IN group_carrier G1 /\ y IN group_carrier G1 /\
-                       (u:B->C) x = u y ==> x = y` THEN
-    MAP_EVERY UNDISCH_TAC
-     [`(s:B->bool) PSUBSET t`; `(t:B->bool) SUBSET group_carrier G1`] THEN
-    SET_TAC[];
+   `(!a p. submodule_chain r (M1:B group#(A->B->B)) a p
+           ==> submodule_chain r (M2:C group#(A->C->C))
+                               (\i. IMAGE (u:B->C) (a i)) p) /\
+    (!b q. submodule_chain r (M3:D group#(A->D->D)) b q
+           ==> submodule_chain r M2
+                (\i. {x | x IN group_carrier(FST M2) /\ (v:C->D) x IN b i})
+                q)`
+  STRIP_ASSUME_TAC THENL
+   [CONJ_TAC THEN REPEAT STRIP_TAC THENL
+     [MATCH_MP_TAC SUBMODULE_CHAIN_MONOMORPHIC_IMAGE THEN
+      EXISTS_TAC `M1:B group#(A->B->B)`;
+      MATCH_MP_TAC SUBMODULE_CHAIN_EPIMORPHIC_PREIMAGE THEN
+      EXISTS_TAC `M3:D group#(A->D->D)`] THEN
+    ASM_REWRITE_TAC[];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `!s t. s PSUBSET t /\ t SUBSET group_carrier G3
-          ==> {x | x IN group_carrier G2 /\ (v:C->D) x IN s} PSUBSET
-              {x | x IN group_carrier G2 /\ v x IN t}`
-  (LABEL_TAC "H2") THENL
-   [REPEAT STRIP_TAC THEN
-    UNDISCH_TAC `IMAGE (v:C->D) (group_carrier G2) = group_carrier G3` THEN
-    MAP_EVERY UNDISCH_TAC
-     [`(s:D->bool) PSUBSET t`; `(t:D->bool) SUBSET group_carrier G3`] THEN
-    SET_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!s t. s SUBSET group_carrier G1 /\ group_id G3 IN t
-          ==> IMAGE (u:B->C) s SUBSET
-              {x | x IN group_carrier G2 /\ (v:C->D) x IN t}`
-  (LABEL_TAC "H3") THENL
-   [REPEAT STRIP_TAC THEN
-    UNDISCH_TAC
-     `group_image (G1,G2) (u:B->C) = group_kernel (G2,G3) (v:C->D)` THEN
-    REWRITE_TAC[group_image; group_kernel] THEN
-    MAP_EVERY UNDISCH_TAC
-     [`(s:B->bool) SUBSET group_carrier G1`; `group_id G3 IN (t:D->bool)`] THEN
-    SET_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!c c'. submodule r (G2:C group,e2:A->C->C) c /\ submodule r (G2,e2) c' /\
-           c SUBSET c' /\
-           {x | x IN group_carrier G1 /\ (u:B->C) x IN c} =
-           {x | x IN group_carrier G1 /\ u x IN c'} /\
-           IMAGE (v:C->D) c = IMAGE v c'
-           ==> c = c'`
-  (LABEL_TAC "H4") THENL
-   [REPEAT STRIP_TAC THEN MATCH_MP_TAC(ISPECL
-     [`G1:B group`; `G2:C group`; `G3:D group`; `u:B->C`; `v:C->D`]
-     SUBGROUP_EXACT_SEQUENCE_EQ) THEN
-    ASM_MESON_TAC[SUBMODULE_IMP_SUBGROUP];
-    ALL_TAC] THEN
-  SUBGOAL_THEN
-   `!a p b q. submodule_chain r (G1:B group,e1:A->B->B) a p /\
-              submodule_chain r (G3:D group,e3:A->D->D) b q
-              ==> ?c. submodule_chain r (G2:C group,e2:A->C->C) c (p + q)`
+   `!a p b q. submodule_chain r (M1:B group#(A->B->B)) a p /\
+              submodule_chain r (M3:D group#(A->D->D)) b q
+              ==> ?c. submodule_chain r (M2:C group#(A->C->C)) c (p + q)`
   (LABEL_TAC "C1") THENL
-   [MAP_EVERY X_GEN_TAC
-     [`a:num->B->bool`; `p:num`; `b:num->D->bool`; `q:num`] THEN
-    REWRITE_TAC[submodule_chain] THEN STRIP_TAC THEN
-    EXISTS_TAC
-     `\i:num. if i <= p then IMAGE (u:B->C) (a i)
-          else {x | x IN group_carrier G2 /\ (v:C->D) x IN b(i - p)}` THEN
-    REWRITE_TAC[] THEN CONJ_TAC THEN X_GEN_TAC `i:num` THEN DISCH_TAC THENL
-     [COND_CASES_TAC THENL
-       [MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_IMAGE THEN
-        EXISTS_TAC `(G1:B group,e1:A->B->B)` THEN ASM_SIMP_TAC[];
-        MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_PREIMAGE THEN
-        MAP_EVERY EXISTS_TAC [`G3:D group`; `e3:A->D->D`] THEN
-        ASM_REWRITE_TAC[] THEN FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC];
-      ALL_TAC] THEN
-    ASM_CASES_TAC `SUC i <= p` THEN ASM_REWRITE_TAC[] THENL
-     [SUBGOAL_THEN `i:num <= p` (fun th -> REWRITE_TAC[th]) THENL
-       [ASM_ARITH_TAC; USE_THEN "H1" MATCH_MP_TAC] THEN
-      CONJ_TAC THENL
-       [FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC; ALL_TAC] THEN
-      MATCH_MP_TAC SUBMODULE_IMP_SUBSET THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `e1:A->B->B`] THEN ASM_SIMP_TAC[];
-      ALL_TAC] THEN
-    ASM_CASES_TAC `i:num <= p` THEN ASM_REWRITE_TAC[] THENL
-     [SUBGOAL_THEN `SUC i - p = SUC 0` SUBST1_TAC THENL
-       [ASM_ARITH_TAC; ALL_TAC] THEN
-      MATCH_MP_TAC SUBSET_PSUBSET_TRANS THEN
-      EXISTS_TAC `{x | x IN group_carrier G2 /\ (v:C->D) x IN b 0}` THEN
-      CONJ_TAC THENL
-       [USE_THEN "H3" MATCH_MP_TAC THEN CONJ_TAC THENL
-         [MATCH_MP_TAC SUBMODULE_IMP_SUBSET THEN
-          MAP_EVERY EXISTS_TAC [`r:A ring`; `e1:A->B->B`] THEN ASM_SIMP_TAC[];
-          MATCH_MP_TAC IN_SUBGROUP_ID THEN
-          MATCH_MP_TAC SUBMODULE_IMP_SUBGROUP THEN
-          MAP_EVERY EXISTS_TAC [`r:A ring`; `e3:A->D->D`] THEN
-          ASM_SIMP_TAC[LE_0]];
-        USE_THEN "H2" MATCH_MP_TAC THEN CONJ_TAC THENL
-         [FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC; ALL_TAC] THEN
-        MATCH_MP_TAC SUBMODULE_IMP_SUBSET THEN
-        MAP_EVERY EXISTS_TAC [`r:A ring`; `e3:A->D->D`] THEN
-        FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC];
-      SUBGOAL_THEN `SUC i - p = SUC(i - p)` SUBST1_TAC THENL
-       [ASM_ARITH_TAC; USE_THEN "H2" MATCH_MP_TAC] THEN
-      CONJ_TAC THENL
-       [FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC; ALL_TAC] THEN
-      MATCH_MP_TAC SUBMODULE_IMP_SUBSET THEN
-      MAP_EVERY EXISTS_TAC [`r:A ring`; `e3:A->D->D`] THEN
-      FIRST_ASSUM MATCH_MP_TAC THEN ASM_ARITH_TAC];
+   [REPEAT STRIP_TAC THEN
+    MP_TAC(ISPECL
+     [`r:A ring`; `M2:C group#(A->C->C)`; `\i:num. IMAGE (u:B->C) (a i)`;
+      `\i:num. {x | x IN group_carrier(FST(M2:C group#(A->C->C))) /\
+                    (v:C->D) x IN b i}`; `p:num`; `q:num`]
+     SUBMODULE_CHAIN_APPEND) THEN
+    ANTS_TAC THENL [ASM_SIMP_TAC[]; MESON_TAC[]] THEN
+    SUBGOAL_THEN
+     `(a:num->B->bool) p SUBSET group_carrier(FST(M1:B group#(A->B->B))) /\
+      group_id(FST(M3:D group#(A->D->D))) IN b 0`
+    MP_TAC THENL
+     [RULE_ASSUM_TAC(REWRITE_RULE[submodule_chain; submodule]) THEN
+      ASM_SIMP_TAC[LE_REFL; LE_0; SUBGROUP_OF_IMP_SUBSET; IN_SUBGROUP_ID];
+      RULE_ASSUM_TAC(REWRITE_RULE[group_image; group_kernel]) THEN
+      ASM SET_TAC[]];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `!c n N1 N3.
-        submodule_chain r (G2:C group,e2:A->C->C) c n /\
-        (!a m. submodule_chain r (G1:B group,e1:A->B->B) a m ==> m <= N1) /\
-        (!b m. submodule_chain r (G3:D group,e3:A->D->D) b m ==> m <= N3)
-        ==> n <= N1 + N3`
+   `!N1 N3.
+        (!a p. submodule_chain r (M1:B group#(A->B->B)) a p ==> p <= N1) /\
+        (!b q. submodule_chain r (M3:D group#(A->D->D)) b q ==> q <= N3)
+        ==> !c n. submodule_chain r (M2:C group#(A->C->C)) c n
+                  ==> n <= N1 + N3`
   (LABEL_TAC "C2") THENL
-   [MAP_EVERY X_GEN_TAC [`c:num->C->bool`; `n:num`; `N1:num`; `N3:num`] THEN
-    REWRITE_TAC[submodule_chain] THEN STRIP_TAC THEN
+   [REWRITE_TAC[submodule_chain] THEN REPEAT STRIP_TAC THEN
     MATCH_MP_TAC(ISPECL
-     [`submodule r (G1:B group,e1:A->B->B)`;
-      `submodule r (G3:D group,e3:A->D->D)`;
-      `\i. {x | x IN group_carrier G1 /\ (u:B->C) x IN (c:num->C->bool) i}`;
+     [`submodule r (M1:B group#(A->B->B))`;
+      `submodule r (M3:D group#(A->D->D))`;
+      `\i. {x | x IN group_carrier(FST(M1:B group#(A->B->B))) /\
+                (u:B->C) x IN (c:num->C->bool) i}`;
       `\i. IMAGE (v:C->D) ((c:num->C->bool) i)`] WEAK_CHAIN_PAIR_BOUND) THEN
-    REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
-     [FIRST_ASSUM ACCEPT_TAC;
-      FIRST_ASSUM ACCEPT_TAC;
-      X_GEN_TAC `i:num` THEN DISCH_TAC THEN CONJ_TAC THENL
-       [MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_PREIMAGE THEN
-        MAP_EVERY EXISTS_TAC [`G2:C group`; `e2:A->C->C`] THEN
-        ASM_SIMP_TAC[];
-        MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_IMAGE THEN
-        EXISTS_TAC `(G2:C group,e2:A->C->C)` THEN ASM_SIMP_TAC[]];
-      X_GEN_TAC `i:num` THEN DISCH_TAC THEN
-      SUBGOAL_THEN `(c:num->C->bool) i SUBSET c(SUC i)` MP_TAC THENL
-       [UNDISCH_TAC `!i. i < n ==> (c:num->C->bool) i PSUBSET c(SUC i)` THEN
-        DISCH_THEN(MP_TAC o SPEC `i:num`) THEN ASM_SIMP_TAC[PSUBSET];
-        SET_TAC[]];
-      X_GEN_TAC `i:num` THEN DISCH_TAC THEN
+    ASM_REWRITE_TAC[] THEN REPEAT CONJ_TAC THEN X_GEN_TAC `i:num` THEN
+    DISCH_TAC THENL
+     [CONJ_TAC THENL
+       [MATCH_MP_TAC(MODULE_VAR_RULE SUBMODULE_HOMOMORPHIC_PREIMAGE);
+        MATCH_MP_TAC SUBMODULE_HOMOMORPHIC_IMAGE] THEN
+      EXISTS_TAC `M2:C group#(A->C->C)` THEN ASM_SIMP_TAC[];
       SUBGOAL_THEN `(c:num->C->bool) i PSUBSET c(SUC i)` MP_TAC THENL
-       [ASM_SIMP_TAC[]; ALL_TAC] THEN
-      REWRITE_TAC[PSUBSET; TAUT `~p \/ ~q <=> ~(p /\ q)`] THEN
-      REPEAT STRIP_TAC THEN
-      UNDISCH_TAC `~((c:num->C->bool) i = c(SUC i))` THEN
-      REWRITE_TAC[] THEN USE_THEN "H4" MATCH_MP_TAC THEN
-      ASM_SIMP_TAC[LT_IMP_LE; ARITH_RULE `i < n ==> SUC i <= n`]];
+       [ASM_SIMP_TAC[]; SET_TAC[]];
+      SUBGOAL_THEN `(c:num->C->bool) i PSUBSET c(SUC i)` MP_TAC THENL
+       [ASM_SIMP_TAC[]; REWRITE_TAC[PSUBSET]] THEN
+      MATCH_MP_TAC(TAUT
+       `(p /\ q /\ q' ==> r) ==> p /\ ~r ==> ~q \/ ~q'`) THEN
+      STRIP_TAC THEN
+      MATCH_MP_TAC(ISPECL [`FST(M1:B group#(A->B->B))`;
+        `FST(M2:C group#(A->C->C))`; `FST(M3:D group#(A->D->D))`]
+        SUBGROUP_EXACT_SEQUENCE_EQ) THEN
+      MAP_EVERY EXISTS_TAC [`u:B->C`; `v:C->D`] THEN
+      RULE_ASSUM_TAC(REWRITE_RULE[submodule]) THEN
+      ASM_SIMP_TAC[LE_SUC_LT; LT_IMP_LE] THEN
+      ASM_MESON_TAC[MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN]];
     ALL_TAC] THEN
   MATCH_MP_TAC(TAUT
-   `(p <=> q) /\ (p /\ q ==> r) ==> (p <=> q) /\ (p ==> r)`) THEN
+   `(p ==> q) /\ (q ==> p /\ r) ==> (p <=> q) /\ (p ==> r)`) THEN
   CONJ_TAC THENL
-   [REWRITE_TAC[finite_length_module] THEN EQ_TAC THENL
-     [DISCH_THEN(X_CHOOSE_TAC `N:num`) THEN CONJ_TAC THEN
-      EXISTS_TAC `N:num` THENL
-       [MAP_EVERY X_GEN_TAC [`a:num->B->bool`; `p:num`] THEN DISCH_TAC THEN
-        REMOVE_THEN "C1" (MP_TAC o SPECL
-         [`a:num->B->bool`; `p:num`; `(\i. {group_id G3}):num->D->bool`;
-          `0`]);
-        MAP_EVERY X_GEN_TAC [`b:num->D->bool`; `q:num`] THEN DISCH_TAC THEN
-        REMOVE_THEN "C1" (MP_TAC o SPECL
-         [`(\i. {group_id G1}):num->B->bool`; `0`; `b:num->D->bool`;
-          `q:num`])] THEN
-      ASM_SIMP_TAC[SUBMODULE_CHAIN_0; SUBMODULE_TRIVIAL; ADD_CLAUSES];
-      DISCH_THEN(CONJUNCTS_THEN2
-       (X_CHOOSE_TAC `N1:num`) (X_CHOOSE_TAC `N3:num`)) THEN
-      EXISTS_TAC `N1 + N3:num` THEN
-      MAP_EVERY X_GEN_TAC [`c:num->C->bool`; `n:num`] THEN DISCH_TAC THEN
-      USE_THEN "C2" MATCH_MP_TAC THEN EXISTS_TAC `c:num->C->bool` THEN
-      ASM_REWRITE_TAC[]];
-    STRIP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G1:B group,e1:A->B->B)`] MODULE_LENGTH) THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G2:C group,e2:A->C->C)`] MODULE_LENGTH) THEN
-    MP_TAC(ISPECL [`r:A ring`; `(G3:D group,e3:A->D->D)`] MODULE_LENGTH) THEN
-    ASM_REWRITE_TAC[] THEN
-    DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `b:num->D->bool`) ASSUME_TAC) THEN
-    DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `c:num->C->bool`) ASSUME_TAC) THEN
-    DISCH_THEN(CONJUNCTS_THEN2 (X_CHOOSE_TAC `a:num->B->bool`) ASSUME_TAC) THEN
-    REWRITE_TAC[GSYM LE_ANTISYM] THEN CONJ_TAC THENL
-     [USE_THEN "C2" MATCH_MP_TAC THEN EXISTS_TAC `c:num->C->bool` THEN
-      ASM_REWRITE_TAC[];
-      REMOVE_THEN "C1" (MP_TAC o SPECL
-       [`a:num->B->bool`; `module_length r (G1:B group,e1:A->B->B)`;
-        `b:num->D->bool`; `module_length r (G3:D group,e3:A->D->D)`]) THEN
-      ASM_REWRITE_TAC[] THEN DISCH_THEN(X_CHOOSE_TAC `d:num->C->bool`) THEN
-      UNDISCH_TAC
-       `!c n. submodule_chain r (G2:C group,e2:A->C->C) c n
-              ==> n <= module_length r (G2,e2)` THEN
-      DISCH_THEN MATCH_MP_TAC THEN EXISTS_TAC `d:num->C->bool` THEN
-      ASM_REWRITE_TAC[]]]);;
+   [REWRITE_TAC[finite_length_module] THEN ASM_MESON_TAC[]; ALL_TAC] THEN
+  STRIP_TAC THEN MATCH_MP_TAC MODULE_LENGTH_UNIQUE THEN
+  MP_TAC(ISPECL [`r:A ring`; `M1:B group#(A->B->B)`] MODULE_LENGTH) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M3:D group#(A->D->D)`] MODULE_LENGTH) THEN
+  ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]);;
 
 let MODULE_LENGTH_SUBMODULE_QUOTIENT = prove
  (`!r (M:B group#(A->B->B)) n.
@@ -934,6 +987,19 @@ let MODULE_LENGTH_EQ_0 = prove
   GEN_TAC THEN DISCH_TAC THEN COND_CASES_TAC THEN
   ASM_SIMP_TAC[MODULE_VAR_RULE SUBMODULE_TRIVIAL; SUBMODULE_CARRIER_GEN]);;
 
+let MODULE_LENGTH_SUBMODULE_EQ = prove
+ (`!r (M:B group#(A->B->B)) n.
+        module r M /\ finite_length_module r M /\ submodule r M n
+        ==> (module_length r (module_on M n) = module_length r M <=>
+             n = group_carrier(FST M))`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `n:B->bool`]
+    MODULE_LENGTH_SUBMODULE_QUOTIENT) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[ARITH_RULE `a = a + b <=> b = 0`] THEN
+  ASM_SIMP_TAC[MODULE_LENGTH_EQ_0; MODULE_QUOTIENT_MODULE;
+               TRIVIAL_QUOTIENT_MODULE_EQ]);;
+
 (* ------------------------------------------------------------------------- *)
 (* Lengths along homomorphisms and under a change of the ring. A module has  *)
 (* finite length exactly when the kernel and the image of an epimorphism out *)
@@ -941,10 +1007,12 @@ let MODULE_LENGTH_EQ_0 = prove
 (* epimorphism does not increase the length, and a module that embeds in a   *)
 (* module of finite length has finite length at most that length. Isomorphic *)
 (* modules have the same length, and the kernel and the cokernel of an       *)
-(* endomorphism of a module of finite length have the same length.           *)
-(* Restriction of scalars along a ring epimorphism changes neither the       *)
-(* submodules nor the length, and a localization of a module of finite       *)
-(* length has finite length, at most that of the module.                     *)
+(* endomorphism of a module of finite length have the same length, so that   *)
+(* the endomorphism is injective exactly when it is surjective. Restriction  *)
+(* of scalars along a ring epimorphism changes neither the submodules nor    *)
+(* the length, a module that an ideal j kills has the same length over r and *)
+(* over r/j (MODULE_LENGTH_QUOTIENT_RING_ACTION), and a localization of a    *)
+(* module of finite length has finite length, at most that of the module.    *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_LENGTH_EPIMORPHISM_KERNEL = prove
@@ -1054,6 +1122,39 @@ let MODULE_LENGTH_KERNEL_COKERNEL = prove
   ASM_REWRITE_TAC[MODULE_ON_PAIR; FST; group_kernel; SUBGROUP_GENERATED] THEN
   REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN ASM_ARITH_TAC);;
 
+let MODULE_MONOMORPHISM_EQ_EPIMORPHISM_FINITE_LENGTH = prove
+ (`!r (M:B group#(A->B->B)) f.
+        module r M /\ finite_length_module r M /\
+        module_homomorphism r (M,M) f
+        ==> (module_monomorphism r (M,M) f <=> module_epimorphism r (M,M) f)`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `FST(M:B group#(A->B->B))`;
+    `SND(M:B group#(A->B->B))`; `f:B->B`] MODULE_LENGTH_KERNEL_COKERNEL) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `M:B group#(A->B->B)`;
+    `f:B->B`] SUBMODULE_GROUP_KERNEL_GEN) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `M:B group#(A->B->B)`;
+    `f:B->B`] SUBMODULE_GROUP_IMAGE_GEN) THEN
+  ASM_REWRITE_TAC[PAIR; GSYM module_on] THEN
+  STRIP_TAC THEN STRIP_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`;
+    `module_on (M:B group#(A->B->B)) (group_kernel (FST M,FST M) f)`]
+    MODULE_LENGTH_EQ_0) THEN
+  MP_TAC(ISPECL [`r:A ring`;
+    `quotient_module (M:B group#(A->B->B)) (group_image (FST M,FST M) f)`]
+    MODULE_LENGTH_EQ_0) THEN
+  ASM_SIMP_TAC[MODULE_MODULE_ON; MODULE_QUOTIENT_MODULE;
+               TRIVIAL_QUOTIENT_MODULE_EQ] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  ASM_REWRITE_TAC[module_monomorphism; module_epimorphism;
+                  GROUP_MONOMORPHISM; group_epimorphism; group_image;
+                  MODULE_ON; TRIVIAL_GROUP_SUBGROUP_GENERATED_EQ] THEN
+  FIRST_ASSUM(ASSUME_TAC o
+    MATCH_MP MODULE_HOMOMORPHISM_IMP_GROUP_HOMOMORPHISM_GEN) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN SUBST1_TAC THEN
+  RULE_ASSUM_TAC(REWRITE_RULE[submodule]) THEN
+  REWRITE_TAC[EXTENSION; SUBSET; IN_INTER; IN_SING] THEN
+  ASM_MESON_TAC[IN_SUBGROUP_ID; SUBGROUP_OF_IMP_SUBSET; SUBSET]);;
+
 let MODULE_LENGTH_RESTRICT_SCALARS_EPIMORPHISM = prove
  (`!r s (h:A->C) (M:B group#(C->B->B)).
         ring_epimorphism(r,s) h
@@ -1064,6 +1165,18 @@ let MODULE_LENGTH_RESTRICT_SCALARS_EPIMORPHISM = prove
   FIRST_ASSUM(fun th ->
     REWRITE_TAC[finite_length_module; module_length; submodule_chain;
                 MATCH_MP SUBMODULE_RESTRICT_SCALARS_EPIMORPHISM th]));;
+
+let MODULE_LENGTH_QUOTIENT_RING_ACTION = prove
+ (`!r j G (e:A->B->B).
+        ring_ideal r j /\ module r (G,e) /\
+        (!a x. a IN j /\ x IN group_carrier G ==> e a x = group_id G)
+        ==> (finite_length_module (quotient_ring r j)
+                                  (G,quotient_ring_action e) <=>
+             finite_length_module r (G,e)) /\
+            module_length (quotient_ring r j) (G,quotient_ring_action e) =
+            module_length r (G,e)`,
+  SIMP_TAC[finite_length_module; module_length; submodule_chain;
+           SUBMODULE_QUOTIENT_RING_ACTION]);;
 
 let MODULE_LENGTH_MODULE_LOCALIZATION = prove
  (`!r s (M:B group#(A->B->B)).
@@ -1102,7 +1215,8 @@ let MODULE_LENGTH_MODULE_LOCALIZATION = prove
 (* Products, sums and free modules. The length is additive on products and   *)
 (* on finite sums, so the free module on a finite set k has CARD k times the *)
 (* length of the ring. A field has length 1 as a module over itself, and     *)
-(* over a field the length of a finitely generated module is its dimension.  *)
+(* over a field the length of a finitely generated module is its dimension;  *)
+(* an Artinian module over a field is finitely generated.                    *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_LENGTH_PROD_MODULE = prove
@@ -1220,14 +1334,55 @@ let MODULE_LENGTH_EQ_DIMENSION = prove
                  `(G:B group,e:A->B->B)`] ISOMORPHIC_MODULE_LENGTH) THEN
   ASM_SIMP_TAC[ISOMORPHIC_MODULE_FREE_MODULE_BASIS]);;
 
+let ARTINIAN_IMP_FINITELY_GENERATED_MODULE_FIELD = prove
+ (`!r (M:B group#(A->B->B)).
+        field r /\ module r M /\ artinian_module r M
+        ==> finitely_generated_module r M`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`]
+    (MODULE_VAR_RULE MODULE_BASIS_EXISTS)) THEN
+  ASM_REWRITE_TAC[module_basis] THEN
+  DISCH_THEN(X_CHOOSE_THEN `b:B->bool` STRIP_ASSUME_TAC) THEN
+  SUBGOAL_THEN `(b:B->bool) SUBSET group_carrier(FST(M:B group#(A->B->B)))`
+  ASSUME_TAC THENL [ASM_MESON_TAC[module_independent]; ALL_TAC] THEN
+  REWRITE_TAC[finitely_generated_module] THEN EXISTS_TAC `b:B->bool` THEN
+  ASM_REWRITE_TAC[] THEN MATCH_MP_TAC(TAUT `(~p ==> F) ==> p`) THEN
+  DISCH_THEN(X_CHOOSE_THEN `f:num->B` STRIP_ASSUME_TAC o
+    REWRITE_RULE[GSYM INFINITE; INFINITE_CARD_LE; le_c; IN_UNIV]) THEN
+  UNDISCH_TAC `artinian_module r (M:B group#(A->B->B))` THEN
+  REWRITE_TAC[artinian_module; WF_DCHAIN] THEN
+  EXISTS_TAC `\n. module_span r (M:B group#(A->B->B))
+                              (b DIFF IMAGE f {i:num | i < n})` THEN
+  ASM_SIMP_TAC[MODULE_VAR_RULE SUBMODULE_MODULE_SPAN] THEN
+  X_GEN_TAC `n:num` THEN
+  MATCH_MP_TAC(SET_RULE
+   `s SUBSET t /\ (?x:B. x IN t /\ ~(x IN s)) ==> s PSUBSET t`) THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_SPAN_MONO THEN
+    REWRITE_TAC[SUBSET; IN_DIFF; IN_IMAGE; IN_ELIM_THM] THEN MESON_TAC[LT];
+    EXISTS_TAC `(f:num->B) n`] THEN
+  CONJ_TAC THENL
+   [MATCH_MP_TAC MODULE_SPAN_INC_GEN THEN CONJ_TAC THENL
+     [ASM SET_TAC[]; ALL_TAC] THEN
+    REWRITE_TAC[IN_DIFF; IN_IMAGE; IN_ELIM_THM] THEN ASM_MESON_TAC[LT_REFL];
+    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `b:B->bool`;
+                   `(f:num->B) n`] MODULE_INDEPENDENT_NOT_IN_SPAN_DELETE) THEN
+    ASM_SIMP_TAC[FIELD_IMP_NONTRIVIAL_RING; CONTRAPOS_THM] THEN
+    MATCH_MP_TAC(SET_RULE `s SUBSET t ==> (x:B) IN s ==> x IN t`) THEN
+    MATCH_MP_TAC MODULE_SPAN_MONO THEN
+    REWRITE_TAC[SUBSET; IN_DIFF; IN_DELETE; IN_IMAGE; IN_ELIM_THM] THEN
+    MESON_TAC[LT]]);;
+
 (* ------------------------------------------------------------------------- *)
 (* The length of the quotients r/j as modules over r. For submodules n       *)
 (* SUBSET k of a module M, length M/n = length k/n + length M/k, where k/n   *)
 (* is the image of k in M/n (MODULE_LENGTH_QUOTIENT_MODULE_SUBSET). For a    *)
 (* regular element b, length r/(a b) = length r/(a) + length r/(b), so the   *)
 (* length of r/(prod_i q_i) is the sum of the lengths of the r/(q_i) for     *)
-(* regular q_i; and length r/k <= length r/j for ideals j SUBSET k, with     *)
-(* equality only for j = k when r/j has finite length.                       *)
+(* regular q_i. When M/n has finite length, length M/k <= length M/n for     *)
+(* submodules n SUBSET k, with equality only for n = k                       *)
+(* (MODULE_LENGTH_QUOTIENT_MODULE_MONO); so it is for ideals j SUBSET k and  *)
+(* the lengths of r/k and r/j.                                               *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_LENGTH_QUOTIENT_MODULE_SUBSET = prove
@@ -1266,6 +1421,39 @@ let MODULE_LENGTH_QUOTIENT_MODULE_SUBSET = prove
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(STRIP_ASSUME_TAC o MATCH_MP ISOMORPHIC_MODULE_LENGTH) THEN
   ASM_REWRITE_TAC[]);;
+
+let MODULE_LENGTH_QUOTIENT_MODULE_MONO = prove
+ (`!r (M:B group#(A->B->B)) n k.
+        module r M /\ submodule r M n /\ submodule r M k /\ n SUBSET k /\
+        finite_length_module r (quotient_module M n)
+        ==> finite_length_module r (quotient_module M k) /\
+            module_length r (quotient_module M k) <=
+            module_length r (quotient_module M n) /\
+            (module_length r (quotient_module M k) =
+             module_length r (quotient_module M n) <=> n = k)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `n:B->bool`; `k:B->bool`]
+    MODULE_LENGTH_QUOTIENT_MODULE_SUBSET) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN
+  ASM_REWRITE_TAC[LE_ADDR; ARITH_RULE `b = a + b <=> a = 0`] THEN
+  ASM_SIMP_TAC[MODULE_LENGTH_EQ_0; MODULE_MODULE_ON;
+               MODULE_QUOTIENT_MODULE] THEN
+  SUBGOAL_THEN
+   `n subgroup_of FST(M:B group#(A->B->B)) /\ n normal_subgroup_of FST M /\
+    k SUBSET group_carrier(FST M)`
+  STRIP_ASSUME_TAC THENL
+   [ASM_MESON_TAC[ABELIAN_GROUP_NORMAL_SUBGROUP;
+                  MODULE_VAR_RULE MODULE_IMP_ABELIAN_GROUP;
+                  MODULE_VAR_RULE SUBMODULE_IMP_SUBGROUP;
+                  MODULE_VAR_RULE SUBMODULE_IMP_SUBSET];
+    ALL_TAC] THEN
+  ASM_SIMP_TAC[MODULE_ON; TRIVIAL_GROUP_SUBGROUP_GENERATED_EQ;
+               quotient_module; QUOTIENT_GROUP; QUOTIENT_GROUP_ID] THEN
+  TRANS_TAC EQ_TRANS `(k:B->bool) SUBSET n` THEN
+  CONJ_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
+  REWRITE_TAC[SUBSET; IN_INTER; IN_SING; IMP_CONJ_ALT; FORALL_IN_IMAGE;
+              IN_ELIM_THM] THEN
+  ASM_MESON_TAC[RIGHT_COSET_EQ_SUBGROUP; SUBSET]);;
 
 let MODULE_LENGTH_QUOTIENT_RING_MUL = prove
  (`!(r:A ring) a b.
@@ -1395,12 +1583,8 @@ let MODULE_LENGTH_QUOTIENT_RING_SUBSET = prove
         ==> finite_length_module r (quotient_module (ring_module r) k) /\
             module_length r (quotient_module (ring_module r) k) <=
             module_length r (quotient_module (ring_module r) j)`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_module r:A group#(A->A->A)`;
-                 `j:A->bool`; `k:A->bool`]
-    MODULE_LENGTH_QUOTIENT_MODULE_SUBSET) THEN
-  ASM_REWRITE_TAC[MODULE_RING_MODULE; SUBMODULE_RING_MODULE] THEN
-  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN ARITH_TAC);;
+  MESON_TAC[MODULE_LENGTH_QUOTIENT_MODULE_MONO; MODULE_RING_MODULE;
+            SUBMODULE_RING_MODULE]);;
 
 let MODULE_LENGTH_QUOTIENT_RING_SUBSET_EQ = prove
  (`!(r:A ring) j k.
@@ -1409,36 +1593,8 @@ let MODULE_LENGTH_QUOTIENT_RING_SUBSET_EQ = prove
         module_length r (quotient_module (ring_module r) k) =
         module_length r (quotient_module (ring_module r) j)
         ==> j = k`,
-  REPEAT GEN_TAC THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `ring_module r:A group#(A->A->A)`;
-                 `j:A->bool`; `k:A->bool`]
-    MODULE_LENGTH_QUOTIENT_MODULE_SUBSET) THEN
-  ASM_REWRITE_TAC[MODULE_RING_MODULE; SUBMODULE_RING_MODULE] THEN
-  STRIP_TAC THEN
-  MP_TAC(ISPECL
-   [`r:A ring`;
-    `module_on (quotient_module (ring_module r) (j:A->bool))
-               (IMAGE (right_coset (FST(ring_module r)) j) (k:A->bool))`]
-   MODULE_LENGTH_EQ_0) THEN
-  ASM_SIMP_TAC[MODULE_MODULE_ON; MODULE_QUOTIENT_RING_MODULE] THEN
-  MATCH_MP_TAC(TAUT `p /\ (q ==> r) ==> (p <=> q) ==> r`) THEN
-  CONJ_TAC THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-  SUBGOAL_THEN `(j:A->bool) normal_subgroup_of ring_additive_group r`
-  ASSUME_TAC THENL
-   [ASM_SIMP_TAC[RING_IDEAL_IMP_SUBGROUP; ABELIAN_GROUP_NORMAL_SUBGROUP;
-                 ABELIAN_RING_ADDITIVE_GROUP];
-    ALL_TAC] THEN
-  REWRITE_TAC[MODULE_ON; TRIVIAL_GROUP_SUBGROUP_GENERATED_EQ] THEN
-  REWRITE_TAC[quotient_module; ring_module] THEN
-  ASM_SIMP_TAC[QUOTIENT_GROUP; QUOTIENT_GROUP_ID; RING_ADDITIVE_GROUP] THEN
-  DISCH_TAC THEN MATCH_MP_TAC SUBSET_ANTISYM THEN ASM_REWRITE_TAC[] THEN
-  REWRITE_TAC[SUBSET] THEN X_GEN_TAC `x:A` THEN DISCH_TAC THEN
-  SUBGOAL_THEN `(x:A) IN ring_carrier r` ASSUME_TAC THENL
-   [ASM_MESON_TAC[RING_IDEAL_IMP_SUBSET; SUBSET]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`ring_additive_group r:A group`; `j:A->bool`; `x:A`]
-    RIGHT_COSET_EQ_SUBGROUP) THEN
-  ASM_SIMP_TAC[RING_ADDITIVE_GROUP; NORMAL_SUBGROUP_IMP_SUBGROUP] THEN
-  DISCH_THEN(SUBST1_TAC o SYM) THEN ASM SET_TAC[]);;
+  MESON_TAC[MODULE_LENGTH_QUOTIENT_MODULE_MONO; MODULE_RING_MODULE;
+            SUBMODULE_RING_MODULE]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Modules killed by a maximal ideal m behave like vector spaces over r/m:   *)
@@ -1550,8 +1706,7 @@ let MODULE_MAXIMAL_IDEAL_COVER = prove
 (* otherwise there are x0, x1, .. in s, each outside the span of t and the   *)
 (* earlier ones, and the spans of t and the tails xn, x(n+1), .. descend     *)
 (* strictly, as xn in the span of t and later elements would give a chain of *)
-(* length N in the span of t and N - 1 elements. So a module killed by m is  *)
-(* Noetherian iff it is Artinian iff it has finite length.                   *)
+(* length N in the span of t and N - 1 elements.                             *)
 (* ------------------------------------------------------------------------- *)
 
 let MODULE_MAXIMAL_IDEAL_SPAN_CHAIN = prove
@@ -1796,6 +1951,13 @@ let MODULE_MAXIMAL_IDEAL_DCC_SPAN = prove
       DISJ2_TAC THEN EXISTS_TAC `j:num` THEN ASM_REWRITE_TAC[] THEN
       ASM_ARITH_TAC]]);;
 
+(* ------------------------------------------------------------------------- *)
+(* A module killed by a maximal ideal m is Noetherian iff it is Artinian iff *)
+(* it has finite length: it is a module over the field r/m with the same     *)
+(* submodules, and over a field Noetherian and Artinian modules are finitely *)
+(* generated and finitely generated modules have finite length.              *)
+(* ------------------------------------------------------------------------- *)
+
 let MODULE_MAXIMAL_IDEAL_FINITE_LENGTH = prove
  (`!r (M:B group#(A->B->B)) m.
         module r M /\ maximal_ideal r m /\
@@ -1803,65 +1965,23 @@ let MODULE_MAXIMAL_IDEAL_FINITE_LENGTH = prove
                ==> SND M a x = group_id(FST M))
         ==> (noetherian_module r M <=> finite_length_module r M) /\
             (artinian_module r M <=> finite_length_module r M)`,
-  REWRITE_TAC[FORALL_PAIR_THM; FST; SND] THEN
-  MAP_EVERY X_GEN_TAC [`r:A ring`; `G:B group`; `e:A->B->B`; `m:A->bool`] THEN
-  STRIP_TAC THEN
-  SUBGOAL_THEN
-   `!f. FINITE f /\ f SUBSET group_carrier G /\
-        module_span r (G:B group,e:A->B->B) ({group_id G} UNION f) =
-        group_carrier G
-        ==> finite_length_module r (G,e)`
-  ASSUME_TAC THENL
-   [REPEAT STRIP_TAC THEN REWRITE_TAC[finite_length_module] THEN
-    EXISTS_TAC `CARD(f:B->bool)` THEN
-    MAP_EVERY X_GEN_TAC [`c:num->B->bool`; `n:num`] THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `m:A->bool`;
-                   `{group_id G:B}`; `group_carrier G:B->bool`; `f:B->bool`]
-      MODULE_MAXIMAL_IDEAL_SPAN_CHAIN) THEN
-    ANTS_TAC THENL
-     [ASM_SIMP_TAC[SUBMODULE_TRIVIAL; SUBMODULE_CARRIER; IN_SING;
-                   SING_SUBSET; GROUP_ID];
-      ALL_TAC] THEN
-    DISCH_THEN(MP_TAC o SPECL [`c:num->B->bool`; `n:num`]) THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
-    X_GEN_TAC `i:num` THEN DISCH_TAC THEN
-    UNDISCH_TAC `submodule_chain r (G:B group,e:A->B->B) c n` THEN
-    REWRITE_TAC[submodule_chain] THEN
-    DISCH_THEN(MP_TAC o SPEC `i:num` o CONJUNCT1) THEN ASM_REWRITE_TAC[] THEN
-    MESON_TAC[SUBMODULE_IMP_SUBGROUP; IN_SUBGROUP_ID; SUBMODULE_IMP_SUBSET;
-              SING_SUBSET];
-    ALL_TAC] THEN
-  MATCH_MP_TAC(TAUT
-   `(p ==> r) /\ (q ==> r) /\ (r ==> p /\ q) ==> (p <=> r) /\ (q <=> r)`) THEN
-  REPEAT CONJ_TAC THENL
-   [REWRITE_TAC[noetherian_module] THEN
-    DISCH_THEN(MP_TAC o SPEC `group_carrier G:B->bool`) THEN
-    ASM_SIMP_TAC[SUBMODULE_CARRIER] THEN
-    DISCH_THEN(X_CHOOSE_THEN `f:B->bool` STRIP_ASSUME_TAC) THEN
-    FIRST_X_ASSUM MATCH_MP_TAC THEN EXISTS_TAC `f:B->bool` THEN
-    ASM_REWRITE_TAC[] THEN MATCH_MP_TAC SUBSET_ANTISYM THEN
-    ASM_SIMP_TAC[MODULE_SPAN_SUBSET] THEN
-    FIRST_X_ASSUM(fun th -> GEN_REWRITE_TAC LAND_CONV [SYM th]) THEN
-    MATCH_MP_TAC MODULE_SPAN_MONO THEN SET_TAC[];
-    REWRITE_TAC[ARTINIAN_MODULE_EQ_DCC] THEN DISCH_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `G:B group`; `e:A->B->B`; `m:A->bool`;
-                   `{group_id G:B}`; `group_carrier G:B->bool`]
-      MODULE_MAXIMAL_IDEAL_DCC_SPAN) THEN
-    ANTS_TAC THENL
-     [ASM_SIMP_TAC[SUBMODULE_TRIVIAL; SUBMODULE_CARRIER; IN_SING;
-                   SING_SUBSET; GROUP_ID] THEN
-      DISCH_THEN(X_CHOOSE_THEN `d:num->B->bool` STRIP_ASSUME_TAC) THEN
-      UNDISCH_TAC
-       `~(?s. (!n. submodule r (G:B group,e:A->B->B) (s n)) /\
-              (!n. s(n + 1) PSUBSET s n))` THEN
-      REWRITE_TAC[] THEN EXISTS_TAC `d:num->B->bool` THEN
-      ASM_REWRITE_TAC[GSYM ADD1];
-      DISCH_THEN(X_CHOOSE_THEN `f:B->bool` STRIP_ASSUME_TAC) THEN
-      FIRST_X_ASSUM MATCH_MP_TAC THEN EXISTS_TAC `f:B->bool` THEN
-      ASM_REWRITE_TAC[]];
-    MP_TAC(ISPECL [`r:A ring`; `(G:B group,e:A->B->B)`]
-      FINITE_LENGTH_IMP_NOETHERIAN_ARTINIAN) THEN
-    ASM_REWRITE_TAC[]]);;
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  FIRST_ASSUM(ASSUME_TAC o MATCH_MP MAXIMAL_IMP_RING_IDEAL) THEN
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `m:A->bool`; `M:B group#(A->B->B)`] (MODULE_VAR_RULE th)))
+   [MODULE_LENGTH_QUOTIENT_RING_ACTION; ARTINIAN_MODULE_QUOTIENT_RING_ACTION;
+    NOETHERIAN_MODULE_QUOTIENT_RING_ACTION; MODULE_QUOTIENT_RING_ACTION] THEN
+  ASM_REWRITE_TAC[] THEN
+  SPEC_TAC(`FST M,quotient_ring_action (SND(M:B group#(A->B->B)))`,
+           `N:B group#((A->bool)->B->B)`) THEN
+  GEN_TAC THEN DISCH_TAC THEN
+  REPEAT(DISCH_THEN(fun th -> REWRITE_TAC[GSYM th])) THEN
+  MAP_EVERY (MP_TAC o ISPECL [`quotient_ring r (m:A->bool)`;
+                              `N:B group#((A->bool)->B->B)`])
+   [ARTINIAN_IMP_FINITELY_GENERATED_MODULE_FIELD;
+    NOETHERIAN_IMP_FINITELY_GENERATED_MODULE;
+    MODULE_LENGTH_EQ_DIMENSION; FINITE_LENGTH_IMP_NOETHERIAN_ARTINIAN] THEN
+  ASM_SIMP_TAC[FIELD_QUOTIENT_RING] THEN CONV_TAC TAUT);;
 
 (* ------------------------------------------------------------------------- *)
 (* Artinian rings: the descending chain condition on ideals, equivalently on *)
@@ -2109,8 +2229,9 @@ let LOCAL_RING_MONOMORPHIC_PREIMAGE_ARTINIAN = prove
 (* contains j is maximal (ARTINIAN_QUOTIENT_RING_PRIME_IMP_MAXIMAL), and a   *)
 (* power of the radical of j lies in j                                       *)
 (* (ARTINIAN_QUOTIENT_RING_RADICAL_POW_SUBSET). In a local ring, an ideal j  *)
-(* with finite quotient contains a power of any proper ideal i               *)
-(* (IDEAL_POW_SUBSET_FINITE_QUOTIENT): the primes above j are maximal, so    *)
+(* with Artinian quotient, such as a finite one, contains a power of any     *)
+(* proper ideal i (IDEAL_POW_SUBSET_ARTINIAN_QUOTIENT,                       *)
+(* IDEAL_POW_SUBSET_FINITE_QUOTIENT): the primes above j are maximal, so     *)
 (* they contain i, and i lies in the radical of j. The product of the        *)
 (* maximal ideals is the nilradical                                          *)
 (* (ARTINIAN_RING_MAXIMAL_PRODUCT_NILRADICAL), so the product of their k-th  *)
@@ -2311,13 +2432,12 @@ let ARTINIAN_QUOTIENT_RING_RADICAL_POW_SUBSET = prove
   ASM_MESON_TAC[RING_COSET_EQ_IDEAL; RING_IDEAL_IDEAL_POW;
                 RING_IDEAL_IMP_SUBSET; SUBSET]);;
 
-let IDEAL_POW_SUBSET_FINITE_QUOTIENT = prove
+let IDEAL_POW_SUBSET_ARTINIAN_QUOTIENT = prove
  (`!(r:A ring) i j.
         local_ring r /\ proper_ideal r i /\
-        ring_ideal r j /\ FINITE(ring_carrier(quotient_ring r j))
+        ring_ideal r j /\ artinian_ring(quotient_ring r j)
         ==> ?n. ideal_pow r i n SUBSET j`,
   REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP FINITE_IMP_ARTINIAN_RING) THEN
   MP_TAC(ISPECL [`r:A ring`; `j:A->bool`]
     ARTINIAN_QUOTIENT_RING_RADICAL_POW_SUBSET) THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `n:num` THEN
@@ -2332,6 +2452,13 @@ let IDEAL_POW_SUBSET_FINITE_QUOTIENT = prove
   ASM_REWRITE_TAC[] THEN ANTS_TAC THENL [ALL_TAC; ASM SET_TAC[]] THEN
   MATCH_MP_TAC ARTINIAN_QUOTIENT_RING_PRIME_IMP_MAXIMAL THEN
   EXISTS_TAC `j:A->bool` THEN ASM_REWRITE_TAC[SUBSET]);;
+
+let IDEAL_POW_SUBSET_FINITE_QUOTIENT = prove
+ (`!(r:A ring) i j.
+        local_ring r /\ proper_ideal r i /\
+        ring_ideal r j /\ FINITE(ring_carrier(quotient_ring r j))
+        ==> ?n. ideal_pow r i n SUBSET j`,
+  MESON_TAC[IDEAL_POW_SUBSET_ARTINIAN_QUOTIENT; FINITE_IMP_ARTINIAN_RING]);;
 
 let ARTINIAN_RING_MAXIMAL_PRODUCT_NILRADICAL = prove
  (`!r:A ring.
@@ -2484,19 +2611,25 @@ let ARTINIAN_RING_REDUCED_PRODUCT_FIELDS = prove
                 IN_ELIM_THM; IN_SING]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* If the zero ideal is a finite product of powers of maximal ideals, then   *)
-(* r is Noetherian iff it is Artinian: each layer k/(m k) of the filtration  *)
-(* r > m1 > m1 m2 > ... > 0 is killed by a maximal ideal m, so that under    *)
-(* either chain condition the layer has finite length                        *)
-(* (MODULE_MAXIMAL_IDEAL_FINITE_LENGTH), and so has r as a module over       *)
-(* itself.                                                                   *)
+(* A module that is killed by a finite product of powers of maximal ideals   *)
+(* is Noetherian iff it is Artinian iff it has finite length                 *)
+(* (MODULE_MAXIMAL_PRODUCT_FINITE_LENGTH). By induction on the product: if   *)
+(* the product of a maximal ideal m and an ideal k kills M, then k kills the *)
+(* submodule n of the elements that k annihilates and m kills M/n, so that   *)
+(* under either chain condition n has finite length by the induction         *)
+(* hypothesis and M/n by MODULE_MAXIMAL_IDEAL_FINITE_LENGTH. So if the zero  *)
+(* ideal is a finite product of powers of maximal ideals, then r is          *)
+(* Noetherian iff it is Artinian.                                            *)
 (* ------------------------------------------------------------------------- *)
 
-let NOETHERIAN_EQ_ARTINIAN_RING_MAXIMAL_PRODUCT_ZERO = prove
- (`!r s (f:K->A->bool) g.
-        FINITE s /\ (!i. i IN s ==> maximal_ideal r (f i)) /\
-        ideal_product r s (\i. ideal_pow r (f i) (g i)) = {ring_0 r}
-        ==> (noetherian_ring r <=> artinian_ring r)`,
+let MODULE_MAXIMAL_PRODUCT_FINITE_LENGTH = prove
+ (`!r s (f:K->A->bool) g (M:B group#(A->B->B)).
+        FINITE s /\ (!i. i IN s ==> maximal_ideal r (f i)) /\ module r M /\
+        (!a x. a IN ideal_product r s (\i. ideal_pow r (f i) (g i)) /\
+               x IN group_carrier(FST M)
+               ==> SND M a x = group_id(FST M))
+        ==> (noetherian_module r M <=> finite_length_module r M) /\
+            (artinian_module r M <=> finite_length_module r M)`,
   let induct = prove
    (`!(r:A ring) P.
         P(ring_carrier r) /\
@@ -2519,74 +2652,96 @@ let NOETHERIAN_EQ_ARTINIAN_RING_MAXIMAL_PRODUCT_ZERO = prove
     REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
     MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
     ASM_SIMP_TAC[IDEAL_PRODUCT_EMPTY; FORALL_IN_INSERT; IDEAL_PRODUCT_INSERT;
-                 RING_IDEAL_IDEAL_POW; RING_IDEAL_IDEAL_PRODUCT])
-  and layer = prove
-   (`!r (M:B group#(A->B->B)) m n.
-        module r M /\ (noetherian_module r M \/ artinian_module r M) /\
-        maximal_ideal r m /\ submodule r M n /\
-        (!a x. a IN m /\ x IN group_carrier(FST M) ==> SND M a x IN n) /\
-        finite_length_module r (module_on M n)
-        ==> finite_length_module r M`,
-    REPEAT STRIP_TAC THEN
-    (SUBGOAL_THEN
-      `finite_length_module r (quotient_module (M:B group#(A->B->B)) n)`
-     MP_TAC THENL
-      [ALL_TAC; ASM_MESON_TAC[MODULE_LENGTH_SUBMODULE_QUOTIENT]]) THEN
+                 RING_IDEAL_IDEAL_POW; RING_IDEAL_IDEAL_PRODUCT]) in
+  REPEAT GEN_TAC THEN STRIP_TAC THEN
+  MP_TAC(ISPECL
+   [`r:A ring`;
+    `\j:A->bool. !M:B group#(A->B->B).
+        module r M /\
+        (!a x. a IN j /\ x IN group_carrier(FST M)
+               ==> SND M a x = group_id(FST M)) /\
+        (noetherian_module r M \/ artinian_module r M)
+        ==> finite_length_module r M`] induct) THEN
+  REWRITE_TAC[] THEN ANTS_TAC THENL
+   [ALL_TAC;
+    DISCH_THEN(MP_TAC o SPECL [`s:K->bool`; `f:K->A->bool`; `g:K->num`]) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(MP_TAC o SPEC `M:B group#(A->B->B)`) THEN
+    ASM_REWRITE_TAC[] THEN
+    ASM_MESON_TAC[FINITE_LENGTH_IMP_NOETHERIAN_ARTINIAN]] THEN
+  POP_ASSUM_LIST(K ALL_TAC) THEN CONJ_TAC THENL
+   [REPEAT STRIP_TAC THEN
+    (SUBGOAL_THEN `trivial_group(FST(M:B group#(A->B->B)))`
+      (fun th -> ASM_MESON_TAC[th; MODULE_LENGTH_TRIVIAL]) THEN
+     REWRITE_TAC[TRIVIAL_GROUP_SUBSET; SUBSET; IN_SING] THEN
+     ASM_MESON_TAC[RING_1; MODULE_1_SMUL_GEN]);
+    ALL_TAC] THEN
+  MAP_EVERY X_GEN_TAC [`m:A->bool`; `k:A->bool`] THEN STRIP_TAC THEN
+  X_GEN_TAC `M:B group#(A->B->B)` THEN
+  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN ASSUME_TAC)) THEN
+  MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `k:A->bool`]
+    (MODULE_VAR_RULE SUBMODULE_TORSION_BY_SET)) THEN
+  ASM_SIMP_TAC[RING_IDEAL_IMP_SUBSET] THEN
+  ABBREV_TAC
+   `n = {x | x IN group_carrier(FST M) /\
+             !a:A. a IN k ==> SND M a x:B = group_id(FST M)}` THEN
+  DISCH_TAC THEN
+  SUBGOAL_THEN
+   `finite_length_module r (module_on (M:B group#(A->B->B)) n) /\
+    finite_length_module r (quotient_module M n)`
+   (fun th -> ASM_MESON_TAC[th; MODULE_LENGTH_SUBMODULE_QUOTIENT]) THEN
+  CONJ_TAC THENL
+   [FIRST_X_ASSUM MATCH_MP_TAC THEN ASM_SIMP_TAC[MODULE_MODULE_ON] THEN
+    CONJ_TAC THENL
+     [SUBGOAL_THEN `n subgroup_of FST(M:B group#(A->B->B))` ASSUME_TAC THENL
+       [ASM_MESON_TAC[MODULE_VAR_RULE SUBMODULE_IMP_SUBGROUP]; ALL_TAC] THEN
+      ASM_SIMP_TAC[MODULE_ON; CONJUNCT2 SUBGROUP_GENERATED;
+                   CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
+      EXPAND_TAC "n" THEN SIMP_TAC[IN_ELIM_THM];
+      ASM_MESON_TAC[ARTINIAN_MODULE_SUBMODULE; REWRITE_RULE[GSYM module_on]
+                      (MODULE_VAR_RULE NOETHERIAN_MODULE_SUBMODULE)]];
     MP_TAC(ISPECL
      [`r:A ring`; `quotient_module (M:B group#(A->B->B)) n`; `m:A->bool`]
      MODULE_MAXIMAL_IDEAL_FINITE_LENGTH) THEN
+    ANTS_TAC THENL
+     [ALL_TAC;
+      ASM_MESON_TAC[NOETHERIAN_QUOTIENT_MODULE;
+                    ARTINIAN_QUOTIENT_MODULE]] THEN
     ASM_SIMP_TAC[MODULE_QUOTIENT_MODULE] THEN
-    MATCH_MP_TAC(TAUT
-     `p /\ (q \/ r) ==> (p ==> (q <=> f) /\ (r <=> f)) ==> f`) THEN
-    ASM_SIMP_TAC[NOETHERIAN_QUOTIENT_MODULE; ARTINIAN_QUOTIENT_MODULE] THEN
     REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM] THEN
     X_GEN_TAC `a:A` THEN DISCH_TAC THEN
     MATCH_MP_TAC(MODULE_VAR_RULE QUOTIENT_MODULE_SMUL_TRIVIAL) THEN
     EXISTS_TAC `r:A ring` THEN
-    ASM_MESON_TAC[MAXIMAL_IDEAL_IMP_SUBSET; SUBSET]) in
+    SUBGOAL_THEN `(a:A) IN ring_carrier r /\ k SUBSET ring_carrier r`
+    STRIP_ASSUME_TAC THENL
+     [ASM_MESON_TAC[MAXIMAL_IDEAL_IMP_SUBSET; SUBSET; RING_IDEAL_IMP_SUBSET];
+      ASM_REWRITE_TAC[]] THEN
+    X_GEN_TAC `x:B` THEN DISCH_TAC THEN EXPAND_TAC "n" THEN
+    REWRITE_TAC[IN_ELIM_THM] THEN
+    CONJ_TAC THENL [ASM_MESON_TAC[MODULE_SMUL_GEN]; ALL_TAC] THEN
+    X_GEN_TAC `b:A` THEN DISCH_TAC THEN
+    SUBGOAL_THEN `(b:A) IN ring_carrier r` ASSUME_TAC THENL
+     [ASM SET_TAC[]; ALL_TAC] THEN
+    TRANS_TAC EQ_TRANS `SND(M:B group#(A->B->B)) (ring_mul r a b) x` THEN
+    CONJ_TAC THENL
+     [ASM_MESON_TAC[MODULE_MUL_SMUL_GEN; RING_MUL_SYM];
+      FIRST_X_ASSUM MATCH_MP_TAC THEN
+      ASM_SIMP_TAC[RING_MUL_IN_IDEAL_PROD; MAXIMAL_IDEAL_IMP_SUBSET]]]);;
+
+let NOETHERIAN_EQ_ARTINIAN_RING_MAXIMAL_PRODUCT_ZERO = prove
+ (`!r s (f:K->A->bool) g.
+        FINITE s /\ (!i. i IN s ==> maximal_ideal r (f i)) /\
+        ideal_product r s (\i. ideal_pow r (f i) (g i)) = {ring_0 r}
+        ==> (noetherian_ring r <=> artinian_ring r)`,
   REPEAT STRIP_TAC THEN
-  SUBGOAL_THEN
-   `noetherian_ring r \/ artinian_ring r
-    ==> finite_length_module r (ring_module (r:A ring))`
-  MP_TAC THENL
-   [DISCH_TAC THEN
-    MP_TAC(ISPECL
-     [`r:A ring`;
-      `\j:A->bool.
-          finite_length_module r (module_on (ring_module r) j)
-          ==> finite_length_module r (ring_module r)`] induct) THEN
-    REWRITE_TAC[] THEN ANTS_TAC THENL
-     [CONJ_TAC THENL
-       [MESON_TAC[MODULE_ON_CARRIER; RING_MODULE];
-        REWRITE_TAC[ring_module; MODULE_ON_PAIR] THEN REPEAT STRIP_TAC THEN
-        FIRST_X_ASSUM MATCH_MP_TAC THEN MATCH_MP_TAC layer THEN
-        MAP_EVERY EXISTS_TAC [`m:A->bool`; `ideal_prod r m (k:A->bool)`] THEN
-        MP_TAC(ISPEC `r:A ring` MODULE_RING_MODULE) THEN
-        MP_TAC(ISPEC `r:A ring` SUBMODULE_RING_MODULE) THEN
-        REWRITE_TAC[ring_module] THEN REPEAT DISCH_TAC THEN
-        ASM_SIMP_TAC[MODULE_SUBMODULE; SUBMODULE_OF_SUBGROUP_GENERATED;
-                     MODULE_ON_PAIR; SUBGROUP_GENERATED_IDEMPOT; FST; SND;
-                     IDEAL_PROD_SUBSET_RIGHT; MAXIMAL_IDEAL_IMP_SUBSET;
-                     RING_IDEAL_IDEAL_PROD; RING_IDEAL_IMP_SUBGROUP;
-                     CARRIER_SUBGROUP_GENERATED_SUBGROUP] THEN
-        ASM_MESON_TAC[NOETHERIAN_MODULE_SUBMODULE; ARTINIAN_MODULE_SUBMODULE;
-                      MODULE_ON_PAIR; NOETHERIAN_RING_MODULE; ring_module;
-                      ARTINIAN_RING_MODULE; RING_MUL_IN_IDEAL_PROD;
-                      MAXIMAL_IDEAL_IMP_SUBSET; RING_IDEAL_IMP_SUBSET;
-                      SUBSET]];
-      DISCH_THEN(MP_TAC o
-        SPECL [`s:K->bool`; `f:K->A->bool`; `g:K->num`])] THEN
-    ASM_REWRITE_TAC[] THEN DISCH_THEN MATCH_MP_TAC THEN
-    MP_TAC(ISPECL [`r:A ring`; `module_on (ring_module r) {ring_0 r:A}`]
-      MODULE_LENGTH_TRIVIAL) THEN
-    SIMP_TAC[MODULE_MODULE_ON; MODULE_RING_MODULE; SUBMODULE_RING_MODULE;
-             RING_IDEAL_0; MODULE_ON; RING_MODULE; SUBSET_REFL;
-             TRIVIAL_GROUP_SUBGROUP_GENERATED_TRIVIAL];
-    MP_TAC(ISPECL [`r:A ring`; `ring_module r:A group#(A->A->A)`]
-      FINITE_LENGTH_IMP_NOETHERIAN_ARTINIAN) THEN
-    REWRITE_TAC[MODULE_RING_MODULE; NOETHERIAN_RING_MODULE;
-                ARTINIAN_RING_MODULE] THEN
-    MESON_TAC[]]);;
+  MP_TAC(ISPECL [`r:A ring`; `s:K->bool`; `f:K->A->bool`; `g:K->num`;
+                 `ring_module r:A group#(A->A->A)`]
+    MODULE_MAXIMAL_PRODUCT_FINITE_LENGTH) THEN
+  ASM_SIMP_TAC[MODULE_RING_MODULE; RING_MODULE; IN_SING; ring_module;
+               RING_ADDITIVE_GROUP; RING_MUL_LZERO] THEN
+  REWRITE_TAC[GSYM ring_module; NOETHERIAN_RING_MODULE;
+              ARTINIAN_RING_MODULE] THEN
+  MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The Akizuki-Hopkins theorem: a ring is Artinian iff it is Noetherian and  *)
@@ -2597,13 +2752,18 @@ let NOETHERIAN_EQ_ARTINIAN_RING_MAXIMAL_PRODUCT_ZERO = prove
 (* ANT/ideal_arith.ml), so both directions follow from the last section. So  *)
 (* Artinian rings are Noetherian and of finite length as modules over        *)
 (* themselves, a module over an Artinian ring has finite length iff it is    *)
-(* finitely generated (FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN), and a     *)
-(* product of rings is Artinian iff its factors are and all but finitely     *)
-(* many of them are trivial. The quotient ring r/j is Artinian iff the       *)
-(* r-module r/j has finite length, and it is Artinian when r is Noetherian   *)
-(* and every prime containing j is maximal. Over a domain that is not a      *)
-(* field, every module of finite length is torsion; over a principal ideal   *)
-(* domain, r/(d) has finite length for every nonzero d.                      *)
+(* finitely generated (FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN) and is     *)
+(* Noetherian iff it is Artinian                                             *)
+(* (ARTINIAN_RING_NOETHERIAN_EQ_ARTINIAN_MODULE), and a product of rings is  *)
+(* Artinian iff its factors are and all but finitely many of them are        *)
+(* trivial. The quotient ring r/j is Artinian iff the r-module r/j has       *)
+(* finite length, and for Noetherian r iff every prime containing j is       *)
+(* maximal (ARTINIAN_QUOTIENT_RING_EQ_PRIMES_MAXIMAL); a finitely generated  *)
+(* module over a Noetherian ring has finite length iff all its associated    *)
+(* primes are maximal (FINITE_LENGTH_EQ_ASSOCIATED_PRIMES_MAXIMAL). Over a   *)
+(* domain that is not a field, every module of finite length is torsion;     *)
+(* over a principal ideal domain, r/(d) has finite length for every d that   *)
+(* is not 0.                                                                 *)
 (* ------------------------------------------------------------------------- *)
 
 let AKIZUKI_HOPKINS = prove
@@ -2702,6 +2862,19 @@ let FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN = prove
   ASM_SIMP_TAC[MODULE_FREE_MODULE; MODULE_LENGTH_FREE_MODULE; FINITE_NUMSEG;
                GSYM ARTINIAN_RING_EQ_FINITE_LENGTH]);;
 
+let ARTINIAN_RING_NOETHERIAN_EQ_ARTINIAN_MODULE = prove
+ (`!r (M:B group#(A->B->B)).
+        artinian_ring r /\ module r M
+        ==> (noetherian_module r M <=> artinian_module r M)`,
+  REPEAT STRIP_TAC THEN FIRST_ASSUM(X_CHOOSE_TAC `k:num` o
+    MATCH_MP ARTINIAN_RING_MAXIMAL_PRODUCT_ZERO) THEN
+  MP_TAC(ISPECL [`r:A ring`; `{m:A->bool | maximal_ideal r m}`;
+                 `\m:A->bool. m`; `\m:A->bool. (k:num)`;
+                 `M:B group#(A->B->B)`]
+    MODULE_MAXIMAL_PRODUCT_FINITE_LENGTH) THEN
+  ASM_SIMP_TAC[ARTINIAN_RING_FINITE_MAXIMAL; IN_ELIM_THM; IN_SING] THEN
+  ASM_MESON_TAC[MODULE_0_SMUL_GEN]);;
+
 let ARTINIAN_QUOTIENT_RING_EQ_FINITE_LENGTH = prove
  (`!(r:A ring) j.
         ring_ideal r j
@@ -2748,6 +2921,64 @@ let ARTINIAN_QUOTIENT_RING_PRIMES_MAXIMAL = prove
     REWRITE_TAC[SUBSET; IN_ELIM_THM] THEN X_GEN_TAC `y:A` THEN
     STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
     MATCH_MP_TAC IN_RING_IDEAL_0 THEN ASM_SIMP_TAC[PRIME_IMP_RING_IDEAL]]);;
+
+let ARTINIAN_QUOTIENT_RING_EQ_PRIMES_MAXIMAL = prove
+ (`!r j:A->bool.
+        noetherian_ring r /\ ring_ideal r j
+        ==> (artinian_ring(quotient_ring r j) <=>
+             !p. prime_ideal r p /\ j SUBSET p ==> maximal_ideal r p)`,
+  MESON_TAC[ARTINIAN_QUOTIENT_RING_PRIMES_MAXIMAL;
+            ARTINIAN_QUOTIENT_RING_PRIME_IMP_MAXIMAL]);;
+
+let FINITE_LENGTH_EQ_ASSOCIATED_PRIMES_MAXIMAL = prove
+ (`!r (M:B group#(A->B->B)).
+        noetherian_ring r /\ module r M /\ finitely_generated_module r M
+        ==> (finite_length_module r M <=>
+             !p. p IN module_associated_primes r M ==> maximal_ideal r p)`,
+  REPEAT STRIP_TAC THEN EQ_TAC THEN DISCH_TAC THENL
+   [X_GEN_TAC `p:A->bool` THEN
+    REWRITE_TAC[IN_MODULE_ASSOCIATED_PRIMES] THEN STRIP_TAC THEN
+    MATCH_MP_TAC ARTINIAN_QUOTIENT_RING_PRIME_IMP_MAXIMAL THEN
+    EXISTS_TAC `p:A->bool` THEN
+    ASM_SIMP_TAC[SUBSET_REFL; PRIME_IMP_RING_IDEAL;
+                 ARTINIAN_QUOTIENT_RING_EQ_FINITE_LENGTH] THEN
+    MP_TAC(ISPECL [`r:A ring`; `M:B group#(A->B->B)`; `x:B`]
+      (MODULE_VAR_RULE ISOMORPHIC_MODULE_CYCLIC)) THEN
+    ASM_REWRITE_TAC[GSYM module_on] THEN
+    DISCH_THEN(SUBST1_TAC o CONJUNCT1 o MATCH_MP ISOMORPHIC_MODULE_LENGTH) THEN
+    ASM_MESON_TAC[MODULE_LENGTH_SUBMODULE_QUOTIENT; SUBMODULE_MODULE_SPAN];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `ring_ideal r (module_annihilator r (M:B group#(A->B->B)))`
+  ASSUME_TAC THENL [ASM_SIMP_TAC[RING_IDEAL_MODULE_ANNIHILATOR]; ALL_TAC] THEN
+  SUBGOAL_THEN
+   `artinian_ring
+     (quotient_ring r (module_annihilator r (M:B group#(A->B->B))))`
+  ASSUME_TAC THENL
+   [MATCH_MP_TAC ARTINIAN_QUOTIENT_RING_PRIMES_MAXIMAL THEN
+    ASM_REWRITE_TAC[] THEN X_GEN_TAC `p:A->bool` THEN STRIP_TAC THEN
+    MP_TAC(ISPECL [`r:A ring`; `module_annihilator r (M:B group#(A->B->B))`;
+                   `p:A->bool`] MINIMAL_PRIME_OVER_EXISTS) THEN
+    ASM_REWRITE_TAC[] THEN
+    DISCH_THEN(X_CHOOSE_THEN `q:A->bool` STRIP_ASSUME_TAC) THEN
+    SUBGOAL_THEN `maximal_ideal r (q:A->bool)` ASSUME_TAC THENL
+     [ASM_MESON_TAC[MINIMAL_PRIME_OVER_ANNIHILATOR_ASSOCIATED];
+      ASM_MESON_TAC[maximal_ideal; prime_ideal; PSUBSET]];
+    ALL_TAC] THEN
+  SUBGOAL_THEN
+   `!a x. a IN module_annihilator r (M:B group#(A->B->B)) /\
+          x IN group_carrier(FST M)
+          ==> SND M a x = group_id(FST M)`
+  ASSUME_TAC THENL [SIMP_TAC[module_annihilator; IN_ELIM_THM]; ALL_TAC] THEN
+  MAP_EVERY (fun th -> MP_TAC(ISPECL
+    [`r:A ring`; `module_annihilator r (M:B group#(A->B->B))`;
+     `M:B group#(A->B->B)`] (MODULE_VAR_RULE th)))
+   [MODULE_LENGTH_QUOTIENT_RING_ACTION;
+    NOETHERIAN_MODULE_QUOTIENT_RING_ACTION; MODULE_QUOTIENT_RING_ACTION] THEN
+  ASM_REWRITE_TAC[] THEN
+  ASM_MESON_TAC[FINITE_LENGTH_FINITELY_GENERATED_ARTINIAN;
+                NOETHERIAN_IMP_FINITELY_GENERATED_MODULE;
+                NOETHERIAN_MODULE_EQ_FINITELY_GENERATED]);;
 
 let MODULE_TORSION_FINITE_LENGTH = prove
  (`!(r:A ring) G (e:A->B->B).
