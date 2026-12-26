@@ -10,8 +10,8 @@
 (* PRIMITIVE_CHARACTER_UNIQUE: this r and character are unique (the          *)
 (* conductor and the primitive character inducing c).                        *)
 (* DIRICHLET_CHARACTER_INDUCED: conversely a character mod r | q induces one *)
-(* mod q.  PRIMITIVE_CHARACTER_NONPRINCIPAL: for q > 1 a primitive character *)
-(* is nonprincipal.                                                          *)
+(* mod q (in 100/dirichlet.ml).  PRIMITIVE_CHARACTER_NONPRINCIPAL: for q > 1 *)
+(* a primitive character is nonprincipal.                                    *)
 (* DIRICHLET_CHARACTER_NORM_LE: |c(n)| <= 1.                                 *)
 (*                                                                           *)
 (* Method.  The moduli r | q with c trivial on {a == 1 (mod r)} are closed   *)
@@ -414,7 +414,7 @@ let PRIMITIVE_CHARACTER_UNIQUE = prove
     ASM_REWRITE_TAC[] THEN SIMP_TAC[]]);;
 
 (* ------------------------------------------------------------------------- *)
-(* Nonprincipality and induced characters.                                   *)
+(* Nonprincipality.                                                          *)
 (* ------------------------------------------------------------------------- *)
 
 let PRIMITIVE_CHARACTER_NONPRINCIPAL = prove
@@ -424,29 +424,6 @@ let PRIMITIVE_CHARACTER_NONPRINCIPAL = prove
   ASM_REWRITE_TAC[NUMBER_RULE `1 divides n`; NUMBER_RULE `(a == b) (mod 1)`;
                   chi_0] THEN
   MESON_TAC[]);;
-
-let DIRICHLET_CHARACTER_INDUCED = prove
- (`!q r c. dirichlet_character r c /\ r divides q
-           ==> dirichlet_character q
-                 (\n. if coprime(n,q) then c n else Cx(&0))`,
-  REPEAT STRIP_TAC THEN REWRITE_TAC[dirichlet_character] THEN
-  REPEAT CONJ_TAC THENL
-   [X_GEN_TAC `n:num` THEN
-    REWRITE_TAC[NUMBER_RULE `coprime(n + q:num,q) <=> coprime(n,q)`] THEN
-    COND_CASES_TAC THEN REWRITE_TAC[] THEN
-    MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN EXISTS_TAC `r:num` THEN
-    ASM_REWRITE_TAC[] THEN UNDISCH_TAC `(r:num) divides q` THEN
-    CONV_TAC NUMBER_RULE;
-    X_GEN_TAC `n:num` THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
-    FIRST_ASSUM(fun th ->
-      REWRITE_TAC[MATCH_MP DIRICHLET_CHARACTER_EQ_0 th]) THEN
-    MAP_EVERY UNDISCH_TAC [`coprime(n:num,q)`; `(r:num) divides q`] THEN
-    CONV_TAC NUMBER_RULE;
-    MAP_EVERY X_GEN_TAC [`m:num`; `n:num`] THEN
-    REWRITE_TAC[COPRIME_LMUL] THEN
-    MAP_EVERY ASM_CASES_TAC [`coprime(m:num,q)`; `coprime(n:num,q)`] THEN
-    ASM_REWRITE_TAC[COMPLEX_MUL_LZERO; COMPLEX_MUL_RZERO] THEN
-    FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP DIRICHLET_CHARACTER_MUL th])]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Conjugate characters and orthogonality.                                   *)

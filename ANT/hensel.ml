@@ -30,6 +30,10 @@
 (* degree below deg g, such that f = G H mod m^k                             *)
 (* (HENSEL_LEMMA_FACTORIZATION, from the step HENSEL_FACTORIZATION_STEP).    *)
 (*                                                                           *)
+(* Roots congruent modulo the Jacobson radical are also equal when f1(a) is  *)
+(* a unit (HENSEL_ROOT_UNIQUE_JACOBSON), and roots congruent modulo m when r *)
+(* is an integral domain and f1(a) is not in m (HENSEL_ROOT_UNIQUE_DOMAIN).  *)
+(*                                                                           *)
 (* The integer case, with congruences modulo the powers of an integer n:     *)
 (* HENSEL_LEMMA_INTEGER; power residues modulo n^k                           *)
 (* (INT_POWER_RESIDUE_MODULO_POWER, for d = 2 and n odd the squares modulo   *)
@@ -479,6 +483,83 @@ let HENSEL_ROOT_UNIQUE = prove
   X_GEN_TAC `k:num` THEN MATCH_MP_TAC HENSEL_LEMMA_UNIQUE THEN
   EXISTS_TAC `f:(1->num)->A` THEN
   ASM_SIMP_TAC[IN_RING_IDEAL_0; RING_IDEAL_IDEAL_POW]);;
+
+(* Two more cases in which congruent roots are equal, by the Taylor          *)
+(* expansion 0 = f(a + h) = h (f1(a) + h g) for the difference h             *)
+(* (POLY_EVAL_SUB_TAYLOR). If h lies in the Jacobson radical and f1(a) is a  *)
+(* unit, the second factor is a unit, being one modulo the radical           *)
+(* (RING_UNIT_LIFT_JACOBSON_RADICAL). If r is an integral domain, h lies in  *)
+(* an ideal m and f1(a) is not in m, the second factor is not zero.          *)
+
+let HENSEL_ROOT_UNIQUE_JACOBSON = prove
+ (`!r f a b:A.
+        f IN ring_carrier(poly_ring r (:1)) /\
+        a IN ring_carrier r /\ b IN ring_carrier r /\
+        poly_eval r f a = ring_0 r /\ poly_eval r f b = ring_0 r /\
+        ring_sub r b a IN jacobson_radical r /\
+        ring_unit r (poly_eval r (poly_deriv r f) a)
+        ==> b = a`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `f:(1->num)->A`; `a:A`; `b:A`]
+    POLY_EVAL_SUB_TAYLOR) THEN
+  ASM_SIMP_TAC[RING_SUB_REFL; RING_0] THEN
+  MP_TAC(ISPECL [`r:A ring`; `b:A`; `a:A`] RING_SUB_EQ_0) THEN
+  ASM_REWRITE_TAC[] THEN DISCH_THEN(SUBST1_TAC o SYM) THEN
+  ABBREV_TAC `d = poly_eval r (poly_deriv r f) (a:A)` THEN
+  ABBREV_TAC `h = ring_sub r b a:A` THEN
+  SUBGOAL_THEN
+   `(d:A) IN ring_carrier r /\ (h:A) IN jacobson_radical r /\
+    h IN ring_carrier r`
+  STRIP_ASSUME_TAC THENL
+   [ASM_REWRITE_TAC[] THEN MAP_EVERY EXPAND_TAC ["d"; "h"] THEN
+    ASM_SIMP_TAC[POLY_EVAL; RING_SUB];
+    ALL_TAC] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g:A` (CONJUNCTS_THEN2 ASSUME_TAC
+   (ASSUME_TAC o SYM))) THEN
+  MATCH_MP_TAC RING_MUL_RCANCEL THEN MAP_EVERY EXISTS_TAC
+   [`r:A ring`; `ring_add r d (ring_mul r h g):A`] THEN
+  ASM_SIMP_TAC[RING_0; RING_MUL_LZERO; RING_ADD; RING_MUL] THEN
+  MATCH_MP_TAC RING_UNIT_IMP_REGULAR THEN
+  MATCH_MP_TAC RING_UNIT_LIFT_JACOBSON_RADICAL THEN
+  EXISTS_TAC `jacobson_radical r:A->bool` THEN
+  ASM_SIMP_TAC[RING_IDEAL_JACOBSON_RADICAL; SUBSET_REFL; RING_ADD;
+               RING_MUL] THEN
+  MP_TAC(ISPECL [`r:A ring`; `jacobson_radical r:A->bool`;
+                 `ring_add r d (ring_mul r h g):A`; `d:A`]
+    RING_UNIT_QUOTIENT_RING_COSET_EQ) THEN
+  ASM_SIMP_TAC[RING_IDEAL_JACOBSON_RADICAL; RING_ADD; RING_MUL;
+               IN_RING_IDEAL_RMUL;
+               RING_RULE `ring_sub r (ring_add r d x) d = x:A`] THEN
+  DISCH_THEN SUBST1_TAC THEN
+  ASM_SIMP_TAC[RING_UNIT_QUOTIENT_RING_COSET; RING_IDEAL_JACOBSON_RADICAL] THEN
+  EXISTS_TAC `ring_inv r d:A` THEN
+  ASM_SIMP_TAC[RING_INV; RING_MUL_RINV; RING_SUB_REFL; RING_1;
+               IN_RING_IDEAL_0; RING_IDEAL_JACOBSON_RADICAL]);;
+
+let HENSEL_ROOT_UNIQUE_DOMAIN = prove
+ (`!r m f a b:A.
+        integral_domain r /\ ring_ideal r m /\
+        f IN ring_carrier(poly_ring r (:1)) /\
+        a IN ring_carrier r /\ b IN ring_carrier r /\
+        poly_eval r f a = ring_0 r /\ poly_eval r f b = ring_0 r /\
+        ring_sub r b a IN m /\
+        ~(poly_eval r (poly_deriv r f) a IN m)
+        ==> b = a`,
+  REPEAT STRIP_TAC THEN
+  MP_TAC(ISPECL [`r:A ring`; `f:(1->num)->A`; `a:A`; `b:A`]
+    POLY_EVAL_SUB_TAYLOR) THEN
+  ASM_SIMP_TAC[RING_SUB_REFL; RING_0] THEN
+  DISCH_THEN(X_CHOOSE_THEN `g:A` (CONJUNCTS_THEN2 ASSUME_TAC
+   (MP_TAC o SYM))) THEN
+  SUBGOAL_THEN `ring_sub r b a:A IN ring_carrier r` ASSUME_TAC THENL
+   [ASM_SIMP_TAC[RING_SUB]; ALL_TAC] THEN
+  ASM_SIMP_TAC[INTEGRAL_DOMAIN_MUL_EQ_0; RING_ADD; RING_MUL; POLY_EVAL;
+               RING_SUB_EQ_0] THEN
+  STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  MP_TAC(ISPECL
+   [`r:A ring`; `m:A->bool`; `ring_mul r (ring_sub r b a) g:A`;
+    `poly_eval r (poly_deriv r f) (a:A)`] RING_IDEAL_ADD_IN_EQ) THEN
+  ASM_SIMP_TAC[IN_RING_IDEAL_RMUL; POLY_EVAL; IN_RING_IDEAL_0]);;
 
 (* ------------------------------------------------------------------------- *)
 (* Power residues: if n and a are units modulo m, then a is an n-th power    *)

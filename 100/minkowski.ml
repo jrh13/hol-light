@@ -147,7 +147,7 @@ let BLICHFELDT = prove
     EXISTS_TAC `interval[u:real^N,u + vec 1] DIFF interval(u,u + vec 1)` THEN
     REWRITE_TAC[NEGLIGIBLE_FRONTIER_INTERVAL] THEN
     MATCH_MP_TAC(SET_RULE
-     `s' SUBSET i /\ j INTER s' = j INTER s
+     `(s':A->bool) SUBSET i /\ j INTER s' = j INTER s
       ==> (s INTER i) UNION (i DIFF j) = s' UNION (i DIFF j)`) THEN
     REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_INTERVAL; IN_INTER; EXTENSION;
                 IN_ELIM_THM] THEN

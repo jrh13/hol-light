@@ -5,8 +5,8 @@
 (* Main results, for a domain r with fraction field k along h and an         *)
 (* extension l of k along g: every x of l integral over k becomes integral   *)
 (* over r after multiplication by some h(d) with d nonzero                   *)
-(* (INTEGRAL_ELEMENT_DENOMINATOR), so for l algebraic over k the integral    *)
-(* closure of r in l has fraction field l                                    *)
+(* (INTEGRAL_ELEMENT_DENOMINATOR of ANT/integral.ml), so for l algebraic     *)
+(* over k the integral closure of r in l has fraction field l                *)
 (* (FIELD_OF_FRACTIONS_INTEGRAL_CLOSURE); for r integrally closed and l      *)
 (* finite separable over k the integral closure lies in the span over r of   *)
 (* finitely many elements (INTEGRAL_CLOSURE_SUBSET_SPAN, the 1/D b_i for a   *)
@@ -49,100 +49,6 @@ needs "ANT/integral.ml";;
 needs "ANT/integral_primes.ml";;
 needs "ANT/dedekind.ml";;
 needs "ANT/numfield.ml";;
-
-(* ------------------------------------------------------------------------- *)
-(* Clearing denominators: for k a fraction field of r along h and x in l     *)
-(* integral over k along g, some nonzero d in r makes h(d) x integral over r.*)
-(* ------------------------------------------------------------------------- *)
-
-let INTEGRAL_ELEMENT_DENOMINATOR = prove
- (`!r k l (h:A->B) (g:B->C) x.
-        field_of_fractions (r,k) h /\ ring_homomorphism(k,l) g /\
-        integral_element (k,l) g x
-        ==> ?d. d IN ring_carrier r /\ ~(d = ring_0 r) /\
-                integral_element (r,l) (g o h) (ring_mul l (g(h d)) x)`,
-  REPEAT STRIP_TAC THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o GEN_REWRITE_RULE I [field_of_fractions]) THEN
-  FIRST_ASSUM(ASSUME_TAC o MATCH_MP RING_MONOMORPHISM_IMP_HOMOMORPHISM) THEN
-  SUBGOAL_THEN `(x:C) IN ring_carrier l` ASSUME_TAC THENL
-   [ASM_MESON_TAC[INTEGRAL_ELEMENT_IN_CARRIER]; ALL_TAC] THEN
-  MP_TAC(ISPECL [`k:B ring`; `l:C ring`; `g:B->C`; `x:C`]
-    INTEGRAL_ELEMENT_RELATION) THEN
-  ASM_REWRITE_TAC[LEFT_IMP_EXISTS_THM] THEN
-  MAP_EVERY X_GEN_TAC [`n:num`; `a:num->B`] THEN STRIP_TAC THEN
-  MP_TAC(ISPECL [`r:A ring`; `k:B ring`; `h:A->B`; `a:num->B`;
-                 `{i:num | i < n}`] FRACTION_FIELD_COMMON_DENOMINATOR) THEN
-  ASM_SIMP_TAC[FINITE_NUMSEG_LT; IN_ELIM_THM] THEN
-  MATCH_MP_TAC MONO_EXISTS THEN X_GEN_TAC `d:A` THEN
-  DISCH_THEN(CONJUNCTS_THEN2 ASSUME_TAC (CONJUNCTS_THEN2 ASSUME_TAC
-    MP_TAC)) THEN
-  ASM_REWRITE_TAC[] THEN
-  GEN_REWRITE_TAC (LAND_CONV o BINDER_CONV) [RIGHT_IMP_EXISTS_THM] THEN
-  REWRITE_TAC[SKOLEM_THM] THEN
-  DISCH_THEN(X_CHOOSE_TAC `b:num->A`) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
-    GEN_REWRITE_RULE I [ring_homomorphism] o check (fun th ->
-      concl th = `ring_homomorphism(r:A ring,k:B ring) h`)) THEN
-  FIRST_ASSUM(STRIP_ASSUME_TAC o REWRITE_RULE[SUBSET; FORALL_IN_IMAGE] o
-    GEN_REWRITE_RULE I [ring_homomorphism] o check (fun th ->
-      concl th = `ring_homomorphism(k:B ring,l:C ring) g`)) THEN
-  ABBREV_TAC `D = (g:B->C)((h:A->B) d)` THEN
-  SUBGOAL_THEN `(D:C) IN ring_carrier l` ASSUME_TAC THENL
-   [EXPAND_TAC "D" THEN ASM_SIMP_TAC[]; ALL_TAC] THEN
-  MATCH_MP_TAC INTEGRAL_ELEMENT_FROM_RELATION THEN
-  MAP_EVERY EXISTS_TAC
-   [`n:num`; `\i. ring_mul r (ring_pow r d (n - 1 - i)) ((b:num->A) i)`] THEN
-  ASM_SIMP_TAC[RING_MUL; RING_POW] THEN CONJ_TAC THENL
-   [MATCH_MP_TAC RING_HOMOMORPHISM_COMPOSE THEN EXISTS_TAC `k:B ring` THEN
-    ASM_REWRITE_TAC[];
-    ALL_TAC] THEN
-  SUBGOAL_THEN `(h:A->B) d IN ring_carrier k` ASSUME_TAC THENL
-   [ASM_SIMP_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN `!i. i < n ==> (g:B->C)((a:num->B) i) IN ring_carrier l`
-  ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-  SUBGOAL_THEN
-   `ring_sum l {i | i < n}
-      (\i. ring_mul l (((g:B->C) o (h:A->B))
-                         (ring_mul r (ring_pow r d (n - 1 - i)) (b i)))
-                      (ring_pow l (ring_mul l D x) i)) =
-    ring_sum l {i | i < n}
-      (\i. ring_mul l (ring_pow l D n)
-                      (ring_mul l (g((a:num->B) i)) (ring_pow l x i)))`
-  SUBST1_TAC THENL
-   [MATCH_MP_TAC RING_SUM_EQ THEN REWRITE_TAC[IN_ELIM_THM] THEN
-    X_GEN_TAC `i:num` THEN DISCH_TAC THEN
-    SUBGOAL_THEN
-     `(b:num->A) i IN ring_carrier r /\
-      ring_mul k ((h:A->B) d) ((a:num->B) i) = h(b i) /\
-      a i IN ring_carrier k`
-    STRIP_ASSUME_TAC THENL [ASM_SIMP_TAC[]; ALL_TAC] THEN
-    REWRITE_TAC[o_THM] THEN
-    SUBGOAL_THEN
-     `(h:A->B)(ring_mul r (ring_pow r d (n - 1 - i)) ((b:num->A) i)) =
-      ring_mul k (ring_pow k (h d) (n - 1 - i))
-                 (ring_mul k (h d) ((a:num->B) i))`
-    SUBST1_TAC THENL
-     [ASM_SIMP_TAC[RING_POW] THEN
-      FIRST_ASSUM((fun th -> ASM_SIMP_TAC[MATCH_MP RING_HOMOMORPHISM_POW th]) o
-        check (fun th -> concl th = `ring_homomorphism(r:A ring,k:B ring) h`));
-      ALL_TAC] THEN
-    ASM_SIMP_TAC[RING_POW; RING_MUL] THEN
-    FIRST_ASSUM((fun th -> ASM_SIMP_TAC[MATCH_MP RING_HOMOMORPHISM_POW th]) o
-      check (fun th ->
-        concl th = `ring_homomorphism(k:B ring,l:C ring) g`)) THEN
-    SUBGOAL_THEN `n = (n - 1 - i) + (1 + i)` (fun th ->
-      GEN_REWRITE_TAC (RAND_CONV o LAND_CONV o RAND_CONV) [th])
-    THENL [ASM_ARITH_TAC; ALL_TAC] THEN
-    ASM_SIMP_TAC[RING_POW_ADD; RING_POW_1; RING_MUL_POW] THEN
-    MATCH_MP_TAC(REWRITE_RULE[IMP_IMP] (RING_RULE
-     `ring_mul l (ring_mul l p (ring_mul l e c))
-                 (ring_mul l q y) =
-      ring_mul l (ring_mul l p (ring_mul l e q)) (ring_mul l c (y:C))`)) THEN
-    ASM_SIMP_TAC[RING_POW];
-    ALL_TAC] THEN
-  ASM_SIMP_TAC[RING_SUM_LMUL; FINITE_NUMSEG_LT; IN_ELIM_THM; RING_MUL;
-               RING_POW; RING_MUL_POW] THEN
-  ASM_SIMP_TAC[GSYM RING_ADD_LDISTRIB; RING_POW; RING_SUM; RING_MUL_RZERO]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The trace form bound: for r integrally closed with fraction field k and   *)
@@ -485,7 +391,7 @@ let DEDEKIND_INTEGRAL_CLOSURE = prove
                    `(g:B->C) o (h:A->B)`; `q:C->bool`]
       INTEGRAL_EXTENSION_MAXIMAL_IDEAL) THEN
     ANTS_TAC THENL
-     [ASM_SIMP_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+     [ASM_SIMP_TAC[integral_extension]; DISCH_THEN SUBST1_TAC] THEN
     FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
       GEN_REWRITE_RULE I [dedekind_domain] o check (fun th ->
         concl th = `dedekind_domain(r:A ring)`)) THEN
@@ -495,7 +401,7 @@ let DEDEKIND_INTEGRAL_CLOSURE = prove
       ASM_REWRITE_TAC[ETA_AX];
       MATCH_MP_TAC INTEGRAL_EXTENSION_PRIME_NONZERO THEN
       EXISTS_TAC `subring_generated l (S:C->bool)` THEN
-      ASM_SIMP_TAC[ETA_AX]]]);;
+      ASM_SIMP_TAC[ETA_AX; integral_extension]]]);;
 
 (* ------------------------------------------------------------------------- *)
 (* The integral closure of a Dedekind domain in a finite extension of its    *)
@@ -569,7 +475,7 @@ let DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN = prove
                  `(g:B->C) o (h:A->B)`; `q:C->bool`]
     INTEGRAL_EXTENSION_MAXIMAL_IDEAL) THEN
   ANTS_TAC THENL
-   [ASM_SIMP_TAC[]; DISCH_THEN SUBST1_TAC] THEN
+   [ASM_SIMP_TAC[integral_extension]; DISCH_THEN SUBST1_TAC] THEN
   FIRST_ASSUM(MATCH_MP_TAC o last o CONJUNCTS o
     GEN_REWRITE_RULE I [dedekind_domain] o check (fun th ->
       concl th = `dedekind_domain(r:A ring)`)) THEN
@@ -579,4 +485,4 @@ let DEDEKIND_INTEGRAL_CLOSURE_NOETHERIAN = prove
     ASM_REWRITE_TAC[ETA_AX];
     MATCH_MP_TAC INTEGRAL_EXTENSION_PRIME_NONZERO THEN
     EXISTS_TAC `subring_generated l (S:C->bool)` THEN
-    ASM_SIMP_TAC[ETA_AX]]);;
+    ASM_SIMP_TAC[ETA_AX; integral_extension]]);;

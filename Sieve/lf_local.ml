@@ -287,6 +287,11 @@ let COUNT_ONE_FORM = prove
    CARD_CLAUSES] THEN
   REWRITE_TAC[ARITH_RULE `SUC n - 1 = n`]);;
 
+(* The last step is a rewrite with the identity and not INT_ARITH_TAC: when  *)
+(* the congruence rule for isum of Library/isum.ml is installed, the         *)
+(* simplifier renames the bound variable of the sums that it rewrites, and   *)
+(* a rewrite matches the sums up to that name.                               *)
+
 let LF_FORM_COMB = prove
  (`!k (b:num->int) b0 (b':num->int) b0' c c' (z:num->num).
         FINITE k
@@ -295,7 +300,8 @@ let LF_FORM_COMB = prove
   REPEAT STRIP_TAC THEN REWRITE_TAC[lf_form] THEN
   REWRITE_TAC[INT_SUB_RDISTRIB] THEN
   ASM_SIMP_TAC[LF_ISUM_SUB; GSYM INT_MUL_ASSOC; LF_ISUM_LMUL] THEN
-  INT_ARITH_TAC);;
+  REWRITE_TAC[INT_ARITH
+   `c * (s + d) - c' * (t + e):int = c * s - c' * t + c * d - c' * e`]);;
 
 let COUNT_TWO_FORMS = prove
  (`!k p (b:num->int) b0 (b':num->int) b0' a a'.

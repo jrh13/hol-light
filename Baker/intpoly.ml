@@ -16,13 +16,14 @@
 (*   INTPOLY_ADD, INTPOLY_SUB, INTPOLY_MUL, INTPOLY_POW, INTPOLY_VSUM,       *)
 (*   INTPOLY_CPRODUCT, INTPOLY_MONOMIAL, INTPOLY_CMUL, INTPOLY_LINEAR,       *)
 (*   INTPOLY_MONO, INTPOLY_BOUND; VSUM_CPRODUCT_CARTESIAN_PRODUCT,           *)
-(*   CARD_CARTESIAN_PRODUCT;                                                 *)
+(*   CARD_CARTESIAN_PRODUCT_NUMSEG;                                          *)
 (*   INTPOLY_LIOUVILLE_MONIC.                                                *)
 (*                                                                           *)
 (* Uses: Library/ring_det.ml (RING_SUM_PRODUCT_CARTESIAN_PRODUCT, of which   *)
 (*   VSUM_CPRODUCT_CARTESIAN_PRODUCT is the complex case, through            *)
 (*   COMPLEX_RING_SUM and COMPLEX_RING_PRODUCT of                            *)
-(*   Multivariate/complex_ring.ml), Baker/prelim.ml (complex integers),      *)
+(*   Multivariate/complex_ring.ml), Library/card.ml                          *)
+(*   (CARD_CARTESIAN_PRODUCT), Baker/prelim.ml (complex integers),           *)
 (*   Baker/algebraic.ml (CPRODUCT_DELETE, POWER_SUMS_INTEGER_LOWER_BOUND).   *)
 (* ========================================================================= *)
 
@@ -314,18 +315,6 @@ let INTPOLY_CARTESIAN_SUM_INTEGER = prove
         VSUM_CPRODUCT_CARTESIAN_PRODUCT) THEN
   ASM_REWRITE_TAC[FINITE_NUMSEG] THEN DISCH_THEN SUBST1_TAC THEN
   MATCH_MP_TAC COMPLEX_INTEGER_CPRODUCT THEN ASM_SIMP_TAC[ETA_AX]);;
-
-let CARD_CARTESIAN_PRODUCT = prove
- (`!(k:K->bool) (s:K->A->bool).
-        FINITE k /\ (!i. i IN k ==> FINITE(s i))
-        ==> CARD(cartesian_product k s) = nproduct k (\i. CARD(s i))`,
-  REPEAT STRIP_TAC THEN
-  MP_TAC(ISPECL [`k:K->bool`; `s:K->A->bool`; `\i:K x:A. Cx(&1)`]
-        VSUM_CPRODUCT_CARTESIAN_PRODUCT) THEN
-  ASM_SIMP_TAC[VSUM_CONST; FINITE_CARTESIAN_PRODUCT_FINITE; COMPLEX_CMUL;
-               COMPLEX_MUL_RID; CPRODUCT_EQ_1] THEN
-  ASM_SIMP_TAC[GSYM CX_PRODUCT; CX_INJ] THEN
-  ASM_SIMP_TAC[GSYM REAL_OF_NUM_NPRODUCT; REAL_OF_NUM_EQ]);;
 
 let CARD_CARTESIAN_PRODUCT_NUMSEG = prove
  (`!v d. FINITE v

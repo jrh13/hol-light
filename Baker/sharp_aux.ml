@@ -39,7 +39,7 @@
 (*   (FELDMAN_DELTA_MUL_SHIFT, FELDMAN_DELTA_SIZE), Baker/delta.ml           *)
 (*   (feldman_delta, feldman_basis, HOLOMORPHIC_ON_FELDMAN_BASIS,            *)
 (*   FELDMAN_BASIS_DERIV_BOUND_UNIFORM), Baker/auxiliary.ml (NORM_CEXP_LE),  *)
-(*   Baker/intpoly.ml (CARD_CARTESIAN_PRODUCT), sets.ml                      *)
+(*   Library/card.ml (CARD_CARTESIAN_PRODUCT), sets.ml                       *)
 (*   (FINITE_CARTESIAN_PRODUCT_FINITE), Baker/algebraic.ml                   *)
 (*   (CPRODUCT_DELETE),                                                      *)
 (*   Library/products.ml (REAL_POW_NSUM), Multivariate/transcendentals.ml    *)

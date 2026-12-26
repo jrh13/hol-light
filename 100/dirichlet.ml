@@ -2287,6 +2287,29 @@ let DIRICHLET_CHARACTER_INDUCED_UNIQUE = prove
     ASM_REWRITE_TAC[];
     ASM_MESON_TAC[DIRICHLET_CHARACTER_EQ_0]]);;
 
+let DIRICHLET_CHARACTER_INDUCED = prove
+ (`!q r c. dirichlet_character r c /\ r divides q
+           ==> dirichlet_character q
+                 (\n. if coprime(n,q) then c n else Cx(&0))`,
+  REPEAT STRIP_TAC THEN REWRITE_TAC[dirichlet_character] THEN
+  REPEAT CONJ_TAC THENL
+   [X_GEN_TAC `n:num` THEN
+    REWRITE_TAC[NUMBER_RULE `coprime(n + q:num,q) <=> coprime(n,q)`] THEN
+    COND_CASES_TAC THEN REWRITE_TAC[] THEN
+    MATCH_MP_TAC DIRICHLET_CHARACTER_CONG THEN EXISTS_TAC `r:num` THEN
+    ASM_REWRITE_TAC[] THEN UNDISCH_TAC `(r:num) divides q` THEN
+    CONV_TAC NUMBER_RULE;
+    X_GEN_TAC `n:num` THEN COND_CASES_TAC THEN ASM_REWRITE_TAC[] THEN
+    FIRST_ASSUM(fun th ->
+      REWRITE_TAC[MATCH_MP DIRICHLET_CHARACTER_EQ_0 th]) THEN
+    MAP_EVERY UNDISCH_TAC [`coprime(n:num,q)`; `(r:num) divides q`] THEN
+    CONV_TAC NUMBER_RULE;
+    MAP_EVERY X_GEN_TAC [`m:num`; `n:num`] THEN
+    REWRITE_TAC[COPRIME_LMUL] THEN
+    MAP_EVERY ASM_CASES_TAC [`coprime(m:num,q)`; `coprime(n:num,q)`] THEN
+    ASM_REWRITE_TAC[COMPLEX_MUL_LZERO; COMPLEX_MUL_RZERO] THEN
+    FIRST_ASSUM(fun th -> REWRITE_TAC[MATCH_MP DIRICHLET_CHARACTER_MUL th])]);;
+
 let DIRICHLET_CHARACTER_SAME_PRIMES = prove
  (`!n m c.
         dirichlet_character n c /\ n divides m /\
@@ -2305,6 +2328,24 @@ let DIRICHLET_CHARACTER_SAME_PRIMES = prove
      [REWRITE_TAC[COPRIME_PRIME_EQ] THEN ASM_MESON_TAC[];
       UNDISCH_TAC `(n:num) divides m` THEN CONV_TAC NUMBER_RULE];
     ASM_MESON_TAC[DIRICHLET_CHARACTER_MUL]]);;
+
+let DIRICHLET_CHARACTER_MUL_NPRODUCT_PRIMES = prove
+ (`!n c s.
+        FINITE s /\ dirichlet_character n c /\
+        (!p. p IN s ==> prime p /\ p divides n)
+        ==> dirichlet_character (n * nproduct s (\p. p)) c`,
+  REPEAT STRIP_TAC THEN MATCH_MP_TAC DIRICHLET_CHARACTER_SAME_PRIMES THEN
+  EXISTS_TAC `n:num` THEN ASM_REWRITE_TAC[] THEN
+  CONJ_TAC THENL [CONV_TAC NUMBER_RULE; ALL_TAC] THEN
+  X_GEN_TAC `r:num` THEN STRIP_TAC THEN
+  MP_TAC(SPECL [`r:num`; `n:num`; `nproduct s (\p:num. p)`]
+    PRIME_DIVPROD) THEN
+  ASM_REWRITE_TAC[] THEN STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
+  ASM_CASES_TAC `(r:num) IN s` THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
+  SUBGOAL_THEN `coprime(r,nproduct s (\p:num. p))` MP_TAC THENL
+   [ASM_SIMP_TAC[COPRIME_NPRODUCT_EQ] THEN
+    ASM_MESON_TAC[DISTINCT_PRIME_COPRIME];
+    ASM_SIMP_TAC[PRIME_COPRIME_EQ]]);;
 
 let INFINITE_RESIDUE_CLASSES_INT = prove
  (`!s. (!m r. ~(m = 0) /\ coprime(r,m)

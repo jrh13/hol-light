@@ -101,6 +101,7 @@ STANDALONE_EXAMPLES:=\
 
 EXTENDED_EXAMPLES:=\
 	ANT/make \
+	Algebra/make \
 	Arithmetic/make \
 	Baker/make \
 	Boyer_Moore/make \
@@ -145,6 +146,7 @@ EXTENDED_EXAMPLES:=\
 	Multivariate/paracompact \
 	Multivariate/periodic_holomorphic \
 	Multivariate/qseries \
+	Multivariate/real_modules \
 	Multivariate/specialtopologies \
 	Multivariate/tarski \
 	Multivariate/zeta_functional_equation \
