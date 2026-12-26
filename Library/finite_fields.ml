@@ -14,10 +14,6 @@
 (* (GALOIS_GROUP_FINITE_FIELD).                                              *)
 (* ========================================================================= *)
 
-(* The proofs need type invention; the previous setting is restored at the end. *)
-let finite_fields_saved_tie = !type_invention_error;;
-type_invention_error := false;;
-
 needs "Library/galois.ml";;
 needs "Library/ring_groups.ml";;
 
@@ -85,7 +81,7 @@ let FINITE_FIELD_ROOTS_OF_UNITY = prove
              d divides CARD(ring_carrier k) - 1)`,
   REPEAT STRIP_TAC THEN ASM_SIMP_TAC[HAS_SIZE; FINITE_RESTRICT] THEN
   ASM_CASES_TAC `d = 0` THENL
-   [ASM_REWRITE_TAC[ring_pow; DIVIDES_ZERO; SET_RULE `{x | x IN s} = s`] THEN
+   [ASM_REWRITE_TAC[ring_pow; DIVIDES_ZERO; IN_GSPEC] THEN
     MP_TAC(ISPEC `k:A ring` FINITE_FIELD_CARD_GE_2) THEN
     ASM_REWRITE_TAC[] THEN ARITH_TAC;
     ASM_SIMP_TAC[FINITE_FIELD_CARD_ROOTS_OF_UNITY; LE_1; DIVIDES_GCD_LEFT]]);;
@@ -1674,5 +1670,3 @@ let FINITE_FIELD_HOMOMORPHISM_ALGEBRAICALLY_CLOSED = prove
     ASM_REWRITE_TAC[RING_CARRIER_SUBFIELD_GENERATED_SUBSET];
     ASM_SIMP_TAC[FINITE_FINITE_FIELD_EXTENSION;
                  FIELD_EXTENSION_SUBFIELD_GENERATED]]);;
-
-type_invention_error := finite_fields_saved_tie;;

@@ -2,10 +2,6 @@
 (* Minkowski's convex body theorem.                                          *)
 (* ========================================================================= *)
 
-(* The proofs need type invention; the previous setting is restored at the end. *)
-let minkowski_saved_tie = !type_invention_error;;
-type_invention_error := false;;
-
 needs "Multivariate/measure.ml";;
 
 (* ------------------------------------------------------------------------- *)
@@ -151,7 +147,7 @@ let BLICHFELDT = prove
     EXISTS_TAC `interval[u:real^N,u + vec 1] DIFF interval(u,u + vec 1)` THEN
     REWRITE_TAC[NEGLIGIBLE_FRONTIER_INTERVAL] THEN
     MATCH_MP_TAC(SET_RULE
-     `s' SUBSET i /\ j INTER s' = j INTER s
+     `(s':A->bool) SUBSET i /\ j INTER s' = j INTER s
       ==> (s INTER i) UNION (i DIFF j) = s' UNION (i DIFF j)`) THEN
     REWRITE_TAC[SUBSET; IN_ELIM_THM; IN_INTERVAL; IN_INTER; EXTENSION;
                 IN_ELIM_THM] THEN
@@ -332,5 +328,3 @@ let MINKOWSKI_COMPACT = prove
   ASM_SIMP_TAC[REAL_ARITH `&0 < x ==> abs x = x`] THEN
   ASM_SIMP_TAC[REAL_DIV_RMUL; REAL_LT_IMP_NZ] THEN
   UNDISCH_TAC `&0 < d` THEN REAL_ARITH_TAC);;
-
-type_invention_error := minkowski_saved_tie;;

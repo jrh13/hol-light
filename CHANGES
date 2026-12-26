@@ -26,10 +26,14 @@ session, a file that has eta as a free variable in a term failed when it
 was loaded after this one; Sieve/zerofree.ml, Baker/flt3.ml,
 Library/szemeredi.ml and ANT/cyclotomic_integers.ml did.
 
-Made 100/minkowski.ml and Library/finite_fields.ml load in a session where
-type_invention_error has been set to true. Their proofs rely on type
-variables being invented, so each file now saves the flag, sets it to
-false, and restores it at its end.
+Made 100/minkowski.ml and Library/finite_fields.ml parse in a session where
+type_invention_error has been set to true: one quotation of each left a
+type to be invented. In 100/minkowski.ml the first set of the lemma that
+SET_RULE proves has its type, and in Library/finite_fields.ml the theorem
+IN_GSPEC stands where SET_RULE proved {x | x IN s} = s. With the flag set,
+the files that the two need must be loaded already, as for other files of
+the library (Library/wo.ml and Library/card.ml are among those that leave
+types to be invented).
 
 Fri 25th Dec 2026       Algebra/* [new directory],
                         Multivariate/real_modules.ml [new file], holtest.mk
