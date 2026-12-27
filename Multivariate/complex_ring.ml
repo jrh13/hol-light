@@ -3,6 +3,8 @@
 (* and its ring operations, sums, products, powers and polynomial            *)
 (* evaluation in the complex notation; complex conjugation as a ring         *)
 (* automorphism, the embedding Cx of the reals and the binomial theorem.     *)
+(* A complex function on any ring that takes 0 to 1 and sums to products     *)
+(* takes finite sums to finite products.                                     *)
 (* Needs only the algebra of the complex numbers                             *)
 (* (Multivariate/complex_algebra.ml) and Library/ringtheory.ml.              *)
 (* ========================================================================= *)
@@ -37,6 +39,11 @@ let FIELD_COMPLEX_RING = prove
 let INTEGRAL_DOMAIN_COMPLEX_RING = prove
  (`integral_domain complex_ring`,
   SIMP_TAC[FIELD_IMP_INTEGRAL_DOMAIN; FIELD_COMPLEX_RING]);;
+
+let NOT_TRIVIAL_COMPLEX_RING = prove
+ (`~trivial_ring complex_ring`,
+  REWRITE_TAC[TRIVIAL_RING_10; COMPLEX_RING_CLAUSES; CX_INJ] THEN
+  CONV_TAC REAL_RAT_REDUCE_CONV);;
 
 let COMPLEX_RING_OF_NUM = prove
  (`ring_of_num complex_ring = \n. Cx(&n)`,
@@ -133,3 +140,21 @@ let RING_MONOMORPHISM_CX = prove
  (`ring_monomorphism(real_ring,complex_ring) Cx`,
   REWRITE_TAC[ring_monomorphism; RING_HOMOMORPHISM_CX; CX_INJ] THEN
   SIMP_TAC[]);;
+
+(* ------------------------------------------------------------------------- *)
+(* A complex function on a ring that takes 0 to 1 and sums to products takes *)
+(* finite sums to finite products.                                           *)
+(* ------------------------------------------------------------------------- *)
+
+let ADDITIVE_CHARACTER_RING_SUM = prove
+ (`!r (f:A->complex).
+        f(ring_0 r) = Cx(&1) /\
+        (!x y. x IN ring_carrier r /\ y IN ring_carrier r
+               ==> f(ring_add r x y) = f x * f y)
+        ==> !(h:K->A) k.
+                FINITE k /\ (!i. i IN k ==> h i IN ring_carrier r)
+                ==> f(ring_sum r k h) = cproduct k (f o h)`,
+  REPEAT GEN_TAC THEN STRIP_TAC THEN GEN_TAC THEN REWRITE_TAC[IMP_CONJ] THEN
+  MATCH_MP_TAC FINITE_INDUCT_STRONG THEN
+  REWRITE_TAC[FORALL_IN_INSERT] THEN
+  ASM_SIMP_TAC[RING_SUM_CLAUSES; CPRODUCT_CLAUSES; o_THM; RING_SUM]);;

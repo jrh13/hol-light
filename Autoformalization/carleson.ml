@@ -41241,22 +41241,22 @@ let LSPACE_APPROXIMATE_SCHWARTZ_CSUPP = prove
     ASM_REWRITE_TAC[SUBSET_UNIV];
     ALL_TAC] THEN
   DISCH_THEN(X_CHOOSE_THEN `P:real^1->real^2` STRIP_ASSUME_TAC) THEN
-  EXISTS_TAC `\x. Cx(eta (abs R) x) * (P:real^1->real^2)(lift x)` THEN
+  EXISTS_TAC `\x. Cx(reta (abs R) x) * (P:real^1->real^2)(lift x)` THEN
   EXISTS_TAC `abs R + &2` THEN
   REWRITE_TAC[] THEN REPEAT CONJ_TAC THENL
    [ASM_SIMP_TAC[ETAP_SCHWARTZ; REAL_ABS_POS];
     X_GEN_TAC `x:real` THEN DISCH_TAC THEN
-    SUBGOAL_THEN `eta (abs R) x = &0` SUBST1_TAC THENL
+    SUBGOAL_THEN `reta (abs R) x = &0` SUBST1_TAC THENL
      [MATCH_MP_TAC ETA_SUPPORT THEN ASM_REAL_ARITH_TAC;
       REWRITE_TAC[COMPLEX_MUL_LZERO]];
     ALL_TAC] THEN
   REWRITE_TAC[LIFT_DROP] THEN
   SUBGOAL_THEN
-    `!x:real^1. Cx(eta (abs R) (drop x)) * (g:real^1->real^2) x = g x`
+    `!x:real^1. Cx(reta (abs R) (drop x)) * (g:real^1->real^2) x = g x`
    ASSUME_TAC THENL
    [X_GEN_TAC `x:real^1` THEN
     ASM_CASES_TAC `norm(x:real^1) <= abs R` THENL
-     [SUBGOAL_THEN `eta (abs R) (drop x) = &1` SUBST1_TAC THENL
+     [SUBGOAL_THEN `reta (abs R) (drop x) = &1` SUBST1_TAC THENL
        [MATCH_MP_TAC ETA_EQ_1 THEN
         POP_ASSUM MP_TAC THEN REWRITE_TAC[NORM_REAL; GSYM drop];
         REWRITE_TAC[COMPLEX_MUL_LID]];
@@ -41265,12 +41265,12 @@ let LSPACE_APPROXIMATE_SCHWARTZ_CSUPP = prove
         REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_MUL_RZERO]]];
     ALL_TAC] THEN
   SUBGOAL_THEN
-   `(\x:real^1. Cx(eta (abs R) (drop x)) * (P:real^1->real^2) x) IN lspace
+   `(\x:real^1. Cx(reta (abs R) (drop x)) * (P:real^1->real^2) x) IN lspace
      (:real^1) (&2)`
    ASSUME_TAC THENL
    [SUBGOAL_THEN
-     `(\x:real^1. Cx(eta (abs R) (drop x)) * (P:real^1->real^2) x) =
-      (\z:real^1. (\x. Cx(eta (abs R) x) * P(lift x))(drop z))`
+     `(\x:real^1. Cx(reta (abs R) (drop x)) * (P:real^1->real^2) x) =
+      (\z:real^1. (\x. Cx(reta (abs R) x) * P(lift x))(drop z))`
      SUBST1_TAC THENL
      [REWRITE_TAC[LIFT_DROP];
       ASM_SIMP_TAC[SCHWARTZ_L2; ETAP_SCHWARTZ; REAL_ABS_POS]];
@@ -41278,11 +41278,11 @@ let LSPACE_APPROXIMATE_SCHWARTZ_CSUPP = prove
   MATCH_MP_TAC REAL_LET_TRANS THEN
   EXISTS_TAC `lnorm (:real^1) (&2) (\x. f x - (g:real^1->real^2) x) +
               lnorm (:real^1) (&2) (\x. (g:real^1->real^2) x -
-                                        Cx(eta (abs R) (drop x)) * P x)` THEN
+                                        Cx(reta (abs R) (drop x)) * P x)` THEN
   CONJ_TAC THENL
    [SUBGOAL_THEN
-     `(\x. f x - Cx(eta (abs R) (drop x)) * (P:real^1->real^2) x) =
-      (\x. (\x. f x - g x) x + (\x. g x - Cx(eta (abs R) (drop x)) * P x) x)`
+     `(\x. f x - Cx(reta (abs R) (drop x)) * (P:real^1->real^2) x) =
+      (\x. (\x. f x - g x) x + (\x. g x - Cx(reta (abs R) (drop x)) * P x) x)`
      SUBST1_TAC THENL
      [REWRITE_TAC[FUN_EQ_THM] THEN VECTOR_ARITH_TAC; ALL_TAC] THEN
     MATCH_MP_TAC LNORM_TRIANGLE THEN
@@ -41293,20 +41293,20 @@ let LSPACE_APPROXIMATE_SCHWARTZ_CSUPP = prove
   MATCH_MP_TAC(REAL_ARITH `a < e / &2 /\ b <= e / &2 ==> a + b < e`) THEN
   ASM_REWRITE_TAC[] THEN
   SUBGOAL_THEN
-   `(\x. (g:real^1->real^2) x - Cx(eta (abs R) (drop x)) * P x) =
-    (\x. Cx(eta (abs R) (drop x)) * ((g:real^1->real^2) x - P x))`
+   `(\x. (g:real^1->real^2) x - Cx(reta (abs R) (drop x)) * P x) =
+    (\x. Cx(reta (abs R) (drop x)) * ((g:real^1->real^2) x - P x))`
    SUBST1_TAC THENL
    [ASM_REWRITE_TAC[COMPLEX_SUB_LDISTRIB];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `lnorm (:real^1) (&2)
-    (\x. Cx(eta (abs R) (drop x)) * ((g:real^1->real^2) x - P x)) =
-    lnorm s (&2) (\x. Cx(eta (abs R) (drop x)) * ((g:real^1->real^2) x - P x))`
+    (\x. Cx(reta (abs R) (drop x)) * ((g:real^1->real^2) x - P x)) =
+   lnorm s (&2) (\x. Cx(reta (abs R) (drop x)) * ((g:real^1->real^2) x - P x))`
    SUBST1_TAC THENL
    [MATCH_MP_TAC LNORM_SUPPORTED THEN REWRITE_TAC[REAL_ARITH `&0 < &2`] THEN
     X_GEN_TAC `x:real^1` THEN EXPAND_TAC "s" THEN
     REWRITE_TAC[IN_INTERVAL_1; LIFT_DROP] THEN DISCH_TAC THEN
-    SUBGOAL_THEN `eta (abs R) (drop x) = &0` SUBST1_TAC THENL
+    SUBGOAL_THEN `reta (abs R) (drop x) = &0` SUBST1_TAC THENL
      [MATCH_MP_TAC ETA_SUPPORT THEN
        POP_ASSUM MP_TAC THEN REAL_ARITH_TAC;
       REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_MUL_LZERO]];
@@ -41320,8 +41320,8 @@ let LSPACE_APPROXIMATE_SCHWARTZ_CSUPP = prove
    [MATCH_MP_TAC LSPACE_SUBSET THEN EXISTS_TAC `(:real^1)` THEN
     ASM_REWRITE_TAC[SUBSET_UNIV] THEN
     SUBGOAL_THEN
-     `(\x:real^1. Cx(eta (abs R) (drop x)) * ((g:real^1->real^2) x - P x)) =
-      (\x. g x - Cx(eta (abs R) (drop x)) * P x)`
+     `(\x:real^1. Cx(reta (abs R) (drop x)) * ((g:real^1->real^2) x - P x)) =
+      (\x. g x - Cx(reta (abs R) (drop x)) * P x)`
      SUBST1_TAC THENL
      [ASM_SIMP_TAC[COMPLEX_SUB_LDISTRIB];
       ALL_TAC] THEN
@@ -41358,7 +41358,7 @@ let SCHWARTZ_SEQ_CSUPP = prove
   ASM_REWRITE_TAC[]);;
 
 (* The smooth plateau times a Schwartz function is Schwartz: eta_R * psi is  *)
-(* smooth (LEIBNIZ_CHAIN of eta's chain ETA_CHAIN with psi's Schwartz chain) *)
+(* smooth (LEIBNIZ_CHAIN of the chain ETA_CHAIN with psi's Schwartz chain)   *)
 (* and compactly supported (in [-(R+2),R+2], CHAIN_SUPPORT from              *)
 (* ETA_SUPPORT), hence Schwartz (COMPACT_SUPPORT_SMOOTH_IMP_SCHWARTZ).       *)
 (* Mirrors ETAP_SCHWARTZ but with a Schwartz factor instead of a polynomial. *)
@@ -41366,7 +41366,7 @@ let SCHWARTZ_SEQ_CSUPP = prove
 (* compactly-supported L^2 function.                                         *)
 let ETA_SCHWARTZ_MUL = prove
  (`!R (psi:real->complex). &0 <= R /\ schwartz psi
-     ==> schwartz (\x. Cx(eta R x) * psi x)`,
+     ==> schwartz (\x. Cx(reta R x) * psi x)`,
   REPEAT GEN_TAC THEN STRIP_TAC THEN
   FIRST_X_ASSUM(X_CHOOSE_THEN `en:num->real->complex` STRIP_ASSUME_TAC o
     REWRITE_RULE[schwartz]) THEN
@@ -41377,7 +41377,7 @@ let ETA_SCHWARTZ_MUL = prove
   ASM_REWRITE_TAC[] THEN
   DISCH_THEN(X_CHOOSE_THEN `s:num->real->complex` STRIP_ASSUME_TAC) THEN
   SUBGOAL_THEN
-    `(\x. Cx (eta R x) * (psi:real->complex) x) = (s:num->real->complex) 0`
+    `(\x. Cx (reta R x) * (psi:real->complex) x) = (s:num->real->complex) 0`
    SUBST1_TAC THENL
    [ASM_REWRITE_TAC[FUN_EQ_THM]; ALL_TAC] THEN
   MATCH_MP_TAC COMPACT_SUPPORT_SMOOTH_IMP_SCHWARTZ THEN
@@ -41432,27 +41432,27 @@ let FIXED_SUPP_SCHWARTZ_SEQ = prove
     (&2)` ASSUME_TAC THENL
    [ASM_SIMP_TAC[SCHWARTZ_L2; ETA_AX]; ALL_TAC] THEN
   SUBGOAL_THEN
-   `!k. (\z:real^1. Cx(eta (&n) (drop z)) * (xi:num->real->complex) k (drop z))
+  `!k. (\z:real^1. Cx(reta (&n) (drop z)) * (xi:num->real->complex) k (drop z))
      IN lspace (:real^1) (&2)`
    ASSUME_TAC THENL
    [ASM_SIMP_TAC[SCHWARTZ_L2; ETA_SCHWARTZ_MUL; REAL_POS; ETA_AX];
     ALL_TAC] THEN
   SUBGOAL_THEN
    `!(k:num) z:real^1.
-        (WG:real^1->complex) z - Cx(eta (&n) (drop z)) *
+        (WG:real^1->complex) z - Cx(reta (&n) (drop z)) *
           (xi:num->real->complex) k (drop z) =
-        Cx(eta (&n) (drop z)) * (WG z - xi k (drop z))`
+        Cx(reta (&n) (drop z)) * (WG z - xi k (drop z))`
    ASSUME_TAC THENL
    [REPEAT GEN_TAC THEN REWRITE_TAC[COMPLEX_SUB_LDISTRIB] THEN
     EXPAND_TAC "WG" THEN COND_CASES_TAC THENL
      [ASM_SIMP_TAC[ETA_EQ_1; COMPLEX_MUL_LID];
       REWRITE_TAC[COMPLEX_VEC_0; COMPLEX_MUL_RZERO]]; ALL_TAC] THEN
-  EXISTS_TAC `\k x. Cx(eta (&n) x) * (xi:num->real->complex) k x` THEN
+  EXISTS_TAC `\k x. Cx(reta (&n) x) * (xi:num->real->complex) k x` THEN
   REPEAT CONJ_TAC THENL
    [ASM_SIMP_TAC[ETA_SCHWARTZ_MUL; REAL_POS; ETA_AX];
     MAP_EVERY X_GEN_TAC [`k:num`; `x:real`] THEN REWRITE_TAC[] THEN
       DISCH_TAC THEN
-    SUBGOAL_THEN `eta (&n) x = &0` SUBST1_TAC THENL
+    SUBGOAL_THEN `reta (&n) x = &0` SUBST1_TAC THENL
      [MATCH_MP_TAC ETA_SUPPORT THEN REWRITE_TAC[REAL_POS] THEN
       POP_ASSUM MP_TAC THEN
         REWRITE_TAC[real_gt]; REWRITE_TAC[COMPLEX_MUL_LZERO]];
