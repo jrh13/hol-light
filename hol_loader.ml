@@ -88,7 +88,50 @@ let new_paths:string list =
   !new_paths in
 load_path := !load_path @ new_paths;;
 
+(* The list of loaded files. Each entry is a pair of the file's key (see    *)
+(* canonicalize_path) and the digest of its contents.                        *)
 let loaded_files = ref [];;
+
+(* hol_loader.ml is linked into ocaml-hol for every supported OCaml version, *)
+(* not only the 4.14+ ones that support HOLLIGHT_USE_MODULE. For backward    *)
+(* compatibility, the code here must keep working with OCaml 4.05 or later:  *)
+(* use only long-standing Stdlib functions (e.g. avoid String.starts_with,   *)
+(* which needs 4.13).                                                        *)
+
+(* Turn a path into an absolute path with "." and ".." components removed   *)
+(* and redundant separators collapsed. This is done lexically: symbolic      *)
+(* links are not resolved.                                                    *)
+let normalize_path p =
+  let p = if Filename.is_relative p then Filename.concat (Sys.getcwd()) p
+          else p in
+  let rec split p acc =
+    let d = Filename.dirname p in
+    if d = p then (d, acc) else split d (Filename.basename p :: acc) in
+  let root, comps = split p [] in
+  let rec norm stack comps =
+    match comps with
+      [] -> List.rev stack
+    | c::rest when c = Filename.current_dir_name -> norm stack rest
+    | c::rest when c = Filename.parent_dir_name ->
+        norm (match stack with [] -> [] | _::t -> t) rest
+    | c::rest -> norm (c::stack) rest in
+  List.fold_left Filename.concat root (norm [] comps);;
+
+(* The key of a file in loaded_files: its normalized absolute path, except   *)
+(* that for a file inside !hol_dir the !hol_dir prefix is replaced by "$"    *)
+(* (as in load_path), e.g. "$/lib.ml". This keeps the keys that              *)
+(* inline_load.ml embeds in the compiled module valid when HOL Light is      *)
+(* moved after compilation, as the opam package does (it builds in one       *)
+(* directory and installs to another).                                       *)
+let canonicalize_path p =
+  let p = normalize_path p in
+  let prefix = Filename.concat (normalize_path !hol_dir) "" (* trailing sep *) in
+  let n = String.length prefix and m = String.length p in
+  if m > n && String.sub p 0 n = prefix
+  then Filename.concat "$" (String.sub p n (m - n))
+  else p;;
+
+let loaded_file_id s = (canonicalize_path s, Digest.file s);;
 
 let file_on_path p s =
   if not (Filename.is_relative s) then s else
@@ -98,7 +141,7 @@ let file_on_path p s =
 
 let load_on_path p s =
   let s' = file_on_path p s in
-  let fileid = (Filename.basename s',Digest.file s') in
+  let fileid = loaded_file_id s' in
   let old_loaded_files = !loaded_files in
   try
     use_file s'; loaded_files := fileid::(!loaded_files)
@@ -114,6 +157,6 @@ let loadt s = load_on_path (!load_path) s;;
 
 let needs s =
   let s' = file_on_path (!load_path) s in
-  let fileid = (Filename.basename s',Digest.file s') in
+  let fileid = loaded_file_id s' in
   if List.mem fileid (!loaded_files)
   then Format.print_string("File \""^s^"\" already loaded\n") else loadt s;;
