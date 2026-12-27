@@ -257,7 +257,7 @@ let GEN_BETA_CONV =
   and DEGEQ_RULE = CONV_RULE(REWR_CONV GEQ_DEF) in
   let GABS_RULE =
     let pth = prove
-     (`(?) P ==> P (GABS P)`,
+     (`(?) (P:A->bool) ==> P (GABS P)`,
       SIMP_TAC[GABS_DEF; SELECT_AX; ETA_AX]) in
     MATCH_MP pth in
   let rec create_iterated_projections tm =
@@ -326,7 +326,7 @@ let GEN_BETA_CONV =
 (* Add this to the basic "rewrites" and pairs to the inductive type store.   *)
 (* ------------------------------------------------------------------------- *)
 
-extend_basic_convs("GEN_BETA_CONV",(`GABS (\a. b) c`,GEN_BETA_CONV));;
+extend_basic_convs("GEN_BETA_CONV",(`GABS (\a:A->B. b) c`,GEN_BETA_CONV));;
 
 (* ------------------------------------------------------------------------- *)
 (* The same for the SMT rule, which also expands "let", and gets PAIR as a   *)
@@ -334,7 +334,7 @@ extend_basic_convs("GEN_BETA_CONV",(`GABS (\a. b) c`,GEN_BETA_CONV));;
 (* types: "ind_types.ml").                                                   *)
 (* ------------------------------------------------------------------------- *)
 
-extend_smt_convs [`GABS (\a. b) c`,GEN_BETA_CONV];;
+extend_smt_convs [`GABS (\a:A->B. b) c`,GEN_BETA_CONV];;
 
 extend_smt_rewrites [LET_DEF; LET_END_DEF];;
 
@@ -386,7 +386,7 @@ let FORALL_UNCURRY = prove
 
 let EXISTS_UNCURRY = prove
  (`!P. (?f:A->B->C. P f) <=> (?f. P (\a b. f(a,b)))`,
-  ONCE_REWRITE_TAC[MESON[] `(?x. P x) <=> ~(!x. ~P x)`] THEN
+  ONCE_REWRITE_TAC[MESON[] `(?x:A. P x) <=> ~(!x. ~P x)`] THEN
   REWRITE_TAC[FORALL_UNCURRY]);;
 
 let EXISTS_CURRY = prove
@@ -413,7 +413,7 @@ let FORALL_PAIR_FUN_THM = prove
 
 let EXISTS_PAIR_FUN_THM = prove
  (`!P. (?f:A->B#C. P f) <=> (?g h. P(\a. g a,h a))`,
-  REWRITE_TAC[MESON[] `(?x. P x) <=> ~(!x. ~P x)`] THEN
+  REWRITE_TAC[MESON[] `(?x:A. P x) <=> ~(!x. ~P x)`] THEN
   REWRITE_TAC[FORALL_PAIR_FUN_THM]);;
 
 let FORALL_UNPAIR_FUN_THM = prove
@@ -509,11 +509,11 @@ let (LET_TAC:tactic) =
     with Failure _ -> false
   and PROVE_DEPAIRING_EXISTS =
     let pth = prove
-     (`((x,y) = a) <=> (x = FST a) /\ (y = SND a)`,
+     (`((x:A,y:B) = a) <=> (x = FST a) /\ (y = SND a)`,
       SMT_TAC[PAIR; PAIR_EQ]) in
     let rewr1_CONV = GEN_REWRITE_CONV TOP_DEPTH_CONV [pth]
     and rewr2_RULE = GEN_REWRITE_RULE (LAND_CONV o DEPTH_CONV)
-                      [TAUT `(x = x) <=> T`; TAUT `a /\ T <=> a`] in
+                      [TAUT `(x:A = x) <=> T`; TAUT `a /\ T <=> a`] in
     fun tm ->
       let th1 = rewr1_CONV tm in
       let tm1 = rand(concl th1) in

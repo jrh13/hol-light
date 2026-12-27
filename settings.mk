@@ -15,9 +15,9 @@
 
 CONFIG_FILE=config.mk
 
-SETTINGS=HOLLIGHT_USE_MODULE HOLLIGHT_DEBUG_INFO
+SETTINGS=HOLLIGHT_USE_MODULE HOLLIGHT_DEBUG_INFO HOLLIGHT_VERBOSE
 
-# HOLLIGHT_USE_MODULE: if set to 1, build hol_lib.cmo and make hol.sh use it.
+# HOLLIGHT_USE_MODULE: if set to 1, build hol_lib.cmo and make hol.ml use it.
 # NOTE: This extends the trusted base of HOL Light to include the inliner
 # script, inline_load.ml. inline_load.ml is an OCaml program that receives
 # an HOL Light proof and replaces the loads/loadt/needs function invocations
@@ -33,11 +33,26 @@ HOLLIGHT_USE_MODULE_DEFAULT=0
 # names and line numbers. The debug events of every phrase that defines a
 # function are kept in memory outside the OCaml heap for the rest of the
 # session, so turning them off reduces the memory use of long sessions.
-# The default is 1 (debug info kept, as in the stock OCaml toplevel). This
-# does not change any compiled file; it is only recorded in hol.sh, and is
-# applied by hol_debug_info.ml when ocaml-hol starts.
+# The default is 1 (debug info kept, as in the stock OCaml toplevel). The
+# setting is compiled into hol_config.cmo, which is linked into ocaml-hol,
+# and is applied by hol_debug_info.ml when ocaml-hol starts; changing it does
+# not recompile hol_lib. At runtime, the environment variable
+# HOLLIGHT_DEBUG_INFO ("0" or "1") overrides it.
 
 HOLLIGHT_DEBUG_INFO_DEFAULT=1
+
+# HOLLIGHT_VERBOSE: if set to 0, the flags 'verbose' and 'report_timing' of
+# lib.ml are initially false, so that the informative output of automated
+# rules (e.g. MESON's "solved at ..." lines) and their timing reports are not
+# printed, neither while the core library is loaded nor afterwards, until the
+# flags are set to true. The default is 1 (print the output). The setting is
+# compiled into hol_config.cmo (see hol_config.mli), which is linked into
+# ocaml-hol, hol_lib.cma/cmxa and the programs linked with them, so it also
+# applies to e.g. UnitTests/*.native. Changing it does not recompile hol_lib,
+# only relinks. At runtime, the environment variable HOLLIGHT_VERBOSE
+# ("0" or "1") overrides it.
+
+HOLLIGHT_VERBOSE_DEFAULT=1
 
 # $(call saved_setting,NAME,FILE,PREFIX): the value in the first line of FILE
 # of the form 'PREFIXNAME=value', or empty if there is none.

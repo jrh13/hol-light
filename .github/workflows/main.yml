@@ -82,6 +82,9 @@ jobs:
       - name: Load HOL Light
         run: opam exec -- .github/ci/check-load.sh "${{ matrix.banner }}"
 
+      - name: Check HOLLIGHT_VERBOSE
+        run: opam exec -- .github/ci/check-verbose.sh
+
       # HOLLIGHT_DEBUG_INFO is only supported for OCaml 4.14 and above.
       - name: Check HOLLIGHT_DEBUG_INFO
         if: matrix.switch != 'legacy'
@@ -100,6 +103,10 @@ jobs:
       - name: Load HOL Light (HOLLIGHT_USE_MODULE=1)
         if: matrix.module
         run: opam exec -- .github/ci/check-load.sh "${{ matrix.banner }}"
+
+      - name: Check HOLLIGHT_VERBOSE (HOLLIGHT_USE_MODULE=1)
+        if: matrix.module
+        run: opam exec -- .github/ci/check-verbose.sh
 
       - name: Run unit tests
         if: matrix.module

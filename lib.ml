@@ -445,10 +445,20 @@ let warn cond s =
 
 (* ------------------------------------------------------------------------- *)
 (* Flags to switch on verbose mode.                                          *)
+(*                                                                           *)
+(* They are initially false if HOL Light was built with                      *)
+(* 'make HOLLIGHT_VERBOSE=0' (Hol_config.verbose, see hol_config.mli), which *)
+(* silences the informative output both while the core is loaded and         *)
+(* afterwards, until they are set to true. The environment variable          *)
+(* HOLLIGHT_VERBOSE ("0" or "1"), if set, overrides the build setting.       *)
 (* ------------------------------------------------------------------------- *)
 
-let verbose = ref true;;
-let report_timing = ref true;;
+let verbose =
+  ref (match (try Sys.getenv "HOLLIGHT_VERBOSE" with Not_found -> "") with
+         "0" -> false
+       | "1" -> true
+       | _ -> Hol_config.verbose);;
+let report_timing = ref !verbose;;
 
 (* ------------------------------------------------------------------------- *)
 (* Switchable version of "report".                                           *)

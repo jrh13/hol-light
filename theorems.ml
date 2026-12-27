@@ -167,7 +167,7 @@ extend_basic_rewrites
    EXISTS_SIMP;
    BETA_THM;
    let IMP_EQ_CLAUSE = prove
-    (`((x = x) ==> p) <=> p`,
+    (`((x:A = x) ==> p) <=> p`,
      REWRITE_TAC[EQT_INTRO(SPEC_ALL EQ_REFL); IMP_CLAUSES]) in
    IMP_EQ_CLAUSE];;
 

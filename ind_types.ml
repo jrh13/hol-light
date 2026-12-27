@@ -981,7 +981,7 @@ let FORALL_OPTION_THM = prove
 
 let EXISTS_OPTION_THM = prove
  (`!P:A option->bool. (?x. P x) <=> P NONE \/ ?a. P(SOME a)`,
-  GEN_TAC THEN REWRITE_TAC[MESON[] `(?x. P x) <=> ~(!x. ~P x)`] THEN
+  GEN_TAC THEN REWRITE_TAC[MESON[] `(?x:A. P x) <=> ~(!x. ~P x)`] THEN
   REWRITE_TAC[FORALL_OPTION_THM] THEN MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -1509,7 +1509,7 @@ let define_type_raw =
 
   let DE_EXISTENTIALIZE_RULE =
     let pth = prove
-     (`(?) P ==> (c = (@)P) ==> P c`,
+     (`(?) (P:A->bool) ==> (c = (@)P) ==> P c`,
       GEN_REWRITE_TAC (LAND_CONV o RAND_CONV) [GSYM ETA_AX] THEN
       DISCH_TAC THEN DISCH_THEN SUBST1_TAC THEN
       MATCH_MP_TAC SELECT_AX THEN POP_ASSUM ACCEPT_TAC) in
@@ -1934,33 +1934,34 @@ let define_type s =
 
 let UNWIND_CONV,MATCH_CONV =
   let pth_0 = prove
-   (`(if ?!x. x = a /\ p then @x. x = a /\ p else @x. F) =
+   (`(if ?!x:A. x = a /\ p then @x. x = a /\ p else @x. F) =
      (if p then a else @x. F)`,
     BOOL_CASES_TAC `p:bool` THEN ASM_REWRITE_TAC[COND_ID] THEN
     MESON_TAC[])
   and pth_1 = prove
-   (`_MATCH x (_SEQPATTERN r s) =
+   (`_MATCH (x:A) (_SEQPATTERN r s):B =
      (if ?y. r x y then _MATCH x r else _MATCH x s) /\
     _FUNCTION (_SEQPATTERN r s) x =
      (if ?y. r x y then _FUNCTION r x else _FUNCTION s x)`,
     REWRITE_TAC[_MATCH; _SEQPATTERN; _FUNCTION] THEN
     MESON_TAC[])
   and pth_2 = prove
-   (`((?y. _UNGUARDED_PATTERN (GEQ s t) (GEQ u y)) <=> s = t) /\
+   (`((?y:B. _UNGUARDED_PATTERN (GEQ (s:A) t) (GEQ u y)) <=> s = t) /\
      ((?y. _GUARDED_PATTERN (GEQ s t) p (GEQ u y)) <=> s = t /\ p)`,
     REWRITE_TAC[_UNGUARDED_PATTERN; _GUARDED_PATTERN; GEQ_DEF] THEN
     MESON_TAC[])
   and pth_3 = prove
-   (`(_MATCH x (\y z. P y z) = if ?!z. P x z then @z. P x z else @x. F) /\
+   (`(_MATCH (x:A) (\y z:B. P y z) =
+      if ?!z. P x z then @z. P x z else @x. F) /\
      (_FUNCTION (\y z. P y z) x = if ?!z. P x z then @z. P x z else @x. F)`,
     REWRITE_TAC[_MATCH; _FUNCTION])
   and pth_4 = prove
-   (`(_UNGUARDED_PATTERN (GEQ s t) (GEQ u y) <=> y = u /\ s = t) /\
+   (`(_UNGUARDED_PATTERN (GEQ (s:A) t) (GEQ (u:B) y) <=> y = u /\ s = t) /\
      (_GUARDED_PATTERN (GEQ s t) p (GEQ u y) <=> y = u /\ s = t /\ p)`,
     REWRITE_TAC[_UNGUARDED_PATTERN; _GUARDED_PATTERN; GEQ_DEF] THEN
     MESON_TAC[])
   and pth_5 = prove
-   (`(if ?!z. z = k then @z. z = k else @x. F) = k`,
+   (`(if ?!z:A. z = k then @z. z = k else @x. F) = k`,
     MESON_TAC[]) in
   let rec INSIDE_EXISTS_CONV conv tm =
     if is_exists tm then BINDER_CONV (INSIDE_EXISTS_CONV conv) tm
@@ -2041,13 +2042,13 @@ let UNWIND_CONV,MATCH_CONV =
     GEN_REWRITE_CONV TRY_CONV [pth_0; pth_5] in
   do_list extend_basic_convs
    ["MATCH_SEQPATTERN_CONV",
-    (`_MATCH x (_SEQPATTERN r s)`,MATCH_SEQPATTERN_CONV_TRIV);
+    (`_MATCH (x:A) (_SEQPATTERN r s):B`,MATCH_SEQPATTERN_CONV_TRIV);
     "FUN_SEQPATTERN_CONV",
-    (`_FUNCTION (_SEQPATTERN r s) x`,MATCH_SEQPATTERN_CONV_TRIV);
+    (`_FUNCTION (_SEQPATTERN r s) (x:A):B`,MATCH_SEQPATTERN_CONV_TRIV);
     "MATCH_ONEPATTERN_CONV",
-    (`_MATCH x (\y z. P y z)`,MATCH_ONEPATTERN_CONV_TRIV);
+    (`_MATCH (x:A) (\y z:B. P y z)`,MATCH_ONEPATTERN_CONV_TRIV);
     "FUN_ONEPATTERN_CONV",
-    (`_FUNCTION (\y z. P y z) x`,MATCH_ONEPATTERN_CONV_TRIV)];
+    (`_FUNCTION (\y:A z:B. P y z) x`,MATCH_ONEPATTERN_CONV_TRIV)];
   (CHANGED_CONV UNWIND_CONV,
    (MATCH_SEQPATTERN_CONV_GEN ORELSEC MATCH_ONEPATTERN_CONV_GEN));;
 
@@ -2059,10 +2060,10 @@ let FORALL_UNWIND_CONV =
        with Failure _ -> bc tm in
      conv in
   let baseconv = GEN_REWRITE_CONV I
-   [MESON[] `(!x. x = a /\ p x ==> q x) <=> (p a ==> q a)`;
-    MESON[] `(!x. a = x /\ p x ==> q x) <=> (p a ==> q a)`;
-    MESON[] `(!x. x = a ==> q x) <=> q a`;
-    MESON[] `(!x. a = x ==> q x) <=> q a`] in
+   [MESON[] `(!x:A. x = a /\ p x ==> q x) <=> (p a ==> q a)`;
+    MESON[] `(!x:A. a = x /\ p x ==> q x) <=> (p a ==> q a)`;
+    MESON[] `(!x:A. x = a ==> q x) <=> q a`;
+    MESON[] `(!x:A. a = x ==> q x) <=> q a`] in
   let rec FORALL_UNWIND_CONV tm =
     try let avs,bod = strip_forall tm in
         let ant,con = dest_imp bod in

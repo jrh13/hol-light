@@ -8,6 +8,30 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Sun 27th Dec 2026       hol_config.mli [new file], Makefile, settings.mk,
+                        lib.ml, grobner.ml, hol.ml, passim
+
+Incorporated Juneyoung Lee's changes to make loading the core quieter
+(pull request #234). Type annotations are added to the quotations in the
+core sources whose types were never constrained, so that the 163 warnings
+"inventing type variables" are no longer printed; distinct invented types
+get distinct names, so no theorem loses generality. There is also a new
+build setting, remembered in config.mk like the others: with "make
+HOLLIGHT_VERBOSE=0" the flags "verbose" and "report_timing" are initially
+false, so that the informative output of automated rules such as MESON and
+their timing reports are not printed until the flags are set to true. The
+default, 1, keeps the old behaviour. The Groebner basis procedure now
+prints its progress through "remark", so that it is silenced too. With
+this setting, loading hol.sh prints only the OCaml and Camlp5 banners.
+
+The build settings are now compiled into a small generated module
+hol_config.ml, linked into ocaml-hol and into hol_lib.cma/cmxa, so that
+they also apply to programs linked with hol_lib such as the unit tests.
+Changing a setting only recompiles that module and relinks. At runtime the
+environment variables HOLLIGHT_VERBOSE and HOLLIGHT_DEBUG_INFO (0 or 1)
+override the build settings. The script hol.sh no longer exports any
+build setting; "hol.sh -help" lists them.
+
 Fri 25th Dec 2026       Autoformalization/fourier_transform.ml,
                         Autoformalization/carleson.ml, 100/minkowski.ml,
                         Library/finite_fields.ml
@@ -774,6 +798,7 @@ The lists Multivariate/multivariate_database.ml and
 Multivariate/complex_database.ml have the names of the theorems that the
 files loaded by Multivariate/make.ml and Multivariate/make_complex.ml
 received.
+>>>>>>> c5a0d88b2d138039a37a7656c879bacaaab98c5c
 
 Wed 23rd Dec 2026       Library/ringtheory.ml
 

@@ -535,22 +535,22 @@ let EXISTS_SUBSET_UNION = prove
  (`!t u:A->bool.
         (?s. s SUBSET t UNION u /\ P s) <=>
         (?t' u'. t' SUBSET t /\ u' SUBSET u /\ P(t' UNION u'))`,
-  REWRITE_TAC[MESON[] `(?x. P x /\ Q x) <=> ~(!x. P x ==> ~Q x)`] THEN
+  REWRITE_TAC[MESON[] `(?x:A. P x /\ Q x) <=> ~(!x. P x ==> ~Q x)`] THEN
   REWRITE_TAC[FORALL_SUBSET_UNION] THEN MESON_TAC[]);;
 
 let FORALL_SUBSET_INSERT = prove
  (`!a:A t. (!s. s SUBSET a INSERT t ==> P s) <=>
            (!s. s SUBSET t ==> P s /\ P (a INSERT s))`,
   REPEAT GEN_TAC THEN
-  ONCE_REWRITE_TAC[SET_RULE `a INSERT s = {a} UNION s`] THEN
+  ONCE_REWRITE_TAC[SET_RULE `(a:A) INSERT s = {a} UNION s`] THEN
   REWRITE_TAC[FORALL_SUBSET_UNION; SET_RULE
-   `s SUBSET {a} <=> s = {} \/ s = {a}`] THEN
+   `s SUBSET {a:A} <=> s = {} \/ s = {a}`] THEN
   MESON_TAC[UNION_EMPTY]);;
 
 let EXISTS_SUBSET_INSERT = prove
  (`!a:A t. (?s. s SUBSET a INSERT t /\ P s) <=>
            (?s. s SUBSET t /\ (P s \/ P (a INSERT s)))`,
-  REWRITE_TAC[MESON[] `(?x. P x /\ Q x) <=> ~(!x. P x ==> ~Q x)`] THEN
+  REWRITE_TAC[MESON[] `(?x:A. P x /\ Q x) <=> ~(!x. P x ==> ~Q x)`] THEN
   REWRITE_TAC[FORALL_SUBSET_INSERT] THEN MESON_TAC[]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -1197,7 +1197,7 @@ let UNIONS_OVER_INTERS = prove
 let UNIONS_EQ_INTERS = prove
  (`!f:(A->bool)->bool. UNIONS f = INTERS f <=> ?s. f = {s}`,
   REWRITE_TAC[SET_RULE
-   `(?s. f = {s}) <=> ~(f = {}) /\ !s t. s IN f /\ t IN f ==> s = t`] THEN
+   `(?s:A. f = {s}) <=> ~(f = {}) /\ !s t. s IN f /\ t IN f ==> s = t`] THEN
   SET_TAC[]);;
 
 let EXISTS_UNIQUE_UNIONS_INTERS = prove
@@ -1226,27 +1226,27 @@ let IMAGE_INTERS_SATURATED_GEN = prove
         (!t. t IN g DELETE s ==> {x | x IN u /\ f(x) IN IMAGE f t} SUBSET t)
         ==> IMAGE f (INTERS g) = INTERS (IMAGE (IMAGE f) g)`,
   let lemma = prove
-   (`~(g = {}) /\
+   (`~(g:(A->bool)->bool = {}) /\
      (!t. t IN g ==> t SUBSET u /\ {x | x IN u /\ f(x) IN IMAGE f t} SUBSET t)
-     ==> IMAGE f (INTERS g) = INTERS (IMAGE (IMAGE f) g)`,
+     ==> IMAGE (f:A->B) (INTERS g) = INTERS (IMAGE (IMAGE f) g)`,
     ONCE_REWRITE_TAC[EXTENSION] THEN
     REWRITE_TAC[INTERS_IMAGE; IN_INTERS; IN_IMAGE] THEN
     REWRITE_TAC[LEFT_IMP_EXISTS_THM; IN_ELIM_THM; NOT_IN_EMPTY] THEN
     ONCE_REWRITE_TAC[SWAP_FORALL_THM] THEN
     REWRITE_TAC[IMP_CONJ; FORALL_UNWIND_THM2] THEN SET_TAC[]) in
   REPEAT GEN_TAC THEN ASM_CASES_TAC `(s:A->bool) IN g` THEN
-  ASM_SIMP_TAC[SET_RULE `~(s IN g) ==> g DELETE s = g`] THENL
+  ASM_SIMP_TAC[SET_RULE `~((s:A) IN g) ==> g DELETE s = g`] THENL
    [ALL_TAC; MESON_TAC[lemma]] THEN
   REWRITE_TAC[CONJ_ASSOC] THEN
   DISCH_THEN(CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
   FIRST_X_ASSUM(SUBST1_TAC o MATCH_MP (SET_RULE
-   `x IN s ==> s = x INSERT (s DELETE x)`)) THEN
+   `(x:A) IN s ==> s = x INSERT (s DELETE x)`)) THEN
   REWRITE_TAC[FORALL_IN_INSERT; NOT_INSERT_EMPTY] THEN
   STRIP_TAC THEN ASM_CASES_TAC `g DELETE (s:A->bool) = {}` THEN
   ASM_REWRITE_TAC[IMAGE_CLAUSES; INTERS_0; INTERS_1] THEN
   REWRITE_TAC[IMAGE_CLAUSES; INTERS_INSERT] THEN
   MATCH_MP_TAC(SMT[]
-   `IMAGE f (s INTER t) = IMAGE f s INTER IMAGE f t /\
+   `IMAGE (f:A->B) (s INTER t) = IMAGE f s INTER IMAGE f t /\
     IMAGE f t = u ==> IMAGE f (s INTER t) = IMAGE f s INTER u`) THEN
   CONJ_TAC THENL
    [MATCH_MP_TAC IMAGE_INTER_SATURATED_GEN THEN
@@ -1361,13 +1361,14 @@ let FUNCTION_FACTORS_LEFT_GEN = prove
         (!x y. P x /\ P y /\ g x = g y ==> f x = f y) <=>
         (?h. !x. P x ==> f(x) = h(g x))`,
   ONCE_REWRITE_TAC[MESON[]
-   `(!x. P x ==> f(x) = g(k x)) <=> (!y x. P x /\ y = k x ==> f x = g y)`] THEN
+   `(!x:A. P x ==> f(x):C = g(k x:B)) <=>
+    (!y x. P x /\ y = k x ==> f x = g y)`] THEN
   REWRITE_TAC[GSYM SKOLEM_THM] THEN MESON_TAC[]);;
 
 let FUNCTION_FACTORS_LEFT = prove
  (`!(f:A->B) (g:A->C). (!x y. g x = g y ==> f x = f y) <=> ?h. f = h o g`,
   REWRITE_TAC[FUN_EQ_THM; o_THM;
-   GSYM(REWRITE_RULE[] (ISPEC `\x. T` FUNCTION_FACTORS_LEFT_GEN))]);;
+   GSYM(REWRITE_RULE[] (ISPEC `\x:A. T` FUNCTION_FACTORS_LEFT_GEN))]);;
 
 let FUNCTION_FACTORS_RIGHT_GEN = prove
  (`!P (f:A->C) (g:B->C).
@@ -1606,7 +1607,7 @@ let SUBSET_IMAGE_INJ = prove
             s = IMAGE f u`,
   REPEAT GEN_TAC THEN EQ_TAC THENL [ALL_TAC; MESON_TAC[IMAGE_SUBSET]] THEN
   DISCH_TAC THEN FIRST_ASSUM(MP_TAC o MATCH_MP (SET_RULE
-   `s SUBSET IMAGE f t ==> !x. x IN s ==> ?y. y IN t /\ f y = x`)) THEN
+   `s SUBSET IMAGE (f:A->B) t ==> !x. x IN s ==> ?y. y IN t /\ f y = x`)) THEN
   REWRITE_TAC[SURJECTIVE_ON_RIGHT_INVERSE] THEN
   DISCH_THEN(X_CHOOSE_TAC `g:B->A`) THEN
   EXISTS_TAC `IMAGE (g:B->A) s` THEN ASM SET_TAC[]);;
@@ -1642,7 +1643,7 @@ let FORALL_SUBSET_IMAGE_INJ = prove
              (!x y. x IN t /\ y IN t ==> (f x = f y <=> x = y))
              ==> P(IMAGE f t))`,
   REPEAT GEN_TAC THEN
-  ONCE_REWRITE_TAC[MESON[] `(!t. p t) <=> ~(?t. ~p t)`] THEN
+  ONCE_REWRITE_TAC[MESON[] `(!t:A. p t) <=> ~(?t. ~p t)`] THEN
   REWRITE_TAC[NOT_IMP; EXISTS_SUBSET_IMAGE_INJ; GSYM CONJ_ASSOC]);;
 
 let EXISTS_FINITE_SUBSET_IMAGE_INJ = prove
@@ -1662,7 +1663,7 @@ let FORALL_FINITE_SUBSET_IMAGE_INJ = prove
              (!x y. x IN t /\ y IN t ==> (f x = f y <=> x = y))
              ==> P(IMAGE f t))`,
   REPEAT GEN_TAC THEN
-  ONCE_REWRITE_TAC[MESON[] `(!t. p t) <=> ~(?t. ~p t)`] THEN
+  ONCE_REWRITE_TAC[MESON[] `(!t:A. p t) <=> ~(?t. ~p t)`] THEN
   REWRITE_TAC[NOT_IMP; EXISTS_FINITE_SUBSET_IMAGE_INJ; GSYM CONJ_ASSOC]);;
 
 let EXISTS_FINITE_SUBSET_IMAGE = prove
@@ -1678,7 +1679,7 @@ let FORALL_FINITE_SUBSET_IMAGE = prove
         (!t. FINITE t /\ t SUBSET IMAGE f s ==> P t) <=>
         (!t. FINITE t /\ t SUBSET s ==> P(IMAGE f t))`,
   REPEAT GEN_TAC THEN
-  ONCE_REWRITE_TAC[MESON[] `(!x. P x) <=> ~(?x. ~P x)`] THEN
+  ONCE_REWRITE_TAC[MESON[] `(!x:A. P x) <=> ~(?x. ~P x)`] THEN
   REWRITE_TAC[NOT_IMP; GSYM CONJ_ASSOC; EXISTS_FINITE_SUBSET_IMAGE]);;
 
 let FINITE_SUBSET_IMAGE = prove
@@ -1772,7 +1773,7 @@ let UNIONS_IN_CHAIN = prove
   ASM_REWRITE_TAC[UNIONS_0; IN_INSERT; UNION_EMPTY] THEN
   DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC(MESON[]
-   `s UNION t = s \/ s UNION t = t
+   `s UNION t = s \/ s UNION t = (t:A->bool)
     ==> t IN f ==> s UNION t = s \/ s UNION t IN f`) THEN
   ASM SET_TAC[]);;
 
@@ -1790,7 +1791,7 @@ let INTERS_IN_CHAIN = prove
   ASM_REWRITE_TAC[INTERS_0; IN_INSERT; INTER_UNIV] THEN
   DISCH_THEN(fun th -> STRIP_TAC THEN MP_TAC th) THEN
   ASM_REWRITE_TAC[] THEN MATCH_MP_TAC(MESON[]
-   `s INTER t = s \/ s INTER t = t
+   `s INTER t = s \/ s INTER t = (t:A->bool)
     ==> t IN f ==> s INTER t = s \/ s INTER t IN f`) THEN
   ASM SET_TAC[]);;
 
@@ -2191,11 +2192,12 @@ let HAS_SIZE_UNIONS = prove
   ASM_SIMP_TAC[CARD_CLAUSES] THEN
   DISCH_THEN(CONJUNCTS_THEN2 (SUBST1_TAC o SYM) STRIP_ASSUME_TAC) THEN
   REWRITE_TAC[SET_RULE
-   `UNIONS {t y | y IN x INSERT s} = t x UNION UNIONS {t y | y IN s}`] THEN
+   `UNIONS {t y | y IN x INSERT s} =
+    t (x:A) UNION UNIONS {t y | y IN s}:B->bool`] THEN
   REWRITE_TAC[ARITH_RULE `SUC a * b = b + a * b`] THEN
   MATCH_MP_TAC HAS_SIZE_UNION THEN ASM_SIMP_TAC[IN_INSERT] THEN
   REWRITE_TAC[SET_RULE
-   `DISJOINT a (UNIONS s) <=> !x. x IN s ==> DISJOINT a x`] THEN
+   `DISJOINT (a:A->bool) (UNIONS s) <=> !x. x IN s ==> DISJOINT a x`] THEN
   ASM_SIMP_TAC[IN_ELIM_THM; LEFT_IMP_EXISTS_THM] THEN
   ASM_SMT_TAC[IN_INSERT]);;
 
@@ -2211,7 +2213,7 @@ let HAS_SIZE_CLAUSES = prove
  (`(s HAS_SIZE 0 <=> s = {}) /\
    (s HAS_SIZE (SUC n) <=>
         ?(a:A) t. t HAS_SIZE n /\ ~(a IN t) /\ (s = a INSERT t))`,
-  let lemma = SET_RULE `a IN s ==> (s = a INSERT (s DELETE a))` in
+  let lemma = SET_RULE `(a:A) IN s ==> (s = a INSERT (s DELETE a))` in
   REWRITE_TAC[HAS_SIZE_0] THEN REPEAT STRIP_TAC THEN EQ_TAC THENL
    [REWRITE_TAC[HAS_SIZE_SUC; GSYM MEMBER_NOT_EMPTY] THEN
     MESON_TAC[lemma; IN_DELETE];
@@ -2316,7 +2318,7 @@ let FINITE_CARD_LE_SUBSET = prove
 let CARD_PSUBSET = prove
  (`!(a:A->bool) b. a PSUBSET b /\ FINITE(b) ==> CARD(a) < CARD(b)`,
   REPEAT GEN_TAC THEN REWRITE_TAC[SET_RULE
-   `a PSUBSET b <=> ?x. x IN b /\ ~(x IN a) /\ a SUBSET (b DELETE x)` ] THEN
+   `a PSUBSET b <=> ?x:A. x IN b /\ ~(x IN a) /\ a SUBSET (b DELETE x)` ] THEN
   DISCH_THEN(CONJUNCTS_THEN2 MP_TAC ASSUME_TAC) THEN
   DISCH_THEN(X_CHOOSE_THEN `x:A` STRIP_ASSUME_TAC) THEN
   MATCH_MP_TAC LET_TRANS THEN EXISTS_TAC `CARD(b DELETE (x:A))` THEN
@@ -2339,7 +2341,7 @@ let CARD_UNION_LE = prove
   EXISTS_TAC `CARD(s:A->bool) + CARD(t DIFF s)` THEN
   ASM_SIMP_TAC[LE_ADD_LCANCEL; CARD_SUBSET; SUBSET_DIFF; FINITE_DIFF] THEN
   MATCH_MP_TAC EQ_IMP_LE THEN
-  ONCE_REWRITE_TAC[SET_RULE `s UNION t = s UNION (t DIFF s)`] THEN
+  ONCE_REWRITE_TAC[SET_RULE `s UNION t = s UNION (t DIFF (s:A->bool))`] THEN
   MATCH_MP_TAC CARD_UNION THEN ASM_SIMP_TAC[FINITE_DIFF] THEN SET_TAC[]);;
 
 let FINITE_CARD_LE_UNION = prove
@@ -2357,17 +2359,19 @@ let CARD_UNIONS_LE = prove
   REWRITE_TAC[GSYM CONJ_ASSOC] THEN
   ONCE_REWRITE_TAC[IMP_CONJ] THEN REWRITE_TAC[RIGHT_FORALL_IMP_THM] THEN
   MATCH_MP_TAC FINITE_INDUCT_STRONG THEN CONJ_TAC THEN
-  REWRITE_TAC[SET_RULE `UNIONS {t x | x IN {}} = {}`; CARD_CLAUSES; LE_0] THEN
+  REWRITE_TAC[SET_RULE
+    `UNIONS {t (x:A) | x IN {}} = {}:B->bool`; CARD_CLAUSES; LE_0] THEN
   REPEAT GEN_TAC THEN STRIP_TAC THEN REPEAT GEN_TAC THEN
   ASM_SIMP_TAC[CARD_CLAUSES; FINITE_RULES] THEN
   DISCH_THEN(CONJUNCTS_THEN2 (SUBST_ALL_TAC o SYM) ASSUME_TAC) THEN
   REWRITE_TAC[SET_RULE
-   `UNIONS {t x | x IN a INSERT s} = t(a) UNION UNIONS {t x | x IN s}`] THEN
+   `UNIONS {t x | x IN a INSERT s} =
+    t(a:A) UNION UNIONS {t x | x IN s}:B->bool`] THEN
   MATCH_MP_TAC LE_TRANS THEN EXISTS_TAC
    `CARD((t:A->B->bool) x) + CARD(UNIONS {(t:A->B->bool) y | y IN s})` THEN
   CONJ_TAC THENL
    [MATCH_MP_TAC CARD_UNION_LE THEN ASM_SIMP_TAC[IN_INSERT] THEN
-    REWRITE_TAC[SET_RULE `{t x | x IN s} = IMAGE t s`] THEN
+    REWRITE_TAC[SET_RULE `{t x | x IN s} = IMAGE (t:A->B) s`] THEN
     ASM_SIMP_TAC[FINITE_FINITE_UNIONS; FINITE_IMAGE; FORALL_IN_IMAGE;
                  IN_INSERT];
     MATCH_MP_TAC(ARITH_RULE `a <= n /\ b <= x * n ==> a + b <= SUC x * n`) THEN
@@ -2378,10 +2382,10 @@ let CARD_UNION_GEN = prove
         FINITE s /\ FINITE t
         ==> CARD(s UNION t) = (CARD(s) + CARD(t)) - CARD(s INTER t)`,
   REPEAT STRIP_TAC THEN
-  ONCE_REWRITE_TAC[SET_RULE `s UNION t = s UNION (t DIFF s)`] THEN
+  ONCE_REWRITE_TAC[SET_RULE `s UNION t = s UNION (t DIFF (s:A->bool))`] THEN
   ASM_SIMP_TAC[ARITH_RULE `x:num <= y ==> (a + y) - x = a + (y - x)`;
                CARD_SUBSET; INTER_SUBSET; GSYM CARD_DIFF] THEN
-  REWRITE_TAC[SET_RULE `t DIFF (s INTER t) = t DIFF s`] THEN
+  REWRITE_TAC[SET_RULE `t DIFF (s INTER t) = t DIFF (s:A->bool)`] THEN
   MATCH_MP_TAC CARD_UNION THEN ASM_SIMP_TAC[FINITE_DIFF] THEN SET_TAC[]);;
 
 let CARD_UNION_OVERLAP_EQ = prove
@@ -2493,7 +2497,7 @@ let FORALL_SMALL_SUBSET_IMAGE_INJ = prove
          (!x y. x IN t /\ y IN t ==> (f x = f y <=> x = y))
          ==> P (IMAGE f t))`,
   REPEAT GEN_TAC THEN
-  ONCE_REWRITE_TAC[MESON[] `(!t. p t) <=> ~(?t. ~p t)`] THEN
+  ONCE_REWRITE_TAC[MESON[] `(!t:A. p t) <=> ~(?t. ~p t)`] THEN
   REWRITE_TAC[NOT_IMP; EXISTS_SMALL_SUBSET_IMAGE_INJ; GSYM CONJ_ASSOC]);;
 
 let EXISTS_SMALL_SUBSET_IMAGE = prove
@@ -2510,7 +2514,7 @@ let FORALL_SMALL_SUBSET_IMAGE = prove
     (!t. FINITE t /\ CARD t < n /\ t SUBSET IMAGE f s ==> P t) <=>
     (!t. FINITE t /\ CARD t < n /\ t SUBSET s ==> P (IMAGE f t))`,
   REPEAT GEN_TAC THEN
-  ONCE_REWRITE_TAC[MESON[] `(!t. p t) <=> ~(?t. ~p t)`] THEN
+  ONCE_REWRITE_TAC[MESON[] `(!t:A. p t) <=> ~(?t. ~p t)`] THEN
   REWRITE_TAC[NOT_IMP; EXISTS_SMALL_SUBSET_IMAGE; GSYM CONJ_ASSOC]);;
 
 let CARD_IMAGE_LE2 = prove
@@ -2581,7 +2585,7 @@ let CHOOSE_SUBSET_BETWEEN = prove
     ASM_SIMP_TAC[CARD_DIFF; ARITH_RULE `n:num <= m ==> n - x <= m - x`] THEN
     MATCH_MP_TAC(TAUT `~p ==> p ==> q`) THEN
     ASM_MESON_TAC[FINITE_UNION; FINITE_SUBSET; SET_RULE
-     `u SUBSET (u DIFF s) UNION s`];
+     `u SUBSET (u DIFF s) UNION (s:A->bool)`];
     DISCH_THEN(X_CHOOSE_THEN `t:A->bool` STRIP_ASSUME_TAC) THEN
     EXISTS_TAC `s UNION t:A->bool` THEN
     REPEAT(CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC]) THEN
@@ -2651,7 +2655,7 @@ let INVOLUTION_EVEN_FIXPOINTS = prove
   `EVEN(CARD({x:A | x IN s /\ f x = x} UNION {x | x IN s /\ ~(f x = x)}))` THEN
   CONJ_TAC THENL [ALL_TAC; AP_TERM_TAC THEN AP_TERM_TAC THEN SET_TAC[]] THEN
   ASM_SIMP_TAC[EVEN_ADD; CARD_UNION; FINITE_RESTRICT; SET_RULE
-   `{x | x IN s /\ P x} INTER {x | x IN s /\ ~P x} = {}`] THEN
+   `{x:A | x IN s /\ P x} INTER {x | x IN s /\ ~P x} = {}`] THEN
   REWRITE_TAC[TAUT `(p <=> (p <=> q)) <=> q`] THEN
   MATCH_MP_TAC INVOLUTION_EVEN_NOFIXPOINTS THEN
   EXISTS_TAC `f:A->A` THEN ASM_SIMP_TAC[FINITE_RESTRICT] THEN
@@ -2680,7 +2684,7 @@ let HAS_SIZE_PRODUCT_DEPENDENT = prove
   STRIP_TAC THEN FIRST_X_ASSUM(MP_TAC o SPEC `CARD(s:A->bool)`) THEN
   ASM_REWRITE_TAC[MULT_CLAUSES] THEN DISCH_TAC THEN
   REWRITE_TAC[SET_RULE
-    `{(x,y) | (x = a \/ x IN s) /\ y IN t(x)} =
+    `{(x:A,y:B) | (x = a \/ x IN s) /\ y IN t(x)} =
      {(x,y) | x IN s /\ y IN t(x)} UNION
      IMAGE (\y. (a,y)) (t a)`] THEN
   MATCH_MP_TAC HAS_SIZE_UNION THEN
@@ -2769,7 +2773,8 @@ let CROSS_EQ_EMPTY = prove
   MESON_TAC[]);;
 
 let CROSS_EMPTY = prove
- (`(!s:A->bool. s CROSS {} = {}) /\ (!t:B->bool. {} CROSS t = {})`,
+ (`(!s:A->bool. s CROSS ({}:B->bool) = {}) /\
+   (!t:B->bool. ({}:A->bool) CROSS t = {})`,
   REWRITE_TAC[CROSS_EQ_EMPTY]);;
 
 let CROSS_SING = prove
@@ -3100,7 +3105,7 @@ let CARTESIAN_PRODUCT_EQ_EMPTY = prove
         cartesian_product k s = {} <=> ?i. i IN k /\ s i = {}`,
   REPEAT GEN_TAC THEN GEN_REWRITE_TAC LAND_CONV [EXTENSION] THEN
   REWRITE_TAC[SET_RULE
-   `(?i. i IN k /\ s i = {}) <=> ~(!i. ?a. i IN k ==> a IN s i)`] THEN
+   `(?i:A. i IN k /\ s i = {}) <=> ~(!i. ?a:B. i IN k ==> a IN s i)`] THEN
   REWRITE_TAC[SKOLEM_THM; NOT_EXISTS_THM; cartesian_product] THEN
   REWRITE_TAC[IN_ELIM_THM; NOT_IN_EMPTY] THEN EQ_TAC THEN
   DISCH_TAC THEN X_GEN_TAC `f:K->A` THEN
@@ -3139,7 +3144,7 @@ let SUBSET_CARTESIAN_PRODUCT = prove
   EQ_TAC THENL [ALL_TAC; MESON_TAC[]] THEN FIRST_X_ASSUM(MP_TAC o
     GEN_REWRITE_RULE RAND_CONV [CARTESIAN_PRODUCT_EQ_EMPTY]) THEN
   REWRITE_TAC[SET_RULE
-   `~(?i. i IN k /\ s i = {}) <=> (!i. ?a. i IN k ==> a IN s i)`] THEN
+   `~(?i:A. i IN k /\ s i = {}) <=> (!i. ?a:B. i IN k ==> a IN s i)`] THEN
   REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM] THEN
   X_GEN_TAC `z:K->A` THEN DISCH_TAC THEN DISCH_TAC THEN
   X_GEN_TAC `i:K` THEN DISCH_TAC THEN X_GEN_TAC `x:A` THEN DISCH_TAC THEN
@@ -3201,7 +3206,7 @@ let IMAGE_PROJECTION_CARTESIAN_PRODUCT = prove
   X_GEN_TAC `x:A` THEN DISCH_TAC THEN FIRST_X_ASSUM(MP_TAC o
     GEN_REWRITE_RULE RAND_CONV [CARTESIAN_PRODUCT_EQ_EMPTY]) THEN
   REWRITE_TAC[SET_RULE
-   `~(?i. i IN k /\ s i = {}) <=> (!i. ?a. i IN k ==> a IN s i)`] THEN
+   `~(?i:A. i IN k /\ s i = {}) <=> (!i. ?a:B. i IN k ==> a IN s i)`] THEN
   REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM] THEN
   X_GEN_TAC `z:K->A` THEN DISCH_TAC THEN
   REWRITE_TAC[IN_IMAGE; IN_ELIM_THM] THEN
@@ -3222,7 +3227,7 @@ let FORALL_CARTESIAN_PRODUCT_ELEMENTS = prove
   FIRST_ASSUM(MP_TAC o GEN_REWRITE_RULE RAND_CONV
    [CARTESIAN_PRODUCT_EQ_EMPTY]) THEN
   REWRITE_TAC[SKOLEM_THM; LEFT_IMP_EXISTS_THM; SET_RULE
-     `~(?i. i IN k /\ s i = {}) <=> (!i. ?x. i IN k ==> x IN s i)`] THEN
+     `~(?i:A. i IN k /\ s i = {}) <=> (!i. ?x:B. i IN k ==> x IN s i)`] THEN
   X_GEN_TAC `z:K->A` THEN DISCH_TAC THEN
   MAP_EVERY X_GEN_TAC [`i:K`; `x:A`] THEN STRIP_TAC THEN
   FIRST_X_ASSUM(MP_TAC o SPECL
@@ -3519,11 +3524,12 @@ let FINITE_RESTRICTED_POWERSET = prove
         FINITE {t | t SUBSET s /\ t HAS_SIZE n} <=>
         FINITE s \/ n = 0`,
   REPEAT GEN_TAC THEN ASM_CASES_TAC `n = 0` THEN ASM_REWRITE_TAC[] THENL
-   [REWRITE_TAC[HAS_SIZE_0; SET_RULE `t SUBSET s /\ t = {} <=> t = {}`] THEN
+   [REWRITE_TAC[HAS_SIZE_0; SET_RULE
+     `t SUBSET s /\ t = {} <=> t = {}:A->bool`] THEN
     REWRITE_TAC[SING_GSPEC; FINITE_SING];
     ASM_CASES_TAC `FINITE(s:A->bool)` THEN ASM_REWRITE_TAC[] THENL
      [ONCE_REWRITE_TAC[SET_RULE
-       `{x | P x /\ Q x} = {x | x IN {y | P y} /\ Q x}`] THEN
+       `{x:A | P x /\ Q x} = {x | x IN {y | P y} /\ Q x}`] THEN
       ASM_SIMP_TAC[FINITE_RESTRICT; FINITE_POWERSET];
       DISCH_TAC THEN SUBGOAL_THEN `FINITE(s:A->bool)`
       MP_TAC THENL [ALL_TAC; ASM_REWRITE_TAC[]] THEN
@@ -3533,7 +3539,7 @@ let FINITE_RESTRICTED_POWERSET = prove
        [ASM_SIMP_TAC[FINITE_UNIONS; FORALL_IN_GSPEC] THEN SIMP_TAC[HAS_SIZE];
         GEN_REWRITE_TAC I [SUBSET] THEN X_GEN_TAC `x:A` THEN DISCH_TAC THEN
         REWRITE_TAC[UNIONS_GSPEC; IN_ELIM_THM] THEN
-        ONCE_REWRITE_TAC[SET_RULE `P /\ x IN t <=> {x} SUBSET t /\ P`] THEN
+        ONCE_REWRITE_TAC[SET_RULE `P /\ (x:A) IN t <=> {x} SUBSET t /\ P`] THEN
         MATCH_MP_TAC CHOOSE_SUBSET_BETWEEN THEN
         ASM_REWRITE_TAC[SING_SUBSET; FINITE_SING; CARD_SING] THEN
         ASM_SIMP_TAC[LE_1]]]]);;
@@ -3706,7 +3712,7 @@ let FINITE_REAL_INTERVAL = prove
         (a <= x /\ x <= b <=> (a < x /\ x < b) \/ ~(b <= a) /\ x = a \/
         ~(b <= a) /\ x = b)`]] THEN
   ASM_REWRITE_TAC[FINITE_UNION; SET_RULE
-   `{x | p x \/ q x} = {x | p x} UNION {x | q x}`] THEN
+   `{x:A | p x \/ q x} = {x | p x} UNION {x | q x}`] THEN
   ASM_CASES_TAC `b:real <= a` THEN
   ASM_REWRITE_TAC[EMPTY_GSPEC; FINITE_EMPTY]);;
 
@@ -4121,7 +4127,8 @@ let DIFF_UNIONS_PAIRWISE_DISJOINT = prove
         pairwise DISJOINT s /\ t SUBSET s
         ==> UNIONS s DIFF UNIONS t = UNIONS(s DIFF t)`,
   REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC(SET_RULE `t UNION u = s /\ DISJOINT t u ==> s DIFF t = u`) THEN
+  MATCH_MP_TAC(SET_RULE
+    `t UNION u = s /\ DISJOINT t u ==> s DIFF t = (u:A->bool)`) THEN
   CONJ_TAC THENL
    [REWRITE_TAC[GSYM UNIONS_UNION] THEN AP_TERM_TAC THEN ASM SET_TAC[];
     REWRITE_TAC[DISJOINT; INTER_UNIONS; EMPTY_UNIONS; FORALL_IN_GSPEC] THEN
@@ -4150,7 +4157,8 @@ let PSUBSET_UNIONS_PAIRWISE_DISJOINT = prove
         pairwise DISJOINT v /\ u PSUBSET (v DELETE {})
         ==> UNIONS u PSUBSET UNIONS v`,
   REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC(SET_RULE `u SUBSET v /\ ~(v DIFF u = {}) ==> u PSUBSET v`) THEN
+  MATCH_MP_TAC(SET_RULE
+    `u SUBSET v /\ ~(v DIFF u = {}) ==> u PSUBSET (v:A->bool)`) THEN
   CONJ_TAC THENL [ASM SET_TAC[]; ALL_TAC] THEN
   W(MP_TAC o PART_MATCH (lhand o rand)
       DIFF_UNIONS_PAIRWISE_DISJOINT o lhand o rand o snd) THEN
@@ -4261,7 +4269,8 @@ let ARBITRARY_UNION_OF_COMPLEMENT = prove
   EXISTS_TAC `IMAGE (\c. (:A) DIFF c) u` THEN
   ASM_SIMP_TAC[ARBITRARY; FORALL_IN_IMAGE; COMPL_COMPL] THEN
   ONCE_REWRITE_TAC[UNIONS_INTERS; INTERS_UNIONS] THEN
-  REWRITE_TAC[SET_RULE `{f y | y IN IMAGE g s} = IMAGE (\x. f(g x)) s`] THEN
+  REWRITE_TAC[SET_RULE
+    `{f y | y IN IMAGE g s} = IMAGE (\x:A. f(g x:B):C) s`] THEN
   ASM_REWRITE_TAC[IMAGE_ID; COMPL_COMPL]);;
 
 let ARBITRARY_INTERSECTION_OF_COMPLEMENT = prove
@@ -4364,12 +4373,14 @@ let ARBITRARY_INTERSECTION_OF_UNION_EQ = prove
         (!s t. P s /\ P t ==> (ARBITRARY INTERSECTION_OF P) (s UNION t))`,
   ONCE_REWRITE_TAC[ARBITRARY_INTERSECTION_OF_COMPLEMENT] THEN
   REWRITE_TAC[SET_RULE
-    `UNIV DIFF (s UNION t) = (UNIV DIFF s) INTER (UNIV DIFF t)`] THEN
-  REWRITE_TAC[MESON[COMPL_COMPL] `(!s. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
+    `UNIV DIFF (s UNION t) = (UNIV DIFF s) INTER (UNIV DIFF (t:A->bool))`] THEN
+  REWRITE_TAC[MESON[COMPL_COMPL]
+    `(!s:A->bool. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
   REWRITE_TAC[ARBITRARY_UNION_OF_INTER_EQ] THEN
   REWRITE_TAC[SET_RULE
-   `s INTER t = UNIV DIFF ((UNIV DIFF s) UNION (UNIV DIFF t))`] THEN
-  REWRITE_TAC[MESON[COMPL_COMPL] `(!s. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
+   `s INTER t = UNIV DIFF ((UNIV DIFF s) UNION (UNIV DIFF (t:A->bool)))`] THEN
+  REWRITE_TAC[MESON[COMPL_COMPL]
+    `(!s:A->bool. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
   REWRITE_TAC[COMPL_COMPL]);;
 
 let ARBITRARY_INTERSECTION_OF_UNION = prove
@@ -4406,7 +4417,8 @@ let FINITE_UNION_OF_COMPLEMENT = prove
   EXISTS_TAC `IMAGE (\c. (:A) DIFF c) u` THEN
   ASM_SIMP_TAC[FINITE_IMAGE; FORALL_IN_IMAGE; COMPL_COMPL] THEN
   ONCE_REWRITE_TAC[UNIONS_INTERS; INTERS_UNIONS] THEN
-  REWRITE_TAC[SET_RULE `{f y | y IN IMAGE g s} = IMAGE (\x. f(g x)) s`] THEN
+  REWRITE_TAC[SET_RULE
+    `{f y | y IN IMAGE g s} = IMAGE (\x:A. f(g x:B):C) s`] THEN
   ASM_REWRITE_TAC[IMAGE_ID; COMPL_COMPL]);;
 
 let FINITE_INTERSECTION_OF_COMPLEMENT = prove
@@ -4509,12 +4521,14 @@ let FINITE_INTERSECTION_OF_UNION_EQ = prove
         (!s t. P s /\ P t ==> (FINITE INTERSECTION_OF P) (s UNION t))`,
   ONCE_REWRITE_TAC[FINITE_INTERSECTION_OF_COMPLEMENT] THEN
   REWRITE_TAC[SET_RULE
-    `UNIV DIFF (s UNION t) = (UNIV DIFF s) INTER (UNIV DIFF t)`] THEN
-  REWRITE_TAC[MESON[COMPL_COMPL] `(!s. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
+    `UNIV DIFF (s UNION t) = (UNIV DIFF s) INTER (UNIV DIFF (t:A->bool))`] THEN
+  REWRITE_TAC[MESON[COMPL_COMPL]
+    `(!s:A->bool. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
   REWRITE_TAC[FINITE_UNION_OF_INTER_EQ] THEN
   REWRITE_TAC[SET_RULE
-   `s INTER t = UNIV DIFF ((UNIV DIFF s) UNION (UNIV DIFF t))`] THEN
-  REWRITE_TAC[MESON[COMPL_COMPL] `(!s. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
+   `s INTER t = UNIV DIFF ((UNIV DIFF s) UNION (UNIV DIFF (t:A->bool)))`] THEN
+  REWRITE_TAC[MESON[COMPL_COMPL]
+    `(!s:A->bool. P(UNIV DIFF s)) <=> (!s. P s)`] THEN
   REWRITE_TAC[COMPL_COMPL]);;
 
 let FINITE_INTERSECTION_OF_UNION = prove
@@ -5143,7 +5157,7 @@ let REAL_SUP_EQ_INF = prove
        ==> (sup s = inf s <=> ?a. s = {a})`,
   REPEAT STRIP_TAC THEN EQ_TAC THENL
    [DISCH_TAC THEN EXISTS_TAC `sup s` THEN MATCH_MP_TAC
-     (SET_RULE `~(s = {}) /\ (!x. x IN s ==> x = a) ==> s = {a}`) THEN
+     (SET_RULE `~(s = {}) /\ (!x:A. x IN s ==> x = a) ==> s = {a}`) THEN
     ASM_REWRITE_TAC[GSYM REAL_LE_ANTISYM] THEN
     ASM_MESON_TAC[SUP; REAL_ABS_BOUNDS; INF];
     STRIP_TAC THEN

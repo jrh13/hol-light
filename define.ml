@@ -12,13 +12,13 @@ needs "cart.ml";;
 
 let CASEWISE_DEF = new_recursive_definition list_RECURSION
  `(CASEWISE [] f x = @y. T) /\
-  (CASEWISE (CONS h t) f x =
+  (CASEWISE (CONS (h:(P->A)#(C->P->B)) t) f x =
         if ?y. FST h y = x then SND h f (@y. FST h y = x)
         else CASEWISE t f x)`;;
 
 let CASEWISE = prove
- (`(CASEWISE [] f x = @y. T) /\
-   (CASEWISE (CONS (s,t) clauses) f x =
+ (`(CASEWISE ([]:((P->A)#(C->P->B))list) f x = @y. T) /\
+   (CASEWISE (CONS (s:P->A,t:C->P->B) clauses) f x =
         if ?y. s y = x then t f (@y. s y = x) else CASEWISE clauses f x)`,
   REWRITE_TAC[CASEWISE_DEF]);;
 
@@ -27,7 +27,7 @@ let CASEWISE = prove
 (* ------------------------------------------------------------------------- *)
 
 let CASEWISE_CASES = prove
- (`!clauses c x.
+ (`!clauses:((P->A)#(C->P->B))list c x.
     (?s t a. MEM (s,t) clauses /\ (s a = x) /\
              (CASEWISE clauses c x = t c a)) \/
     ~(?s t a. MEM (s,t) clauses /\ (s a = x)) /\
@@ -49,7 +49,7 @@ let CASEWISE_WORKS = prove
 (* ------------------------------------------------------------------------- *)
 
 let admissible = new_definition
- `admissible(<<) p s t <=>
+ `admissible((<<):A->D->bool) (p:(A->B)->P->bool) s (t:(A->B)->P->C) <=>
         !f g a. p f a /\ p g a /\ (!z. z << s(a) ==> (f z = g z))
                 ==> (t f a = t g a)`;;
 
@@ -63,7 +63,7 @@ let tailadmissible = new_definition
                                     if P f a then f(G f a) else H f a))`;;
 
 let superadmissible = new_definition
- `superadmissible(<<) p s t <=>
+ `superadmissible((<<):A->A->bool) (p:(A->B)->P->bool) s t <=>
         admissible(<<) (\f a. T) s p ==> tailadmissible(<<) p s t`;;
 
 (* ------------------------------------------------------------------------- *)
@@ -71,7 +71,7 @@ let superadmissible = new_definition
 (* ------------------------------------------------------------------------- *)
 
 let MATCH_SEQPATTERN = prove
- (`_MATCH x (_SEQPATTERN r s) =
+ (`_MATCH (x:A) (_SEQPATTERN r s):B =
    if ?y. r x y then _MATCH x r else _MATCH x s`,
   REWRITE_TAC[_MATCH; _SEQPATTERN] THEN MESON_TAC[]);;
 
@@ -80,7 +80,7 @@ let MATCH_SEQPATTERN = prove
 (* ------------------------------------------------------------------------- *)
 
 let ADMISSIBLE_CONST = prove
- (`!p s c. admissible(<<) p s (\f. c)`,
+ (`!p s:P->D c:P->C. admissible((<<):A->D->bool) p s (\f:A->B. c)`,
   REWRITE_TAC[admissible]);;
 
 let ADMISSIBLE_BASE = prove
@@ -119,13 +119,15 @@ let ADMISSIBLE_COND = prove
         admissible(<<) p s P /\
         admissible(<<) (\f x. p f x /\ P f x) s h /\
         admissible(<<) (\f x. p f x /\ ~P f x) s k
-        ==> admissible(<<) p s (\f x:P. if P f x then h f x else k f x)`,
+        ==> admissible((<<):A->D->bool) p s
+                       (\f:A->B x:P. if P f x then h f x else k f x:C)`,
   SMT_TAC[admissible]);;
 
 let ADMISSIBLE_MATCH = prove
  (`!(<<) p s e c.
         admissible(<<) p s e /\ admissible(<<) p s (\f x. c f x (e f x))
-        ==> admissible(<<) p s (\f x:P. _MATCH (e f x) (c f x))`,
+        ==> admissible((<<):A->D->bool) p s
+                       (\f:A->B x:P. _MATCH (e f x:E) (c f x):C)`,
   REWRITE_TAC[admissible; _MATCH] THEN
   REPEAT STRIP_TAC THEN REPEAT COND_CASES_TAC THEN ASM_SMT_TAC[]);;
 
@@ -136,7 +138,8 @@ let ADMISSIBLE_SEQPATTERN = prove
                        (\f x. c1 f x (e f x)) /\
         admissible(<<) (\f x. p f x /\ ~(?y. c1 f x (e f x) y)) s
                        (\f x. c2 f x (e f x))
-        ==> admissible(<<) p s (\f x. _SEQPATTERN (c1 f x) (c2 f x) (e f x))`,
+        ==> admissible((<<):A->D->bool) p s
+              (\f:A->B x. _SEQPATTERN (c1 f x) (c2 f x) (e f x:E):C->bool)`,
   REWRITE_TAC[_SEQPATTERN; admissible] THEN SMT_TAC[]);;
 
 let ADMISSIBLE_UNGUARDED_PATTERN = prove
@@ -145,9 +148,9 @@ let ADMISSIBLE_UNGUARDED_PATTERN = prove
       admissible (<<) p s e /\
       admissible (<<) (\f x. p f x /\ pat f x = e f x) s t /\
       admissible (<<) (\f x. p f x /\ pat f x = e f x) s y
-        ==> admissible(<<) p s
-             (\f x:P. _UNGUARDED_PATTERN (GEQ (pat f x) (e f x))
-                                         (GEQ (t f x) (y f x)))`,
+        ==> admissible((<<):A->D->bool) p s
+             (\f:A->B x:P. _UNGUARDED_PATTERN (GEQ (pat f x:E) (e f x))
+                                              (GEQ (t f x:C) (y f x)))`,
   SMT_TAC[GEQ_DEF; _UNGUARDED_PATTERN; admissible]);;
 
 let ADMISSIBLE_GUARDED_PATTERN = prove
@@ -157,17 +160,17 @@ let ADMISSIBLE_GUARDED_PATTERN = prove
       admissible (<<) (\f x. p f x /\ pat f x = e f x /\ q f x) s t /\
       admissible (<<) (\f x. p f x /\ pat f x = e f x) s q /\
       admissible (<<) (\f x. p f x /\ pat f x = e f x /\ q f x) s y
-        ==> admissible(<<) p s
-             (\f x:P. _GUARDED_PATTERN (GEQ (pat f x) (e f x))
-                                       (q f x)
-                                       (GEQ (t f x) (y f x)))`,
+        ==> admissible((<<):A->D->bool) p s
+             (\f:A->B x:P. _GUARDED_PATTERN (GEQ (pat f x:E) (e f x))
+                                            (q f x)
+                                            (GEQ (t f x:C) (y f x)))`,
   REPEAT GEN_TAC THEN
   REWRITE_TAC[admissible; FORALL_PAIR_THM; _GUARDED_PATTERN] THEN
   REWRITE_TAC[GEQ_DEF] THEN REPEAT STRIP_TAC THEN
   REPEAT(MATCH_MP_TAC(TAUT `(a <=> a') /\ (a /\ a' ==> (b <=> b'))
                             ==> (a /\ b <=> a' /\ b')`) THEN
          REPEAT STRIP_TAC) THEN
-  TRY(MATCH_MP_TAC(MESON[] `x = x' /\ y = y' ==> (x = y <=> x' = y')`)) THEN
+  TRY(MATCH_MP_TAC(MESON[] `x:A = x' /\ y = y' ==> (x = y <=> x' = y')`)) THEN
   ASM_SMT_TAC[]);;
 
 let ADMISSIBLE_NSUM = prove
@@ -191,9 +194,11 @@ let ADMISSIBLE_MAP = prove
         admissible(<<) p s l /\
         admissible (<<) (\f (y,x). p f x /\ MEM y (l f x))
                         (\(y,x). s x) (\f (y,x). h f x y)
-   ==> admissible (<<) p s (\f:A->B x:P. MAP (h f x) (l f x))`,
+   ==> admissible ((<<):A->D->bool) p s
+                  (\f:A->B x:P. MAP (h f x:E->C) (l f x))`,
   REWRITE_TAC[admissible; FORALL_PAIR_THM] THEN REPEAT STRIP_TAC THEN
-  MATCH_MP_TAC(MESON[] `x = y /\ MAP f x = MAP g x ==> MAP f x = MAP g y`) THEN
+  MATCH_MP_TAC(MESON[]
+    `x = y /\ MAP (f:A->B) x = MAP g x ==> MAP f x = MAP g y`) THEN
   CONJ_TAC THENL [ASM_MESON_TAC[]; ALL_TAC] THEN
   MATCH_MP_TAC MAP_EQ THEN REWRITE_TAC[GSYM ALL_MEM] THEN
   REPEAT STRIP_TAC THEN FIRST_X_ASSUM MATCH_MP_TAC THEN
@@ -206,8 +211,9 @@ let ADMISSIBLE_MATCH_SEQPATTERN = prove
                        (\f x. _MATCH (e f x) (c1 f x)) /\
         admissible(<<) (\f x. p f x /\ ~(?y. c1 f x (e f x) y)) s
                        (\f x. _MATCH (e f x) (c2 f x))
-        ==> admissible(<<) p s
-              (\f x:P. _MATCH (e f x) (_SEQPATTERN (c1 f x) (c2 f x)))`,
+        ==> admissible((<<):A->D->bool) p s
+              (\f:A->B x:P. _MATCH (e f x:E)
+                                   (_SEQPATTERN (c1 f x) (c2 f x)):C)`,
   REWRITE_TAC[MATCH_SEQPATTERN; ADMISSIBLE_COND]);;
 
 (* ------------------------------------------------------------------------- *)
@@ -233,7 +239,7 @@ let ADMISSIBLE_IMP_SUPERADMISSIBLE = prove
   ASM_REWRITE_TAC[] THEN ASM_MESON_TAC[]);;
 
 let SUPERADMISSIBLE_CONST = prove
- (`!p s c. superadmissible(<<) p s (\f. c)`,
+ (`!p s:P->A c:P->B. superadmissible(<<) p s (\f. c)`,
   REPEAT GEN_TAC THEN
   MATCH_MP_TAC ADMISSIBLE_IMP_SUPERADMISSIBLE THEN
   REWRITE_TAC[ADMISSIBLE_CONST]);;
@@ -290,8 +296,9 @@ let SUPERADMISSIBLE_MATCH_SEQPATTERN = prove
                             (\f x. _MATCH (e f x) (c1 f x)) /\
         superadmissible(<<) (\f x. p f x /\ ~(?y. c1 f x (e f x) y)) s
                             (\f x. _MATCH (e f x) (c2 f x))
-        ==> superadmissible(<<) p s
-              (\f x:P. _MATCH (e f x) (_SEQPATTERN (c1 f x) (c2 f x)))`,
+        ==> superadmissible((<<):A->A->bool) p s
+              (\f:A->B x:P. _MATCH (e f x:E)
+                                   (_SEQPATTERN (c1 f x) (c2 f x)))`,
   REWRITE_TAC[MATCH_SEQPATTERN; SUPERADMISSIBLE_COND]);;
 
 let SUPERADMISSIBLE_MATCH_UNGUARDED_PATTERN = prove
@@ -350,13 +357,13 @@ let SUPERADMISSIBLE_MATCH_GUARDED_PATTERN = prove
 
 let WF_REC_TAIL_GENERAL' = prove
  (`!P G H H'.
-         WF (<<) /\
+         WF((<<):A->A->bool) /\
          (!f g x. (!z. z << x ==> (f z = g z))
                   ==> (P f x <=> P g x) /\
                       (G f x = G g x) /\ (H' f x = H' g x)) /\
          (!f x y. P f x /\ y << G f x ==> y << x) /\
          (!f x. H f x = if P f x then f(G f x) else H' f x)
-         ==> ?f. !x. f x = H f x`,
+         ==> ?f:A->B. !x. f x = H f x`,
   REPEAT STRIP_TAC THEN ASM_REWRITE_TAC[] THEN
   MATCH_MP_TAC WF_REC_TAIL_GENERAL THEN ASM_SMT_TAC[]);;
 
@@ -403,7 +410,7 @@ let WF_REC_CASES = prove
 let WF_REC_CASES' = prove
  (`!(<<) clauses.
         WF((<<):A->A->bool) /\
-        ALL (\(s,t). tailadmissible(<<) (\f a. T) s t) clauses
+        ALL (\(s:P->A,t). tailadmissible(<<) (\f a. T) s t) clauses
         ==> ?f:A->B. !x. f x = CASEWISE clauses f x`,
   REWRITE_TAC[WF_REC_CASES; tailadmissible]);;
 
@@ -421,7 +428,7 @@ let RECURSION_CASEWISE = prove
   ASM_REWRITE_TAC[] THEN ASM_SMT_TAC[CASEWISE_WORKS]);;
 
 let RECURSION_CASEWISE_PAIRWISE = prove
- (`!clauses.
+ (`!clauses:((P->A)#((A->B)->P->B))list.
         (?(<<). WF (<<) /\
                 ALL (\(s,t). tailadmissible(<<) (\f a. T) s t) clauses) /\
         ALL (\(s,t). !f x y. (s x = s y) ==> (t f x = t f y)) clauses /\
@@ -429,23 +436,26 @@ let RECURSION_CASEWISE_PAIRWISE = prove
                  clauses
         ==> (?f. ALL (\(s,t). !x. f (s x) = t f x) clauses)`,
   let lemma = prove
-   (`!P. (!x y. P x y ==> P y x)
+   (`!P. (!x:A y. P x y ==> P y x)
          ==> !l. (!x y. MEM x l /\ MEM y l ==> P x y) <=>
                  ALL (\x. P x x) l /\ PAIRWISE P l`,
     REWRITE_TAC[IMP_CONJ; RIGHT_FORALL_IMP_THM; GSYM ALL_MEM] THEN
     REPEAT GEN_TAC THEN DISCH_TAC THEN LIST_INDUCT_TAC THEN
     REWRITE_TAC[PAIRWISE; MEM; GSYM ALL_MEM] THEN ASM_SMT_TAC[])
   and paired_lambda = prove
-   (`(\x. P x) = (\(a,b). P (a,b))`,
+   (`(\x. P x) = (\(a:A,b:B). P (a,b):C)`,
     REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM]) in
   let pth = REWRITE_RULE[FORALL_PAIR_THM; paired_lambda] (ISPEC
-    `\(s,t) (s',t'). !c x:A y:A. (s x = s' y) ==> (t c x = t' c y)` lemma) in
+    `\(s:A->B,t:C->A->D) (s',t').
+       !c x:A y:A. (s x = s' y) ==> (t c x = t' c y)`
+    lemma) in
   let cth = prove(lhand(concl pth),MESON_TAC[]) in
   REWRITE_TAC[GSYM(MATCH_MP pth cth); RIGHT_IMP_FORALL_THM] THEN
   REWRITE_TAC[RECURSION_CASEWISE]);;
 
 let SUPERADMISSIBLE_T = prove
- (`superadmissible(<<) (\f x. T) s t <=> tailadmissible(<<) (\f x. T) s t`,
+ (`superadmissible(<<) (\f:A->B x:P. T) s t <=>
+   tailadmissible(<<) (\f x. T) s t`,
   REWRITE_TAC[superadmissible; admissible]);;
 
 let RECURSION_SUPERADMISSIBLE = REWRITE_RULE[GSYM SUPERADMISSIBLE_T]
@@ -521,7 +531,7 @@ let instantiate_casewise_recursion,
 
   let EXISTS_PAT_CONV =
     let pth = prove
-     (`((?y. _UNGUARDED_PATTERN (GEQ s t) (GEQ z y)) <=> s = t) /\
+     (`((?y:B. _UNGUARDED_PATTERN (GEQ (s:A) t) (GEQ z y)) <=> s = t) /\
        ((?y. _GUARDED_PATTERN (GEQ s t) g (GEQ z y)) <=> g /\ s = t)`,
       REWRITE_TAC[_UNGUARDED_PATTERN; _GUARDED_PATTERN; GEQ_DEF] THEN
       MESON_TAC[]) in
@@ -539,8 +549,8 @@ let instantiate_casewise_recursion,
 
   let HACK_PROFORMA,EACK_PROFORMA =
     let elemma0 = prove
-     (`((!z. GEQ (f z) (g z)) <=> (!x y. GEQ (f(x,y)) (g(x,y)))) /\
-       ((\p. P p) = (\(x,y). P(x,y)))`,
+     (`((!z:X#Y. GEQ (f z) (g z:Z)) <=> (!x y. GEQ (f(x,y)) (g(x,y)))) /\
+       ((\p:U#V. P p:W) = (\(x,y). P(x,y)))`,
       REWRITE_TAC[FUN_EQ_THM; FORALL_PAIR_THM])
     and elemma1 = prove
      (`(!P. (!t:A->B->C#D->E. P t) <=> (!t. P (\a b (c,d). t a b d c))) /\
@@ -602,9 +612,9 @@ let instantiate_casewise_recursion,
 
   let SIMPLIFY_MATCH_WELLDEFINED_TAC =
     let pth0 = MESON[]
-     `(a /\ x = k ==> x = y ==> d) ==> (a /\ x = k /\ y = k ==> d)`
+     `(a /\ x:A = k ==> x = y ==> d) ==> (a /\ x = k /\ y = k ==> d)`
     and pth1 = MESON[]
-     `(a /\ b /\ c /\ x = k ==> x = y ==> d)
+     `(a /\ b /\ c /\ x:A = k ==> x = y ==> d)
       ==> (a /\ x = k /\ b /\ y = k /\ c ==> d)` in
     REPEAT GEN_TAC THEN
     (MATCH_MP_TAC pth1 ORELSE MATCH_MP_TAC pth0) THEN
@@ -689,7 +699,7 @@ let instantiate_casewise_recursion,
   let instantiate_casewise_recursion =
     let EXPAND_PAIRED_ALL_CONV =
       let pth0,pth1 = (CONJ_PAIR o prove)
-       (`(ALL (\(s,t). P s t) [a,b] <=> P a b) /\
+       (`(ALL (\(s:A,t:B). P s t) [a,b] <=> P a b) /\
          (ALL (\(s,t). P s t) (CONS (a,b) l) <=>
           P a b /\ ALL (\(s,t). P s t) l)`,
         REWRITE_TAC[ALL]) in
