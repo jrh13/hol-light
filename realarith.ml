@@ -440,6 +440,18 @@ let REAL_LINEAR_PROVER =
                       (itlist (fun ep1 -> itlist (addup ep1) (lesn@ltsn)) ltsp
                               lts0) in
     linear_ineqs (subtract vars [v]) (les',lts') in
+  (* Eliminating a variable scales the other rows by the pivot, so without   *)
+  (* this the coefficients can grow exponentially in the number of           *)
+  (* eliminations. Dividing each new row by its content (the gcd of the      *)
+  (* numerators over the lcm of the denominators) keeps them small.          *)
+  let primitive_multiplier cs =
+    let g = itlist (fun c g -> gcd_num g (numerator c)) cs num_0
+    and l = itlist (fun c l -> lcm_num l (denominator c)) cs num_1 in
+    if g =/ num_0 then num_1 else l // g in
+  let normalize(t,q as inp) =
+    let k = primitive_multiplier (foldl (fun a _ c -> c::a) [] t) in
+    if k =/ num_1 then inp else
+    linear_cmul k t,Product(Rational_lt k,q) in
   let rec linear_eqs(eqs,les,lts) =
     try find (contradictory (fun x -> x =/ num_0)) eqs with Failure _ ->
     match eqs with
@@ -456,7 +468,7 @@ let REAL_LINEAR_PROVER =
                      and t' = linear_cmul (abs_num c) t
                      and p' = Eqmul(term_of_rat k,p)
                      and q' = Product(Rational_lt(abs_num c),q) in
-                     linear_add e' t',Sum(p',q') in
+                     normalize(linear_add e' t',Sum(p',q')) in
                    linear_eqs(map xform es,map xform les,map xform lts) in
   (* The refutation found is a linear combination of the hypotheses, built *)
   (* up in steps that multiply and add the intermediate results. It is     *)
@@ -468,15 +480,21 @@ let REAL_LINEAR_PROVER =
     | Product(Rational_lt d,p) -> coefficients (c */ d) p acc
     | Eqmul(t,p) -> coefficients (c */ rat_of_term t) p acc
     | _ -> (prf |-> c +/ tryapplyd acc prf num_0) acc in
+  (* The normalization above makes the multipliers fractional, but the      *)
+  (* bootstrapping REAL_ARITH can only check integer constants. A positive  *)
+  (* multiple of a refutation is a refutation, so the coefficients are      *)
+  (* scaled to coprime integers.                                            *)
   let combination prf =
-    let scale (p,c) =
+    let scale k (p,c) =
+      let c = k */ c in
       if c =/ num_1 then p else
       match p with
         Axiom_eq _ -> Eqmul(term_of_rat c,p)
       | _ -> Product(Rational_lt c,p) in
+    let pcs = filter (fun (p,c) -> c <>/ num_0)
+                     (graph(coefficients num_1 prf undefined)) in
     end_itlist (fun p q -> Sum(p,q))
-     (map scale (filter (fun (p,c) -> c <>/ num_0)
-                        (graph(coefficients num_1 prf undefined)))) in
+     (map (scale (primitive_multiplier (map snd pcs))) pcs) in
   let linear_prover =
    fun (eq,le,lt) ->
     let eqs = map2 (fun p n -> p,Axiom_eq n) eq (0--(length eq-1))
