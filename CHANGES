@@ -8,6 +8,17 @@
   * page: https://github.com/jrh13/hol-light/commits/master         *
   * *****************************************************************
 
+Mon 28th Dec 2026       realarith.ml
+
+Made REAL_LINEAR_PROVER divide each row produced by eliminating an
+equation by its content (the gcd of the numerators over the lcm of the
+denominators). The elimination is fraction-free, so without this the
+coefficients could grow exponentially in the number of equations, and
+building the certificate then dominated: one REAL_ARITH_TAC call on 25
+equations with 513-bit coefficients took over 200 seconds. The final
+combination is scaled to coprime integers, so the certificate still has
+only integer multipliers when the input does.
+
 Fri 25th Dec 2026       Autoformalization/fourier_transform.ml,
                         Autoformalization/carleson.ml, 100/minkowski.ml,
                         Library/finite_fields.ml
