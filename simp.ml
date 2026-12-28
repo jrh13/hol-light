@@ -745,6 +745,14 @@ let ONCE_ASM_SIMP_TAC = ASM ONCE_SIMP_TAC;;
 (* Abbreviation tactics.                                                     *)
 (* ------------------------------------------------------------------------- *)
 
+(* When v has no parameters (vs = []), the rewrite is with th = ASSUME(t = v) *)
+(* and can instantiate none of the free variables or type variables of t     *)
+(* (they are in its hypothesis), so it changes an assumption only if t       *)
+(* occurs free in it; the other assumptions are passed through without a     *)
+(* rewriting pass, and RULE_ASSUM_TAC keeps them as they are. With           *)
+(* parameters, th is ASSUME(!vs. t = v vs), which rewrites instances of t,   *)
+(* so then every assumption is rewritten as before.                          *)
+
 let ABBREV_TAC tm =
   let cvs,t = dest_eq tm in
   let v,vs = strip_comb cvs in
@@ -755,10 +763,14 @@ let ABBREV_TAC tm =
   let th2 = SIMPLE_CHOOSE v (SIMPLE_EXISTS v (GENL vs th1)) in
   let th3 = PROVE_HYP (EXISTS(mk_exists(v,eq),rs) (REFL rs)) th2 in
   fun (asl,w as gl) ->
-    let avoids = itlist (union o frees o concl o snd) asl (frees w) in
-    if mem v avoids then failwith "ABBREV_TAC: variable already used" else
+    if vfree_in v w || exists (fun (_,th) -> vfree_in v (concl th)) asl
+    then failwith "ABBREV_TAC: variable already used" else
     CHOOSE_THEN
-     (fun th -> RULE_ASSUM_TAC(PURE_ONCE_REWRITE_RULE[th]) THEN
+     (fun th -> RULE_ASSUM_TAC
+                 (if vs = [] then
+                    (fun ath -> if free_in t (concl ath)
+                                then PURE_ONCE_REWRITE_RULE[th] ath else ath)
+                  else PURE_ONCE_REWRITE_RULE[th]) THEN
                 PURE_ONCE_REWRITE_TAC[th] THEN
                 ASSUME_TAC th)
      th3 gl;;

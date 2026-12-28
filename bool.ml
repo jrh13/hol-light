@@ -62,12 +62,27 @@ let PINST tyin tmin =
 
 (* ------------------------------------------------------------------------- *)
 (* Useful derived deductive rule.                                            *)
+(*                                                                           *)
+(* When ath is c |- c (as made by ASSUME), PROVE_HYP ath bth only puts c     *)
+(* back in place of c, so it returns bth (up to which alpha-variant of c is  *)
+(* the hypothesis). Otherwise concl ath is searched for in the hypotheses of *)
+(* bth, which the kernel keeps sorted by alphaorder (term_union, term_remove *)
+(* and term_image preserve the order), so the search stops at the first     *)
+(* hypothesis that is not smaller.                                          *)
 (* ------------------------------------------------------------------------- *)
 
 let PROVE_HYP ath bth =
-  if exists (aconv (concl ath)) (hyp bth)
-  then EQ_MP (DEDUCT_ANTISYM_RULE ath bth) ath
-  else bth;;
+  let c = concl ath in
+  match hyp ath with
+    [h] when h == c -> bth
+  | _ ->
+    let rec occurs l =
+      match l with
+        [] -> false
+      | h::t -> let k = alphaorder c h in k = 0 || (k > 0 && occurs t) in
+    if occurs (hyp bth)
+    then EQ_MP (DEDUCT_ANTISYM_RULE ath bth) ath
+    else bth;;
 
 (* ------------------------------------------------------------------------- *)
 (* Rules for T                                                               *)

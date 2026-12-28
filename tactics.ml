@@ -273,10 +273,25 @@ let (EVERY_ASSUM: thm_tactic -> tactic) =
 let (FIRST_ASSUM: thm_tactic -> tactic) =
   fun ttac (asl,w as g) -> tryfind (fun (_,th) -> ttac th g) asl;;
 
+(* ------------------------------------------------------------------------- *)
+(* RULE_ASSUM_TAC rule puts rule th in place of each assumption th, with a   *)
+(* PROVE_HYP of it in the justification. An assumption that rule gives back *)
+(* unchanged (physically the same conclusion and hypotheses) is kept as it  *)
+(* is, with no PROVE_HYP; the PROVE_HYPs of the others are made in the same *)
+(* order as before (newest assumption first).                               *)
+(* ------------------------------------------------------------------------- *)
+
 let (RULE_ASSUM_TAC :(thm->thm)->tactic) =
-  fun rule (asl,w) -> (POP_ASSUM_LIST(K ALL_TAC) THEN
-                       MAP_EVERY (fun (s,th) -> LABEL_TAC s (rule th))
-                                 (rev asl)) (asl,w);;
+  fun rule (asl,w) ->
+    let asl' = map (fun (s,th) ->
+        let th' = rule th in
+        if concl th' == concl th && hyp th' == hyp th then (s,th),None
+        else (s,th'),Some th') asl in
+    let ths = mapfilter
+      (fun (_,t) -> match t with Some th -> th | None -> fail()) asl' in
+    null_meta,[map fst asl',w],
+    fun i [th] -> rev_itlist (fun r th -> PROVE_HYP (INSTANTIATE_ALL i r) th)
+                             ths th;;
 
 (* ------------------------------------------------------------------------- *)
 (* Operate on assumption identified by a label.                              *)
@@ -469,6 +484,47 @@ let (SPEC_TAC: term * term -> tactic) =
         fun i [th] -> SPEC (instantiate i t) th
     with Failure _ -> failwith "SPEC_TAC";;
 
+(* ------------------------------------------------------------------------- *)
+(* Freshness checks for a goal. These answer the same questions as building  *)
+(* itlist (union o thm_frees o snd) asl (frees w) and testing membership,    *)
+(* which takes time quadratic in the number of free variables of all the    *)
+(* assumptions, with one walk of the goal that stops at the first hit.      *)
+(* ------------------------------------------------------------------------- *)
+
+let vfree_in_thm v th =
+  let asl,c = dest_thm th in vfree_in v c || exists (vfree_in v) asl;;
+
+let vfree_in_goal v (asl,w) =
+  vfree_in v w || exists (fun (_,th) -> vfree_in_thm v th) asl;;
+
+(* Is there a free variable named s, of any type? *)
+
+let rec name_free_in s bvs tm =
+  match tm with
+    Var(n,_) -> n = s && not (mem tm bvs)
+  | Const(_,_) -> false
+  | Comb(f,x) -> name_free_in s bvs f || name_free_in s bvs x
+  | Abs(v,b) -> name_free_in s (v::bvs) b;;
+
+let name_free_in_thm s th =
+  let asl,c = dest_thm th in
+  name_free_in s [] c || exists (name_free_in s []) asl;;
+
+(* The same as                                                               *)
+(*   mk_primed_var (itlist (union o thm_frees o snd) asl                     *)
+(*                   (union (frees w) (itlist (union o thm_frees) ths []))) *)
+(*                 v                                                         *)
+
+let primed_var_for_goal (asl,w) ths v =
+  let s,ty = dest_var v in
+  let used s' =
+    name_free_in s' [] w ||
+    exists (fun (_,th) -> name_free_in_thm s' th) asl ||
+    exists (name_free_in_thm s') ths ||
+    (can get_const_type s' && not(is_hidden s')) in
+  let rec svariant s' = if used s' then svariant (s'^"'") else s' in
+  mk_var(svariant s,ty);;
+
 let (X_GEN_TAC: term -> tactic),
     (X_CHOOSE_TAC: term -> thm_tactic),
     (EXISTS_TAC: term -> tactic) =
@@ -479,12 +535,11 @@ let (X_GEN_TAC: term -> tactic),
                   string_of_type gt) in
   let X_GEN_TAC x' =
     if not(is_var x') then failwith "X_GEN_TAC: not a variable" else
-    fun (asl,w) ->
+    fun (asl,w as g) ->
         let x,bod = try dest_forall w
           with Failure _ -> failwith "X_GEN_TAC: Not universally quantified" in
         let _ = tactic_type_compatibility_check "X_GEN_TAC" x x' in
-        let avoids = itlist (union o thm_frees o snd) asl (frees w) in
-        if mem x' avoids then failwith "X_GEN_TAC: invalid variable" else
+        if vfree_in_goal x' g then failwith "X_GEN_TAC: invalid variable" else
         let afn = CONV_RULE(GEN_ALPHA_CONV x) in
         null_meta,[asl,vsubst[x',x] bod],
         fun i [th] -> afn (GEN x' th)
@@ -495,10 +550,9 @@ let (X_GEN_TAC: term -> tactic),
         let _ = tactic_type_compatibility_check "X_CHOOSE_TAC" x x' in
         let pat = vsubst[x',x] bod in
         let xth' = ASSUME pat in
-        fun (asl,w) ->
-          let avoids = itlist (union o thm_frees o snd) asl
-                              (union (frees w) (thm_frees xth)) in
-          if mem x' avoids then failwith "X_CHOOSE_TAC: invalid variable" else
+        fun (asl,w as g) ->
+          if vfree_in_goal x' g || vfree_in_thm x' xth
+          then failwith "X_CHOOSE_TAC: invalid variable" else
           null_meta,[("",xth')::asl,w],
           fun i [th] -> CHOOSE(x',INSTANTIATE_ALL i xth) th
   and EXISTS_TAC t (asl,w) =
@@ -516,10 +570,9 @@ let (X_GEN_TAC: term -> tactic),
 (* ------------------------------------------------------------------------- *)
 
 let (GEN_TAC: tactic) =
-  fun (asl,w) ->
+  fun (asl,w as g) ->
     try let x,bod = dest_forall w in
-        let avoids = itlist (union o thm_frees o snd) asl (frees w) in
-        let x' = mk_primed_var avoids x in
+        let x' = primed_var_for_goal g [] x in
         let afn = CONV_RULE(GEN_ALPHA_CONV x) in
         null_meta,[asl,vsubst[x',x] bod],
         fun i [th] -> afn (GEN x' th)
@@ -528,11 +581,9 @@ let (GEN_TAC: tactic) =
 let (CHOOSE_TAC: thm_tactic) =
   fun xth ->
     try let x = fst(dest_exists(concl xth)) in
-        fun (asl,w) ->
-          let avoids = itlist (union o thm_frees o snd) asl
-                              (union (frees w) (thm_frees xth)) in
-          let x' = mk_primed_var avoids x in
-          X_CHOOSE_TAC x' xth (asl,w)
+        fun g ->
+          let x' = primed_var_for_goal g [xth] x in
+          X_CHOOSE_TAC x' xth g
       with Failure _ -> failwith "CHOOSE_TAC";;
 
 let (CONJ_TAC: tactic) =
@@ -695,8 +746,27 @@ let (UNDISCH_THEN:term->thm_tactic->tactic) =
     let thp,asl' = remove (fun (_,th) -> aconv (concl th) tm) asl in
     ttac (snd thp) (asl',w);;
 
-let FIRST_X_ASSUM ttac =
-    FIRST_ASSUM(fun th -> UNDISCH_THEN (concl th) ttac);;
+(* ------------------------------------------------------------------------- *)
+(* FIRST_X_ASSUM ttac is FIRST_ASSUM(fun th -> UNDISCH_THEN (concl th) ttac), *)
+(* but it removes the assumption it tries by its position, not by an aconv   *)
+(* search of the list (which made it quadratic in the number of assumptions *)
+(* it tries). UNDISCH_THEN removes the first assumption alpha-equivalent to *)
+(* th, so for a later alpha-equivalent copy it would only repeat an attempt *)
+(* that has already failed; here such a copy is treated as failing too.     *)
+(* ------------------------------------------------------------------------- *)
+
+let FIRST_X_ASSUM (ttac:thm_tactic) : tactic =
+  fun (asl,w) ->
+    let rec go before after =
+      match after with
+        [] -> failwith "tryfind"
+      | ((_,th) as a)::rest ->
+          match (try Some(ttac th (List.rev_append before rest,w))
+                 with Failure _ -> None) with
+            Some r when not (exists
+                (fun (_,th') -> aconv (concl th') (concl th)) before) -> r
+          | _ -> go (a::before) rest in
+    go [] asl;;
 
 (* ------------------------------------------------------------------------- *)
 (* Subgoaling and freezing variables (latter is especially useful now).      *)
