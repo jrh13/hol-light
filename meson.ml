@@ -62,8 +62,10 @@ type fol_goal =
 
 module Meson = struct
 
+  (* The state of one MESON call is per domain. *)
+
   let offinc = 10000
-  and inferences = ref 0
+  and inferences_cell = Hol_domains.local (fun () -> ref 0)
 
   (* ----------------------------------------------------------------------- *)
   (* Negate a clause.                                                        *)
@@ -153,37 +155,41 @@ module Meson = struct
   (* ----------------------------------------------------------------------- *)
 
   let reset_vars,fol_of_var,hol_of_var =
-    let vstore = ref []
-    and vcounter = ref 0
-    and vtable = (Hashtbl.create 17 : (term,int) Hashtbl.t) in
-    let inc_vcounter() =
+    let state = Hol_domains.local
+      (fun () -> ref ([]:(term*int)list),ref 0,Hashtbl.create 17) in
+    let inc_vcounter vcounter =
       let n = !vcounter in
       let m = n + 1 in
       if m >= offinc then failwith "inc_vcounter: too many variables" else
       (vcounter := m; n) in
     let reset_vars() =
+      let vstore,vcounter,vtable = state () in
       vstore := []; vcounter := 0; Hashtbl.reset vtable in
     let fol_of_var v =
+      let vstore,vcounter,vtable = state () in
       try Hashtbl.find vtable v with Not_found ->
-      let n = inc_vcounter() in
+      let n = inc_vcounter vcounter in
       vstore := (v,n)::(!vstore); Hashtbl.replace vtable v n; n in
-    let hol_of_var v = rev_assoc_int v (!vstore) in
+    let hol_of_var v =
+      let vstore,_,_ = state () in rev_assoc_int v (!vstore) in
     reset_vars,fol_of_var,hol_of_var
 
   let reset_consts,fol_of_const,hol_of_const =
     let false_tm = `F` in
-    let cstore = ref ([]:(term * int)list)
-    and ccounter = ref 2
-    and ctable = (Hashtbl.create 17 : (term,int) Hashtbl.t) in
+    let state = Hol_domains.local
+      (fun () -> ref ([]:(term*int)list),ref 2,Hashtbl.create 17) in
     let reset_consts() =
+      let cstore,ccounter,ctable = state () in
       cstore := [false_tm,1]; ccounter := 2;
       Hashtbl.reset ctable; Hashtbl.replace ctable false_tm 1 in
     let fol_of_const c =
+      let cstore,ccounter,ctable = state () in
       try Hashtbl.find ctable c with Not_found ->
       let n = !ccounter in
       ccounter := n + 1; cstore := (c,n)::(!cstore);
       Hashtbl.replace ctable c n; n in
-    let hol_of_const c = rev_assoc_int c (!cstore) in
+    let hol_of_const c =
+      let cstore,_,_ = state () in rev_assoc_int c (!cstore) in
     reset_consts,fol_of_const,hol_of_const
 
   let rec fol_of_term env consts tm =
@@ -441,7 +447,7 @@ module Meson = struct
       let h' = fol_inst_bump offset locin h in
       h',checkan insts h' ancestors in
     let newhyps =  map mk_ihyp hyps in
-    inferences := !inferences + 1;
+    inferences_cell () := !(inferences_cell ()) + 1;
     newhyps,(globin,offset+offinc,size-length hyps)
 
   (* ----------------------------------------------------------------------- *)
@@ -474,6 +480,7 @@ module Meson = struct
   (* ----------------------------------------------------------------------- *)
 
   let expand_goal rules =
+    let dcutin = if !meson_depth then 100001 else !meson_dcutin in
     let rec expand_goal depth ((g,_),(insts,offset,size) as state) cont =
       if depth < 0 then failwith "expand_goal: too deep" else
       meson_expand rules state
@@ -496,7 +503,7 @@ module Meson = struct
 
       | [g] -> expand_goal depth (g,tup) (fun (g',stup) -> cont([g'],stup))
 
-      | gl -> if size >= !meson_dcutin then
+      | gl -> if size >= dcutin then
                 let lsize = size / (!meson_skew) in
                 let rsize = size - lsize in
                 let lgoals,rgoals = chop_list (length gl / 2) gl in
@@ -531,11 +538,11 @@ module Meson = struct
       if n > max then failwith "solve_goal: Too deep" else
       (if !meson_chatty && !verbose then
         (Format.print_string
-          ((string_of_int (!inferences))^" inferences so far. "^
+          ((string_of_int (!(inferences_cell ())))^" inferences so far. "^
               "Searching with maximum size "^(string_of_int n)^".");
          Format.print_newline())
        else if !verbose then
-        (Format.print_string(string_of_int (!inferences)^"..");
+        (Format.print_string(string_of_int (!(inferences_cell ()))^"..");
          Format.print_flush())
        else ());
       try let gi =
@@ -543,11 +550,12 @@ module Meson = struct
             else expand_goal rules g 100000 n (fun x -> x) in
           (if !meson_chatty && !verbose then
             (Format.print_string
-              ("Goal solved with "^(string_of_int (!inferences))^
+              ("Goal solved with "^(string_of_int (!(inferences_cell ())))^
                " inferences.");
              Format.print_newline())
            else if !verbose then
-            (Format.print_string("solved at "^string_of_int (!inferences));
+            (Format.print_string
+               ("solved at "^string_of_int (!(inferences_cell ())));
              Format.print_newline())
            else ());
           gi
@@ -621,9 +629,10 @@ module Meson = struct
     and pull_CONV = GEN_REWRITE_CONV DEPTH_CONV
        [TAUT `~a \/ ~b <=> ~(a /\ b)`]
     and imf_CONV = REWR_CONV(TAUT `~p <=> p ==> F`) in
-    let memory = ref [] in
-    let clear_contrapos_cache() = memory := [] in
+    let state = Hol_domains.local (fun () -> ref ([]:((int*term)*thm)list)) in
+    let clear_contrapos_cache() = state () := [] in
     let make_hol_contrapos (n,th) =
+      let memory = state () in
       let tm = concl th in
       let key = (n,tm) in
       try assoc key (!memory) with Failure _ ->
@@ -897,15 +906,12 @@ module Meson = struct
 
   let SIMPLE_MESON_REFUTE min max inc ths =
     clear_contrapos_cache();
-    inferences := 0;
-    let old_dcutin = !meson_dcutin in
-    if !meson_depth then meson_dcutin := 100001 else ();
+    inferences_cell () := 0;
     let ths' = if !meson_brand then perform_brand_modification ths
                else ths @ create_equality_axioms (map concl ths) in
     let rules = make_rule_table(optimize_rules(fol_of_hol_clauses ths')) in
     let proof,(insts,_,_) =
       solve_goal rules (!meson_depth) min max inc (1,[]) in
-    meson_dcutin := old_dcutin;
     meson_to_hol ths' insts proof
 
   let CONJUNCTS_THEN' ttac cth =

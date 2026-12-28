@@ -136,16 +136,15 @@ end
 module Mapping = struct
 
   let reset_vars,fol_of_var =
-    let vstore = ref []
-    and vcounter = ref 0 in
-    let inc_vcounter() =
-      let n = !vcounter in
-      let m = n + 1 in
-      (vcounter := m; n) in
-    let reset_vars() = vstore := []; vcounter := 0 in
+    let state = Hol_domains.local (fun () -> ref ([]:(term*int)list),ref 0) in
+    let reset_vars() =
+      let vstore,vcounter = state () in
+      vstore := []; vcounter := 0 in
     let fol_of_var v =
+      let vstore,vcounter = state () in
       try assoc v !vstore with Failure _ ->
-      let n = inc_vcounter() in
+      let n = !vcounter in
+      vcounter := n + 1;
       if !copverb then
         Format.printf "fol_of_var: %s (ty = %s) <- %d\n%!"
         (string_of_term v) (string_of_type (type_of v)) n;
