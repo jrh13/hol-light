@@ -135,17 +135,21 @@ end
 
 module Mapping = struct
 
+  (* The table of variables is domain-local, as in MESON. *)
+
   let reset_vars,fol_of_var =
-    let vstore = ref []
-    and vcounter = ref 0 in
-    let inc_vcounter() =
+    let vars = Multicore.Local.make (fun () -> ref [],ref 0) in
+    let inc_vcounter vcounter =
       let n = !vcounter in
       let m = n + 1 in
       (vcounter := m; n) in
-    let reset_vars() = vstore := []; vcounter := 0 in
+    let reset_vars() =
+      let vstore,vcounter = Multicore.Local.get vars in
+      vstore := []; vcounter := 0 in
     let fol_of_var v =
+      let vstore,vcounter = Multicore.Local.get vars in
       try assoc v !vstore with Failure _ ->
-      let n = inc_vcounter() in
+      let n = inc_vcounter vcounter in
       if !copverb then
         Format.printf "fol_of_var: %s (ty = %s) <- %d\n%!"
         (string_of_term v) (string_of_type (type_of v)) n;

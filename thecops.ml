@@ -234,16 +234,20 @@ let clause_max_var cl = 1 + List.fold_left Fol_term.lit_max_var (-1) cl
 let mapentry ((cl_rest, (p, args)), th) =
   (args, cl_rest, clause_max_var ((p, args) :: cl_rest), th)
 
-(* for every predicate, store list of possible contrapositives *)
-let db : (int, contrapositive list) Hashtbl.t = Hashtbl.create 10017
+(* for every predicate, store list of possible contrapositives; *)
+(* domain-local, so that leanCoP can run in several domains at once *)
+let db_key : (int, contrapositive list) Hashtbl.t Multicore.Local.t =
+  Multicore.Local.make (fun () -> Hashtbl.create 10017)
 
 let axioms2db ths =
+  let db = Multicore.Local.get db_key in
   Hashtbl.clear db;
   Mapping.fol_of_hol_clauses ths |>
   List.iter (fun (p, l) -> Hashtbl.add db (-p) (map mapentry l))
 
 let db_entries lit =
-  try Hashtbl.find db (fst lit) with Not_found -> []
+  try Hashtbl.find (Multicore.Local.get db_key) (fst lit)
+  with Not_found -> []
 
 end
 
@@ -1066,7 +1070,9 @@ open Extclause
 (* position of the literal in matrix, literal arguments, groundness, variable offset *)
 type 'v contrapositive = 'v clause_ext * fol_term list * bool * int
 
-let db : (int, int contrapositive list) Hashtbl.t = Hashtbl.create 10000
+(* domain-local, so that nanoCoP can run in several domains at once *)
+let db_key : (int, int contrapositive list) Hashtbl.t Multicore.Local.t =
+  Multicore.Local.make (fun () -> Hashtbl.create 10000)
 
 let insert_db db ((p, a), clext) =
   let matC = snd (matBC_of_clause_ext clext) in
@@ -1079,10 +1085,13 @@ let insert_db db ((p, a), clext) =
 
 let matrix2db m =
   let predb = assert_matrix m in
+  let db = Multicore.Local.get db_key in
   Hashtbl.clear db;
   List.iter (insert_db db) (List.rev predb)
 
-let db_entries lit = try Hashtbl.find db (fst lit) with Not_found -> []
+let db_entries lit =
+  try Hashtbl.find (Multicore.Local.get db_key) (fst lit)
+  with Not_found -> []
 
 end
 

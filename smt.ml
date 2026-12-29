@@ -114,7 +114,18 @@ let smt_trace = ref false;;             (* print each clause that is added  *)
 let smt_max_instances = ref 20000;;     (* limit on clauses added, for SMT  *)
 let smt_depth = ref 5;;                 (* limit on chains of instances     *)
 let smt_max_branches = ref 30;;         (* limit on splits for integrality  *)
-let smt_branches = ref 0;;              (* number of those in this call     *)
+
+(* ------------------------------------------------------------------------- *)
+(* The working state that outlives the prover state of one call (the count   *)
+(* of splits for integrality, against smt_max_branches, and the timings      *)
+(* reported when smt_verbose is set) is domain-local, so that SMT can run in *)
+(* several domains at once. smt_branches() is the number of splits made by   *)
+(* the latest call of SMT in the current domain.                             *)
+(* ------------------------------------------------------------------------- *)
+
+let smt_branch_count = Multicore.Local.make (fun () -> ref 0);;
+
+let smt_branches() = !(Multicore.Local.get smt_branch_count);;
 
 (* ------------------------------------------------------------------------- *)
 (* The prover state: the SAT solver together with a table of terms. Every    *)
@@ -1662,12 +1673,13 @@ let smt_theories =
 (* as a last resort trying all the terms of the original problem.            *)
 (* ------------------------------------------------------------------------- *)
 
-let smt_times = ref([]:(string * float) list);;
+let smt_timings = Multicore.Local.make (fun () -> ref([]:(string * float) list));;
 
 let smt_time name f x =
   if not (!smt_verbose) then f x else
   let t0 = Sys.time() in
   let finish() =
+    let smt_times = Multicore.Local.get smt_timings in
     let t = Sys.time() -. t0 in
     let t' = try assoc name (!smt_times) with Failure _ -> 0.0 in
     smt_times := (name,t +. t') ::
@@ -1808,6 +1820,7 @@ let GEN_SMT =
                           st.lemmas) ths;
     smt_assert st [] false (CONV_RULE SMT_PRESIMP_CONV (ASSUME(mk_neg tm)));
     let s = st.sat in
+    let smt_times = Multicore.Local.get smt_timings in
     let report() =
       if !smt_verbose then
        (Format.print_string
@@ -1820,7 +1833,7 @@ let GEN_SMT =
           Format.print_string(Printf.sprintf "  %s %.3f" n t))
          (rev(!smt_times));
         Format.print_newline()) in
-    smt_times := []; smt_branches := 0;
+    smt_times := []; Multicore.Local.get smt_branch_count := 0;
     let k = try smt_time "search" (sat_solve s) (smt_final st)
             with Failure msg ->
                    report();

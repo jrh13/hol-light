@@ -728,22 +728,18 @@ let print_qterm = pp_print_qterm std_formatter;;
 let print_thm = pp_print_thm std_formatter;;
 
 (* ------------------------------------------------------------------------- *)
-(* Conversions to string.                                                    *)
+(* Conversions to string. Each call prints into a new buffer, so that calls  *)
+(* made at the same time from different domains do not share one.           *)
 (* ------------------------------------------------------------------------- *)
 
-let print_to_string printer =
+let print_to_string printer x =
   let buf = Buffer.create 16 in
   let fmt = formatter_of_buffer buf in
   let () = pp_set_max_boxes fmt 100 in
-  let print = printer fmt in
-  let flush = pp_print_flush fmt in
-  fun x ->
-    let () = pp_set_margin fmt (get_margin ()) in
-    let () = print x in
-    let () = flush () in
-    let s = Buffer.contents buf in
-    let () = Buffer.reset buf in
-    s;;
+  let () = pp_set_margin fmt (get_margin ()) in
+  let () = printer fmt x in
+  let () = pp_print_flush fmt () in
+  Buffer.contents buf;;
 
 let string_of_type = print_to_string pp_print_type;;
 let string_of_term = print_to_string pp_print_term;;

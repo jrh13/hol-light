@@ -63,7 +63,20 @@ type fol_goal =
 module Meson = struct
 
   let offinc = 10000
-  and inferences = ref 0
+
+  (* ----------------------------------------------------------------------- *)
+  (* The working state of MESON (the counter of inferences, the tables of    *)
+  (* variables and constants of the shadow syntax and the cache of HOL       *)
+  (* contrapositives) is domain-local, so that MESON can run in several      *)
+  (* domains at once. Within a domain it is used as before by one search at  *)
+  (* a time, also by METIS and leanCoP, which share the tables.              *)
+  (* inferences() is the number of inferences of the latest search made in   *)
+  (* the current domain.                                                     *)
+  (* ----------------------------------------------------------------------- *)
+
+  let inference_counter = Multicore.Local.make (fun () -> ref 0)
+
+  let inferences() = !(Multicore.Local.get inference_counter)
 
   (* ----------------------------------------------------------------------- *)
   (* Negate a clause.                                                        *)
@@ -152,38 +165,54 @@ module Meson = struct
   (* Translate a term (in NNF) into the shadow syntax.                       *)
   (* ----------------------------------------------------------------------- *)
 
+  type var_table =
+    { mutable vstore : (term * int) list;
+      mutable vcounter : int;
+      vtable : (term,int) Hashtbl.t }
+
   let reset_vars,fol_of_var,hol_of_var =
-    let vstore = ref []
-    and vcounter = ref 0
-    and vtable = (Hashtbl.create 17 : (term,int) Hashtbl.t) in
-    let inc_vcounter() =
-      let n = !vcounter in
+    let vars = Multicore.Local.make (fun () ->
+      { vstore = []; vcounter = 0; vtable = Hashtbl.create 17 }) in
+    let inc_vcounter t =
+      let n = t.vcounter in
       let m = n + 1 in
       if m >= offinc then failwith "inc_vcounter: too many variables" else
-      (vcounter := m; n) in
+      (t.vcounter <- m; n) in
     let reset_vars() =
-      vstore := []; vcounter := 0; Hashtbl.reset vtable in
+      let t = Multicore.Local.get vars in
+      t.vstore <- []; t.vcounter <- 0; Hashtbl.reset t.vtable in
     let fol_of_var v =
-      try Hashtbl.find vtable v with Not_found ->
-      let n = inc_vcounter() in
-      vstore := (v,n)::(!vstore); Hashtbl.replace vtable v n; n in
-    let hol_of_var v = rev_assoc_int v (!vstore) in
+      let t = Multicore.Local.get vars in
+      try Hashtbl.find t.vtable v with Not_found ->
+      let n = inc_vcounter t in
+      t.vstore <- (v,n)::t.vstore; Hashtbl.replace t.vtable v n; n in
+    let hol_of_var v =
+      rev_assoc_int v (Multicore.Local.get vars).vstore in
     reset_vars,fol_of_var,hol_of_var
+
+  type const_table =
+    { mutable cstore : (term * int) list;
+      mutable ccounter : int;
+      ctable : (term,int) Hashtbl.t }
 
   let reset_consts,fol_of_const,hol_of_const =
     let false_tm = `F` in
-    let cstore = ref ([]:(term * int)list)
-    and ccounter = ref 2
-    and ctable = (Hashtbl.create 17 : (term,int) Hashtbl.t) in
+    let consts = Multicore.Local.make (fun () ->
+      let ctable = Hashtbl.create 17 in
+      Hashtbl.replace ctable false_tm 1;
+      { cstore = [false_tm,1]; ccounter = 2; ctable = ctable }) in
     let reset_consts() =
-      cstore := [false_tm,1]; ccounter := 2;
-      Hashtbl.reset ctable; Hashtbl.replace ctable false_tm 1 in
+      let t = Multicore.Local.get consts in
+      t.cstore <- [false_tm,1]; t.ccounter <- 2;
+      Hashtbl.reset t.ctable; Hashtbl.replace t.ctable false_tm 1 in
     let fol_of_const c =
-      try Hashtbl.find ctable c with Not_found ->
-      let n = !ccounter in
-      ccounter := n + 1; cstore := (c,n)::(!cstore);
-      Hashtbl.replace ctable c n; n in
-    let hol_of_const c = rev_assoc_int c (!cstore) in
+      let t = Multicore.Local.get consts in
+      try Hashtbl.find t.ctable c with Not_found ->
+      let n = t.ccounter in
+      t.ccounter <- n + 1; t.cstore <- (c,n)::t.cstore;
+      Hashtbl.replace t.ctable c n; n in
+    let hol_of_const c =
+      rev_assoc_int c (Multicore.Local.get consts).cstore in
     reset_consts,fol_of_const,hol_of_const
 
   let rec fol_of_term env consts tm =
@@ -433,7 +462,8 @@ module Meson = struct
   (* Perform basic MESON expansion.                                          *)
   (* ----------------------------------------------------------------------- *)
 
-  let meson_single_expand loffset rule ((g,ancestors),(insts,offset,size)) =
+  let meson_single_expand infs loffset rule
+                          ((g,ancestors),(insts,offset,size)) =
     let (hyps,conc),tag = rule in
     let allins = rev_itlist2 (fol_unify loffset) (snd g) (snd conc) insts in
     let locin,globin = separate_insts offset insts allins in
@@ -441,42 +471,45 @@ module Meson = struct
       let h' = fol_inst_bump offset locin h in
       h',checkan insts h' ancestors in
     let newhyps =  map mk_ihyp hyps in
-    inferences := !inferences + 1;
+    infs := !infs + 1;
     newhyps,(globin,offset+offinc,size-length hyps)
 
   (* ----------------------------------------------------------------------- *)
   (* Perform first basic expansion which allows continuation call.           *)
   (* ----------------------------------------------------------------------- *)
 
-  let meson_expand_cont loffset rules state cont =
+  let meson_expand_cont infs loffset rules state cont =
     tryfind
-     (fun r -> cont (snd r) (meson_single_expand loffset r state)) rules
+     (fun r -> cont (snd r) (meson_single_expand infs loffset r state)) rules
 
   (* ----------------------------------------------------------------------- *)
   (* Try expansion and continuation call with ancestor or initial rule.      *)
   (* ----------------------------------------------------------------------- *)
 
-  let meson_expand rules ((g,ancestors),((insts,offset,size) as tup)) cont =
+  let meson_expand infs rules ((g,ancestors),((insts,offset,size) as tup))
+                   cont =
     let pr = fst g in
     let newancestors = insertan insts g ancestors in
     let newstate = (g,newancestors),tup in
     try if !meson_prefine && pr > 0 then failwith "meson_expand" else
         let arules = assoc_int pr ancestors in
-        meson_expand_cont 0 arules newstate cont
+        meson_expand_cont infs 0 arules newstate cont
     with Cut -> failwith "meson_expand" | Failure _ ->
         try let crules = rules_within size (rules_of_pred rules pr) in
-            meson_expand_cont offset crules newstate cont
+            meson_expand_cont infs offset crules newstate cont
         with Cut -> failwith "meson_expand"
            | Failure _ -> failwith "meson_expand"
 
   (* ----------------------------------------------------------------------- *)
-  (* Simple Prolog engine organizing search and backtracking.                *)
+  (* Simple Prolog engine organizing search and backtracking. The inferences *)
+  (* are counted in infs, and dcutin is the minimum size for the divide and  *)
+  (* conquer optimization.                                                   *)
   (* ----------------------------------------------------------------------- *)
 
-  let expand_goal rules =
+  let expand_goal infs dcutin rules =
     let rec expand_goal depth ((g,_),(insts,offset,size) as state) cont =
       if depth < 0 then failwith "expand_goal: too deep" else
-      meson_expand rules state
+      meson_expand infs rules state
         (fun apprule (_,(pinsts,_,_) as newstate) ->
             expand_goals (depth-1) newstate
               (cacheconts(fun (gs,(newinsts,newoffset,newsize)) ->
@@ -496,7 +529,7 @@ module Meson = struct
 
       | [g] -> expand_goal depth (g,tup) (fun (g',stup) -> cont([g'],stup))
 
-      | gl -> if size >= !meson_dcutin then
+      | gl -> if size >= dcutin then
                 let lsize = size / (!meson_skew) in
                 let rsize = size - lsize in
                 let lgoals,rgoals = chop_list (length gl / 2) gl in
@@ -526,28 +559,28 @@ module Meson = struct
   (* With iterative deepening of inferences or depth.                        *)
   (* ----------------------------------------------------------------------- *)
 
-  let solve_goal rules incdepth min max incsize =
+  let solve_goal infs dcutin rules incdepth min max incsize =
     let rec solve n g =
       if n > max then failwith "solve_goal: Too deep" else
       (if !meson_chatty && !verbose then
         (Format.print_string
-          ((string_of_int (!inferences))^" inferences so far. "^
+          ((string_of_int (!infs))^" inferences so far. "^
               "Searching with maximum size "^(string_of_int n)^".");
          Format.print_newline())
        else if !verbose then
-        (Format.print_string(string_of_int (!inferences)^"..");
+        (Format.print_string(string_of_int (!infs)^"..");
          Format.print_flush())
        else ());
       try let gi =
-            if incdepth then expand_goal rules g n 100000 (fun x -> x)
-            else expand_goal rules g 100000 n (fun x -> x) in
+            if incdepth then expand_goal infs dcutin rules g n 100000 I
+            else expand_goal infs dcutin rules g 100000 n I in
           (if !meson_chatty && !verbose then
             (Format.print_string
-              ("Goal solved with "^(string_of_int (!inferences))^
+              ("Goal solved with "^(string_of_int (!infs))^
                " inferences.");
              Format.print_newline())
            else if !verbose then
-            (Format.print_string("solved at "^string_of_int (!inferences));
+            (Format.print_string("solved at "^string_of_int (!infs));
              Format.print_newline())
            else ());
           gi
@@ -621,9 +654,10 @@ module Meson = struct
     and pull_CONV = GEN_REWRITE_CONV DEPTH_CONV
        [TAUT `~a \/ ~b <=> ~(a /\ b)`]
     and imf_CONV = REWR_CONV(TAUT `~p <=> p ==> F`) in
-    let memory = ref [] in
-    let clear_contrapos_cache() = memory := [] in
+    let cache = Multicore.Local.make (fun () -> ref []) in
+    let clear_contrapos_cache() = Multicore.Local.get cache := [] in
     let make_hol_contrapos (n,th) =
+      let memory = Multicore.Local.get cache in
       let tm = concl th in
       let key = (n,tm) in
       try assoc key (!memory) with Failure _ ->
@@ -897,15 +931,14 @@ module Meson = struct
 
   let SIMPLE_MESON_REFUTE min max inc ths =
     clear_contrapos_cache();
-    inferences := 0;
-    let old_dcutin = !meson_dcutin in
-    if !meson_depth then meson_dcutin := 100001 else ();
+    let infs = Multicore.Local.get inference_counter in
+    infs := 0;
+    let dcutin = if !meson_depth then 100001 else !meson_dcutin in
     let ths' = if !meson_brand then perform_brand_modification ths
                else ths @ create_equality_axioms (map concl ths) in
     let rules = make_rule_table(optimize_rules(fol_of_hol_clauses ths')) in
     let proof,(insts,_,_) =
-      solve_goal rules (!meson_depth) min max inc (1,[]) in
-    meson_dcutin := old_dcutin;
+      solve_goal infs dcutin rules (!meson_depth) min max inc (1,[]) in
     meson_to_hol ths' insts proof
 
   let CONJUNCTS_THEN' ttac cth =

@@ -30,7 +30,7 @@ HOLSRC=system.ml lib.ml fusion.ml basics.ml nets.ml preterm.ml          \
 
 OCAML_VERSION=`ocamlc -version | cut -c1-4`
 OCAML_BINARY_VERSION=`ocamlc -version | cut -c1-3`
-OCAML_UNARY_VERSION=`ocamlc -version | cut -c1`
+OCAML_UNARY_VERSION:=$(shell ocamlc -version | cut -c1)
 
 # 1 if the OCaml version is 4.14 or above (evaluated by make, unlike the
 # variables above, which are expanded inside shell commands)
@@ -112,6 +112,21 @@ bignum.cmx: bignum_zarith.ml bignum_num.ml ; \
         else ocamlopt -c -o bignum.cmx bignum_num.ml ; \
         fi
 
+# Choose the implementation of domain-local state and atomic counters: with
+# OCaml 5 several domains can run HOL Light code in parallel.
+
+multicore.cmo: multicore_ocaml5.ml multicore_ocaml4.ml ; \
+        if test ${OCAML_UNARY_VERSION} = "5" ; \
+        then ocamlc -c -o multicore.cmo multicore_ocaml5.ml ; \
+        else ocamlc -c -o multicore.cmo multicore_ocaml4.ml ; \
+        fi
+
+multicore.cmx: multicore_ocaml5.ml multicore_ocaml4.ml ; \
+        if test ${OCAML_UNARY_VERSION} = "5" ; \
+        then ocamlopt -c -o multicore.cmx multicore_ocaml5.ml ; \
+        else ocamlopt -c -o multicore.cmx multicore_ocaml4.ml ; \
+        fi
+
 hol_loader.cmo: hol_loader.ml ; \
         ocamlc -verbose -c hol_loader.ml -o hol_loader.cmo
 
@@ -136,19 +151,19 @@ endif
 hol_lib_inlined.ml: ${HOLSRC} inline_load.ml ; \
         HOLLIGHT_DIR="`pwd`" ocaml inline_load.ml hol_lib.ml hol_lib_inlined.ml -omit-prelude
 
-hol_lib.cmo: pa_j.cmo hol_lib_inlined.ml hol_loader.cmo bignum.cmo ; \
+hol_lib.cmo: pa_j.cmo hol_lib_inlined.ml hol_loader.cmo bignum.cmo multicore.cmo ; \
         ocamlc -verbose -c -pp "camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I . pa_j.cmo" hol_loader.cmo hol_lib_inlined.ml bignum.cmo -o hol_lib.cmo
 
-hol_lib.cma: hol_lib.cmo bignum.cmo hol_loader.cmo ; \
-        ocamlfind ocamlc -package zarith -linkpkg -a -o hol_lib.cma bignum.cmo hol_loader.cmo hol_lib.cmo
+hol_lib.cma: hol_lib.cmo bignum.cmo multicore.cmo hol_loader.cmo ; \
+        ocamlfind ocamlc -package zarith -linkpkg -a -o hol_lib.cma bignum.cmo multicore.cmo hol_loader.cmo hol_lib.cmo
 
-hol_lib.cmx: pa_j.cmo hol_lib_inlined.ml hol_loader.cmx bignum.cmx ; \
+hol_lib.cmx: pa_j.cmo hol_lib_inlined.ml hol_loader.cmx bignum.cmx multicore.cmx ; \
         OCAMLRUNPARAM=l=1000000000 ocamlopt.byte -verbose -c \
               -pp "camlp5r pa_lexer.cmo pa_extend.cmo q_MLast.cmo -I . pa_j.cmo" \
               hol_lib_inlined.ml hol_loader.cmx bignum.cmx -o hol_lib.cmx
 
-hol_lib.cmxa: hol_lib.cmx hol_loader.cmx bignum.cmx ; \
-        ocamlfind ocamlopt -package zarith -a -o hol_lib.cmxa bignum.cmx hol_loader.cmx hol_lib.cmx
+hol_lib.cmxa: hol_lib.cmx hol_loader.cmx bignum.cmx multicore.cmx ; \
+        ocamlfind ocamlopt -package zarith -a -o hol_lib.cmxa bignum.cmx multicore.cmx hol_loader.cmx hol_lib.cmx
 
 # Create a bash script 'hol.sh' that loads 'hol.ml' in OCaml REPL.
 #
@@ -161,14 +176,14 @@ HOLSH_SETTINGS=HOLLIGHT_USE_MODULE \
     $(if $(filter 1,$(OCAML_AT_LEAST_4_14)),HOLLIGHT_DEBUG_INFO)
 $(eval $(call force_if_changed,hol.sh,$(HOLSH_SETTINGS),export ))
 
-hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) update_database.ml \
+hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo multicore.cmo hol_loader.cmo $(TOPLEVEL_OBJS) update_database.ml \
         hol_4.sh hol_4.14.sh $(wildcard opam) | $(CONFIG_FILE)
 	if [ `uname` = "Linux" ] || [ `uname` = "Darwin" ] ; then \
 		if [ ${OCAML_UNARY_VERSION} = "5" ] || [ ${OCAML_VERSION} = "4.14" ] ; then \
-			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) ; \
+			ocamlfind ocamlmktop -package zarith -o ocaml-hol zarith.cma bignum.cmo multicore.cmo hol_loader.cmo $(TOPLEVEL_OBJS) ; \
 			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__DEBUG_INFO__^$(HOLLIGHT_DEBUG_INFO)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.14.sh > hol.sh ; \
 		else \
-			ocamlmktop -o ocaml-hol nums.cma bignum.cmo hol_loader.cmo hol_gc.cmo ; \
+			ocamlmktop -o ocaml-hol nums.cma bignum.cmo multicore.cmo hol_loader.cmo hol_gc.cmo ; \
 			sed "s^__DIR__^`pwd`^g; s^__USE_MODULE__^$(HOLLIGHT_USE_MODULE)^g; s^__VERSION__^$(HOLLIGHT_VERSION)^g; s^__COMMIT__^$(HOLLIGHT_COMMIT)^g" hol_4.sh > hol.sh ; \
 		fi ; \
 		chmod +x hol.sh ; \
@@ -183,6 +198,13 @@ hol.sh: pa_j.cmo ${HOLSRC} bignum.cmo hol_loader.cmo $(TOPLEVEL_OBJS) update_dat
 # 'hol.sh compile-byte/link-byte' respectively.
 
 UNIT_TESTS=$(patsubst %.ml,%,$(filter-out %_inlined.ml,$(wildcard UnitTests/*.ml)))
+
+# Test suites UnitTests/<name>_parallel.ml run code in parallel OCaml 5
+# domains, so they are only built with OCaml 5.
+
+ifneq ($(OCAML_UNARY_VERSION),5)
+UNIT_TESTS:=$(filter-out %_parallel,$(UNIT_TESTS))
+endif
 
 ifeq ($(HOLLIGHT_USE_MODULE),1)
 hol.sh: hol_lib.cmo
@@ -300,7 +322,7 @@ install: hol.sh hol hol.multivariate hol.sosa hol.card hol.complex; cp hol hol.m
 # Clean up all compiled files
 
 clean:; \
-  rm -rf bignum.c* bignum.o \
+  rm -rf bignum.c* bignum.o multicore.c* multicore.o \
          update_database.ml pa_j.ml pa_j.cmi pa_j.cmo \
          hol_lib.a hol_lib.c* hol_lib.o hol_lib_inlined.ml \
          hol_loader.c* hol_loader.o hol_gc.c* hol_debug_info.c* \

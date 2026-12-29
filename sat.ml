@@ -519,8 +519,10 @@ let sat_definitions =
 
 let sat_define =
   let p = `p:bool` and q = `q:bool` and r = `r:bool`
-  and tth = Sat_thm(lazy(UNDISCH(TAUT `(T <=> F) ==> F`)))
-  and fth = Sat_thm(lazy(ASSUME `F`)) in
+  (* These two are shared by all calls, so they are made now: a lazy value
+     must not be forced in two domains at once *)
+  and tth = Sat_thm(Lazy.from_val(UNDISCH(TAUT `(T <=> F) ==> F`)))
+  and fth = Sat_thm(Lazy.from_val(ASSUME `F`)) in
   fun s (lit:term->int) v tm ->
     let define name args =
       let k,ptm,cls = assoc name sat_definitions in
