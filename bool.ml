@@ -64,10 +64,19 @@ let PINST tyin tmin =
 (* Useful derived deductive rule.                                            *)
 (* ------------------------------------------------------------------------- *)
 
-let PROVE_HYP ath bth =
-  if exists (aconv (concl ath)) (hyp bth)
-  then EQ_MP (DEDUCT_ANTISYM_RULE ath bth) ath
-  else bth;;
+(* Hypothesis lists are kept sorted by alphaorder, as term_remove in the
+   kernel also assumes, so the search can stop at the first hypothesis that
+   sorts after the conclusion instead of scanning the whole list. *)
+
+let PROVE_HYP =
+  let rec present c l =
+    match l with
+      [] -> false
+    | h::t -> let k = alphaorder c h in k = 0 || k > 0 && present c t in
+  fun ath bth ->
+    if present (concl ath) (hyp bth)
+    then EQ_MP (DEDUCT_ANTISYM_RULE ath bth) ath
+    else bth;;
 
 (* ------------------------------------------------------------------------- *)
 (* Rules for T                                                               *)

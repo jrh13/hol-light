@@ -695,8 +695,26 @@ let (UNDISCH_THEN:term->thm_tactic->tactic) =
     let thp,asl' = remove (fun (_,th) -> aconv (concl th) tm) asl in
     ttac (snd thp) (asl',w);;
 
-let FIRST_X_ASSUM ttac =
-    FIRST_ASSUM(fun th -> UNDISCH_THEN (concl th) ttac);;
+(* Equivalent to FIRST_ASSUM(fun th -> UNDISCH_THEN (concl th) ttac) for a
+   deterministic ttac. UNDISCH_THEN searches the list with aconv again for
+   each candidate, so a run of failures made a quadratic number of aconv
+   calls; here the candidate is removed by position. The remaining list is
+   still rebuilt for each candidate. UNDISCH_THEN would take the first
+   assumption alpha-equivalent to the candidate, which has already been tried
+   and failed, so a success on such a candidate is discarded. That check runs
+   only on success. *)
+let FIRST_X_ASSUM (ttac:thm_tactic) : tactic =
+  fun (asl,w) ->
+    let rec go pre l =
+      match l with
+        [] -> failwith "tryfind"
+      | ((_,th) as a)::t ->
+          match (try Some(ttac th (List.rev_append pre t,w))
+                 with Failure _ -> None) with
+            Some r when not (exists (fun (_,th') -> aconv (concl th') (concl th))
+                                    pre) -> r
+          | _ -> go (a::pre) t in
+    go [] asl;;
 
 (* ------------------------------------------------------------------------- *)
 (* Subgoaling and freezing variables (latter is especially useful now).      *)
